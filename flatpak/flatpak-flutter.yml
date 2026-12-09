@@ -215,10 +215,10 @@ modules:
   - name: libplacebo
     buildsystem: meson
     config-opts:
-      # Pin the install layout. flatpak-builder passes meson only --prefix=/app,
-      # and meson then resolves its *own* default libdir, which is `lib64`
-      # inside this SDK because the freedesktop base image carries a real
-      # /usr/lib64 directory. That puts libplacebo.so and libplacebo.pc in
+      # Pin the install layout. flatpak-builder before 1.4.4 passes meson only
+      # --prefix=/app, and meson then resolves its *own* default libdir, which
+      # is `lib64` inside this SDK because the freedesktop base image carries a
+      # real /usr/lib64 directory. That puts libplacebo.so and libplacebo.pc in
       # /app/lib64, which is on neither of the two paths that matter:
       # flatpak-builder's PKG_CONFIG_PATH (so the mpv module below fails its
       # `Dependency "libplacebo" not found` check) nor the sandbox's runtime
@@ -226,7 +226,13 @@ modules:
       # because flatpak-builder passes them --libdir=/app/lib; this pins the
       # meson ones to the same place, which is also what flatpak/README.md
       # documents ("installed under /app/lib").
-      - -Dlibdir=lib
+      #
+      # Written as --libdir, not -Dlibdir: flatpak-builder 1.4.4 and later
+      # (Debian 13's, for one) pass meson --libdir=/app/lib themselves, and
+      # meson refuses the same option given once as -D and once as --
+      # ("Got argument libdir as both -Dlibdir and --libdir"). Two --libdir
+      # are fine, the last one wins, so this one holds with either builder.
+      - --libdir=lib
       - -Dvulkan=enabled
       - -Dshaderc=disabled
       - -Dglslang=disabled
@@ -275,11 +281,11 @@ modules:
   - name: mpv
     buildsystem: meson
     config-opts:
-      # Same meson libdir pin as libplacebo above, and it matters more here:
-      # media_kit/just_audio_media_kit dlopen this libmpv by soname at startup,
-      # so it has to sit on the sandbox's library path rather than in
-      # /app/lib64.
-      - -Dlibdir=lib
+      # Same meson libdir pin as libplacebo above (--libdir, not -Dlibdir, for
+      # the same reason), and it matters more here: media_kit/
+      # just_audio_media_kit dlopen this libmpv by soname at startup, so it has
+      # to sit on the sandbox's library path rather than in /app/lib64.
+      - --libdir=lib
       # Only libmpv is needed; the mpv CLI player pulls in scripting, disc
       # and gamepad stacks Linthra never touches.
       - -Dcplayer=false
