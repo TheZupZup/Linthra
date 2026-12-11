@@ -35,6 +35,20 @@ void main() {
     );
   });
 
+  test('R8 keeps it in release builds', () {
+    // Only reached from Rust over JNI, so R8 sees it as dead code and strips
+    // it unless told otherwise; HTTPS then fails in every release build.
+    final String rules =
+        File('android/app/proguard-rules.pro').readAsStringSync();
+    expect(
+      rules,
+      contains(
+        '-keep, includedescriptorclasses class '
+        'org.rustls.platformverifier.** { *; }',
+      ),
+    );
+  });
+
   test('the app initializes it in every process', () {
     final String manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
