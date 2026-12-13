@@ -232,10 +232,15 @@ pub fn open(request: &Request) -> Result<Opened, Failure> {
 fn agent() -> &'static ureq::Agent {
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
     AGENT.get_or_init(|| {
+        // rustls 0.23.48 deprecates the ring provider in favor of aws-lc-rs
+        // (post-quantum key exchange). Linthra stays on ring: aws-lc-rs would
+        // need a C toolchain in the Android, Flatpak and F-Droid builds.
+        #[allow(deprecated)]
+        let provider = rustls::crypto::ring::default_provider();
         let tls = TlsConfig::builder()
             .provider(TlsProvider::Rustls)
             .root_certs(RootCerts::PlatformVerifier)
-            .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .unversioned_rustls_crypto_provider(Arc::new(provider))
             .build();
         ureq::Agent::config_builder()
             .tls_config(tls)

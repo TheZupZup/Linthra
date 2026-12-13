@@ -1013,6 +1013,17 @@ class MediaBrowserTree {
     return <Track>[if (current != null) current, ...playback.upNext];
   }
 
+  /// What a head unit's "resume" request lists: the track the session is on
+  /// now, as the first Queue row, so choosing it carries on in place. Empty
+  /// when nothing is loaded.
+  List<MediaNode> recentNodes(PlaybackState playback) {
+    final List<Track> tracks = _currentQueue(playback);
+    if (tracks.isEmpty) return const <MediaNode>[];
+    return <MediaNode>[
+      _trackNode(MediaId.queueItem(0, tracks[0].uri), tracks[0])
+    ];
+  }
+
   /// The favourite tracks in stable catalog order, so a `favorite/<index>` leaf
   /// listed and resolved within the same browse session refers to the same
   /// track. Favourite ids with no matching catalog track (e.g. a server
