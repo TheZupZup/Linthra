@@ -42,7 +42,7 @@ modules:
   - name: libplacebo
     buildsystem: meson
     config-opts:
-      - -Dlibdir=lib
+      - --libdir=lib
       - -Dvulkan=enabled
       - -Dshaderc=disabled
       - -Dglslang=disabled
@@ -80,7 +80,7 @@ modules:
   - name: mpv
     buildsystem: meson
     config-opts:
-      - -Dlibdir=lib
+      - --libdir=lib
       - -Dcplayer=false
       - -Dlibmpv=true
       - -Dgpl=false
