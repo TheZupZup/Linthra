@@ -399,6 +399,13 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     String parentMediaId, [
     Map<String, dynamic>? options,
   ]) async {
+    if (parentMediaId == audio.AudioService.recentRootId) {
+      // Android Auto's "resume" ask: offer the restored current song so it
+      // can start it, instead of an empty list that makes the car start fresh.
+      final nodes = _tree.recentNodes(_controller.state);
+      _log('browse: recent -> ${nodes.length} children');
+      return nodes.map(_mediaItemForNode).toList();
+    }
     final nodes = await _tree.childrenOf(parentMediaId, _controller.state);
     final page = MediaBrowseOptions.applyPage(nodes, options);
     // Secret-free browse trace: confirms Android Auto bound and is requesting
@@ -436,8 +443,14 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
       // The newest pick from here on: an earlier one still being looked up
       // must not replace it when it lands.
       _playedSelection = selection;
-      // Row 0 is the current track: already where a move to it would land.
-      if (at > 0) await _controller.playFromQueue(at - 1);
+      // Row 0 is the current track: already where a move to it would land,
+      // so it only needs to carry on if it is waiting (a restored session
+      // resumed from the car).
+      if (at > 0) {
+        await _controller.playFromQueue(at - 1);
+      } else if (!_controller.state.isPlayingOrStalled) {
+        await play();
+      }
       return;
     }
     final request = await _tree.resolve(mediaId, _controller.state);

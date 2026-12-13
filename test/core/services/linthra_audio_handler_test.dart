@@ -1183,6 +1183,31 @@ void main() {
     });
 
     group('media browser', () {
+      test('a resume ask lists the current song and picking it plays it',
+          () async {
+        final FakePlaybackController restored = FakePlaybackController();
+        addTearDown(restored.dispose);
+        final LinthraAudioHandler car = LinthraAudioHandler(
+            restored, MediaBrowserTree(_SlowCatalog(tracks: _library)));
+        addTearDown(car.dispose);
+
+        expect(await car.getChildren(audio.AudioService.recentRootId), isEmpty);
+
+        await restored.playTracks(_library);
+        restored.emit(restored.state.copyWith(status: PlaybackStatus.paused));
+        await _settle();
+
+        final List<audio.MediaItem> recent =
+            await car.getChildren(audio.AudioService.recentRootId);
+        expect(recent, hasLength(1));
+        expect(recent.single.id, MediaId.queueItem(0, _library.first.uri));
+
+        await car.playFromMediaId(recent.single.id);
+        await _settle();
+        expect(restored.state.currentTrack?.id, _library.first.id);
+        expect(restored.playCount, 1);
+      });
+
       test('the song picked last plays, whichever selection resolves first',
           () async {
         final FakePlaybackController picked = FakePlaybackController();
