@@ -47,7 +47,8 @@ void main() {
         tracks: <Track>[_local('a'), _local('a')],
       );
 
-      expect(plan.newTracks, hasLength(1));
+      expect(plan.added, 1);
+      expect(plan.uris, <String>['file:///a.mp3', 'file:///a.mp3']);
     });
 
     test('a local playlist takes tracks from every source', () {
@@ -57,8 +58,8 @@ void main() {
       );
 
       expect(plan.accepts, isTrue);
-      expect(plan.addable, hasLength(3));
-      expect(plan.newTracks, hasLength(3));
+      expect(plan.uris, <String>['file:///a.mp3', 'jellyfin:1', 'subsonic:2']);
+      expect(plan.added, 3);
       expect(plan.refusalMessage(_l10n), isNull);
     });
 
@@ -114,8 +115,8 @@ void main() {
       // it is a harmless no-op, and refusing the whole drop over one duplicate
       // would be worse than saying so afterwards.
       expect(plan.accepts, isTrue);
-      expect(plan.addable, hasLength(2));
-      expect(plan.newTracks.single.uri, 'file:///b.mp3');
+      expect(plan.uris, <String>['file:///a.mp3', 'file:///b.mp3']);
+      expect(plan.added, 1);
       expect(
         plan.resultMessage(_l10n),
         'Added to My Mix. 1 skipped (already added or not supported).',
@@ -146,8 +147,48 @@ void main() {
         tracks: <Track>[_subsonic('101')],
       );
 
-      expect(plan.newTracks.single.uri, 'subsonic:101');
+      expect(plan.uris, <String>['subsonic:101']);
+      expect(plan.added, 1);
       expect(plan.resultMessage(_l10n), 'Added to My Mix.');
+    });
+
+    test('an empty uri is never counted as added', () {
+      // The repository never adds an empty uri, so the line must not claim
+      // it did. The old Dart plan counted it as new.
+      final PlaylistAddPlan plan = PlaylistAddPlan.of(
+        playlist: _playlist(),
+        tracks: <Track>[const Track(id: 'e', title: 'e', uri: '')],
+      );
+
+      expect(plan.accepts, isTrue);
+      expect(plan.changesAnything, isFalse);
+      expect(plan.resultMessage(_l10n), "That song's already in My Mix.");
+    });
+
+    test('a mixed selection keeps its order and counts duplicates once', () {
+      final PlaylistAddPlan plan = PlaylistAddPlan.of(
+        playlist: _playlist(
+          source: PlaylistSource.subsonic,
+          trackIds: <String>['subsonic:1'],
+        ),
+        tracks: <Track>[
+          _subsonic('3'),
+          _jellyfin('1'),
+          _subsonic('1'),
+          _local('a'),
+          _subsonic('2'),
+          _subsonic('3'),
+        ],
+      );
+
+      expect(plan.uris, <String>[
+        'subsonic:3',
+        'subsonic:1',
+        'subsonic:2',
+        'subsonic:3',
+      ]);
+      expect(plan.added, 2);
+      expect(plan.requested, 6);
     });
 
     test('a clean multi-track add claims exactly what it added', () {

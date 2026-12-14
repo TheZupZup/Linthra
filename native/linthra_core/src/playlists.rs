@@ -275,19 +275,86 @@ pub fn plan_clear(current: &[(Source, bool)], source: Option<Source>) -> Option<
     changed.then_some(actions)
 }
 
+/// Whether `uri` lands in a song list that already holds `present`: a
+/// song is added once, and an empty one never. Marks it present when it
+/// does.
+fn lands<'a>(uri: &'a Key, present: &mut HashSet<&'a Key>) -> bool {
+    !uri.is_empty() && present.insert(uri)
+}
+
 /// `tracks` with `uris` added at the end, each once and none empty, and
 /// the ones added.
 pub fn add_tracks(tracks: &[Key], uris: &[Key]) -> (Vec<Key>, Vec<Key>) {
+    let mut present: HashSet<&Key> = tracks.iter().collect();
     let mut updated = tracks.to_vec();
     let mut added = Vec::new();
     for uri in uris {
-        if uri.is_empty() || updated.contains(uri) {
+        if !lands(uri, &mut present) {
             continue;
         }
         updated.push(uri.clone());
         added.push(uri.clone());
     }
     (updated, added)
+}
+
+impl Source {
+    /// The uri scheme a synced playlist of this source takes, so it stays
+    /// what its server holds; none for a device playlist, which takes any
+    /// source's songs.
+    pub fn scheme(self) -> Option<&'static str> {
+        match self {
+            Source::Local => None,
+            Source::Jellyfin => Some("jellyfin:"),
+            Source::Subsonic => Some("subsonic:"),
+        }
+    }
+
+    /// Whether a playlist of this source can hold `uri`.
+    pub fn takes(self, uri: &[u16]) -> bool {
+        self.scheme().is_none_or(|scheme| {
+            let mut units = uri.iter();
+            scheme.encode_utf16().all(|c| units.next() == Some(&c))
+        })
+    }
+}
+
+/// What adding songs to a playlist would do, as positions in the offered
+/// list, in its order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AddPlan {
+    /// The offered songs the playlist's source allows: what is sent to the
+    /// repository.
+    pub addable: Vec<usize>,
+    /// The addable songs that land (see `add_tracks`): not already in the
+    /// playlist, not offered earlier, not empty.
+    pub added: Vec<usize>,
+}
+
+/// What adding `offered` to a playlist of `source` holding `songs` would
+/// do, for the sheet and a drop alike (`PlaylistAddPlan`,
+/// lib/features/playlists/). Songs are provider-namespaced uris, so
+/// `subsonic:101` lands in a playlist holding `jellyfin:101`.
+pub fn plan_add(source: Source, songs: &[Key], offered: &[Key]) -> AddPlan {
+    let mut present: HashSet<&Key> = songs.iter().collect();
+    let mut plan = AddPlan::default();
+    for (i, uri) in offered.iter().enumerate() {
+        if !source.takes(uri) {
+            continue;
+        }
+        plan.addable.push(i);
+        if lands(uri, &mut present) {
+            plan.added.push(i);
+        }
+    }
+    plan
+}
+
+/// Whether a playlist of `source` takes any of `offered`: what a drop
+/// target asks while a drag hovers. Songs already there still count, a
+/// drop of them is a harmless no-op.
+pub fn accepts(source: Source, offered: &[Key]) -> bool {
+    offered.iter().any(|uri| source.takes(uri))
 }
 
 /// Where `uri` stood in `tracks`, and `tracks` without it.
@@ -512,6 +579,51 @@ mod tests {
 
     fn ks(v: &[&str]) -> Vec<Key> {
         v.iter().map(|s| k(s)).collect()
+    }
+
+    #[test]
+    fn a_synced_playlist_takes_only_its_server_s_songs() {
+        let offered = ks(&["file:///a.mp3", "jellyfin:1", "subsonic:1", "plex:1"]);
+        let plan = plan_add(Source::Jellyfin, &[], &offered);
+        assert_eq!(plan.addable, vec![1]);
+        assert_eq!(plan.added, vec![1]);
+        assert_eq!(plan_add(Source::Subsonic, &[], &offered).addable, vec![2]);
+        let local = plan_add(Source::Local, &[], &offered);
+        assert_eq!(local.addable, vec![0, 1, 2, 3]);
+        assert_eq!(local.added, vec![0, 1, 2, 3]);
+        // The scheme is the whole prefix, case and all.
+        assert!(!accepts(
+            Source::Jellyfin,
+            &ks(&["Jellyfin:1", "jellyfin", " jellyfin:1"])
+        ));
+        assert!(accepts(Source::Jellyfin, &ks(&["jellyfin:"])));
+    }
+
+    #[test]
+    fn an_add_counts_each_song_once_by_its_uri() {
+        let songs = ks(&["jellyfin:101", "x", "x"]);
+        let offered = ks(&["subsonic:101", "x", "y", "y", "jellyfin:101"]);
+        let plan = plan_add(Source::Local, &songs, &offered);
+        assert_eq!(plan.addable, vec![0, 1, 2, 3, 4]);
+        assert_eq!(plan.added, vec![0, 2]);
+        // The repository's add lands exactly those.
+        let (_, added) = add_tracks(&songs, &offered);
+        assert_eq!(added, ks(&["subsonic:101", "y"]));
+    }
+
+    #[test]
+    fn nothing_offered_or_nothing_taken_plans_nothing() {
+        assert_eq!(
+            plan_add(Source::Local, &ks(&["a"]), &[]),
+            AddPlan::default()
+        );
+        assert!(!accepts(Source::Local, &[]));
+        let plan = plan_add(Source::Subsonic, &[], &ks(&["jellyfin:1", "file:///a"]));
+        assert_eq!(plan, AddPlan::default());
+        // An empty uri can be offered to a device playlist, but never lands.
+        let plan = plan_add(Source::Local, &[], &[Vec::new(), k("a")]);
+        assert_eq!(plan.addable, vec![0, 1]);
+        assert_eq!(plan.added, vec![1]);
     }
 
     #[test]
