@@ -239,6 +239,25 @@ abstract final class StabilityDiagnostics {
 
   static String describePauseCommand(String source) => 'pause command: $source';
 
+  /// A request Android delivered to the media session (a car, Bluetooth, the
+  /// system resume card) and what came of it: whether a Play was held for
+  /// startup restore or dropped for a newer command, what the "recent" resume
+  /// list offered, a media-key click, a prepare or search request the app does
+  /// not act on, and the player status right after a resume and a few seconds
+  /// later.
+  ///
+  /// Recorded for "Android Auto doesn't start playback by itself" (#1116):
+  /// with these lines, one report after a failed reconnect shows which request
+  /// the car sent, if any, and where it stopped. [event] is a fixed label with
+  /// at most a count, a row number, a duration or a status name. Never a media
+  /// id, search text, URI, title or token.
+  static void mediaSession(String event) {
+    SafeEventLog.instance.record('session', event);
+    _log(describeMediaSession(event));
+  }
+
+  static String describeMediaSession(String event) => 'media session: $event';
+
   /// A track-navigation command that arrived through the platform media session
   /// - Android Auto's on-screen Next/Previous, a steering-wheel or Bluetooth
   /// button, a wired headset, or the notification. [direction] is `next` or
