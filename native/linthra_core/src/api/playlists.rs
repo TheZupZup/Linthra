@@ -8,6 +8,7 @@
 use flutter_rust_bridge::frb;
 
 use crate::ffi::fail_safe;
+use crate::playlist_status::{self, ErrorChange, OwnerChange, Status, Step, SyncState};
 use crate::playlists::{self, Action, Catalog, Entry, Merge, Remote, Source};
 
 pub enum PlSource {
@@ -24,6 +25,48 @@ impl PlSource {
             PlSource::Subsonic => Source::Subsonic,
         }
     }
+
+    fn of(source: Source) -> Self {
+        match source {
+            Source::Local => PlSource::Local,
+            Source::Jellyfin => PlSource::Jellyfin,
+            Source::Subsonic => PlSource::Subsonic,
+        }
+    }
+}
+
+/// A playlist's stored sync state (`PlaylistSyncState`).
+pub enum PlSyncState {
+    LocalOnly,
+    Synced,
+    PendingCreate,
+    PendingUpdate,
+    PendingDelete,
+    SyncFailed,
+}
+
+impl PlSyncState {
+    fn core(&self) -> SyncState {
+        match self {
+            PlSyncState::LocalOnly => SyncState::LocalOnly,
+            PlSyncState::Synced => SyncState::Synced,
+            PlSyncState::PendingCreate => SyncState::PendingCreate,
+            PlSyncState::PendingUpdate => SyncState::PendingUpdate,
+            PlSyncState::PendingDelete => SyncState::PendingDelete,
+            PlSyncState::SyncFailed => SyncState::SyncFailed,
+        }
+    }
+
+    fn of(state: SyncState) -> Self {
+        match state {
+            SyncState::LocalOnly => PlSyncState::LocalOnly,
+            SyncState::Synced => PlSyncState::Synced,
+            SyncState::PendingCreate => PlSyncState::PendingCreate,
+            SyncState::PendingUpdate => PlSyncState::PendingUpdate,
+            SyncState::PendingDelete => PlSyncState::PendingDelete,
+            SyncState::SyncFailed => PlSyncState::SyncFailed,
+        }
+    }
 }
 
 /// A playlist as a merge sees it (see `playlists::Entry`).
@@ -36,8 +79,9 @@ pub struct PlEntry {
     pub edited: bool,
     pub name: Vec<u16>,
     pub tracks: Vec<Vec<u16>>,
-    pub clean: bool,
-    pub failed_create: bool,
+    pub state: PlSyncState,
+    /// An error is kept.
+    pub error: bool,
 }
 
 /// A server playlist in an answer.
@@ -122,17 +166,26 @@ pub fn plan_playlist_merge(
         || {
             let current: Vec<Entry> = current
                 .into_iter()
-                .map(|p| Entry {
-                    source: p.source.core(),
-                    owner: p.owner,
-                    remote_id: p.remote_id,
-                    pushing: p.pushing,
-                    merged_by: p.merged_by,
-                    edited: p.edited,
-                    name: p.name,
-                    tracks: p.tracks,
-                    clean: p.clean,
-                    failed_create: p.failed_create,
+                .map(|p| {
+                    let status = Status {
+                        source: p.source.core(),
+                        state: p.state.core(),
+                        error: p.error,
+                        bound: p.remote_id.is_some(),
+                        owner: None,
+                    };
+                    Entry {
+                        source: status.source,
+                        owner: p.owner,
+                        remote_id: p.remote_id,
+                        pushing: p.pushing,
+                        merged_by: p.merged_by,
+                        edited: p.edited,
+                        name: p.name,
+                        tracks: p.tracks,
+                        clean: playlist_status::clean(&status),
+                        failed_create: playlist_status::failed_create(&status),
+                    }
                 })
                 .collect();
             let answer: Vec<Remote> = answer
@@ -380,4 +433,152 @@ pub fn playlist_index_of_shown(songs: Vec<Vec<u16>>, shown: Vec<Vec<u16>>, index
         },
         || -1,
     )
+}
+
+/// A playlist's standing with its server (see `playlist_status::Status`).
+pub struct PlStatus {
+    pub source: PlSource,
+    pub state: PlSyncState,
+    /// An error is kept.
+    pub error: bool,
+    /// It has a server id.
+    pub bound: bool,
+    pub owner: Option<Vec<u16>>,
+}
+
+impl PlStatus {
+    fn core(self) -> Status {
+        Status {
+            source: self.source.core(),
+            state: self.state.core(),
+            error: self.error,
+            bound: self.bound,
+            owner: self.owner,
+        }
+    }
+}
+
+/// What happened to a playlist (see `playlist_status::Step`).
+pub enum PlStep {
+    Loaded,
+    PushLanded,
+    PushFailed,
+    RetryCreate,
+    Adopted,
+    AsDevice,
+}
+
+impl PlStep {
+    fn core(&self) -> Step {
+        match self {
+            PlStep::Loaded => Step::Loaded,
+            PlStep::PushLanded => Step::PushLanded,
+            PlStep::PushFailed => Step::PushFailed,
+            PlStep::RetryCreate => Step::RetryCreate,
+            PlStep::Adopted => Step::Adopted,
+            PlStep::AsDevice => Step::AsDevice,
+        }
+    }
+}
+
+/// What happens to the error a playlist keeps: kept, cleared, or set to
+/// the message of what just failed.
+pub enum PlErrorChange {
+    Keep,
+    Clear,
+    Message,
+}
+
+/// What happens to a playlist's account: kept, cleared, or set to the
+/// account signed in.
+pub enum PlOwnerChange {
+    Keep,
+    Clear,
+    Account,
+}
+
+/// A playlist's new standing; `bind` binds it to the server id the answer
+/// came with.
+pub struct PlStatusChange {
+    pub source: PlSource,
+    pub state: PlSyncState,
+    pub error: PlErrorChange,
+    pub owner: PlOwnerChange,
+    pub bind: bool,
+}
+
+fn status_change(c: playlist_status::Change) -> PlStatusChange {
+    PlStatusChange {
+        source: PlSource::of(c.source),
+        state: PlSyncState::of(c.state),
+        error: match c.error {
+            ErrorChange::Keep => PlErrorChange::Keep,
+            ErrorChange::Clear => PlErrorChange::Clear,
+            ErrorChange::Set => PlErrorChange::Message,
+        },
+        owner: match c.owner {
+            OwnerChange::Keep => PlOwnerChange::Keep,
+            OwnerChange::Clear => PlOwnerChange::Clear,
+            OwnerChange::Account => PlOwnerChange::Account,
+        },
+        bind: c.bind,
+    }
+}
+
+/// A new playlist's standing (see `playlist_status::created`). A panic
+/// makes it a device playlist, which never reaches a server.
+#[frb(sync)]
+pub fn playlist_new_status(target: PlSource, signed_in: bool) -> PlStatusChange {
+    fail_safe(
+        || status_change(playlist_status::created(target.core(), signed_in)),
+        || PlStatusChange {
+            source: PlSource::Local,
+            state: PlSyncState::LocalOnly,
+            error: PlErrorChange::Keep,
+            owner: PlOwnerChange::Keep,
+            bind: false,
+        },
+    )
+}
+
+/// What `step` does to a playlist (see `playlist_status::step`); none when
+/// it stays as it is. A panic changes nothing.
+#[frb(sync)]
+pub fn playlist_status_step(status: PlStatus, step: PlStep) -> Option<PlStatusChange> {
+    fail_safe(
+        || playlist_status::step(&status.core(), step.core()).map(status_change),
+        || None,
+    )
+}
+
+/// What a create's answer does to the playlist it was sent for (see
+/// `playlist_status::create_answered`). A panic changes nothing.
+#[frb(sync)]
+pub fn playlist_create_answered(
+    status: PlStatus,
+    sent_source: PlSource,
+    sent_owner: Option<Vec<u16>>,
+    signed_out_since: bool,
+    landed: bool,
+) -> Option<PlStatusChange> {
+    fail_safe(
+        || {
+            playlist_status::create_answered(
+                &status.core(),
+                sent_source.core(),
+                sent_owner.as_ref(),
+                signed_out_since,
+                landed,
+            )
+            .map(status_change)
+        },
+        || None,
+    )
+}
+
+/// Whether a playlist's create is out and it has no server id yet. A panic
+/// answers no, so no second create goes out.
+#[frb(sync)]
+pub fn playlist_awaits_create(status: PlStatus) -> bool {
+    fail_safe(|| playlist_status::awaits_create(&status.core()), || false)
 }

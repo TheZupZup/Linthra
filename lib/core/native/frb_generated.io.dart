@@ -460,6 +460,12 @@ abstract class LinthraBridgeApiImplPlatform
   PlSource dco_decode_box_autoadd_pl_source(dynamic raw);
 
   @protected
+  PlStatus dco_decode_box_autoadd_pl_status(dynamic raw);
+
+  @protected
+  PlStatusChange dco_decode_box_autoadd_pl_status_change(dynamic raw);
+
+  @protected
   PlexAddress dco_decode_box_autoadd_plex_address(dynamic raw);
 
   @protected
@@ -1057,6 +1063,9 @@ abstract class LinthraBridgeApiImplPlatform
   PlSource? dco_decode_opt_box_autoadd_pl_source(dynamic raw);
 
   @protected
+  PlStatusChange? dco_decode_opt_box_autoadd_pl_status_change(dynamic raw);
+
+  @protected
   PlexAddress? dco_decode_opt_box_autoadd_plex_address(dynamic raw);
 
   @protected
@@ -1169,10 +1178,16 @@ abstract class LinthraBridgeApiImplPlatform
   PlEntry dco_decode_pl_entry(dynamic raw);
 
   @protected
+  PlErrorChange dco_decode_pl_error_change(dynamic raw);
+
+  @protected
   PlMergePlan dco_decode_pl_merge_plan(dynamic raw);
 
   @protected
   PlMigrate dco_decode_pl_migrate(dynamic raw);
+
+  @protected
+  PlOwnerChange dco_decode_pl_owner_change(dynamic raw);
 
   @protected
   PlRemote dco_decode_pl_remote(dynamic raw);
@@ -1182,6 +1197,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PlSource dco_decode_pl_source(dynamic raw);
+
+  @protected
+  PlStatus dco_decode_pl_status(dynamic raw);
+
+  @protected
+  PlStatusChange dco_decode_pl_status_change(dynamic raw);
+
+  @protected
+  PlStep dco_decode_pl_step(dynamic raw);
+
+  @protected
+  PlSyncState dco_decode_pl_sync_state(dynamic raw);
 
   @protected
   PlayReport dco_decode_play_report(dynamic raw);
@@ -1794,6 +1821,13 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PlSource sse_decode_box_autoadd_pl_source(SseDeserializer deserializer);
+
+  @protected
+  PlStatus sse_decode_box_autoadd_pl_status(SseDeserializer deserializer);
+
+  @protected
+  PlStatusChange sse_decode_box_autoadd_pl_status_change(
+      SseDeserializer deserializer);
 
   @protected
   PlexAddress sse_decode_box_autoadd_plex_address(SseDeserializer deserializer);
@@ -2471,6 +2505,10 @@ abstract class LinthraBridgeApiImplPlatform
   PlSource? sse_decode_opt_box_autoadd_pl_source(SseDeserializer deserializer);
 
   @protected
+  PlStatusChange? sse_decode_opt_box_autoadd_pl_status_change(
+      SseDeserializer deserializer);
+
+  @protected
   PlexAddress? sse_decode_opt_box_autoadd_plex_address(
       SseDeserializer deserializer);
 
@@ -2601,10 +2639,16 @@ abstract class LinthraBridgeApiImplPlatform
   PlEntry sse_decode_pl_entry(SseDeserializer deserializer);
 
   @protected
+  PlErrorChange sse_decode_pl_error_change(SseDeserializer deserializer);
+
+  @protected
   PlMergePlan sse_decode_pl_merge_plan(SseDeserializer deserializer);
 
   @protected
   PlMigrate sse_decode_pl_migrate(SseDeserializer deserializer);
+
+  @protected
+  PlOwnerChange sse_decode_pl_owner_change(SseDeserializer deserializer);
 
   @protected
   PlRemote sse_decode_pl_remote(SseDeserializer deserializer);
@@ -2614,6 +2658,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PlSource sse_decode_pl_source(SseDeserializer deserializer);
+
+  @protected
+  PlStatus sse_decode_pl_status(SseDeserializer deserializer);
+
+  @protected
+  PlStatusChange sse_decode_pl_status_change(SseDeserializer deserializer);
+
+  @protected
+  PlStep sse_decode_pl_step(SseDeserializer deserializer);
+
+  @protected
+  PlSyncState sse_decode_pl_sync_state(SseDeserializer deserializer);
 
   @protected
   PlayReport sse_decode_play_report(SseDeserializer deserializer);
@@ -3256,6 +3312,14 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_pl_source(
       PlSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pl_status(
+      PlStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pl_status_change(
+      PlStatusChange self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_plex_address(
@@ -3978,6 +4042,10 @@ abstract class LinthraBridgeApiImplPlatform
       PlSource? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_pl_status_change(
+      PlStatusChange? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_plex_address(
       PlexAddress? self, SseSerializer serializer);
 
@@ -4110,10 +4178,16 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_pl_entry(PlEntry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_pl_error_change(PlErrorChange self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pl_merge_plan(PlMergePlan self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_migrate(PlMigrate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_owner_change(PlOwnerChange self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_remote(PlRemote self, SseSerializer serializer);
@@ -4123,6 +4197,19 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_pl_source(PlSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_status(PlStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_status_change(
+      PlStatusChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_step(PlStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_sync_state(PlSyncState self, SseSerializer serializer);
 
   @protected
   void sse_encode_play_report(PlayReport self, SseSerializer serializer);
