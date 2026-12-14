@@ -803,12 +803,6 @@ abstract class AppLocalizations {
   /// **'GitHub'**
   String get settingsGitHub;
 
-  /// No description provided for @settingsLatestRelease.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest release'**
-  String get settingsLatestRelease;
-
   /// No description provided for @settingsSourceCode.
   ///
   /// In en, this message translates to:
@@ -886,12 +880,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What\'s new'**
   String get settingsWhatsNew;
-
-  /// No description provided for @settingsVersionNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Version {version}'**
-  String settingsVersionNumber(String version);
 
   /// No description provided for @settingsAudio.
   ///

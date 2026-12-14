@@ -472,9 +472,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsGitHub => 'GitHub';
 
   @override
-  String get settingsLatestRelease => 'Dernière version';
-
-  @override
   String get settingsSourceCode => 'Code source';
 
   @override
@@ -516,11 +513,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsWhatsNew => 'Nouveautés';
-
-  @override
-  String settingsVersionNumber(String version) {
-    return 'Version $version';
-  }
 
   @override
   String get settingsAudio => 'Audio';

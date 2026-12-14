@@ -316,7 +316,6 @@
   "settingsJoinCommunity": "Join the community",
   "settingsShareLinthra": "Share Linthra",
   "settingsGitHub": "GitHub",
-  "settingsLatestRelease": "Latest release",
   "settingsSourceCode": "Source code",
   "settingsReleases": "Releases",
   "settingsLicense": "License (AGPL-3.0-or-later)",
@@ -330,14 +329,6 @@
   "settingsPrivacyPolicy": "Privacy policy",
   "settingsAppInfoCopied": "App info copied to the clipboard.",
   "settingsWhatsNew": "What's new",
-  "settingsVersionNumber": "Version {version}",
-  "@settingsVersionNumber": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "settingsAudio": "Audio",
   "settingsAudioOutput": "Audio output",
   "settingsAudioRefresh": "Refresh outputs",

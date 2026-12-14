@@ -8,7 +8,6 @@ import 'package:linthra/core/app_info.dart';
 import 'package:linthra/core/services/external_link_launcher.dart';
 import 'package:linthra/core/services/share_service.dart';
 import 'package:linthra/data/repositories/share_service_provider.dart';
-import 'package:linthra/features/settings/about/whats_new_section.dart';
 import 'package:linthra/features/settings/hub/about_screen.dart';
 
 class _FakeLinkLauncher implements ExternalLinkLauncher {
@@ -108,14 +107,18 @@ void main() {
       expect(find.text('Privacy policy'), findsOneWidget);
     });
 
-    testWidgets('composes the "What\'s new" section for the running version',
+    testWidgets('"What\'s new" is a link, not in-app release notes',
         (tester) async {
-      await _pump(tester);
+      final _Fakes fakes = await _pump(tester);
 
+      // The old static card showed the version next to bundled highlights.
+      expect(find.text('Version ${AppInfo.version}'), findsNothing);
       expect(find.text("What's new"), findsOneWidget);
-      expect(find.text('Version ${AppInfo.version}'), findsOneWidget);
-      // The static highlights are shown verbatim.
-      expect(find.text(WhatsNewSection.releaseNotes.first), findsOneWidget);
+
+      await tester.tap(find.text("What's new"));
+      await tester.pumpAndSettle();
+      expect(fakes.launcher.opened,
+          Uri.parse('https://github.com/TheZupZup/Linthra/releases/latest'));
     });
 
     testWidgets('can replay the welcome tour from About', (tester) async {
@@ -176,7 +179,8 @@ void main() {
 
       expect(find.text('Join the community'), findsOneWidget);
       expect(find.text('GitHub'), findsOneWidget);
-      expect(find.text('Latest release'), findsOneWidget);
+      expect(find.text("What's new"), findsOneWidget);
+      expect(find.text('Latest release'), findsNothing);
 
       await tester.tap(find.text('Join the community'));
       await tester.pumpAndSettle();
@@ -187,7 +191,7 @@ void main() {
       expect(fakes.launcher.opened,
           Uri.parse('https://github.com/TheZupZup/Linthra'));
 
-      await tester.tap(find.text('Latest release'));
+      await tester.tap(find.text("What's new"));
       await tester.pumpAndSettle();
       expect(fakes.launcher.opened,
           Uri.parse('https://github.com/TheZupZup/Linthra/releases/latest'));

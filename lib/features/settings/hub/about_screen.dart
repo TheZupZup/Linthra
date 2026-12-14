@@ -11,7 +11,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../appearance/selected_logo_mark.dart';
 import '../about/support_section.dart';
-import '../about/whats_new_section.dart';
 import 'settings_detail_scaffold.dart';
 
 /// The "About" page of the Settings hub.
@@ -36,7 +35,9 @@ class AboutScreen extends ConsumerWidget {
   // ever tapped.
   static const String _communityUrl = 'https://reddit.com/r/Linthra';
   static const String _githubUrl = 'https://github.com/TheZupZup/Linthra';
-  static const String _latestReleaseUrl =
+  // "What's new" points at the latest GitHub release notes instead of copy
+  // shipped in the app, so it never goes stale between builds.
+  static const String _whatsNewUrl =
       'https://github.com/TheZupZup/Linthra/releases/latest';
 
   /// The invite handed to the system share sheet - the app's name, what it is,
@@ -58,8 +59,6 @@ class AboutScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         const _BuildInfoCard(),
         const SizedBox(height: AppSpacing.md),
-        const WhatsNewSection(),
-        const SizedBox(height: AppSpacing.md),
         Card(
           child: ListTile(
             leading: const Icon(Icons.auto_awesome_outlined),
@@ -76,7 +75,7 @@ class AboutScreen extends ConsumerWidget {
           onJoinCommunity: () => _open(context, ref, _communityUrl),
           onShare: canShare ? () => _share(context, ref) : null,
           onOpenGitHub: () => _open(context, ref, _githubUrl),
-          onOpenLatestRelease: () => _open(context, ref, _latestReleaseUrl),
+          onOpenWhatsNew: () => _open(context, ref, _whatsNewUrl),
         ),
         const SizedBox(height: AppSpacing.md),
         _LinksCard(
@@ -222,9 +221,9 @@ class _InfoRow extends StatelessWidget {
 
 /// Optional community & sharing links.
 ///
-/// Joining the community, opening GitHub, and viewing the latest release open
-/// public pages in the browser; "Share Linthra" hands the system share sheet a
-/// short invite. Everything here is voluntary and quiet - no popups, no account
+/// Joining the community, opening GitHub, and "What's new" (the latest release)
+/// open public pages in the browser; "Share Linthra" hands the system share
+/// sheet a short invite. Everything here is voluntary and quiet - no popups, no account
 /// or login, no tracking - an invitation, never a gate. The "Share Linthra" row
 /// is shown only when [onShare] is non-null (a device with a native share
 /// sheet); otherwise it is omitted.
@@ -233,13 +232,13 @@ class _CommunityCard extends StatelessWidget {
     required this.onJoinCommunity,
     required this.onShare,
     required this.onOpenGitHub,
-    required this.onOpenLatestRelease,
+    required this.onOpenWhatsNew,
   });
 
   final VoidCallback onJoinCommunity;
   final VoidCallback? onShare;
   final VoidCallback onOpenGitHub;
-  final VoidCallback onOpenLatestRelease;
+  final VoidCallback onOpenWhatsNew;
 
   @override
   Widget build(BuildContext context) {
@@ -269,8 +268,8 @@ class _CommunityCard extends StatelessWidget {
           const Divider(height: 0),
           _LinkRow(
             icon: Icons.new_releases_outlined,
-            label: context.l10n.settingsLatestRelease,
-            onTap: onOpenLatestRelease,
+            label: context.l10n.settingsWhatsNew,
+            onTap: onOpenWhatsNew,
           ),
         ],
       ),
