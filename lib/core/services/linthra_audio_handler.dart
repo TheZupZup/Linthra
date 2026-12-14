@@ -212,9 +212,42 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     // with the engine's audio-focus auto-resume disabled, no longer happens.
     StabilityDiagnostics.playCommand('media-session');
     final int generation = ++_transportGeneration;
-    await _startupRestoreSettled();
-    if (_detached || generation != _transportGeneration) return;
+    final Stopwatch held = Stopwatch()..start();
+    if (await _startupRestoreSettled()) {
+      _trace('play: held ${held.elapsedMilliseconds}ms for restore');
+    }
+    if (_detached) return;
+    if (generation != _transportGeneration) {
+      _trace('play: dropped for a newer command');
+      return;
+    }
     await _controller.play();
+    _traceOutcome('play');
+  }
+
+  /// Records a media-session event in the local diagnostics log.
+  void _trace(String event) => StabilityDiagnostics.mediaSession(event);
+
+  /// How long after a resume the player status is read again, long enough for
+  /// the audio focus request and the engine start to have settled.
+  @visibleForTesting
+  static const Duration outcomeCheckDelay = Duration(seconds: 3);
+
+  Timer? _outcomeCheck;
+
+  /// Records the player status right after [label] reached the controller and
+  /// again after [outcomeCheckDelay], so a resume that was refused further
+  /// down (audio focus, the engine) shows up as a status that never became
+  /// `playing`.
+  void _traceOutcome(String label) {
+    _trace('$label: forwarded, ${_controller.state.status.name}');
+    _outcomeCheck?.cancel();
+    _outcomeCheck = Timer(outcomeCheckDelay, () {
+      _outcomeCheck = null;
+      if (_detached) return;
+      _trace('$label: ${outcomeCheckDelay.inSeconds}s later '
+          '${_controller.state.status.name}');
+    });
   }
 
   /// Waits for the saved session while a cold start is still putting it back.
@@ -223,11 +256,15 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
   /// first requests (the "recent" browse, Play, the pick of the recent row)
   /// and delivers them as soon as the session attaches, which is before
   /// startup restore has run. Answered right away they see an empty player.
-  Future<void> _startupRestoreSettled() async {
+  ///
+  /// Returns whether it had to wait.
+  Future<bool> _startupRestoreSettled() async {
     final Future<void>? restoring = _startupRestore;
-    if (restoring != null && _controller.state.currentTrack == null) {
-      await restoring;
+    if (restoring == null || _controller.state.currentTrack != null) {
+      return false;
     }
+    await restoring;
+    return true;
   }
 
   @override
@@ -246,6 +283,7 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
   @override
   Future<void> stop() async {
     if (_detached) return;
+    _trace('stop');
     _transportGeneration++;
     await _controller.stop();
     await super.stop();
@@ -414,9 +452,10 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
       // can start it, instead of an empty list that makes the car start fresh.
       // On a cold start this arrives before the saved queue is back, and an
       // empty answer here is what stops the car's automatic playback.
-      await _startupRestoreSettled();
+      final bool waited = await _startupRestoreSettled();
       final nodes = _tree.recentNodes(_controller.state);
-      _log('browse: recent -> ${nodes.length} children');
+      _trace('recent: ${nodes.length} item(s)'
+          '${waited ? ' after restore' : ''}');
       return nodes.map(_mediaItemForNode).toList();
     }
     final nodes = await _tree.childrenOf(parentMediaId, _controller.state);
@@ -428,6 +467,70 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
         '${page.length == nodes.length ? '' : ' of ${nodes.length}'} children');
     return page.map(_mediaItemForNode).toList();
   }
+
+  // The requests below are advertised by `audio_service` on every session but
+  // not acted on here. They only leave a trace, so a report shows whether a
+  // car or the system sent one of them instead of Play.
+
+  @override
+  Future<void> prepare() async {
+    _trace('prepare: not handled');
+    await super.prepare();
+  }
+
+  @override
+  Future<void> prepareFromMediaId(
+    String mediaId, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    _trace('prepare from id: ${_categoryOf(mediaId)}, not handled');
+    await super.prepareFromMediaId(mediaId, extras);
+  }
+
+  @override
+  Future<void> prepareFromSearch(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    _trace('prepare from search: ${_queryKind(query)}, not handled');
+    await super.prepareFromSearch(query, extras);
+  }
+
+  @override
+  Future<void> playFromSearch(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    _trace('play from search: ${_queryKind(query)}, not handled');
+    await super.playFromSearch(query, extras);
+  }
+
+  @override
+  Future<void> playFromUri(Uri uri, [Map<String, dynamic>? extras]) async {
+    _trace('play from uri: not handled');
+    await super.playFromUri(uri, extras);
+  }
+
+  /// A media key (headset, steering wheel, a car sending KEYCODE_MEDIA_PLAY).
+  /// `audio_service` turns a real Play key into this toggle, so the trace
+  /// records what the session reported, which decides play or pause.
+  @override
+  Future<void> click([audio.MediaButton button = audio.MediaButton.media]) {
+    if (_detached) return Future<void>.value();
+    final bool playing = playbackState.value.playing;
+    _trace('click: ${button.name}, session ${playing ? 'playing' : 'paused'}');
+    return super.click(button);
+  }
+
+  @override
+  Future<void> onTaskRemoved() async {
+    _trace('task removed');
+    await super.onTaskRemoved();
+  }
+
+  /// Whether a search request carried words, never the words themselves.
+  static String _queryKind(String query) =>
+      query.trim().isEmpty ? 'empty query' : 'with query';
 
   /// Numbers each [playFromMediaId] as it arrives, and the newest of them that
   /// has reached the controller, so a selection that took longer to look up
@@ -449,8 +552,12 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
       // The car resuming a cold start picks the restored row before it is
       // back in the queue, so wait for it, then drop the pick if a Pause,
       // Stop or newer command came in meanwhile.
-      await _startupRestoreSettled();
-      if (_detached || generation != _transportGeneration) return;
+      final bool waited = await _startupRestoreSettled();
+      if (_detached) return;
+      if (generation != _transportGeneration) {
+        _trace('pick: dropped for a newer command');
+        return;
+      }
       // A Queue row is a place in the live queue, so picking one moves there,
       // like a row of the car's Up Next list ([skipToQueueItem]) or of the
       // queue on the phone. Loading the rows as a new queue instead dropped
@@ -460,6 +567,9 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
       // move in between.
       final int at = _tree.queuePositionOf(mediaId, _controller.state);
       _log('play: ${_categoryOf(mediaId)} resolved=${at >= 0}');
+      _trace(at < 0
+          ? 'pick: queue row not found'
+          : 'pick: queue row $at${waited ? ' after restore' : ''}');
       if (at < 0) return;
       // The newest pick from here on: an earlier one still being looked up
       // must not replace it when it lands.
@@ -469,17 +579,22 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
       // resumed from the car).
       if (at > 0) {
         await _controller.playFromQueue(at - 1);
+        _traceOutcome('pick');
       } else if (!_controller.state.isPlayingOrStalled) {
         await play();
       }
       return;
     }
+    _trace('pick: ${_categoryOf(mediaId)}');
     final request = await _tree.resolve(mediaId, _controller.state);
     // Secret-free selection trace: which category was picked and whether it
     // resolved to something playable - useful when "controls don't work" turns
     // out to be a stale id resolving to nothing.
     _log('play: ${_categoryOf(mediaId)} resolved=${request != null}');
-    if (request == null) return;
+    if (request == null) {
+      _trace('pick: not found');
+      return;
+    }
     // Re-checked after the await, not only before it: resolving a media id is
     // asynchronous (it reads the catalog), so this handler can be detached
     // while it runs - a reconnect rebinding the session is exactly that shape.
@@ -502,6 +617,7 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     // this handler stays a thin, output-agnostic bridge.
     await _controller.playTracks(request.tracks,
         startIndex: request.startIndex);
+    _traceOutcome('pick');
   }
 
   // ------------------------------------------------------------------------
@@ -1058,6 +1174,8 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
   /// longer speaks for.
   Future<void> dispose() async {
     _detached = true;
+    _outcomeCheck?.cancel();
+    _outcomeCheck = null;
     await _coverReadySub?.cancel();
     _coverReadySub = null;
     await _subscription.cancel();
@@ -1231,6 +1349,7 @@ Future<LinthraAudioHandler?> _attachMediaSession(
     }
     _attachedHandler = handler;
     _log('media session attached (Android Auto browser ready)');
+    StabilityDiagnostics.mediaSession('attached');
     return handler;
   } catch (error) {
     // The error here is a platform/plugin init failure (e.g. unsupported

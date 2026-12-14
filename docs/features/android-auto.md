@@ -471,6 +471,31 @@ fault, and they need completely different fixes.
    again; a second `AudioService.init` would leave two handlers mirroring into
    one session.
 
+### Playback doesn't start by itself when the car reconnects
+
+With Android Auto's automatic playback on, the car should resume the restored
+song on reconnect (#1116). If it doesn't, reconnect, wait a few seconds, then
+open **Report a bug** on the phone with recent app events included and look at
+the `session:` lines. They are kept in memory only and leave the phone only if
+you copy or share the report.
+
+- `session: attached` near the top means the car started a fresh Linthra
+  engine (cold path). Without it the app was already running.
+- `session: recent: 1 item(s)` means the car asked for the resume item and got
+  the restored song. `0 item(s)` means nothing was loaded to offer.
+- `play: forwarded, paused` then `play: 3s later playing` is a resume that
+  worked. `3s later paused` means Play reached the player but it didn't start
+  (look for an `audio-focus:` line around it).
+- `play: held ...ms for restore` and `play: dropped for a newer command` show a
+  Play that waited for startup restore or lost to a Pause/Stop.
+- `click: media, session playing|paused` is a media key; it toggles, so a key
+  sent while the session reported playing pauses instead.
+- `prepare...`, `play from search...` or `play from uri...` lines ending in
+  `not handled` mean the car sent a request Linthra doesn't act on yet.
+- No `session:` line at all after the reconnect means the request never reached
+  the Dart side. On a cable, `adb logcat | grep -i "flutterEngine warmed up"`
+  shows whether the media service was recreated on connect.
+
 ### Cast vs Android Auto
 
 - When a **Cast** session is active, Android Auto's transport and track

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart' as audio;
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/diagnostics/safe_event_log.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/repeat_mode.dart';
 import 'package:linthra/core/models/track.dart';
@@ -150,6 +152,8 @@ void main() {
       }
 
       test('early play waits for the saved queue and position', () async {
+        SafeEventLog.instance.clear();
+        addTearDown(SafeEventLog.instance.clear);
         final pending = handler.play();
         await _settle();
 
@@ -164,9 +168,15 @@ void main() {
         expect(controller.state.position, const Duration(seconds: 155));
         expect(controller.state.previous.single.id, 'a');
         expect(controller.state.upNext.single.id, 'c');
+        expect(
+          SafeEventLog.instance.lines,
+          contains(matches(RegExp(r'^session: play: held \d+ms for restore$'))),
+        );
       });
 
       test('pause cancels a pending startup play', () async {
+        SafeEventLog.instance.clear();
+        addTearDown(SafeEventLog.instance.clear);
         final pending = handler.play();
         await handler.pause();
 
@@ -176,6 +186,8 @@ void main() {
 
         expect(controller.pauseCount, 1);
         expect(controller.playCount, 0);
+        expect(SafeEventLog.instance.lines,
+            contains('session: play: dropped for a newer command'));
       });
 
       test('stop cancels a pending startup play', () async {
@@ -315,6 +327,140 @@ void main() {
         await pending;
 
         expect(controller.playCount, 0);
+      });
+    });
+
+    group('media session trace for car resume reports (#1116)', () {
+      // A failed automatic resume leaves no visible symptom besides silence,
+      // so these lines are what a bug report after a reconnect has to go on.
+      // Each request the car can send must leave one, with nothing in it
+      // that names the music.
+
+      List<String> sessionLines() => SafeEventLog.instance.lines
+          .where((String line) => line.startsWith('session: '))
+          .toList();
+
+      setUp(SafeEventLog.instance.clear);
+      tearDown(SafeEventLog.instance.clear);
+
+      test('a resume records the status right away and a few seconds later',
+          () {
+        fakeAsync((FakeAsync async) {
+          controller.restoreSession(
+            tracks: _library,
+            startIndex: 1,
+            position: const Duration(seconds: 42),
+          );
+          async.flushMicrotasks();
+
+          handler.play();
+          async.flushMicrotasks();
+          expect(sessionLines(), <String>['session: play: forwarded, paused']);
+
+          controller.emit(
+            controller.state.copyWith(status: PlaybackStatus.playing),
+          );
+          async.elapse(LinthraAudioHandler.outcomeCheckDelay);
+          expect(sessionLines().last, 'session: play: 3s later playing');
+        });
+      });
+
+      test('a resume refused further down shows as never playing', () {
+        fakeAsync((FakeAsync async) {
+          controller.restoreSession(tracks: _library);
+          async.flushMicrotasks();
+
+          handler.play();
+          async.elapse(LinthraAudioHandler.outcomeCheckDelay);
+
+          expect(sessionLines(), <String>[
+            'session: play: forwarded, paused',
+            'session: play: 3s later paused',
+          ]);
+        });
+      });
+
+      test('a detached handler records no late outcome', () {
+        fakeAsync((FakeAsync async) {
+          controller.restoreSession(tracks: _library);
+          async.flushMicrotasks();
+
+          handler.play();
+          async.flushMicrotasks();
+          handler.dispose();
+          async.elapse(LinthraAudioHandler.outcomeCheckDelay);
+
+          expect(sessionLines(), <String>['session: play: forwarded, paused']);
+        });
+      });
+
+      test('requests the app does not act on are recorded, without content',
+          () async {
+        await controller.restoreSession(tracks: _library);
+        await handler.prepare();
+        await handler.prepareFromMediaId(MediaId.queueItem(0, '/a.mp3'));
+        await handler.prepareFromSearch('');
+        await handler.playFromSearch('  ');
+        await handler.playFromSearch('Song a');
+        await handler.playFromUri(Uri.parse('https://example.invalid/a.mp3'));
+
+        expect(sessionLines(), <String>[
+          'session: prepare: not handled',
+          'session: prepare from id: queue-item, not handled',
+          'session: prepare from search: empty query, not handled',
+          'session: play from search: empty query, not handled',
+          'session: play from search: with query, not handled',
+          'session: play from uri: not handled',
+        ]);
+        expect(controller.playCount, 0,
+            reason: 'tracing must not change what these requests do');
+        expect(controller.state.currentTrack?.id, 'a');
+      });
+
+      test('a media key records what the session reported before toggling',
+          () async {
+        await controller.restoreSession(tracks: _library);
+        await _settle();
+
+        await handler.click();
+
+        expect(sessionLines().first, 'session: click: media, session paused');
+        expect(controller.playCount, 1);
+      });
+
+      test('the resume list and the pick are recorded with counts only',
+          () async {
+        await controller.restoreSession(tracks: _library, startIndex: 1);
+        await _settle();
+
+        final List<audio.MediaItem> recent =
+            await handler.getChildren(audio.AudioService.recentRootId);
+        await handler.playFromMediaId(recent.single.id);
+        await handler.playFromMediaId(MediaId.queueItem(9, '/gone.mp3'));
+
+        expect(sessionLines(), <String>[
+          'session: recent: 1 item(s)',
+          'session: pick: queue row 0',
+          'session: play: forwarded, paused',
+          'session: pick: queue row not found',
+        ]);
+      });
+
+      test('no trace line carries a title, path or search text', () async {
+        await controller.restoreSession(tracks: _library);
+        await _settle();
+        await handler.getChildren(audio.AudioService.recentRootId);
+        await handler.playFromSearch('Song b by Artist b');
+        await handler.playFromMediaId(MediaId.queueItem(0, '/a.mp3'));
+        await handler.stop();
+
+        for (final String line in sessionLines()) {
+          expect(line, isNot(contains('Song')));
+          expect(line, isNot(contains('Artist')));
+          expect(line, isNot(contains('.mp3')));
+          expect(line, isNot(contains('/')));
+        }
+        expect(sessionLines(), contains('session: stop'));
       });
     });
 
