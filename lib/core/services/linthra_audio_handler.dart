@@ -212,12 +212,22 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     // with the engine's audio-focus auto-resume disabled, no longer happens.
     StabilityDiagnostics.playCommand('media-session');
     final int generation = ++_transportGeneration;
+    await _startupRestoreSettled();
+    if (_detached || generation != _transportGeneration) return;
+    await _controller.play();
+  }
+
+  /// Waits for the saved session while a cold start is still putting it back.
+  ///
+  /// When Android Auto starts the process, `audio_service` queues the car's
+  /// first requests (the "recent" browse, Play, the pick of the recent row)
+  /// and delivers them as soon as the session attaches, which is before
+  /// startup restore has run. Answered right away they see an empty player.
+  Future<void> _startupRestoreSettled() async {
     final Future<void>? restoring = _startupRestore;
     if (restoring != null && _controller.state.currentTrack == null) {
       await restoring;
     }
-    if (_detached || generation != _transportGeneration) return;
-    await _controller.play();
   }
 
   @override
@@ -402,6 +412,9 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     if (parentMediaId == audio.AudioService.recentRootId) {
       // Android Auto's "resume" ask: offer the restored current song so it
       // can start it, instead of an empty list that makes the car start fresh.
+      // On a cold start this arrives before the saved queue is back, and an
+      // empty answer here is what stops the car's automatic playback.
+      await _startupRestoreSettled();
       final nodes = _tree.recentNodes(_controller.state);
       _log('browse: recent -> ${nodes.length} children');
       return nodes.map(_mediaItemForNode).toList();
@@ -429,7 +442,15 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
   ]) async {
     if (_detached) return;
     final int selection = ++_selections;
+    // A pick is the newest transport intent: a Play still held for startup
+    // restore must not resume on top of it.
+    final int generation = ++_transportGeneration;
     if (MediaId.isQueueItem(mediaId)) {
+      // The car resuming a cold start picks the restored row before it is
+      // back in the queue, so wait for it, then drop the pick if a Pause,
+      // Stop or newer command came in meanwhile.
+      await _startupRestoreSettled();
+      if (_detached || generation != _transportGeneration) return;
       // A Queue row is a place in the live queue, so picking one moves there,
       // like a row of the car's Up Next list ([skipToQueueItem]) or of the
       // queue on the phone. Loading the rows as a new queue instead dropped
