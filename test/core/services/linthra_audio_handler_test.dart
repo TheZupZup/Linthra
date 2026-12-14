@@ -211,6 +211,101 @@ void main() {
         expect(controller.playCount, 1);
       });
 
+      test('a resume ask during startup lists the restored song', () async {
+        // Android Auto's cold start: the "recent" browse is delivered as soon
+        // as the session attaches, before startup restore has run. Answered
+        // empty, the car has nothing to resume and never starts playback.
+        final Future<List<audio.MediaItem>> recent =
+            handler.getChildren(audio.AudioService.recentRootId);
+        await _settle();
+
+        await restoreQueue();
+        startup.complete();
+
+        final List<audio.MediaItem> items = await recent;
+        expect(items, hasLength(1));
+        expect(items.single.id, MediaId.queueItem(0, '/b.mp3'));
+        expect(controller.playCount, 0,
+            reason: 'listing the resume item must not start playback');
+      });
+
+      test('picking the restored song during startup resumes it once',
+          () async {
+        final Future<void> pick =
+            handler.playFromMediaId(MediaId.queueItem(0, '/b.mp3'));
+        await _settle();
+        expect(controller.playCount, 0);
+
+        await restoreQueue();
+        startup.complete();
+        await pick;
+
+        expect(controller.playCount, 1);
+        expect(controller.state.currentTrack?.id, 'b');
+        expect(controller.state.position, const Duration(seconds: 155));
+      });
+
+      test('Play and the resume pick during startup resume only once',
+          () async {
+        final Future<void> play = handler.play();
+        final Future<void> pick =
+            handler.playFromMediaId(MediaId.queueItem(0, '/b.mp3'));
+
+        await restoreQueue();
+        startup.complete();
+        await Future.wait([play, pick]);
+
+        expect(controller.playCount, 1);
+      });
+
+      test('the resume pick then Play during startup resume only once',
+          () async {
+        final Future<void> pick =
+            handler.playFromMediaId(MediaId.queueItem(0, '/b.mp3'));
+        final Future<void> play = handler.play();
+
+        await restoreQueue();
+        startup.complete();
+        await Future.wait([pick, play]);
+
+        expect(controller.playCount, 1);
+      });
+
+      test('pause cancels a resume pick held for startup', () async {
+        final Future<void> pick =
+            handler.playFromMediaId(MediaId.queueItem(0, '/b.mp3'));
+        await handler.pause();
+
+        await restoreQueue();
+        startup.complete();
+        await pick;
+
+        expect(controller.pauseCount, 1);
+        expect(controller.playCount, 0);
+      });
+
+      test('stop cancels a resume pick held for startup', () async {
+        final Future<void> pick =
+            handler.playFromMediaId(MediaId.queueItem(0, '/b.mp3'));
+        await handler.stop();
+
+        await restoreQueue();
+        startup.complete();
+        await pick;
+
+        expect(controller.stopCount, 1);
+        expect(controller.playCount, 0);
+      });
+
+      test('a resume ask with nothing saved stays empty', () async {
+        final Future<List<audio.MediaItem>> recent =
+            handler.getChildren(audio.AudioService.recentRootId);
+        startup.complete();
+
+        expect(await recent, isEmpty);
+        expect(controller.playCount, 0);
+      });
+
       test('detached handler cannot resume after restoration', () async {
         final pending = handler.play();
         await handler.dispose();
