@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `action`, `core`, `index`
+// These functions are ignored because they are not marked as `pub`: `action`, `core`, `core`, `core`, `core`, `index`, `of`, `of`, `status_change`
 
 /// How one source's answer folds into the playlists (see
 /// `playlists::plan_merge`). A panic keeps every playlist as it is.
@@ -112,6 +112,41 @@ PlatformInt64 playlistIndexOfShown(
         required int index}) =>
     LinthraBridge.instance.api.crateApiPlaylistsPlaylistIndexOfShown(
         songs: songs, shown: shown, index: index);
+
+/// A new playlist's standing (see `playlist_status::created`). A panic
+/// makes it a device playlist, which never reaches a server.
+PlStatusChange playlistNewStatus(
+        {required PlSource target, required bool signedIn}) =>
+    LinthraBridge.instance.api
+        .crateApiPlaylistsPlaylistNewStatus(target: target, signedIn: signedIn);
+
+/// What `step` does to a playlist (see `playlist_status::step`); none when
+/// it stays as it is. A panic changes nothing.
+PlStatusChange? playlistStatusStep(
+        {required PlStatus status, required PlStep step}) =>
+    LinthraBridge.instance.api
+        .crateApiPlaylistsPlaylistStatusStep(status: status, step: step);
+
+/// What a create's answer does to the playlist it was sent for (see
+/// `playlist_status::create_answered`). A panic changes nothing.
+PlStatusChange? playlistCreateAnswered(
+        {required PlStatus status,
+        required PlSource sentSource,
+        Uint16List? sentOwner,
+        required bool signedOutSince,
+        required bool landed}) =>
+    LinthraBridge.instance.api.crateApiPlaylistsPlaylistCreateAnswered(
+        status: status,
+        sentSource: sentSource,
+        sentOwner: sentOwner,
+        signedOutSince: signedOutSince,
+        landed: landed);
+
+/// Whether a playlist's create is out and it has no server id yet. A panic
+/// answers no, so no second create goes out.
+bool playlistAwaitsCreate({required PlStatus status}) =>
+    LinthraBridge.instance.api
+        .crateApiPlaylistsPlaylistAwaitsCreate(status: status);
 
 /// What becomes of a playlist; for `Adopt`, the answer's playlist adopted
 /// and whether that changes anything.
@@ -268,8 +303,10 @@ class PlEntry {
   final bool edited;
   final Uint16List name;
   final List<Uint16List> tracks;
-  final bool clean;
-  final bool failedCreate;
+  final PlSyncState state;
+
+  /// An error is kept.
+  final bool error;
 
   const PlEntry({
     required this.source,
@@ -280,8 +317,8 @@ class PlEntry {
     required this.edited,
     required this.name,
     required this.tracks,
-    required this.clean,
-    required this.failedCreate,
+    required this.state,
+    required this.error,
   });
 
   @override
@@ -294,8 +331,8 @@ class PlEntry {
       edited.hashCode ^
       name.hashCode ^
       tracks.hashCode ^
-      clean.hashCode ^
-      failedCreate.hashCode;
+      state.hashCode ^
+      error.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -310,8 +347,17 @@ class PlEntry {
           edited == other.edited &&
           name == other.name &&
           tracks == other.tracks &&
-          clean == other.clean &&
-          failedCreate == other.failedCreate;
+          state == other.state &&
+          error == other.error;
+}
+
+/// What happens to the error a playlist keeps: kept, cleared, or set to
+/// the message of what just failed.
+enum PlErrorChange {
+  keep,
+  clear,
+  message,
+  ;
 }
 
 class PlMergePlan {
@@ -359,6 +405,15 @@ class PlMigrate {
           runtimeType == other.runtimeType &&
           tracks == other.tracks &&
           sourceScheme == other.sourceScheme;
+}
+
+/// What happens to a playlist's account: kept, cleared, or set to the
+/// account signed in.
+enum PlOwnerChange {
+  keep,
+  clear,
+  account,
+  ;
 }
 
 /// A server playlist in an answer.
@@ -412,5 +467,104 @@ enum PlSource {
   local,
   jellyfin,
   subsonic,
+  ;
+}
+
+/// A playlist's standing with its server (see `playlist_status::Status`).
+class PlStatus {
+  final PlSource source;
+  final PlSyncState state;
+
+  /// An error is kept.
+  final bool error;
+
+  /// It has a server id.
+  final bool bound;
+  final Uint16List? owner;
+
+  const PlStatus({
+    required this.source,
+    required this.state,
+    required this.error,
+    required this.bound,
+    this.owner,
+  });
+
+  @override
+  int get hashCode =>
+      source.hashCode ^
+      state.hashCode ^
+      error.hashCode ^
+      bound.hashCode ^
+      owner.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlStatus &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          state == other.state &&
+          error == other.error &&
+          bound == other.bound &&
+          owner == other.owner;
+}
+
+/// A playlist's new standing; `bind` binds it to the server id the answer
+/// came with.
+class PlStatusChange {
+  final PlSource source;
+  final PlSyncState state;
+  final PlErrorChange error;
+  final PlOwnerChange owner;
+  final bool bind;
+
+  const PlStatusChange({
+    required this.source,
+    required this.state,
+    required this.error,
+    required this.owner,
+    required this.bind,
+  });
+
+  @override
+  int get hashCode =>
+      source.hashCode ^
+      state.hashCode ^
+      error.hashCode ^
+      owner.hashCode ^
+      bind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlStatusChange &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          state == other.state &&
+          error == other.error &&
+          owner == other.owner &&
+          bind == other.bind;
+}
+
+/// What happened to a playlist (see `playlist_status::Step`).
+enum PlStep {
+  loaded,
+  pushLanded,
+  pushFailed,
+  retryCreate,
+  adopted,
+  asDevice,
+  ;
+}
+
+/// A playlist's stored sync state (`PlaylistSyncState`).
+enum PlSyncState {
+  localOnly,
+  synced,
+  pendingCreate,
+  pendingUpdate,
+  pendingDelete,
+  syncFailed,
   ;
 }

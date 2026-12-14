@@ -19,6 +19,7 @@ import '../../core/sources/jellyfin/jellyfin_track_mapper.dart';
 import '../../core/sources/music_provider.dart';
 import '../../core/sources/plex/plex_track_mapper.dart';
 import '../../core/sources/subsonic/subsonic_track_mapper.dart';
+import 'playlist_status.dart';
 
 /// The app's [PlaylistRepository]: a local, persisted set of playlists with
 /// optional best-effort server sync layered on top, across any number of
@@ -45,7 +46,10 @@ import '../../core/sources/subsonic/subsonic_track_mapper.dart';
 /// What each change and each server answer does to the playlists is decided
 /// in the Rust core (native/linthra_core/src/playlists.rs): how an answer
 /// folds in, what an edit does to a song list, how old bare ids are
-/// re-keyed, what a sign-out leaves. This class holds the playlists, the
+/// re-keyed, what a sign-out leaves. Where each playlist stands with its
+/// server (sync state, error, server id, account) after a create, a push or
+/// an answer is decided there too (src/playlist_status.rs, through
+/// playlist_status.dart). This class holds the playlists, the
 /// turn changes wait in, the pushes, creates and deletes in flight, and the
 /// store; it builds the playlists those decisions describe, in their order.
 ///
@@ -158,17 +162,9 @@ class SyncedPlaylistRepository
     if (!_loaded) {
       _playlists = <Playlist>[
         for (final Playlist p in await _store.load())
-          // Its create was still out when the app last closed. A create lasts
-          // only as long as the app, so no answer is coming: it is a create
-          // that failed, and says so rather than passing for synced.
-          if (p.syncState == PlaylistSyncState.pendingCreate &&
-              p.remoteId == null)
-            p.copyWith(
-              syncState: PlaylistSyncState.syncFailed,
-              lastSyncError: () => _unfinishedCreate,
-            )
-          else
-            p,
+          // A create still out when the app last closed is a create that
+          // failed: no answer is coming.
+          playlistStepped(p, rust.PlStep.loaded, error: _unfinishedCreate),
       ];
       _loaded = true;
     }
@@ -235,21 +231,22 @@ class SyncedPlaylistRepository
     final RemotePlaylistGateway? gateway =
         source == PlaylistSource.local ? null : _gatewayForSource(source);
     final String? account = gateway?.accountKey;
-    final bool remote = gateway != null && account != null;
-    Playlist playlist = Playlist(
-      id: _newId(),
-      name: name,
-      description: description,
-      source: remote ? source : PlaylistSource.local,
-      createdAt: now,
-      updatedAt: now,
-      syncState: remote
-          ? PlaylistSyncState.pendingCreate
-          : PlaylistSyncState.localOnly,
-      owner: remote ? account : null,
+    Playlist playlist = playlistWithStatus(
+      Playlist(
+        id: _newId(),
+        name: name,
+        description: description,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      rust.playlistNewStatus(
+        target: playlistSourceOf(source),
+        signedIn: account != null,
+      ),
+      account: account,
     );
     await _inTurn(() => _write(<Playlist>[..._playlists, playlist]));
-    if (remote) {
+    if (gateway != null && playlist.isRemote) {
       // On the push queue like every later push for it: the playlist is on
       // screen and editable at once, but an edit has no server id to go to
       // until this lands, so it waits for it instead of being skipped.
@@ -311,10 +308,8 @@ class SyncedPlaylistRepository
     } on RemoteSyncException catch (error) {
       await _record(
         id,
-        (Playlist p) => p.copyWith(
-          syncState: PlaylistSyncState.syncFailed,
-          lastSyncError: () => error.message,
-        ),
+        (Playlist p) =>
+            playlistStepped(p, rust.PlStep.pushFailed, error: error.message),
       );
     }
   }
@@ -682,8 +677,11 @@ class SyncedPlaylistRepository
     for (final String id in ids) {
       final Playlist? failed = _byId(id);
       if (failed == null ||
-          failed.remoteId != null ||
-          failed.syncState != PlaylistSyncState.syncFailed) {
+          rust.playlistStatusStep(
+                status: playlistStatusOf(failed),
+                step: rust.PlStep.retryCreate,
+              ) ==
+              null) {
         continue;
       }
       final RemotePlaylistGateway? gateway = _gatewayFor(failed);
@@ -698,17 +696,10 @@ class SyncedPlaylistRepository
         await _pushInOrder(id, () async {
           final Playlist? pending = await _record(
             id,
-            (Playlist p) => p.remoteId != null ||
-                    p.syncState != PlaylistSyncState.syncFailed
-                ? p
-                : p.copyWith(
-                    syncState: PlaylistSyncState.pendingCreate,
-                    lastSyncError: () => null,
-                  ),
+            (Playlist p) => playlistStepped(p, rust.PlStep.retryCreate),
           );
           if (pending == null ||
-              pending.remoteId != null ||
-              pending.syncState != PlaylistSyncState.pendingCreate) {
+              !rust.playlistAwaitsCreate(status: playlistStatusOf(pending))) {
             return;
           }
           await _pushCreate(pending, gateway);
@@ -851,7 +842,7 @@ class SyncedPlaylistRepository
       current: <rust.PlEntry>[
         for (final Playlist p in current)
           rust.PlEntry(
-            source: _sourceOf(p.source),
+            source: playlistSourceOf(p.source),
             owner: _optKey(p.owner),
             remoteId: _optKey(p.remoteId),
             pushing: _pushes.containsKey(p.id),
@@ -859,14 +850,11 @@ class SyncedPlaylistRepository
             edited: !identical(before[p.id], p),
             name: _key(p.name),
             tracks: _keys(p.trackIds),
-            clean: p.syncState == PlaylistSyncState.synced &&
-                p.lastSyncError == null,
-            failedCreate: p.remoteId == null &&
-                p.isRemote &&
-                p.syncState == PlaylistSyncState.syncFailed,
+            state: playlistSyncStateOf(p.syncState),
+            error: p.lastSyncError != null,
           ),
       ],
-      source: _sourceOf(source),
+      source: playlistSourceOf(source),
       account: _key(account),
       answer: <rust.PlRemote>[
         for (final RemotePlaylistData dto in remote)
@@ -880,7 +868,7 @@ class SyncedPlaylistRepository
       before: <rust.PlBefore>[
         for (final Playlist p in before.values)
           rust.PlBefore(
-            source: _sourceOf(p.source),
+            source: playlistSourceOf(p.source),
             remoteId: _optKey(p.remoteId),
             owner: _optKey(p.owner),
           ),
@@ -951,16 +939,17 @@ class SyncedPlaylistRepository
     RemotePlaylistData dto,
     String account,
   ) =>
-      p.copyWith(
+      // A create that landed after all (its answer never came back) has no
+      // id here yet: the copy found is that create, so it binds to it.
+      playlistStepped(
+        p,
+        rust.PlStep.adopted,
+        account: account,
+        remoteId: dto.remoteId,
+      ).copyWith(
         name: dto.name,
         trackIds: dto.trackUris,
-        syncState: PlaylistSyncState.synced,
-        lastSyncError: () => null,
         updatedAt: _now(),
-        owner: () => account,
-        // A create that landed after all (its answer never came back) has no
-        // id here yet: the copy found is that create, so it binds to it.
-        remoteId: p.remoteId == null ? () => dto.remoteId : null,
       );
 
   /// [p], a synced playlist that never reached a server, as the device
@@ -971,12 +960,8 @@ class SyncedPlaylistRepository
   /// the origin of a device playlist's entry records for it.
   Playlist _asDevicePlaylist(Playlist p) {
     final String? owner = p.owner;
-    return p.copyWith(
-      source: PlaylistSource.local,
-      syncState: PlaylistSyncState.localOnly,
-      lastSyncError: () => null,
+    return playlistStepped(p, rust.PlStep.asDevice).copyWith(
       updatedAt: _now(),
-      owner: () => null,
       entryOrigins: owner == null
           ? const <String, String>{}
           : <String, String>{
@@ -1013,9 +998,10 @@ class SyncedPlaylistRepository
     final List<rust.PlActionKind>? actions = rust.planPlaylistClear(
       current: <rust.PlClear>[
         for (final Playlist p in current)
-          rust.PlClear(source: _sourceOf(p.source), bound: p.remoteId != null),
+          rust.PlClear(
+              source: playlistSourceOf(p.source), bound: p.remoteId != null),
       ],
-      source: source == null ? null : _sourceOf(source),
+      source: source == null ? null : playlistSourceOf(source),
     );
     if (actions == null) return;
     final List<Playlist> next = <Playlist>[
@@ -1197,12 +1183,8 @@ class SyncedPlaylistRepository
     } on RemoteSyncException catch (error) {
       return await _record(
             playlist.id,
-            (Playlist p) => !_stillCreating(p, playlist, gateway, clears)
-                ? p
-                : p.copyWith(
-                    syncState: PlaylistSyncState.syncFailed,
-                    lastSyncError: () => error.message,
-                  ),
+            (Playlist p) => _createAnswered(p, playlist, gateway, clears,
+                error: error.message),
           ) ??
           playlist;
     }
@@ -1214,13 +1196,8 @@ class SyncedPlaylistRepository
     // and only its own copy may carry it.
     final Playlist? bound = await _record(
       playlist.id,
-      (Playlist p) => !_stillCreating(p, playlist, gateway, clears)
-          ? p
-          : p.copyWith(
-              remoteId: () => remoteId,
-              syncState: PlaylistSyncState.synced,
-              lastSyncError: () => null,
-            ),
+      (Playlist p) =>
+          _createAnswered(p, playlist, gateway, clears, remoteId: remoteId),
     );
     // Gone here, but only this account's server copy can be deleted through
     // the gateway now. Another account's stays there, as a sign-out leaves it.
@@ -1245,18 +1222,31 @@ class SyncedPlaylistRepository
     return playlist;
   }
 
-  /// Whether [p] is still the synced playlist [sent] was when its create
-  /// went to [gateway]: nobody signed out since ([clears]), and no other
-  /// account's refresh made it a device playlist.
-  bool _stillCreating(
+  /// [p] once the create of [sent] to [gateway] has answered: bound to
+  /// [remoteId] when it landed, failed with [error] otherwise. Unchanged
+  /// when the answer is about an account that is gone (someone signed out
+  /// since [clears], or another account's refresh made it a device
+  /// playlist).
+  Playlist _createAnswered(
     Playlist p,
     Playlist sent,
     RemotePlaylistGateway gateway,
-    int clears,
-  ) =>
-      _clearsOf(gateway.source) == clears &&
-      p.source == sent.source &&
-      p.owner == sent.owner;
+    int clears, {
+    String? remoteId,
+    String? error,
+  }) =>
+      playlistWithStatus(
+        p,
+        rust.playlistCreateAnswered(
+          status: playlistStatusOf(p),
+          sentSource: playlistSourceOf(sent.source),
+          sentOwner: _optKey(sent.owner),
+          signedOutSince: _clearsOf(gateway.source) != clears,
+          landed: remoteId != null,
+        ),
+        error: error,
+        remoteId: remoteId,
+      );
 
   /// Queues a membership push for a synced playlist behind any push for it
   /// still out (see [_pushInOrder]). A local-only playlist is left alone.
@@ -1302,10 +1292,8 @@ class SyncedPlaylistRepository
     } on RemoteSyncException catch (error) {
       await _record(
         playlistId,
-        (Playlist p) => p.copyWith(
-          syncState: PlaylistSyncState.syncFailed,
-          lastSyncError: () => error.message,
-        ),
+        (Playlist p) =>
+            playlistStepped(p, rust.PlStep.pushFailed, error: error.message),
       );
     }
   }
@@ -1345,13 +1333,8 @@ class SyncedPlaylistRepository
   /// that read the server before this push landed tells that its answer is
   /// older only by identity (see [_mergeRemote]), and by then the push has
   /// left [_pushes]. Handing back [p] itself let that answer undo the edit.
-  static Playlist _confirmedPush(Playlist p) {
-    if (p.syncState == PlaylistSyncState.syncFailed) return p.copyWith();
-    return p.copyWith(
-      syncState: PlaylistSyncState.synced,
-      lastSyncError: () => null,
-    );
-  }
+  static Playlist _confirmedPush(Playlist p) =>
+      playlistStepped(p, rust.PlStep.pushLanded);
 
   Playlist? _byId(String id) {
     for (final Playlist p in _playlists) {
@@ -1455,9 +1438,3 @@ List<Uint16List> _keys(Iterable<String> texts) =>
 
 List<String> _texts(List<Uint16List> units) =>
     <String>[for (final Uint16List u in units) String.fromCharCodes(u)];
-
-rust.PlSource _sourceOf(PlaylistSource source) => switch (source) {
-      PlaylistSource.local => rust.PlSource.local,
-      PlaylistSource.jellyfin => rust.PlSource.jellyfin,
-      PlaylistSource.subsonic => rust.PlSource.subsonic,
-    };
