@@ -32,8 +32,8 @@ void main() {
 
   setUp(() {
     origins = FakeSongOrigins(
-      signedIn: <String, String?>{'subsonic:': 'server-a'},
-      legacy: <String, String>{'subsonic:': 'server-a'},
+      signedIn: <SongScheme, String?>{SongScheme.subsonic: 'server-a'},
+      legacy: <SongScheme, String>{SongScheme.subsonic: 'server-a'},
     );
     addTearDown(origins.close);
     store = InMemoryPlaylistStore();
@@ -70,7 +70,7 @@ void main() {
   /// Signs in to [server], whose library has [tracks].
   void switchTo(String? server, List<Track> tracks) {
     library = FakeMusicLibraryRepository(tracks: tracks);
-    origins.signIn('subsonic:', server);
+    origins.signIn(SongScheme.subsonic, server);
   }
 
   test(
@@ -114,7 +114,7 @@ void main() {
     expect((await shown(container, mix.id)).tracks, hasLength(1));
 
     // The library reads the same, but the account signed in changed.
-    origins.signIn('subsonic:', 'server-b');
+    origins.signIn(SongScheme.subsonic, 'server-b');
     await pumpEventQueue();
     final PlaylistTracks tracks =
         await container.read(playlistTracksProvider(mix.id).future);
@@ -199,7 +199,7 @@ void main() {
     });
 
     test('settled to nobody, they never resolve', () async {
-      origins.legacyOrigins['subsonic:'] = noSongOrigin;
+      origins.legacyOrigins[SongScheme.subsonic] = noSongOrigin;
       final SyncedPlaylistRepository repo = await legacy();
       expect((await shown(app(repo), 'old')).missingCount, 1);
     });

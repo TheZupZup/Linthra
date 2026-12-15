@@ -33,6 +33,7 @@ import 'api/plex.dart';
 import 'api/reachability.dart';
 import 'api/scan.dart';
 import 'api/session.dart';
+import 'api/song_origins.dart';
 import 'api/sponsor.dart';
 import 'api/store_documents.dart';
 import 'api/subsonic.dart';
@@ -496,6 +497,9 @@ abstract class LinthraBridgeApiImplPlatform
   SessionTrackData dco_decode_box_autoadd_session_track_data(dynamic raw);
 
   @protected
+  SongOriginView dco_decode_box_autoadd_song_origin_view(dynamic raw);
+
+  @protected
   SponsorFailure dco_decode_box_autoadd_sponsor_failure(dynamic raw);
 
   @protected
@@ -751,6 +755,9 @@ abstract class LinthraBridgeApiImplPlatform
       dynamic raw);
 
   @protected
+  List<Uint16List?> dco_decode_list_opt_list_prim_u_16_strict(dynamic raw);
+
+  @protected
   List<PageTrackInput> dco_decode_list_page_track_input(dynamic raw);
 
   @protected
@@ -858,6 +865,15 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<SheetCut> dco_decode_list_sheet_cut(dynamic raw);
+
+  @protected
+  List<SongOriginEntry> dco_decode_list_song_origin_entry(dynamic raw);
+
+  @protected
+  List<SongOriginSession> dco_decode_list_song_origin_session(dynamic raw);
+
+  @protected
+  List<SongScheme> dco_decode_list_song_scheme(dynamic raw);
 
   @protected
   List<StoredAddedAt> dco_decode_list_stored_added_at(dynamic raw);
@@ -1335,6 +1351,27 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   SheetCut dco_decode_sheet_cut(dynamic raw);
+
+  @protected
+  SongHistoryHere dco_decode_song_history_here(dynamic raw);
+
+  @protected
+  SongOriginEntry dco_decode_song_origin_entry(dynamic raw);
+
+  @protected
+  SongOriginSession dco_decode_song_origin_session(dynamic raw);
+
+  @protected
+  SongOriginState dco_decode_song_origin_state(dynamic raw);
+
+  @protected
+  SongOriginView dco_decode_song_origin_view(dynamic raw);
+
+  @protected
+  SongScheme dco_decode_song_scheme(dynamic raw);
+
+  @protected
+  SongSettlement dco_decode_song_settlement(dynamic raw);
 
   @protected
   SponsorDeviceReply dco_decode_sponsor_device_reply(dynamic raw);
@@ -1871,6 +1908,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  SongOriginView sse_decode_box_autoadd_song_origin_view(
+      SseDeserializer deserializer);
+
+  @protected
   SponsorFailure sse_decode_box_autoadd_sponsor_failure(
       SseDeserializer deserializer);
 
@@ -2150,6 +2191,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<Uint16List?> sse_decode_list_opt_list_prim_u_16_strict(
+      SseDeserializer deserializer);
+
+  @protected
   List<PageTrackInput> sse_decode_list_page_track_input(
       SseDeserializer deserializer);
 
@@ -2272,6 +2317,17 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<SheetCut> sse_decode_list_sheet_cut(SseDeserializer deserializer);
+
+  @protected
+  List<SongOriginEntry> sse_decode_list_song_origin_entry(
+      SseDeserializer deserializer);
+
+  @protected
+  List<SongOriginSession> sse_decode_list_song_origin_session(
+      SseDeserializer deserializer);
+
+  @protected
+  List<SongScheme> sse_decode_list_song_scheme(SseDeserializer deserializer);
 
   @protected
   List<StoredAddedAt> sse_decode_list_stored_added_at(
@@ -2806,6 +2862,28 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   SheetCut sse_decode_sheet_cut(SseDeserializer deserializer);
+
+  @protected
+  SongHistoryHere sse_decode_song_history_here(SseDeserializer deserializer);
+
+  @protected
+  SongOriginEntry sse_decode_song_origin_entry(SseDeserializer deserializer);
+
+  @protected
+  SongOriginSession sse_decode_song_origin_session(
+      SseDeserializer deserializer);
+
+  @protected
+  SongOriginState sse_decode_song_origin_state(SseDeserializer deserializer);
+
+  @protected
+  SongOriginView sse_decode_song_origin_view(SseDeserializer deserializer);
+
+  @protected
+  SongScheme sse_decode_song_scheme(SseDeserializer deserializer);
+
+  @protected
+  SongSettlement sse_decode_song_settlement(SseDeserializer deserializer);
 
   @protected
   SponsorDeviceReply sse_decode_sponsor_device_reply(
@@ -3368,6 +3446,10 @@ abstract class LinthraBridgeApiImplPlatform
       SessionTrackData self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_song_origin_view(
+      SongOriginView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_sponsor_failure(
       SponsorFailure self, SseSerializer serializer);
 
@@ -3667,6 +3749,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<List<Uint16List>?> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_opt_list_prim_u_16_strict(
+      List<Uint16List?> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_page_track_input(
       List<PageTrackInput> self, SseSerializer serializer);
 
@@ -3800,6 +3886,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_list_sheet_cut(List<SheetCut> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_song_origin_entry(
+      List<SongOriginEntry> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_song_origin_session(
+      List<SongOriginSession> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_song_scheme(
+      List<SongScheme> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_stored_added_at(
@@ -4360,6 +4458,33 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_sheet_cut(SheetCut self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_history_here(
+      SongHistoryHere self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_origin_entry(
+      SongOriginEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_origin_session(
+      SongOriginSession self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_origin_state(
+      SongOriginState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_origin_view(
+      SongOriginView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_scheme(SongScheme self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_settlement(
+      SongSettlement self, SseSerializer serializer);
 
   @protected
   void sse_encode_sponsor_device_reply(

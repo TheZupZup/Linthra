@@ -66,7 +66,7 @@ class DefaultPlayHistoryRepository
   final StreamController<PlayHistory> _changes =
       StreamController<PlayHistory>.broadcast();
 
-  /// Everything recorded, keyed by [songHistoryKey].
+  /// Everything recorded, keyed as [songHistoryKeyToRecord] makes the keys.
   PlayHistory _history = PlayHistory.empty;
 
   /// [_history] as the servers signed in now see it (see [_viewOf]).
@@ -112,20 +112,19 @@ class DefaultPlayHistoryRepository
   /// (an older play, recorded without one, counts for the origin its kind
   /// was settled to). Two keys that land on one uri add up.
   static PlayHistory _viewOf(PlayHistory history, SongOrigins origins) {
+    final List<String> keys = history.stats.keys.toList();
+    final List<TrackPlayStats> plays = history.stats.values.toList();
     final Map<String, TrackPlayStats> stats = <String, TrackPlayStats>{};
-    for (final MapEntry<String, TrackPlayStats> entry
-        in history.stats.entries) {
-      final ({String uri, String? origin}) key = splitSongHistoryKey(entry.key);
-      if (!songOriginMatches(origins, key.uri, key.origin)) continue;
-      final TrackPlayStats? earlier = stats[key.uri];
-      stats[key.uri] = earlier == null
-          ? entry.value
+    for (final ({int key, String uri}) here in songHistoryHere(origins, keys)) {
+      final TrackPlayStats entry = plays[here.key];
+      final TrackPlayStats? earlier = stats[here.uri];
+      stats[here.uri] = earlier == null
+          ? entry
           : TrackPlayStats(
-              playCount: earlier.playCount + entry.value.playCount,
-              lastPlayedAt:
-                  earlier.lastPlayedAt.isAfter(entry.value.lastPlayedAt)
-                      ? earlier.lastPlayedAt
-                      : entry.value.lastPlayedAt,
+              playCount: earlier.playCount + entry.playCount,
+              lastPlayedAt: earlier.lastPlayedAt.isAfter(entry.lastPlayedAt)
+                  ? earlier.lastPlayedAt
+                  : entry.lastPlayedAt,
             );
     }
     return PlayHistory(stats: stats);
@@ -135,12 +134,10 @@ class DefaultPlayHistoryRepository
   Future<void> recordCompletion(Track track) {
     // Capture the provider-namespaced uri (the stable, collision-free identity)
     // and where the song was played, then chain onto the write queue.
-    final String trackUri = track.uri;
-    final String? origin = songOriginToRecord(_origins, trackUri);
+    final String? key = songHistoryKeyToRecord(_origins, track.uri);
     // Finished while its server was signed out: no stored reference could
     // say which server's song it was, so it isn't counted for any.
-    if (origin == noSongOrigin) return _writes;
-    final String key = songHistoryKey(trackUri, origin);
+    if (key == null) return _writes;
     _writes = _writes.then((_) async {
       try {
         await _ensureLoaded();

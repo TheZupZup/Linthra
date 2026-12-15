@@ -22,8 +22,8 @@ void main() {
 
   setUp(() {
     origins = FakeSongOrigins(
-      signedIn: <String, String?>{'subsonic:': 'server-a'},
-      legacy: <String, String>{'subsonic:': 'server-a'},
+      signedIn: <SongScheme, String?>{SongScheme.subsonic: 'server-a'},
+      legacy: <SongScheme, String>{SongScheme.subsonic: 'server-a'},
     );
     addTearDown(origins.close);
     store = InMemoryPlayHistoryStore();
@@ -47,7 +47,7 @@ void main() {
     await repo.recordCompletion(_song);
     await repo.recordCompletion(_jelly);
 
-    origins.signIn('subsonic:', 'server-b');
+    origins.signIn(SongScheme.subsonic, 'server-b');
     await pumpEventQueue();
     // B's own song 48211 has never been played here.
     expect(repo.current.playCountFor('subsonic:48211'), 0);
@@ -57,7 +57,7 @@ void main() {
     expect(repo.current.playCountFor('subsonic:48211'), 1);
 
     // Back on A, after a restart: A's count is A's alone.
-    origins.signIn('subsonic:', 'server-a');
+    origins.signIn(SongScheme.subsonic, 'server-a');
     final DefaultPlayHistoryRepository restarted = repository();
     final PlayHistory onA = await restarted.historyStream.first;
     expect(onA.playCountFor('subsonic:48211'), 2);
@@ -74,9 +74,9 @@ void main() {
     addTearDown(sub.cancel);
     await pumpEventQueue();
 
-    origins.signIn('subsonic:', 'server-b');
+    origins.signIn(SongScheme.subsonic, 'server-b');
     await pumpEventQueue();
-    origins.signIn('subsonic:', 'server-a');
+    origins.signIn(SongScheme.subsonic, 'server-a');
     await pumpEventQueue();
 
     expect(counts, <int>[1, 0, 1]);
@@ -85,13 +85,13 @@ void main() {
   test('a song that finishes while its server is signed out counts for none',
       () async {
     final DefaultPlayHistoryRepository repo = repository();
-    origins.signIn('subsonic:', null);
+    origins.signIn(SongScheme.subsonic, null);
     await repo.recordCompletion(_song);
     await repo.recordCompletion(_local);
 
     expect((await store.load()).stats.keys, <String>['/music/a.flac']);
     for (final String server in <String>['server-a', 'server-b']) {
-      origins.signIn('subsonic:', server);
+      origins.signIn(SongScheme.subsonic, server);
       expect(repo.current.hasPlayed('subsonic:48211'), isFalse);
     }
   });
@@ -113,13 +113,13 @@ void main() {
     });
 
     test('never for another server', () async {
-      origins.signIn('subsonic:', 'server-b');
+      origins.signIn(SongScheme.subsonic, 'server-b');
       final PlayHistory onB = await repository().historyStream.first;
       expect(onB.hasPlayed('subsonic:48211'), isFalse);
     });
 
     test('nor for anyone when settled to nobody', () async {
-      origins.legacyOrigins['subsonic:'] = noSongOrigin;
+      origins.legacyOrigins[SongScheme.subsonic] = noSongOrigin;
       final PlayHistory view = await repository().historyStream.first;
       expect(view.hasPlayed('subsonic:48211'), isFalse);
       // Kept, not dropped.

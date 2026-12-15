@@ -159,14 +159,14 @@ class _Origins implements SongOrigins {
   final _Server subsonic;
 
   @override
-  bool binds(String trackUri) => trackUri.startsWith('subsonic:');
+  bool binds(SongScheme scheme) => scheme == SongScheme.subsonic;
 
   @override
-  String? current(String trackUri) =>
-      binds(trackUri) && subsonic.connected ? subsonic.account : null;
+  String? current(SongScheme scheme) =>
+      binds(scheme) && subsonic.connected ? subsonic.account : null;
 
   @override
-  String? legacy(String trackUri) => binds(trackUri) ? 'a' : null;
+  String? legacy(SongScheme scheme) => binds(scheme) ? 'a' : null;
 
   @override
   Stream<void> get changes => const Stream<void>.empty();

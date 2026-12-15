@@ -369,16 +369,14 @@ class SyncedPlaylistRepository
   }
 
   @override
-  List<String> entriesHere(Playlist playlist) => <String>[
-        for (final String uri in playlist.trackIds)
-          // A synced playlist's songs are its account's.
-          if (songOriginMatches(
-            _origins,
-            uri,
-            playlist.isRemote ? playlist.owner : playlist.entryOrigins[uri],
-          ))
-            uri,
-      ];
+  List<String> entriesHere(Playlist playlist) {
+    final List<String> uris = playlist.trackIds;
+    final List<int> here = playlist.isRemote
+        // A synced playlist's songs are its account's.
+        ? songRefsHereFrom(_origins, uris, playlist.owner)
+        : songRefsHere(_origins, uris, playlist.entryOrigins);
+    return <String>[for (final int at in here) uris[at]];
+  }
 
   /// [p]'s entry origins with [uris], just added, recorded as the origin
   /// signed in now. Only a device playlist keeps them: a synced one's songs
@@ -386,9 +384,11 @@ class SyncedPlaylistRepository
   Map<String, String> _withOrigins(Playlist p, Iterable<String> uris) {
     if (p.isRemote) return p.entryOrigins;
     final Map<String, String> origins = <String, String>{...p.entryOrigins};
-    for (final String uri in uris) {
-      final String? origin = songOriginToRecord(_origins, uri);
-      if (origin != null) origins[uri] = origin;
+    final List<String> added = uris.toList();
+    final List<String?> recorded = songOriginsToRecord(_origins, added);
+    for (int i = 0; i < added.length; i++) {
+      final String? origin = recorded[i];
+      if (origin != null) origins[added[i]] = origin;
     }
     return origins;
   }
@@ -965,8 +965,8 @@ class SyncedPlaylistRepository
       entryOrigins: owner == null
           ? const <String, String>{}
           : <String, String>{
-              for (final String uri in p.trackIds)
-                if (_origins.binds(uri)) uri: owner,
+              for (final int at in songRefsBound(_origins, p.trackIds))
+                p.trackIds[at]: owner,
             },
     );
   }

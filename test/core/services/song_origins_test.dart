@@ -60,67 +60,133 @@ class _ScriptedStore extends InMemorySongOriginLegacyStore {
 }
 
 void main() {
-  group('songOriginMatches', () {
+  group('references', () {
     final FakeSongOrigins origins = FakeSongOrigins(
-      signedIn: <String, String?>{'subsonic:': 'server-a', 'plex:': 'pms-1'},
-      legacy: <String, String>{'subsonic:': 'server-a', 'plex:': ''},
+      signedIn: <SongScheme, String?>{
+        SongScheme.subsonic: 'server-a',
+        SongScheme.plex: 'pms-1',
+      },
+      legacy: <SongScheme, String>{
+        SongScheme.subsonic: 'server-a',
+        SongScheme.plex: '',
+      },
     );
 
+    bool matches(SongOrigins origins, String uri, String? origin) =>
+        songRefsHereFrom(origins, <String>[uri], origin).isNotEmpty;
+
     test('a reference made on the server signed in now matches', () {
-      expect(songOriginMatches(origins, 'subsonic:1', 'server-a'), isTrue);
-      expect(songOriginMatches(origins, 'plex:1', 'pms-1'), isTrue);
+      expect(matches(origins, 'subsonic:1', 'server-a'), isTrue);
+      expect(matches(origins, 'plex:1', 'pms-1'), isTrue);
     });
 
     test('one made on another server does not, whatever its id', () {
-      expect(songOriginMatches(origins, 'subsonic:1', 'server-b'), isFalse);
-      expect(songOriginMatches(origins, 'plex:1', 'pms-2'), isFalse);
+      expect(matches(origins, 'subsonic:1', 'server-b'), isFalse);
+      expect(matches(origins, 'plex:1', 'pms-2'), isFalse);
     });
 
     test('one made while signed out matches nothing', () {
-      expect(songOriginMatches(origins, 'subsonic:1', noSongOrigin), isFalse);
+      expect(matches(origins, 'subsonic:1', noSongOrigin), isFalse);
     });
 
     test('an older one counts for the origin its kind was settled to', () {
-      expect(songOriginMatches(origins, 'subsonic:1', null), isTrue);
+      expect(matches(origins, 'subsonic:1', null), isTrue);
       // Settled to nobody: never, on any server.
-      expect(songOriginMatches(origins, 'plex:1', null), isFalse);
+      expect(matches(origins, 'plex:1', null), isFalse);
     });
 
     test('nothing matches while its provider is signed out', () {
       final FakeSongOrigins out = FakeSongOrigins(
-        legacy: <String, String>{'subsonic:': 'server-a'},
+        legacy: <SongScheme, String>{SongScheme.subsonic: 'server-a'},
       );
-      expect(songOriginMatches(out, 'subsonic:1', 'server-a'), isFalse);
-      expect(songOriginMatches(out, 'subsonic:1', null), isFalse);
+      expect(matches(out, 'subsonic:1', 'server-a'), isFalse);
+      expect(matches(out, 'subsonic:1', null), isFalse);
     });
 
     test('local songs and Jellyfin ids are never bound', () {
-      expect(songOriginMatches(origins, 'jellyfin:abc', 'anything'), isTrue);
-      expect(songOriginMatches(origins, '/music/a.flac', null), isTrue);
-      expect(songOriginToRecord(origins, 'jellyfin:abc'), isNull);
+      expect(matches(origins, 'jellyfin:abc', 'anything'), isTrue);
+      expect(matches(origins, '/music/a.flac', null), isTrue);
+      expect(
+        songOriginsToRecord(origins, <String>['jellyfin:abc']),
+        <String?>[null],
+      );
+      expect(
+        songRefsBound(
+          origins,
+          <String>['jellyfin:abc', '/music/a.flac', 'Subsonic:1', 'plex:1'],
+        ),
+        <int>[3],
+      );
     });
 
     test('what a new reference records', () {
-      expect(songOriginToRecord(origins, 'subsonic:1'), 'server-a');
       expect(
-        songOriginToRecord(FakeSongOrigins(), 'subsonic:1'),
-        noSongOrigin,
+        songOriginsToRecord(origins, <String>['subsonic:1', 'plex:2']),
+        <String?>['server-a', 'pms-1'],
       );
+      expect(
+        songOriginsToRecord(FakeSongOrigins(), <String>['subsonic:1']),
+        <String?>[noSongOrigin],
+      );
+    });
+
+    test('a device playlist entry counts by the origin it recorded', () {
+      expect(
+        songRefsHere(
+          origins,
+          <String>['subsonic:1', 'subsonic:2', 'subsonic:3', 'jellyfin:1'],
+          <String, String>{'subsonic:1': 'server-a', 'subsonic:2': 'server-b'},
+        ),
+        // subsonic:3 recorded nothing: it counts for the settled server.
+        <int>[0, 2, 3],
+      );
+    });
+
+    test('nothing is bound by the data-layer default', () {
+      const SongOrigins unbound = UnboundSongOrigins();
+      expect(matches(unbound, 'subsonic:1', 'server-b'), isTrue);
+      expect(songRefsBound(unbound, <String>['subsonic:1', 'plex:1']), isEmpty);
+      expect(songHistoryKeyToRecord(unbound, 'subsonic:1'), 'subsonic:1');
     });
   });
 
   group('history keys', () {
-    test('round-trip, and an unbound key is the uri itself', () {
-      expect(songHistoryKey('/music/a.flac', null), '/music/a.flac');
-      expect(
-        splitSongHistoryKey('/music/a.flac'),
-        (uri: '/music/a.flac', origin: null),
+    test('an unbound play is keyed by its uri, a bound one by its origin too',
+        () {
+      final FakeSongOrigins origins = FakeSongOrigins(
+        signedIn: <SongScheme, String?>{SongScheme.subsonic: 'server-a'},
       );
-      final String key = songHistoryKey('subsonic:48211', 'server-a');
+      expect(songHistoryKeyToRecord(origins, '/music/a.flac'), '/music/a.flac');
+      final String? key = songHistoryKeyToRecord(origins, 'subsonic:48211');
       expect(key, isNot('subsonic:48211'));
       expect(
-        splitSongHistoryKey(key),
-        (uri: 'subsonic:48211', origin: 'server-a'),
+        songHistoryHere(origins, <String>['/music/a.flac', key!]).toList(),
+        <({int key, String uri})>[
+          (key: 0, uri: '/music/a.flac'),
+          (key: 1, uri: 'subsonic:48211'),
+        ],
+      );
+      // Signed out: counted for nobody.
+      expect(songHistoryKeyToRecord(FakeSongOrigins(), 'subsonic:1'), isNull);
+    });
+
+    test('keys stored by earlier versions still read the same', () {
+      final FakeSongOrigins origins = FakeSongOrigins(
+        signedIn: <SongScheme, String?>{SongScheme.subsonic: 'server-a'},
+        legacy: <SongScheme, String>{SongScheme.subsonic: 'server-a'},
+      );
+      expect(
+        songHistoryHere(origins, <String>[
+          'subsonic:1\u0000server-a',
+          'subsonic:2\u0000server-b',
+          'subsonic:3',
+          'jellyfin:1\u0000server-b',
+        ]).toList(),
+        <({int key, String uri})>[
+          (key: 0, uri: 'subsonic:1'),
+          (key: 2, uri: 'subsonic:3'),
+          (key: 3, uri: 'jellyfin:1'),
+        ],
       );
     });
   });
@@ -131,16 +197,16 @@ void main() {
       final InMemorySongOriginLegacyStore store =
           InMemorySongOriginLegacyStore();
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) =>
-            scheme == 'subsonic:' ? 'acct-alice' : null,
+        signedIn: (SongScheme scheme) =>
+            scheme == SongScheme.subsonic ? 'acct-alice' : null,
         legacyStore: store,
       );
 
       await origins.settleLegacy();
 
-      expect(origins.legacy('subsonic:1'), 'acct-alice');
+      expect(origins.legacy(SongScheme.subsonic), 'acct-alice');
       // Plex wasn't signed in: its older references are nobody's.
-      expect(origins.legacy('plex:1'), noSongOrigin);
+      expect(origins.legacy(SongScheme.plex), noSongOrigin);
       expect(store.settled, <String, String>{
         'subsonic:': 'acct-alice',
         'plex:': noSongOrigin,
@@ -154,40 +220,40 @@ void main() {
         'plex:': noSongOrigin,
       });
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) => 'acct-bob',
+        signedIn: (SongScheme scheme) => 'acct-bob',
         legacyStore: store,
       );
 
       await origins.settleLegacy();
 
-      expect(origins.legacy('subsonic:1'), 'acct-alice');
-      expect(origins.legacy('plex:1'), noSongOrigin);
+      expect(origins.legacy(SongScheme.subsonic), 'acct-alice');
+      expect(origins.legacy(SongScheme.plex), noSongOrigin);
       expect(store.settled['subsonic:'], 'acct-alice');
     });
 
     test('an unreadable record settles nothing this time', () async {
       final _BrokenStore store = _BrokenStore(failRead: true);
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) => 'acct-bob',
+        signedIn: (SongScheme scheme) => 'acct-bob',
         legacyStore: store,
       );
 
       await origins.settleLegacy();
 
-      expect(origins.legacy('subsonic:1'), isNull);
+      expect(origins.legacy(SongScheme.subsonic), isNull);
       expect(store.writes, 0);
     });
 
     test('a refused write still holds for this run', () async {
       final _BrokenStore store = _BrokenStore(failWrite: true);
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) => 'acct-alice',
+        signedIn: (SongScheme scheme) => 'acct-alice',
         legacyStore: store,
       );
 
       await origins.settleLegacy();
 
-      expect(origins.legacy('subsonic:1'), 'acct-alice');
+      expect(origins.legacy(SongScheme.subsonic), 'acct-alice');
     });
 
     test(
@@ -198,27 +264,27 @@ void main() {
       // The keyring was locked: Subsonic's saved sign-in couldn't be read,
       // Plex had none.
       final SessionSongOrigins locked = SessionSongOrigins(
-        signedIn: (String scheme) => null,
-        restoreFailed: (String scheme) => scheme == 'subsonic:',
+        signedIn: (SongScheme scheme) => null,
+        restoreFailed: (SongScheme scheme) => scheme == SongScheme.subsonic,
         legacyStore: store,
       );
 
       await locked.settleLegacy();
 
-      expect(locked.legacy('subsonic:1'), isNull);
-      expect(songOriginMatches(locked, 'subsonic:1', null), isFalse);
-      expect(locked.legacy('plex:1'), noSongOrigin);
+      expect(locked.legacy(SongScheme.subsonic), isNull);
+      expect(songRefsHereFrom(locked, <String>['subsonic:1'], null), isEmpty);
+      expect(locked.legacy(SongScheme.plex), noSongOrigin);
       expect(store.settled, <String, String>{'plex:': noSongOrigin});
 
       // The next start reads it.
       final SessionSongOrigins unlocked = SessionSongOrigins(
-        signedIn: (String scheme) =>
-            scheme == 'subsonic:' ? 'acct-alice' : null,
+        signedIn: (SongScheme scheme) =>
+            scheme == SongScheme.subsonic ? 'acct-alice' : null,
         legacyStore: store,
       );
       await unlocked.settleLegacy();
 
-      expect(unlocked.legacy('subsonic:1'), 'acct-alice');
+      expect(unlocked.legacy(SongScheme.subsonic), 'acct-alice');
       expect(store.settled['subsonic:'], 'acct-alice');
     });
 
@@ -228,7 +294,7 @@ void main() {
       final _RefusingStore store = _RefusingStore();
       String? signedIn = 'acct-alice';
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) => signedIn,
+        signedIn: (SongScheme scheme) => signedIn,
         legacyStore: store,
       );
       await origins.settleLegacy();
@@ -244,11 +310,11 @@ void main() {
 
       expect(store.settled['subsonic:'], 'acct-alice');
       final SessionSongOrigins restarted = SessionSongOrigins(
-        signedIn: (String scheme) => 'acct-bob',
+        signedIn: (SongScheme scheme) => 'acct-bob',
         legacyStore: store,
       );
       await restarted.settleLegacy();
-      expect(restarted.legacy('subsonic:1'), 'acct-alice');
+      expect(restarted.legacy(SongScheme.subsonic), 'acct-alice');
     });
 
     test(
@@ -257,7 +323,7 @@ void main() {
       final _ScriptedStore store = _ScriptedStore(2);
       String? signedIn = 'acct-alice';
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) => signedIn,
+        signedIn: (SongScheme scheme) => signedIn,
         legacyStore: store,
       );
       await origins.settleLegacy(); // refused
@@ -279,7 +345,7 @@ void main() {
     test('settling announces it, so what resolves references does again',
         () async {
       final SessionSongOrigins origins = SessionSongOrigins(
-        signedIn: (String scheme) => 'acct-alice',
+        signedIn: (SongScheme scheme) => 'acct-alice',
         legacyStore: InMemorySongOriginLegacyStore(),
       );
       int heard = 0;

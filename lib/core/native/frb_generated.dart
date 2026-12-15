@@ -32,6 +32,7 @@ import 'api/plex.dart';
 import 'api/reachability.dart';
 import 'api/scan.dart';
 import 'api/session.dart';
+import 'api/song_origins.dart';
 import 'api/sponsor.dart';
 import 'api/store_documents.dart';
 import 'api/subsonic.dart';
@@ -97,7 +98,7 @@ class LinthraBridge extends BaseEntrypoint<LinthraBridgeApi,
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 1657567739;
+  int get rustContentHash => -937048020;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -922,6 +923,35 @@ abstract class LinthraBridgeApi extends BaseApi {
       {required List<SessionOwner> owners});
 
   bool crateApiSessionSessionUriIsLogical({required String uri});
+
+  SongHistoryHere crateApiSongOriginsSongHistoryHere(
+      {required SongOriginView view, required List<Uint16List> keys});
+
+  Uint16List? crateApiSongOriginsSongHistoryKeyToRecord(
+      {required SongOriginView view, required List<int> uri});
+
+  SongSettlement crateApiSongOriginsSongOriginsSettle(
+      {required List<SongOriginEntry> settled,
+      required List<SongOriginSession> sessions});
+
+  List<Uint16List?> crateApiSongOriginsSongOriginsToRecord(
+      {required SongOriginView view, required List<Uint16List> uris});
+
+  List<SongScheme> crateApiSongOriginsSongOriginsUnsettled(
+      {required List<SongOriginEntry> settled});
+
+  Uint32List crateApiSongOriginsSongRefsBound(
+      {required SongOriginView view, required List<Uint16List> uris});
+
+  Uint32List crateApiSongOriginsSongRefsHere(
+      {required SongOriginView view,
+      required List<Uint16List> uris,
+      required List<SongOriginEntry> recorded});
+
+  Uint32List crateApiSongOriginsSongRefsHereFrom(
+      {required SongOriginView view,
+      required List<Uint16List> uris,
+      Uint16List? origin});
 
   Positions crateApiLibrarySortAlbums(
       {required List<AlbumSortInput> albums,
@@ -7341,6 +7371,220 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       );
 
   @override
+  SongHistoryHere crateApiSongOriginsSongHistoryHere(
+      {required SongOriginView view, required List<Uint16List> keys}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_song_origin_view(view, serializer);
+        sse_encode_list_list_prim_u_16_strict(keys, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 227)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_song_history_here,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongHistoryHereConstMeta,
+      argValues: [view, keys],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongHistoryHereConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_history_here",
+        argNames: ["view", "keys"],
+      );
+
+  @override
+  Uint16List? crateApiSongOriginsSongHistoryKeyToRecord(
+      {required SongOriginView view, required List<int> uri}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_song_origin_view(view, serializer);
+        sse_encode_list_prim_u_16_loose(uri, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 228)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_opt_list_prim_u_16_strict,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongHistoryKeyToRecordConstMeta,
+      argValues: [view, uri],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongHistoryKeyToRecordConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_history_key_to_record",
+        argNames: ["view", "uri"],
+      );
+
+  @override
+  SongSettlement crateApiSongOriginsSongOriginsSettle(
+      {required List<SongOriginEntry> settled,
+      required List<SongOriginSession> sessions}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_list_song_origin_entry(settled, serializer);
+        sse_encode_list_song_origin_session(sessions, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 229)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_song_settlement,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongOriginsSettleConstMeta,
+      argValues: [settled, sessions],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongOriginsSettleConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_origins_settle",
+        argNames: ["settled", "sessions"],
+      );
+
+  @override
+  List<Uint16List?> crateApiSongOriginsSongOriginsToRecord(
+      {required SongOriginView view, required List<Uint16List> uris}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_song_origin_view(view, serializer);
+        sse_encode_list_list_prim_u_16_strict(uris, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 230)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_opt_list_prim_u_16_strict,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongOriginsToRecordConstMeta,
+      argValues: [view, uris],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongOriginsToRecordConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_origins_to_record",
+        argNames: ["view", "uris"],
+      );
+
+  @override
+  List<SongScheme> crateApiSongOriginsSongOriginsUnsettled(
+      {required List<SongOriginEntry> settled}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_list_song_origin_entry(settled, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 231)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_song_scheme,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongOriginsUnsettledConstMeta,
+      argValues: [settled],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongOriginsUnsettledConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_origins_unsettled",
+        argNames: ["settled"],
+      );
+
+  @override
+  Uint32List crateApiSongOriginsSongRefsBound(
+      {required SongOriginView view, required List<Uint16List> uris}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_song_origin_view(view, serializer);
+        sse_encode_list_list_prim_u_16_strict(uris, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 232)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_prim_u_32_strict,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongRefsBoundConstMeta,
+      argValues: [view, uris],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongRefsBoundConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_refs_bound",
+        argNames: ["view", "uris"],
+      );
+
+  @override
+  Uint32List crateApiSongOriginsSongRefsHere(
+      {required SongOriginView view,
+      required List<Uint16List> uris,
+      required List<SongOriginEntry> recorded}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_song_origin_view(view, serializer);
+        sse_encode_list_list_prim_u_16_strict(uris, serializer);
+        sse_encode_list_song_origin_entry(recorded, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 233)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_prim_u_32_strict,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongRefsHereConstMeta,
+      argValues: [view, uris, recorded],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongRefsHereConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_refs_here",
+        argNames: ["view", "uris", "recorded"],
+      );
+
+  @override
+  Uint32List crateApiSongOriginsSongRefsHereFrom(
+      {required SongOriginView view,
+      required List<Uint16List> uris,
+      Uint16List? origin}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_song_origin_view(view, serializer);
+        sse_encode_list_list_prim_u_16_strict(uris, serializer);
+        sse_encode_opt_list_prim_u_16_strict(origin, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 234)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_prim_u_32_strict,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSongOriginsSongRefsHereFromConstMeta,
+      argValues: [view, uris, origin],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSongOriginsSongRefsHereFromConstMeta =>
+      const TaskConstMeta(
+        debugName: "song_refs_here_from",
+        argNames: ["view", "uris", "origin"],
+      );
+
+  @override
   Positions crateApiLibrarySortAlbums(
       {required List<AlbumSortInput> albums,
       required AlbumSortKey key,
@@ -7351,7 +7595,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_list_album_sort_input(albums, serializer);
         sse_encode_album_sort_key(key, serializer);
         sse_encode_bool(descending, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 227)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 235)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_positions,
@@ -7373,7 +7617,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 228)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 236)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_sponsor_requests,
@@ -7400,7 +7644,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(path, serializer);
         sse_encode_u_32(stallLimitMs, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 229, port: port_);
+            funcId: 237, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_opt_box_autoadd_file_stamp,
@@ -7426,7 +7670,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_list_String(paths, serializer);
         sse_encode_u_32(stallLimitMs, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 230, port: port_);
+            funcId: 238, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_opt_box_autoadd_file_stamp,
@@ -7451,7 +7695,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(password, serializer);
         sse_encode_String(salt, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 231)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 239)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_String,
@@ -7482,7 +7726,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(method, serializer);
         sse_encode_box_autoadd_subsonic_login(login, serializer);
         sse_encode_list_subsonic_param(params, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 232)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 240)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_String,
@@ -7505,7 +7749,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 233)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 241)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_timeline_play,
@@ -7542,7 +7786,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_i_64(positionUs, serializer);
         sse_encode_i_64(durationUs, serializer);
         sse_encode_opt_String(owner, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 234)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 242)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_timeline_step,
@@ -7576,7 +7820,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_timeline_play(play, serializer);
         sse_encode_String(uri, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 235)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 243)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_stop_at,
@@ -7605,7 +7849,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_list_remote_cache_stamp(records, serializer);
         sse_encode_i_64(nowMs, serializer);
         sse_encode_i_64(maxEntries, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 236)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 244)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_prim_u_32_strict,
@@ -7632,7 +7876,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(folder, serializer);
         sse_encode_u_32(stallLimitMs, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 237, port: port_);
+            funcId: 245, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_folder_walk,
@@ -7659,7 +7903,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(name, serializer);
         sse_encode_list_prim_u_8_loose(bytes, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 238, port: port_);
+            funcId: 246, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -8579,6 +8823,12 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  SongOriginView dco_decode_box_autoadd_song_origin_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_song_origin_view(raw);
+  }
+
+  @protected
   SponsorFailure dco_decode_box_autoadd_sponsor_failure(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_sponsor_failure(raw);
@@ -9429,6 +9679,14 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  List<Uint16List?> dco_decode_list_opt_list_prim_u_16_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_opt_list_prim_u_16_strict)
+        .toList();
+  }
+
+  @protected
   List<PageTrackInput> dco_decode_list_page_track_input(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_page_track_input).toList();
@@ -9645,6 +9903,24 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   List<SheetCut> dco_decode_list_sheet_cut(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_sheet_cut).toList();
+  }
+
+  @protected
+  List<SongOriginEntry> dco_decode_list_song_origin_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_song_origin_entry).toList();
+  }
+
+  @protected
+  List<SongOriginSession> dco_decode_list_song_origin_session(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_song_origin_session).toList();
+  }
+
+  @protected
+  List<SongScheme> dco_decode_list_song_scheme(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_song_scheme).toList();
   }
 
   @protected
@@ -11172,6 +11448,87 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  SongHistoryHere dco_decode_song_history_here(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SongHistoryHere(
+      keys: dco_decode_list_prim_u_32_strict(arr[0]),
+      uriEnds: dco_decode_list_prim_u_32_strict(arr[1]),
+    );
+  }
+
+  @protected
+  SongOriginEntry dco_decode_song_origin_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SongOriginEntry(
+      key: dco_decode_list_prim_u_16_strict(arr[0]),
+      origin: dco_decode_list_prim_u_16_strict(arr[1]),
+    );
+  }
+
+  @protected
+  SongOriginSession dco_decode_song_origin_session(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SongOriginSession(
+      scheme: dco_decode_song_scheme(arr[0]),
+      signedIn: dco_decode_opt_list_prim_u_16_strict(arr[1]),
+      restoreFailed: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  SongOriginState dco_decode_song_origin_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SongOriginState(
+      binds: dco_decode_bool(arr[0]),
+      current: dco_decode_opt_list_prim_u_16_strict(arr[1]),
+      legacy: dco_decode_opt_list_prim_u_16_strict(arr[2]),
+    );
+  }
+
+  @protected
+  SongOriginView dco_decode_song_origin_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SongOriginView(
+      subsonic: dco_decode_song_origin_state(arr[0]),
+      plex: dco_decode_song_origin_state(arr[1]),
+    );
+  }
+
+  @protected
+  SongScheme dco_decode_song_scheme(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SongScheme.values[raw as int];
+  }
+
+  @protected
+  SongSettlement dco_decode_song_settlement(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SongSettlement(
+      added: dco_decode_list_song_origin_entry(arr[0]),
+      subsonic: dco_decode_opt_list_prim_u_16_strict(arr[1]),
+      plex: dco_decode_opt_list_prim_u_16_strict(arr[2]),
+    );
+  }
+
+  @protected
   SponsorDeviceReply dco_decode_sponsor_device_reply(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -12496,6 +12853,13 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  SongOriginView sse_decode_box_autoadd_song_origin_view(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_song_origin_view(deserializer));
+  }
+
+  @protected
   SponsorFailure sse_decode_box_autoadd_sponsor_failure(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -13607,6 +13971,19 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  List<Uint16List?> sse_decode_list_opt_list_prim_u_16_strict(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <Uint16List?>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_opt_list_prim_u_16_strict(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PageTrackInput> sse_decode_list_page_track_input(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -14015,6 +14392,44 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final ans_ = <SheetCut>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_sheet_cut(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SongOriginEntry> sse_decode_list_song_origin_entry(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <SongOriginEntry>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_song_origin_entry(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SongOriginSession> sse_decode_list_song_origin_session(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <SongOriginSession>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_song_origin_session(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SongScheme> sse_decode_list_song_scheme(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <SongScheme>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_song_scheme(deserializer));
     }
     return ans_;
   }
@@ -15875,6 +16290,70 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  SongHistoryHere sse_decode_song_history_here(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_keys = sse_decode_list_prim_u_32_strict(deserializer);
+    final var_uriEnds = sse_decode_list_prim_u_32_strict(deserializer);
+    return SongHistoryHere(keys: var_keys, uriEnds: var_uriEnds);
+  }
+
+  @protected
+  SongOriginEntry sse_decode_song_origin_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_key = sse_decode_list_prim_u_16_strict(deserializer);
+    final var_origin = sse_decode_list_prim_u_16_strict(deserializer);
+    return SongOriginEntry(key: var_key, origin: var_origin);
+  }
+
+  @protected
+  SongOriginSession sse_decode_song_origin_session(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_scheme = sse_decode_song_scheme(deserializer);
+    final var_signedIn = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    final var_restoreFailed = sse_decode_bool(deserializer);
+    return SongOriginSession(
+        scheme: var_scheme,
+        signedIn: var_signedIn,
+        restoreFailed: var_restoreFailed);
+  }
+
+  @protected
+  SongOriginState sse_decode_song_origin_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_binds = sse_decode_bool(deserializer);
+    final var_current = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    final var_legacy = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    return SongOriginState(
+        binds: var_binds, current: var_current, legacy: var_legacy);
+  }
+
+  @protected
+  SongOriginView sse_decode_song_origin_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_subsonic = sse_decode_song_origin_state(deserializer);
+    final var_plex = sse_decode_song_origin_state(deserializer);
+    return SongOriginView(subsonic: var_subsonic, plex: var_plex);
+  }
+
+  @protected
+  SongScheme sse_decode_song_scheme(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final inner = sse_decode_i_32(deserializer);
+    return SongScheme.values[inner];
+  }
+
+  @protected
+  SongSettlement sse_decode_song_settlement(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_added = sse_decode_list_song_origin_entry(deserializer);
+    final var_subsonic = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    final var_plex = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    return SongSettlement(
+        added: var_added, subsonic: var_subsonic, plex: var_plex);
+  }
+
+  @protected
   SponsorDeviceReply sse_decode_sponsor_device_reply(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -17238,6 +17717,13 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  void sse_encode_box_autoadd_song_origin_view(
+      SongOriginView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_song_origin_view(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_sponsor_failure(
       SponsorFailure self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -18049,6 +18535,16 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_opt_list_prim_u_16_strict(
+      List<Uint16List?> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_opt_list_prim_u_16_strict(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_page_track_input(
       List<PageTrackInput> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -18391,6 +18887,36 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_sheet_cut(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_song_origin_entry(
+      List<SongOriginEntry> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_song_origin_entry(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_song_origin_session(
+      List<SongOriginSession> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_song_origin_session(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_song_scheme(
+      List<SongScheme> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_song_scheme(item, serializer);
     }
   }
 
@@ -19889,6 +20415,63 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_String(self.performer, serializer);
     sse_encode_opt_String(self.album, serializer);
     sse_encode_opt_String(self.albumPerformer, serializer);
+  }
+
+  @protected
+  void sse_encode_song_history_here(
+      SongHistoryHere self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_32_strict(self.keys, serializer);
+    sse_encode_list_prim_u_32_strict(self.uriEnds, serializer);
+  }
+
+  @protected
+  void sse_encode_song_origin_entry(
+      SongOriginEntry self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_16_strict(self.key, serializer);
+    sse_encode_list_prim_u_16_strict(self.origin, serializer);
+  }
+
+  @protected
+  void sse_encode_song_origin_session(
+      SongOriginSession self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_song_scheme(self.scheme, serializer);
+    sse_encode_opt_list_prim_u_16_strict(self.signedIn, serializer);
+    sse_encode_bool(self.restoreFailed, serializer);
+  }
+
+  @protected
+  void sse_encode_song_origin_state(
+      SongOriginState self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.binds, serializer);
+    sse_encode_opt_list_prim_u_16_strict(self.current, serializer);
+    sse_encode_opt_list_prim_u_16_strict(self.legacy, serializer);
+  }
+
+  @protected
+  void sse_encode_song_origin_view(
+      SongOriginView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_song_origin_state(self.subsonic, serializer);
+    sse_encode_song_origin_state(self.plex, serializer);
+  }
+
+  @protected
+  void sse_encode_song_scheme(SongScheme self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_song_settlement(
+      SongSettlement self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_song_origin_entry(self.added, serializer);
+    sse_encode_opt_list_prim_u_16_strict(self.subsonic, serializer);
+    sse_encode_opt_list_prim_u_16_strict(self.plex, serializer);
   }
 
   @protected
