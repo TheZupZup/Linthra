@@ -293,6 +293,49 @@ pub fn playlist_add_tracks(tracks: Vec<Vec<u16>>, uris: Vec<Vec<u16>>) -> PlAdde
     )
 }
 
+/// What adding songs to a playlist would do, as positions in the offered
+/// list (see `playlists::plan_add`). No song crosses back.
+pub struct PlAddPlan {
+    pub addable: Vec<u32>,
+    pub added: Vec<u32>,
+}
+
+fn positions(at: Vec<usize>) -> Vec<u32> {
+    at.into_iter()
+        .map(|i| u32::try_from(i).unwrap_or(u32::MAX))
+        .collect()
+}
+
+/// What adding `offered` to a playlist of `source` holding `songs` would
+/// do. A panic adds nothing, so nothing is written.
+#[frb(sync)]
+pub fn playlist_add_plan(
+    source: PlSource,
+    songs: Vec<Vec<u16>>,
+    offered: Vec<Vec<u16>>,
+) -> PlAddPlan {
+    fail_safe(
+        || {
+            let plan = playlists::plan_add(source.core(), &songs, &offered);
+            PlAddPlan {
+                addable: positions(plan.addable),
+                added: positions(plan.added),
+            }
+        },
+        || PlAddPlan {
+            addable: Vec::new(),
+            added: Vec::new(),
+        },
+    )
+}
+
+/// Whether a playlist of `source` takes any of `offered` (see
+/// `playlists::accepts`). A panic answers no: a drop then writes nothing.
+#[frb(sync)]
+pub fn playlist_accepts(source: PlSource, offered: Vec<Vec<u16>>) -> bool {
+    fail_safe(|| playlists::accepts(source.core(), &offered), || false)
+}
+
 /// A position in a song list, from 0.
 pub struct PlAt {
     pub at: i64,

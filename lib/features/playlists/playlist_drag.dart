@@ -19,6 +19,16 @@ class PlaylistDragPayload {
   List<Track>? _resolved;
 
   List<Track> get tracks => _resolved ??= List<Track>.unmodifiable(_resolve());
+
+  final Map<PlaylistSource, bool> _accepted = <PlaylistSource, bool>{};
+
+  /// Whether a playlist of [source] takes any of [tracks].
+  ///
+  /// Asked of the Rust core once per source for the whole drag, then
+  /// remembered: a drag passes over many targets and each one rebuilds as it
+  /// enters and leaves, and the selection can be thousands of tracks.
+  bool acceptedBy(PlaylistSource source) =>
+      _accepted[source] ??= playlistAccepts(source, tracks);
 }
 
 /// What a drag starting on [track] should carry.
@@ -198,15 +208,15 @@ class PlaylistDropRegion extends StatelessWidget {
     return DragTarget<PlaylistDragPayload>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (DragTargetDetails<PlaylistDragPayload> details) {
-        final List<Track> dropped = details.data.tracks;
-        final PlaylistAddPlan plan =
-            PlaylistAddPlan.of(playlist: playlist, tracks: dropped);
-        if (!plan.accepts) {
-          final String? message = plan.refusalMessage(context.l10n);
+        final PlaylistDragPayload payload = details.data;
+        if (!payload.acceptedBy(playlist.source)) {
+          final String? message =
+              PlaylistAddPlan.of(playlist: playlist, tracks: payload.tracks)
+                  .refusalMessage(context.l10n);
           if (message != null) onRefused?.call(message);
           return;
         }
-        onDrop(dropped);
+        onDrop(payload.tracks);
       },
       builder: (
         BuildContext context,
@@ -225,9 +235,9 @@ class PlaylistDropRegion extends StatelessWidget {
     if (candidate.isEmpty) return PlaylistDropState.idle;
     for (final PlaylistDragPayload? payload in candidate) {
       if (payload == null) continue;
-      final PlaylistAddPlan plan =
-          PlaylistAddPlan.of(playlist: playlist, tracks: payload.tracks);
-      if (plan.accepts) return PlaylistDropState.accepted;
+      if (payload.acceptedBy(playlist.source)) {
+        return PlaylistDropState.accepted;
+      }
     }
     return PlaylistDropState.refused;
   }

@@ -68,6 +68,8 @@ pub mod playback_rules;
 pub mod playback_session;
 #[cfg(test)]
 mod playback_session_cases_test;
+#[cfg(test)]
+mod playlist_add_cases_test;
 pub mod playlist_status;
 #[cfg(test)]
 mod playlist_status_cases_test;

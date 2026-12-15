@@ -1160,6 +1160,9 @@ abstract class LinthraBridgeApiImplPlatform
   PlActionKind dco_decode_pl_action_kind(dynamic raw);
 
   @protected
+  PlAddPlan dco_decode_pl_add_plan(dynamic raw);
+
+  @protected
   PlAdded dco_decode_pl_added(dynamic raw);
 
   @protected
@@ -2619,6 +2622,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PlActionKind sse_decode_pl_action_kind(SseDeserializer deserializer);
+
+  @protected
+  PlAddPlan sse_decode_pl_add_plan(SseDeserializer deserializer);
 
   @protected
   PlAdded sse_decode_pl_added(SseDeserializer deserializer);
@@ -4158,6 +4164,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_pl_action_kind(PlActionKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_add_plan(PlAddPlan self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_added(PlAdded self, SseSerializer serializer);

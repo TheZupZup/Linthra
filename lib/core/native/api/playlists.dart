@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `action`, `core`, `core`, `core`, `core`, `index`, `of`, `of`, `status_change`
+// These functions are ignored because they are not marked as `pub`: `action`, `core`, `core`, `core`, `core`, `index`, `of`, `of`, `positions`, `status_change`
 
 /// How one source's answer folds into the playlists (see
 /// `playlists::plan_merge`). A panic keeps every playlist as it is.
@@ -45,6 +45,22 @@ PlAdded playlistAddTracks(
         {required List<Uint16List> tracks, required List<Uint16List> uris}) =>
     LinthraBridge.instance.api
         .crateApiPlaylistsPlaylistAddTracks(tracks: tracks, uris: uris);
+
+/// What adding `offered` to a playlist of `source` holding `songs` would
+/// do. A panic adds nothing, so nothing is written.
+PlAddPlan playlistAddPlan(
+        {required PlSource source,
+        required List<Uint16List> songs,
+        required List<Uint16List> offered}) =>
+    LinthraBridge.instance.api.crateApiPlaylistsPlaylistAddPlan(
+        source: source, songs: songs, offered: offered);
+
+/// Whether a playlist of `source` takes any of `offered` (see
+/// `playlists::accepts`). A panic answers no: a drop then writes nothing.
+bool playlistAccepts(
+        {required PlSource source, required List<Uint16List> offered}) =>
+    LinthraBridge.instance.api
+        .crateApiPlaylistsPlaylistAccepts(source: source, offered: offered);
 
 /// `tracks` without `uri`. A panic removes nothing.
 PlRemoved playlistRemoveTrack(
@@ -181,6 +197,29 @@ enum PlActionKind {
   adopt,
   retry,
   ;
+}
+
+/// What adding songs to a playlist would do, as positions in the offered
+/// list (see `playlists::plan_add`). No song crosses back.
+class PlAddPlan {
+  final Uint32List addable;
+  final Uint32List added;
+
+  const PlAddPlan({
+    required this.addable,
+    required this.added,
+  });
+
+  @override
+  int get hashCode => addable.hashCode ^ added.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlAddPlan &&
+          runtimeType == other.runtimeType &&
+          addable == other.addable &&
+          added == other.added;
 }
 
 /// A song list with songs added, and the ones added.

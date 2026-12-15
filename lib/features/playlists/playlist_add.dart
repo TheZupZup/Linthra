@@ -1,36 +1,39 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/models/playlist.dart';
 import '../../core/models/track.dart';
+import '../../core/native/api/playlists.dart' as rust;
 import '../../core/repositories/playlist_repository.dart';
-import '../../core/sources/jellyfin/jellyfin_track_mapper.dart';
-import '../../core/sources/subsonic/subsonic_track_mapper.dart';
+import '../../data/repositories/playlist_status.dart';
 import '../../l10n/app_localizations.dart';
 
 /// What adding a set of tracks to a playlist would actually do.
 ///
-/// Two rules decide it, shared by everything that adds to a playlist:
+/// Two rules decide it, shared by everything that adds to a playlist, and
+/// both live in the Rust core (`plan_add`,
+/// native/linthra_core/src/playlists.rs):
 ///
 ///  * a synced playlist only takes its own server's tracks, so it stays
 ///    consistent with the server (a Jellyfin playlist holds only `jellyfin:`
 ///    uris, a Navidrome playlist only `subsonic:` ones)
-///  * the repository skips uris already in the playlist, so the count a user is
-///    told must be the genuinely-new ones
+///  * the repository skips uris already in the playlist (and empty ones), so
+///    the count a user is told must be the genuinely-new ones
 ///
 /// It lives here because drag-and-drop is a second way into the same
 /// operation, and a drop that used its own rules could put a Jellyfin track in
 /// a Navidrome playlist by going around the sheet. One plan, both paths.
 ///
-/// Pure and free of Flutter, so every awkward case (a mixed selection onto a
-/// synced playlist, a drop of tracks that are all already there, an empty
-/// selection) is unit-testable without pumping a widget.
+/// Only uris cross to Rust, and only positions in the offered list come
+/// back: no track is copied. The words for the user stay here.
 @immutable
 class PlaylistAddPlan {
   const PlaylistAddPlan._({
     required this.playlist,
     required this.requested,
-    required this.addable,
-    required this.newTracks,
+    required this.uris,
+    required this.added,
   });
 
   /// Works out what adding [tracks] to [playlist] would do.
@@ -38,24 +41,20 @@ class PlaylistAddPlan {
     required Playlist playlist,
     required List<Track> tracks,
   }) {
-    final String? scheme = _schemeFor(playlist.source);
-    final List<Track> addable = scheme == null
-        ? List<Track>.unmodifiable(tracks)
-        : List<Track>.unmodifiable(<Track>[
-            for (final Track track in tracks)
-              if (track.uri.startsWith(scheme)) track,
-          ]);
     // Keyed by the provider-namespaced uri, so adding `subsonic:101` to a
     // playlist holding `jellyfin:101` is a real add rather than a no-op.
-    final Set<String> existing = playlist.trackIds.toSet();
+    final rust.PlAddPlan plan = rust.playlistAddPlan(
+      source: playlistSourceOf(playlist.source),
+      songs: _keys(playlist.trackIds),
+      offered: _keys(<String>[for (final Track t in tracks) t.uri]),
+    );
     return PlaylistAddPlan._(
       playlist: playlist,
       requested: tracks.length,
-      addable: addable,
-      newTracks: List<Track>.unmodifiable(<Track>[
-        for (final Track track in addable)
-          if (existing.add(track.uri)) track,
+      uris: List<String>.unmodifiable(<String>[
+        for (final int i in plan.addable) tracks[i].uri,
       ]),
+      added: plan.added.length,
     );
   }
 
@@ -64,11 +63,12 @@ class PlaylistAddPlan {
   /// How many tracks were offered, including ones this playlist cannot take.
   final int requested;
 
-  /// The offered tracks this playlist's source allows.
-  final List<Track> addable;
+  /// The uris of the offered tracks this playlist's source allows, in their
+  /// order: what the repository is handed.
+  final List<String> uris;
 
-  /// The subset of [addable] not already in the playlist: what an add changes.
-  final List<Track> newTracks;
+  /// How many of [uris] are new to the playlist: what an add changes.
+  final int added;
 
   /// Whether this playlist can take *any* of the offered tracks.
   ///
@@ -76,20 +76,17 @@ class PlaylistAddPlan {
   /// deliberately about the source rule alone. Tracks that are already in the
   /// playlist still count as acceptable: dropping them is a harmless no-op, and
   /// refusing the whole drop because one song is already there would be a
-  /// worse answer than saying so afterwards.
-  bool get accepts => addable.isNotEmpty;
+  /// worse answer than saying so afterwards. A hovering drag asks
+  /// [PlaylistDragPayload.acceptedBy] instead, which remembers the answer.
+  bool get accepts => uris.isNotEmpty;
 
   /// Whether performing this add would change the playlist at all.
-  bool get changesAnything => newTracks.isNotEmpty;
-
-  /// The uris to hand the repository.
-  List<String> get uris =>
-      <String>[for (final Track track in addable) track.uri];
+  bool get changesAnything => added > 0;
 
   /// Why a drop was refused outright, or `null` when something can be added.
   ///
-  /// Only a synced playlist can refuse: a local playlist takes anything, so an
-  /// empty [addable] there means an empty selection, which has nothing to say.
+  /// Only a synced playlist can refuse: a local playlist takes anything, so
+  /// nothing addable there means an empty selection, which has nothing to say.
   String? refusalMessage(AppLocalizations l10n) {
     if (accepts) return null;
     final String? label = playlist.source.serverLabel;
@@ -99,7 +96,6 @@ class PlaylistAddPlan {
 
   /// The line to show once the add has run. Never claims more than landed.
   String resultMessage(AppLocalizations l10n) {
-    final int added = newTracks.length;
     if (added == 0) {
       // Nothing new landed. Either the whole selection was unsupported, or
       // every track was already in the playlist.
@@ -117,19 +113,6 @@ class PlaylistAddPlan {
       return l10n.playlistAddedWithSkipped(base, skipped);
     }
     return base;
-  }
-
-  /// The track-uri scheme a synced playlist of [source] accepts, or `null` for
-  /// a local playlist (which accepts any source's tracks).
-  static String? _schemeFor(PlaylistSource source) {
-    switch (source) {
-      case PlaylistSource.local:
-        return null;
-      case PlaylistSource.jellyfin:
-        return JellyfinTrackMapper.uriScheme;
-      case PlaylistSource.subsonic:
-        return SubsonicTrackMapper.uriScheme;
-    }
   }
 }
 
@@ -153,3 +136,15 @@ Future<PlaylistAddPlan> addTracksToPlaylist({
   }
   return plan;
 }
+
+/// Whether a playlist of [source] takes any of [tracks], as the Rust core
+/// decides it (`accepts`, native/linthra_core/src/playlists.rs).
+bool playlistAccepts(PlaylistSource source, List<Track> tracks) =>
+    rust.playlistAccepts(
+      source: playlistSourceOf(source),
+      offered: _keys(<String>[for (final Track t in tracks) t.uri]),
+    );
+
+List<Uint16List> _keys(List<String> texts) => <Uint16List>[
+      for (final String text in texts) Uint16List.fromList(text.codeUnits),
+    ];
