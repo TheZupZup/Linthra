@@ -6,40 +6,33 @@ import 'package:linthra/core/services/song_origins.dart';
 /// switching servers (#795).
 class FakeSongOrigins implements SongOrigins {
   FakeSongOrigins({
-    Map<String, String?>? signedIn,
-    Map<String, String>? legacy,
-  })  : signedIn = <String, String?>{...?signedIn},
-        legacyOrigins = <String, String>{...?legacy};
+    Map<SongScheme, String?>? signedIn,
+    Map<SongScheme, String>? legacy,
+  })  : signedIn = <SongScheme, String?>{...?signedIn},
+        legacyOrigins = <SongScheme, String>{...?legacy};
 
-  /// The origin signed in now, by scheme (`subsonic:`). Absent or null:
-  /// signed out.
-  final Map<String, String?> signedIn;
+  /// The origin signed in now, by scheme. Absent or null: signed out.
+  final Map<SongScheme, String?> signedIn;
 
   /// What older references of each scheme were settled to.
-  final Map<String, String> legacyOrigins;
+  final Map<SongScheme, String> legacyOrigins;
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   /// Signs [scheme] in to [origin] (null: out), and says so.
-  void signIn(String scheme, String? origin) {
+  void signIn(SongScheme scheme, String? origin) {
     signedIn[scheme] = origin;
     _changes.add(null);
   }
 
   @override
-  bool binds(String trackUri) => boundSongScheme(trackUri) != null;
+  bool binds(SongScheme scheme) => true;
 
   @override
-  String? current(String trackUri) {
-    final String? scheme = boundSongScheme(trackUri);
-    return scheme == null ? null : signedIn[scheme];
-  }
+  String? current(SongScheme scheme) => signedIn[scheme];
 
   @override
-  String? legacy(String trackUri) {
-    final String? scheme = boundSongScheme(trackUri);
-    return scheme == null ? null : legacyOrigins[scheme];
-  }
+  String? legacy(SongScheme scheme) => legacyOrigins[scheme];
 
   @override
   Stream<void> get changes => _changes.stream;

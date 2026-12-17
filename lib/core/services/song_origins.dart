@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import '../native/api/song_origins.dart' as rust;
+import '../native/api/song_origins.dart' show SongScheme;
 import '../repositories/song_origin_legacy_store.dart';
-import '../sources/plex/plex_track_mapper.dart';
-import '../sources/subsonic/subsonic_track_mapper.dart';
+
+export '../native/api/song_origins.dart' show SongScheme;
 
 /// Where the songs a stored reference names came from, for the providers
 /// whose song ids only mean something on one server.
@@ -18,18 +21,23 @@ import '../sources/subsonic/subsonic_track_mapper.dart';
 /// signed-in account for Subsonic, whose library is synced per account, and
 /// the server for Plex, whose profiles share their server's ids. Jellyfin item
 /// ids are unique across servers, so Jellyfin references record nothing.
+///
+/// This answers by [SongScheme]. Which uri belongs to which scheme, and
+/// everything decided from these answers, is the Rust core's
+/// (native/linthra_core/src/song_origins.rs): the functions below hand it a
+/// whole list at once.
 abstract interface class SongOrigins {
-  /// Whether references to [trackUri] record where they were made.
-  bool binds(String trackUri);
+  /// Whether references to [scheme]'s songs record where they were made.
+  bool binds(SongScheme scheme);
 
-  /// The origin [trackUri]'s provider is signed in to now, or null while it
+  /// The origin [scheme]'s provider is signed in to now, or null while it
   /// is signed out.
-  String? current(String trackUri);
+  String? current(SongScheme scheme);
 
   /// The origin references saved before origins were recorded belong to: the
   /// one signed in when Linthra first started with this rule, or null when
   /// none was (they then match no origin, ever) or that isn't settled yet.
-  String? legacy(String trackUri);
+  String? legacy(SongScheme scheme);
 
   /// Fires whenever [current] or [legacy] may have changed.
   Stream<void> get changes;
@@ -41,98 +49,149 @@ class UnboundSongOrigins implements SongOrigins {
   const UnboundSongOrigins();
 
   @override
-  bool binds(String trackUri) => false;
+  bool binds(SongScheme scheme) => false;
 
   @override
-  String? current(String trackUri) => null;
+  String? current(SongScheme scheme) => null;
 
   @override
-  String? legacy(String trackUri) => null;
+  String? legacy(SongScheme scheme) => null;
 
   @override
   Stream<void> get changes => const Stream<void>.empty();
-}
-
-/// The schemes whose references are bound to an origin.
-const List<String> boundSongSchemes = <String>[
-  SubsonicTrackMapper.uriScheme,
-  PlexTrackMapper.uriScheme,
-];
-
-/// The bound scheme [trackUri] belongs to, or null.
-String? boundSongScheme(String trackUri) {
-  for (final String scheme in boundSongSchemes) {
-    if (trackUri.startsWith(scheme)) return scheme;
-  }
-  return null;
 }
 
 /// Recorded for a reference made while its provider was signed out: it
 /// belongs to no origin, and so never matches one.
 const String noSongOrigin = '';
 
-/// Whether a reference to [trackUri] recorded with [origin] (null when it was
-/// saved before origins were recorded) names the song the library has under
-/// that uri now.
+/// What [origins] answers now, as the Rust core reads it.
+rust.SongOriginView songOriginView(SongOrigins origins) => rust.SongOriginView(
+      subsonic: _stateOf(origins, SongScheme.subsonic),
+      plex: _stateOf(origins, SongScheme.plex),
+    );
+
+rust.SongOriginState _stateOf(SongOrigins origins, SongScheme scheme) =>
+    rust.SongOriginState(
+      binds: origins.binds(scheme),
+      current: _optKey(origins.current(scheme)),
+      legacy: _optKey(origins.legacy(scheme)),
+    );
+
+/// The positions in [uris] whose references name the song the library has
+/// under that uri now, each recorded with its origin in [recorded] (a device
+/// playlist's entry origins), or saved before origins were recorded when it
+/// has none there.
 ///
-/// Never for a reference from another origin, or from no origin at all, and
-/// never while its provider is signed out: no stored reference says which
-/// server it would mean then.
-bool songOriginMatches(SongOrigins origins, String trackUri, String? origin) {
-  if (!origins.binds(trackUri)) return true;
-  final String? recorded = origin ?? origins.legacy(trackUri);
-  if (recorded == null || recorded == noSongOrigin) return false;
-  return recorded == origins.current(trackUri);
-}
+/// Never one from another origin, or from no origin at all, and never while
+/// its provider is signed out: no stored reference says which server it
+/// would mean then.
+List<int> songRefsHere(
+  SongOrigins origins,
+  List<String> uris,
+  Map<String, String> recorded,
+) =>
+    rust.songRefsHere(
+      view: songOriginView(origins),
+      uris: _keys(uris),
+      recorded: _entries(recorded),
+    );
 
-/// What a new reference to [trackUri] records: null when its provider isn't
-/// bound, the origin signed in now, or [noSongOrigin] while signed out.
-String? songOriginToRecord(SongOrigins origins, String trackUri) {
-  if (!origins.binds(trackUri)) return null;
-  return origins.current(trackUri) ?? noSongOrigin;
-}
+/// The positions in [uris] whose references count now, every one recorded
+/// with [origin] (null: saved before origins were recorded).
+List<int> songRefsHereFrom(
+  SongOrigins origins,
+  List<String> uris,
+  String? origin,
+) =>
+    rust.songRefsHereFrom(
+      view: songOriginView(origins),
+      uris: _keys(uris),
+      origin: _optKey(origin),
+    );
 
-/// One key for a play-history entry of [trackUri] made under [origin]: the uri
-/// itself when nothing is recorded, otherwise the uri and the origin joined by
-/// a NUL, which neither can contain. Two servers' plays of the same id then
-/// count apart.
-String songHistoryKey(String trackUri, String? origin) =>
-    origin == null ? trackUri : '$trackUri\u0000$origin';
+/// What a new reference to each of [uris] records: null when its provider
+/// isn't bound, the origin signed in now, or [noSongOrigin] while signed
+/// out.
+List<String?> songOriginsToRecord(SongOrigins origins, List<String> uris) =>
+    <String?>[
+      for (final Uint16List? origin in rust.songOriginsToRecord(
+        view: songOriginView(origins),
+        uris: _keys(uris),
+      ))
+        origin == null ? null : String.fromCharCodes(origin),
+    ];
 
-/// The uri and origin a [songHistoryKey] was made from.
-({String uri, String? origin}) splitSongHistoryKey(String key) {
-  final int separator = key.indexOf('\u0000');
-  if (separator < 0) return (uri: key, origin: null);
-  return (
-    uri: key.substring(0, separator),
-    origin: key.substring(separator + 1),
+/// The positions in [uris] whose references record where they were made.
+List<int> songRefsBound(SongOrigins origins, List<String> uris) =>
+    rust.songRefsBound(view: songOriginView(origins), uris: _keys(uris));
+
+/// The play-history key a play of [trackUri] finished now counts under: the
+/// uri itself when its provider records nothing, otherwise the uri and the
+/// origin signed in now, so two servers' plays of the same id count apart.
+/// Null while its provider is signed out: no stored reference could say
+/// which server's song it was, so it counts for none.
+String? songHistoryKeyToRecord(SongOrigins origins, String trackUri) {
+  final Uint16List? key = rust.songHistoryKeyToRecord(
+    view: songOriginView(origins),
+    uri: _key(trackUri),
   );
+  return key == null ? null : String.fromCharCodes(key);
 }
+
+/// The stored play-history [keys] whose plays count now, each with the uri
+/// it was recorded for, in the order given.
+Iterable<({int key, String uri})> songHistoryHere(
+  SongOrigins origins,
+  List<String> keys,
+) sync* {
+  final rust.SongHistoryHere here = rust.songHistoryHere(
+    view: songOriginView(origins),
+    keys: _keys(keys),
+  );
+  for (int i = 0; i < here.keys.length; i++) {
+    final int at = here.keys[i];
+    yield (key: at, uri: keys[at].substring(0, here.uriEnds[i]));
+  }
+}
+
+Uint16List _key(String text) => Uint16List.fromList(text.codeUnits);
+
+Uint16List? _optKey(String? text) => text == null ? null : _key(text);
+
+List<Uint16List> _keys(List<String> texts) =>
+    <Uint16List>[for (final String text in texts) _key(text)];
+
+List<rust.SongOriginEntry> _entries(Map<String, String> map) =>
+    <rust.SongOriginEntry>[
+      for (final MapEntry<String, String> e in map.entries)
+        rust.SongOriginEntry(key: _key(e.key), origin: _key(e.value)),
+    ];
 
 /// [SongOrigins] read from the signed-in sessions, with the origin of older
 /// references settled once, from the sessions restored when this rule first
 /// ran (see [settleLegacy]).
 class SessionSongOrigins implements SongOrigins {
   SessionSongOrigins({
-    required String? Function(String scheme) signedIn,
+    required String? Function(SongScheme scheme) signedIn,
     required SongOriginLegacyStore legacyStore,
-    bool Function(String scheme)? restoreFailed,
+    bool Function(SongScheme scheme)? restoreFailed,
   })  : _signedIn = signedIn,
         _legacyStore = legacyStore,
         _restoreFailed = restoreFailed ?? _restoredFine;
 
   /// The origin signed in now for a bound scheme, or null.
-  final String? Function(String scheme) _signedIn;
+  final String? Function(SongScheme scheme) _signedIn;
   final SongOriginLegacyStore _legacyStore;
 
   /// Whether a bound scheme's saved sign-in couldn't be read at startup (a
   /// locked or missing keyring), which says nothing about whether one was
   /// saved.
-  final bool Function(String scheme) _restoreFailed;
+  final bool Function(SongScheme scheme) _restoreFailed;
 
-  static bool _restoredFine(String scheme) => false;
+  static bool _restoredFine(SongScheme scheme) => false;
 
-  Map<String, String> _legacy = const <String, String>{};
+  Map<SongScheme, String> _legacy = const <SongScheme, String>{};
   Future<void>? _settling;
 
   /// What was settled but couldn't be saved yet, and the last save queued
@@ -142,19 +201,13 @@ class SessionSongOrigins implements SongOrigins {
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   @override
-  bool binds(String trackUri) => boundSongScheme(trackUri) != null;
+  bool binds(SongScheme scheme) => true;
 
   @override
-  String? current(String trackUri) {
-    final String? scheme = boundSongScheme(trackUri);
-    return scheme == null ? null : _signedIn(scheme);
-  }
+  String? current(SongScheme scheme) => _signedIn(scheme);
 
   @override
-  String? legacy(String trackUri) {
-    final String? scheme = boundSongScheme(trackUri);
-    return scheme == null ? null : _legacy[scheme];
-  }
+  String? legacy(SongScheme scheme) => _legacy[scheme];
 
   @override
   Stream<void> get changes => _changes.stream;
@@ -172,6 +225,9 @@ class SessionSongOrigins implements SongOrigins {
   /// record that can't be read settles nothing this time; one that can't be
   /// written still holds for this run, and is saved again at the next sign-in
   /// or sign-out, before a later start could settle it from another account.
+  ///
+  /// The Rust core decides (`song_origins::settle`); only the schemes it
+  /// finds unsettled have their sessions asked.
   Future<void> settleLegacy() => _settling ??= _settle();
 
   Future<void> _settle() async {
@@ -181,19 +237,40 @@ class SessionSongOrigins implements SongOrigins {
     } catch (_) {
       return;
     }
-    bool decided = false;
-    for (final String scheme in boundSongSchemes) {
-      if (settled.containsKey(scheme)) continue;
-      final String? origin = _signedIn(scheme);
-      if (origin == null && _restoreFailed(scheme)) continue;
-      settled[scheme] = origin ?? noSongOrigin;
-      decided = true;
-    }
-    _legacy = settled;
+    final List<rust.SongOriginEntry> stored = _entries(settled);
+    final rust.SongSettlement settlement = rust.songOriginsSettle(
+      settled: stored,
+      sessions: <rust.SongOriginSession>[
+        for (final SongScheme scheme
+            in rust.songOriginsUnsettled(settled: stored))
+          _sessionOf(scheme),
+      ],
+    );
+    _legacy = <SongScheme, String>{
+      if (settlement.subsonic case final Uint16List origin)
+        SongScheme.subsonic: String.fromCharCodes(origin),
+      if (settlement.plex case final Uint16List origin)
+        SongScheme.plex: String.fromCharCodes(origin),
+    };
     changed();
-    if (!decided) return;
-    _unsaved = settled;
+    if (settlement.added.isEmpty) return;
+    _unsaved = <String, String>{
+      ...settled,
+      for (final rust.SongOriginEntry entry in settlement.added)
+        String.fromCharCodes(entry.key): String.fromCharCodes(entry.origin),
+    };
     await _save();
+  }
+
+  /// What [scheme]'s provider says now. Whether its restore failed is only
+  /// asked while it is signed out, the one case where that counts.
+  rust.SongOriginSession _sessionOf(SongScheme scheme) {
+    final String? origin = _signedIn(scheme);
+    return rust.SongOriginSession(
+      scheme: scheme,
+      signedIn: _optKey(origin),
+      restoreFailed: origin == null && _restoreFailed(scheme),
+    );
   }
 
   /// Tries the unsaved settlement once more, after any try still out: a
