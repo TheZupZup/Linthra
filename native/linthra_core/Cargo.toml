@@ -43,7 +43,7 @@ ring = "0.17"
 # The music catalog's SQLite file (src/catalog/), read and written as drift
 # did. SQLite is compiled in ("bundled"), so every platform runs the same
 # engine, whatever its system has or lacks.
-rusqlite = { version = "=0.43.0", features = ["bundled"] }
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # The JNI handles rustls-platform-verifier needs to reach Android's trust
