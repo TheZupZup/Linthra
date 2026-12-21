@@ -26,6 +26,7 @@ pub mod plex;
 pub mod reachability;
 pub mod scan;
 pub mod session;
+pub mod song_origins;
 pub mod sponsor;
 pub mod store_documents;
 pub mod subsonic;

@@ -93,6 +93,9 @@ pub mod search_rank;
 mod search_rank_cases_test;
 #[cfg(test)]
 mod shared_cases_test;
+#[cfg(test)]
+mod song_origin_cases_test;
+pub mod song_origins;
 pub mod song_sort;
 pub mod sponsor;
 #[cfg(test)]

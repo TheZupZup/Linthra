@@ -47,7 +47,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1657567739;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -937048020;
 
 // Section: executor
 
@@ -8984,6 +8984,283 @@ fn wire__crate__api__session__session_uri_is_logical_impl(
         },
     )
 }
+fn wire__crate__api__song_origins__song_history_here_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_history_here",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            let api_keys = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::song_origins::song_history_here(
+                    api_view, api_keys,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_history_key_to_record_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_history_key_to_record",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            let api_uri = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::song_origins::song_history_key_to_record(api_view, api_uri),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_origins_settle_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_origins_settle",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_settled =
+                <Vec<crate::api::song_origins::SongOriginEntry>>::sse_decode(&mut deserializer);
+            let api_sessions =
+                <Vec<crate::api::song_origins::SongOriginSession>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::song_origins::song_origins_settle(api_settled, api_sessions),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_origins_to_record_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_origins_to_record",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            let api_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::song_origins::song_origins_to_record(api_view, api_uris),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_origins_unsettled_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_origins_unsettled",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_settled =
+                <Vec<crate::api::song_origins::SongOriginEntry>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::song_origins::song_origins_unsettled(api_settled),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_refs_bound_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_refs_bound",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            let api_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::song_origins::song_refs_bound(
+                    api_view, api_uris,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_refs_here_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_refs_here",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            let api_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_recorded =
+                <Vec<crate::api::song_origins::SongOriginEntry>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::song_origins::song_refs_here(
+                    api_view,
+                    api_uris,
+                    api_recorded,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__song_origins__song_refs_here_from_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "song_refs_here_from",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            let api_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_origin = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::song_origins::song_refs_here_from(api_view, api_uris, api_origin),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__library__sort_albums_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -11249,6 +11526,18 @@ impl SseDecode for Vec<Option<Vec<Vec<u16>>>> {
     }
 }
 
+impl SseDecode for Vec<Option<Vec<u16>>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<Option<Vec<u16>>>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::library::PageTrackInput> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11668,6 +11957,48 @@ impl SseDecode for Vec<crate::api::scan::SheetCut> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<crate::api::scan::SheetCut>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::song_origins::SongOriginEntry> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::song_origins::SongOriginEntry>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::song_origins::SongOriginSession> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::song_origins::SongOriginSession>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::song_origins::SongScheme> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::song_origins::SongScheme>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -13960,6 +14291,98 @@ impl SseDecode for crate::api::scan::SheetCut {
     }
 }
 
+impl SseDecode for crate::api::song_origins::SongHistoryHere {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_keys = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_uriEnds = <Vec<u32>>::sse_decode(deserializer);
+        return crate::api::song_origins::SongHistoryHere {
+            keys: var_keys,
+            uri_ends: var_uriEnds,
+        };
+    }
+}
+
+impl SseDecode for crate::api::song_origins::SongOriginEntry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_key = <Vec<u16>>::sse_decode(deserializer);
+        let mut var_origin = <Vec<u16>>::sse_decode(deserializer);
+        return crate::api::song_origins::SongOriginEntry {
+            key: var_key,
+            origin: var_origin,
+        };
+    }
+}
+
+impl SseDecode for crate::api::song_origins::SongOriginSession {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_scheme = <crate::api::song_origins::SongScheme>::sse_decode(deserializer);
+        let mut var_signedIn = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_restoreFailed = <bool>::sse_decode(deserializer);
+        return crate::api::song_origins::SongOriginSession {
+            scheme: var_scheme,
+            signed_in: var_signedIn,
+            restore_failed: var_restoreFailed,
+        };
+    }
+}
+
+impl SseDecode for crate::api::song_origins::SongOriginState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_binds = <bool>::sse_decode(deserializer);
+        let mut var_current = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_legacy = <Option<Vec<u16>>>::sse_decode(deserializer);
+        return crate::api::song_origins::SongOriginState {
+            binds: var_binds,
+            current: var_current,
+            legacy: var_legacy,
+        };
+    }
+}
+
+impl SseDecode for crate::api::song_origins::SongOriginView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_subsonic =
+            <crate::api::song_origins::SongOriginState>::sse_decode(deserializer);
+        let mut var_plex = <crate::api::song_origins::SongOriginState>::sse_decode(deserializer);
+        return crate::api::song_origins::SongOriginView {
+            subsonic: var_subsonic,
+            plex: var_plex,
+        };
+    }
+}
+
+impl SseDecode for crate::api::song_origins::SongScheme {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::song_origins::SongScheme::Subsonic,
+            1 => crate::api::song_origins::SongScheme::Plex,
+            _ => unreachable!("Invalid variant for SongScheme: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::song_origins::SongSettlement {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_added =
+            <Vec<crate::api::song_origins::SongOriginEntry>>::sse_decode(deserializer);
+        let mut var_subsonic = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_plex = <Option<Vec<u16>>>::sse_decode(deserializer);
+        return crate::api::song_origins::SongSettlement {
+            added: var_added,
+            subsonic: var_subsonic,
+            plex: var_plex,
+        };
+    }
+}
+
 impl SseDecode for crate::api::sponsor::SponsorDeviceReply {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -14742,10 +15165,10 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        229 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
-        230 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
-        237 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
-        238 => {
+        237 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
+        238 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
+        245 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
+        246 => {
             wire__crate__api__caches__write_artwork_cover_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -15188,16 +15611,36 @@ fn pde_ffi_dispatcher_sync_impl(
         224 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
         225 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
         226 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
-        227 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
-        228 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
-        231 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
-        232 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
-        233 => {
+        227 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
+        228 => wire__crate__api__song_origins__song_history_key_to_record_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        229 => {
+            wire__crate__api__song_origins__song_origins_settle_impl(ptr, rust_vec_len, data_len)
+        }
+        230 => {
+            wire__crate__api__song_origins__song_origins_to_record_impl(ptr, rust_vec_len, data_len)
+        }
+        231 => {
+            wire__crate__api__song_origins__song_origins_unsettled_impl(ptr, rust_vec_len, data_len)
+        }
+        232 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
+        233 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
+        234 => {
+            wire__crate__api__song_origins__song_refs_here_from_impl(ptr, rust_vec_len, data_len)
+        }
+        235 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
+        236 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
+        239 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
+        240 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
+        241 => {
             wire__crate__api__play_reports__timeline_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        234 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
-        235 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
-        236 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        242 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
+        243 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
+        244 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -18957,6 +19400,156 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::scan::SheetCut> for crate::ap
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongHistoryHere {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.keys.into_into_dart().into_dart(),
+            self.uri_ends.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongHistoryHere
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongHistoryHere>
+    for crate::api::song_origins::SongHistoryHere
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongHistoryHere {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongOriginEntry {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.key.into_into_dart().into_dart(),
+            self.origin.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongOriginEntry
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongOriginEntry>
+    for crate::api::song_origins::SongOriginEntry
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongOriginEntry {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongOriginSession {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.scheme.into_into_dart().into_dart(),
+            self.signed_in.into_into_dart().into_dart(),
+            self.restore_failed.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongOriginSession
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongOriginSession>
+    for crate::api::song_origins::SongOriginSession
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongOriginSession {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongOriginState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.binds.into_into_dart().into_dart(),
+            self.current.into_into_dart().into_dart(),
+            self.legacy.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongOriginState
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongOriginState>
+    for crate::api::song_origins::SongOriginState
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongOriginState {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongOriginView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.subsonic.into_into_dart().into_dart(),
+            self.plex.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongOriginView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongOriginView>
+    for crate::api::song_origins::SongOriginView
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongOriginView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongScheme {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Subsonic => 0.into_dart(),
+            Self::Plex => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongScheme
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongScheme>
+    for crate::api::song_origins::SongScheme
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongScheme {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::song_origins::SongSettlement {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.added.into_into_dart().into_dart(),
+            self.subsonic.into_into_dart().into_dart(),
+            self.plex.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::song_origins::SongSettlement
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::song_origins::SongSettlement>
+    for crate::api::song_origins::SongSettlement
+{
+    fn into_into_dart(self) -> crate::api::song_origins::SongSettlement {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::sponsor::SponsorDeviceReply {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -21189,6 +21782,16 @@ impl SseEncode for Vec<Option<Vec<Vec<u16>>>> {
     }
 }
 
+impl SseEncode for Vec<Option<Vec<u16>>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <Option<Vec<u16>>>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::library::PageTrackInput> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -21515,6 +22118,36 @@ impl SseEncode for Vec<crate::api::scan::SheetCut> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::scan::SheetCut>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::song_origins::SongOriginEntry> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::song_origins::SongOriginEntry>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::song_origins::SongOriginSession> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::song_origins::SongOriginSession>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::song_origins::SongScheme> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::song_origins::SongScheme>::sse_encode(item, serializer);
         }
     }
 }
@@ -23319,6 +23952,73 @@ impl SseEncode for crate::api::scan::SheetCut {
         <Option<String>>::sse_encode(self.performer, serializer);
         <Option<String>>::sse_encode(self.album, serializer);
         <Option<String>>::sse_encode(self.album_performer, serializer);
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongHistoryHere {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u32>>::sse_encode(self.keys, serializer);
+        <Vec<u32>>::sse_encode(self.uri_ends, serializer);
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongOriginEntry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u16>>::sse_encode(self.key, serializer);
+        <Vec<u16>>::sse_encode(self.origin, serializer);
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongOriginSession {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::song_origins::SongScheme>::sse_encode(self.scheme, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.signed_in, serializer);
+        <bool>::sse_encode(self.restore_failed, serializer);
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongOriginState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.binds, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.current, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.legacy, serializer);
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongOriginView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::song_origins::SongOriginState>::sse_encode(self.subsonic, serializer);
+        <crate::api::song_origins::SongOriginState>::sse_encode(self.plex, serializer);
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongScheme {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::song_origins::SongScheme::Subsonic => 0,
+                crate::api::song_origins::SongScheme::Plex => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::song_origins::SongSettlement {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::song_origins::SongOriginEntry>>::sse_encode(self.added, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.subsonic, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.plex, serializer);
     }
 }
 

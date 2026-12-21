@@ -1,8 +1,6 @@
 import '../../core/services/song_origins.dart';
 import '../../core/sources/music_provider.dart';
-import '../../core/sources/plex/plex_track_mapper.dart';
 import '../../core/sources/subsonic/subsonic_account_fingerprint.dart';
-import '../../core/sources/subsonic/subsonic_track_mapper.dart';
 import '../../data/repositories/playback_session_store_provider.dart';
 import '../../data/repositories/song_origins_provider.dart';
 import '../settings/plex/plex_settings_controller.dart';
@@ -15,15 +13,19 @@ import '../settings/subsonic/subsonic_settings_controller.dart';
 /// in `main`; tests keep the data-layer default (nothing bound).
 final songOriginsOverride = songOriginsProvider.overrideWith((ref) {
   final SessionSongOrigins origins = SessionSongOrigins(
-    signedIn: (String scheme) =>
-        remoteSongOwnerSignedIn(ref, MusicProviders.forTrackUri(scheme)),
+    signedIn: (SongScheme scheme) => remoteSongOwnerSignedIn(
+      ref,
+      switch (scheme) {
+        SongScheme.subsonic => MusicProviders.subsonic,
+        SongScheme.plex => MusicProviders.plex,
+      },
+    ),
     legacyStore: ref.read(songOriginLegacyStoreProvider),
-    restoreFailed: (String scheme) => switch (scheme) {
-      SubsonicTrackMapper.uriScheme =>
+    restoreFailed: (SongScheme scheme) => switch (scheme) {
+      SongScheme.subsonic =>
         ref.read(subsonicSettingsControllerProvider.notifier).restoreFailed,
-      PlexTrackMapper.uriScheme =>
+      SongScheme.plex =>
         ref.read(plexSettingsControllerProvider.notifier).restoreFailed,
-      _ => false,
     },
   );
   ref.listen<String?>(
