@@ -21,12 +21,12 @@ import 'download_messages.dart';
 /// can picture the size of.
 const int kLargeBulkDownloadCount = 50;
 
-/// "Download all" for a collection the user is looking at: an album or a
-/// playlist.
+/// "Download all" for a collection the user is looking at: an album, a
+/// playlist, or their Favorites.
 ///
 /// Centralized here so the promise Linthra makes about downloads is made in one
 /// place: a bulk download is always **explicit**. It is offered only where the
-/// user has a specific album or playlist open, it always asks first with the
+/// user has a specific album, playlist or their Favorites open, it always asks first with the
 /// exact number of songs named, and it starts nothing until they say yes. There
 /// is deliberately no "download everything" entry point anywhere, so the whole
 /// library can never be pulled down by one stray tap.
