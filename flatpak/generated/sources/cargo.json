@@ -873,14 +873,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/libsqlite3-sys/libsqlite3-sys-0.40.0.crate",
-        "sha256": "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215",
-        "dest": "cargo/vendor/libsqlite3-sys-0.40.0"
+        "url": "https://static.crates.io/crates/libsqlite3-sys/libsqlite3-sys-0.41.0.crate",
+        "sha256": "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa",
+        "dest": "cargo/vendor/libsqlite3-sys-0.41.0"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215\", \"files\": {}}",
-        "dest": "cargo/vendor/libsqlite3-sys-0.40.0",
+        "contents": "{\"package\": \"7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa\", \"files\": {}}",
+        "dest": "cargo/vendor/libsqlite3-sys-0.41.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {
@@ -1198,14 +1198,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/rusqlite/rusqlite-0.43.0.crate",
-        "sha256": "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba",
-        "dest": "cargo/vendor/rusqlite-0.43.0"
+        "url": "https://static.crates.io/crates/rusqlite/rusqlite-0.44.0.crate",
+        "sha256": "18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9",
+        "dest": "cargo/vendor/rusqlite-0.44.0"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba\", \"files\": {}}",
-        "dest": "cargo/vendor/rusqlite-0.43.0",
+        "contents": "{\"package\": \"18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9\", \"files\": {}}",
+        "dest": "cargo/vendor/rusqlite-0.44.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {
@@ -1237,14 +1237,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/rustls/rustls-0.23.48.crate",
-        "sha256": "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8",
-        "dest": "cargo/vendor/rustls-0.23.48"
+        "url": "https://static.crates.io/crates/rustls/rustls-0.23.49.crate",
+        "sha256": "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f",
+        "dest": "cargo/vendor/rustls-0.23.49"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8\", \"files\": {}}",
-        "dest": "cargo/vendor/rustls-0.23.48",
+        "contents": "{\"package\": \"4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f\", \"files\": {}}",
+        "dest": "cargo/vendor/rustls-0.23.49",
         "dest-filename": ".cargo-checksum.json"
     },
     {
@@ -1471,14 +1471,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/sqlite-wasm-rs/sqlite-wasm-rs-0.6.3.crate",
-        "sha256": "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867",
-        "dest": "cargo/vendor/sqlite-wasm-rs-0.6.3"
+        "url": "https://static.crates.io/crates/sqlite-wasm-rs/sqlite-wasm-rs-0.7.0.crate",
+        "sha256": "041d3b724dec5e8a8d664028967a027b9a02b304101e83f4db79af17efc8d860",
+        "dest": "cargo/vendor/sqlite-wasm-rs-0.7.0"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867\", \"files\": {}}",
-        "dest": "cargo/vendor/sqlite-wasm-rs-0.6.3",
+        "contents": "{\"package\": \"041d3b724dec5e8a8d664028967a027b9a02b304101e83f4db79af17efc8d860\", \"files\": {}}",
+        "dest": "cargo/vendor/sqlite-wasm-rs-0.7.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {
