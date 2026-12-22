@@ -98,12 +98,15 @@ warming. If that isn't enough room, it just doesn't cache, and the track
 streams when it's reached. A download that turns out bigger than the room left
 is stopped as soon as that's clear, rather than pulled in full and discarded.
 
-## Downloading a whole album or playlist
+## Downloading a whole album, playlist or your Favorites
 
-Open an album or a playlist and use **Download all** (the download button in an
-album's app bar, or **Download all** in a playlist's menu). It is offered only
-where you have one specific album or playlist open. There is deliberately **no
-"download my whole library" button anywhere**.
+Open an album, a playlist or your Favorites and use **Download all** (the
+download button in an album's or Favorites' app bar, or **Download all** in a
+playlist's menu). It is offered only where you have one specific album,
+playlist or your Favorites open, and only when something there streams from a
+server. Favorites are songs you hearted one by one, so they are a list you
+chose, not your library. There is deliberately **no "download my whole
+library" button anywhere**.
 
 It always asks first, naming the exact number of songs, and starts nothing until
 you confirm. From there it is the same download path a single track takes, so
@@ -130,8 +133,8 @@ everything above still holds:
   Linux through the network monitor portal). You can also start them again from
   the **Downloads** screen.
 
-While a batch runs, the **Downloads** screen shows which album or playlist it is
-and how far along it is, with a **Stop** button. Stopping is safe: nothing is
+While a batch runs, the **Downloads** screen shows which album, playlist or
+Favorites it is and how far along it is, with a **Stop** button. Stopping is safe: nothing is
 deleted, the songs already downloaded stay downloaded, and only the handful of
 requests already in flight finish. Individual songs can still be cancelled or
 retried per row, as always.

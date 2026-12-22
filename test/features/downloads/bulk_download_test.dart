@@ -10,15 +10,19 @@ import 'package:linthra/core/models/playlist.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/download_repository.dart';
 import 'package:linthra/core/repositories/download_store.dart';
+import 'package:linthra/core/repositories/favorites_store.dart';
 import 'package:linthra/core/services/bulk_downloader.dart';
 import 'package:linthra/core/services/connectivity_service.dart';
 import 'package:linthra/core/services/remote_track_downloader.dart';
 import 'package:linthra/data/repositories/download_repository_provider.dart';
+import 'package:linthra/data/repositories/favorites_repository_provider.dart';
+import 'package:linthra/data/repositories/in_memory_favorites_store.dart';
 import 'package:linthra/data/repositories/in_memory_playlist_store.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
 import 'package:linthra/data/repositories/playlist_repository_provider.dart';
 import 'package:linthra/features/downloads/bulk_download_controller.dart';
 import 'package:linthra/features/downloads/downloads_screen.dart';
+import 'package:linthra/features/favorites/favorites_screen.dart';
 import 'package:linthra/features/library/album_detail_screen.dart';
 import 'package:linthra/features/library/library_screen.dart';
 import 'package:linthra/features/player/player_providers.dart';
@@ -144,6 +148,30 @@ Future<void> _pumpPlaylist(
   );
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Playlist actions'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpFavorites(
+  WidgetTester tester,
+  FakeDownloadRepository repository, {
+  required List<Track> tracks,
+  required FavoritesData favorites,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: <Override>[
+        musicLibraryRepositoryProvider
+            .overrideWithValue(FakeMusicLibraryRepository(tracks: tracks)),
+        favoritesStoreProvider
+            .overrideWithValue(InMemoryFavoritesStore(favorites)),
+        playbackControllerProvider.overrideWithValue(FakePlaybackController()),
+        downloadRepositoryProvider.overrideWithValue(repository),
+        remoteTrackDownloaderProvider
+            .overrideWithValue(FakeRemoteTrackDownloader()),
+      ],
+      child: const MaterialApp(home: FavoritesScreen()),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -398,6 +426,114 @@ void main() {
       expect(find.text('Downloading “Road Trip”.'), findsNothing);
       expect(
         find.text('All 2 songs from “Road Trip” are available offline.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('Favorites "Download all"', () {
+    const Track onDisk = Track(
+      id: '9',
+      title: 'On Disk',
+      uri: 'file:///music/on-disk.mp3',
+    );
+    const Track notHearted = Track(
+      id: '3',
+      title: 'Gamma',
+      uri: 'jellyfin:3',
+    );
+    final List<Track> catalog = <Track>[..._remoteAlbum, onDisk, notHearted];
+    const FavoritesData hearted = FavoritesData(
+      localIds: <String>{'file:///music/on-disk.mp3'},
+      remoteIds: <String>{'jellyfin:1', 'jellyfin:2'},
+    );
+
+    testWidgets('streaming favourites offer the action', (tester) async {
+      await _pumpFavorites(
+        tester,
+        FakeDownloadRepository(),
+        tracks: catalog,
+        favorites: hearted,
+      );
+
+      expect(find.byTooltip('Download all songs'), findsOneWidget);
+    });
+
+    testWidgets('favourites that are all on the device do not', (tester) async {
+      await _pumpFavorites(
+        tester,
+        FakeDownloadRepository(),
+        tracks: catalog,
+        favorites: const FavoritesData(
+          localIds: <String>{'file:///music/on-disk.mp3'},
+        ),
+      );
+
+      expect(find.text('On Disk'), findsOneWidget);
+      expect(find.byTooltip('Download all songs'), findsNothing);
+    });
+
+    testWidgets('no favourites, no action', (tester) async {
+      await _pumpFavorites(
+        tester,
+        FakeDownloadRepository(),
+        tracks: catalog,
+        favorites: FavoritesData.empty,
+      );
+
+      expect(find.byTooltip('Download all songs'), findsNothing);
+    });
+
+    testWidgets('it always asks first, and cancelling downloads nothing',
+        (tester) async {
+      final FakeDownloadRepository repository = FakeDownloadRepository();
+      await _pumpFavorites(
+        tester,
+        repository,
+        tracks: catalog,
+        favorites: hearted,
+      );
+
+      await tester.tap(find.byTooltip('Download all songs'));
+      await tester.pumpAndSettle();
+
+      // Only the two streaming favourites are counted: the on-device one is
+      // already on disk.
+      expect(
+        find.textContaining(
+            'Make all 2 songs from “Favorites” available offline?'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.requested, isEmpty);
+    });
+
+    testWidgets(
+        'confirming downloads only the streaming favourites and reports it',
+        (tester) async {
+      final FakeDownloadRepository repository = FakeDownloadRepository();
+      await _pumpFavorites(
+        tester,
+        repository,
+        tracks: catalog,
+        favorites: hearted,
+      );
+
+      await tester.tap(find.byTooltip('Download all songs'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Download'));
+      await tester.pumpAndSettle();
+
+      // Not the on-device file, and not a song that was never hearted.
+      expect(
+        repository.requested,
+        unorderedEquals(<String>['jellyfin:1', 'jellyfin:2']),
+      );
+      expect(
+        find.text('All 2 songs from “Favorites” are available offline.'),
         findsOneWidget,
       );
     });
