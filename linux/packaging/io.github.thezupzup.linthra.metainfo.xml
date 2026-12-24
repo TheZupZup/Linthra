@@ -98,6 +98,7 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.15" date="2026-12-24"/>
     <release version="0.2.14" date="2026-12-08"/>
     <release version="0.2.13" date="2026-11-20"/>
     <release version="0.2.12" date="2026-11-08"/>

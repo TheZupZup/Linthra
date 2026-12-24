@@ -680,5 +680,5 @@ VercodeOperation:
   - "%c*10 + 3"
 UpdateCheckData: pubspec.yaml|version:\s*[^+]+\+(\d+)|.|version:\s*([^\+]+)\+
 
-CurrentVersion: 0.2.14
-CurrentVersionCode: 2149993
+CurrentVersion: 0.2.15
+CurrentVersionCode: 2159993
