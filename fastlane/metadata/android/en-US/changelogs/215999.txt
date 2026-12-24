@@ -1,0 +1,8 @@
+Linthra 0.2.15
+
+- Calmer look: neutral surfaces and one accent colour across the app.
+- Simpler player, mini player, library, album and artist pages.
+- "Download all" on the Favorites page.
+- "What's new" opens the latest release notes.
+- Linux: no more freeze at playback when PipeWire isn't running.
+- More playlist rules run on the Rust core.
