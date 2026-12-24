@@ -257,10 +257,6 @@ jobs:
           ./scripts/release_preflight.sh "$RELEASE_TAG"
           python3 scripts/check_release_metadata_sync.py --tag "$RELEASE_TAG"
 
-      # Early, because it takes seconds and needs no build.
-      - name: Prove an installed Flatpak updates itself
-        run: bash scripts/flatpak_updates_smoke.sh
-
       - name: Validate committed packaging metadata
         run: |
           set -euo pipefail
@@ -722,8 +718,13 @@ jobs:
             flatpak \
             flatpak-builder \
             librsvg2-common \
+            ostree \
             python3-yaml \
             xvfb
+
+      # Early, because it takes seconds and needs no build.
+      - name: Prove an installed Flatpak updates itself
+        run: bash scripts/flatpak_updates_smoke.sh
 
       - name: Derive the sandbox-smoke manifest from the submission manifest
         run: python3 scripts/make_flatpak_smoke_manifest.py
