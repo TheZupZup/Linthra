@@ -1,10 +1,8 @@
-//! Replays test/fixtures/cache_eviction_cases.json, the cases the Dart policy
-//! (test/core/services/cache_eviction_cases_test.dart) replays too. Expected
-//! evictions are indices into each case's `cached` list, in eviction order.
+//! Replays test/fixtures/cache_eviction_cases.json. Expected evictions are indices into each case's `cached` list, in eviction order.
 
 use std::collections::{BTreeMap, HashSet};
 
-use crate::cache_eviction::{plan, CacheKey, CachedEntry, EvictionPlan, EvictionRequest};
+use crate::cache_eviction::{plan, CachedEntry, EvictionPlan, EvictionRequest};
 
 const CASES: &str = include_str!("../../../test/fixtures/cache_eviction_cases.json");
 
@@ -189,26 +187,33 @@ impl Json {
         }
     }
 
-    fn key(&self) -> Option<CacheKey<'_>> {
+    /// The cache key it names: source and id joined by NUL.
+    fn key(&self) -> Option<Vec<u16>> {
         match self {
             Json::Null => None,
-            _ => Some(CacheKey::new(
-                self.get("source").optional_str(),
-                self.get("id").optional_str().expect("an id"),
-            )),
+            _ => Some(
+                format!(
+                    "{}\0{}",
+                    self.get("source").optional_str().unwrap_or_default(),
+                    self.get("id").optional_str().expect("an id"),
+                )
+                .encode_utf16()
+                .collect(),
+            ),
         }
     }
 }
 
-fn entry(json: &Json) -> CachedEntry<'_> {
+fn entry<'a>(json: &Json, key: &'a [u16], incoming: Option<&[u16]>) -> CachedEntry<'a> {
     CachedEntry {
-        key: json.key().unwrap(),
+        key,
         managed: json.get("managed").bool(),
         size_bytes: json.get("size").int(),
         last_accessed: json.get("accessed").optional_int(),
         cached_at: json.get("cachedAt").optional_int(),
         pinned: json.get("pinned").bool(),
         preloaded: json.get("preloaded").bool(),
+        replaced: incoming == Some(key),
     }
 }
 
@@ -228,8 +233,15 @@ fn plans_match_the_shared_cases() {
         let name = case.get("name").optional_str().unwrap();
         assert!(names.insert(name), "duplicate case name {name:?}");
 
-        let cached: Vec<CachedEntry> = case.get("cached").items().iter().map(entry).collect();
-        let mut protected: HashSet<CacheKey> = case
+        let incoming = case.get("incomingKey").key();
+        let cached = case.get("cached").items();
+        let keys: Vec<Vec<u16>> = cached.iter().map(|c| c.key().unwrap()).collect();
+        let cached: Vec<CachedEntry> = cached
+            .iter()
+            .zip(&keys)
+            .map(|(json, key)| entry(json, key, incoming.as_deref()))
+            .collect();
+        let mut protected: Vec<Vec<u16>> = case
             .get("protectKeys")
             .items()
             .iter()
@@ -239,9 +251,8 @@ fn plans_match_the_shared_cases() {
         let request = EvictionRequest {
             incoming_bytes: case.get("incomingBytes").int(),
             max_bytes: case.get("maxBytes").int(),
-            protected,
+            protected: protected.iter().map(Vec::as_slice).collect(),
             only_preloaded: case.get("onlyPreloaded").bool(),
-            incoming: case.get("incomingKey").key(),
         };
 
         let expected = case.get("expect");

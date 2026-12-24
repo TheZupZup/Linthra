@@ -1,5 +1,4 @@
-//! Replays test/fixtures/download_settle_cases.txt, the cases the Dart rule
-//! (test/core/services/download_settle_cases_test.dart) replays too.
+//! Replays test/fixtures/download_settle_cases.txt.
 
 use crate::download_state::{settle_canceled, CommittedCopy, DownloadStatus};
 

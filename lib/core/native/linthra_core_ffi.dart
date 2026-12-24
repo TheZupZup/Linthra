@@ -151,79 +151,6 @@ external Pointer<Uint32> linthraMatchResultsPositions(
 )
 external void linthraMatchResultsFree(Pointer<LinthraMatchResults> results);
 
-/// `EvictionResult` on the Rust side (native/linthra_core/src/ffi/cache_eviction.rs).
-final class LinthraEvictionResult extends Opaque {}
-
-/// The per-entry flags [linthraEvictionPlan] reads, as in
-/// native/linthra_core/src/ffi/cache_eviction.rs.
-abstract final class LinthraEvictionFlag {
-  static const int managed = 1;
-  static const int pinned = 1 << 1;
-  static const int preloaded = 1 << 2;
-  static const int hasLastAccessed = 1 << 3;
-  static const int hasCachedAt = 1 << 4;
-}
-
-@Native<
-    Pointer<LinthraEvictionResult> Function(
-      Pointer<Uint8>,
-      Size,
-      Pointer<Uint32>,
-      Pointer<Int64>,
-      Pointer<Int64>,
-      Pointer<Int64>,
-      Pointer<Uint8>,
-      Size,
-      Pointer<Uint32>,
-      Size,
-      Pointer<Uint32>,
-      Int64,
-      Int64,
-      Bool,
-    )>(symbol: 'linthra_eviction_plan', isLeaf: true)
-external Pointer<LinthraEvictionResult> linthraEvictionPlan(
-  Pointer<Uint8> text,
-  int textLength,
-  Pointer<Uint32> spans,
-  Pointer<Int64> sizes,
-  Pointer<Int64> lastAccessed,
-  Pointer<Int64> cachedAt,
-  Pointer<Uint8> flags,
-  int count,
-  Pointer<Uint32> protectSpans,
-  int protectCount,
-  Pointer<Uint32> incomingSpan,
-  int incomingBytes,
-  int maxBytes,
-  bool onlyPreloaded,
-);
-
-@Native<Bool Function(Pointer<LinthraEvictionResult>)>(
-  symbol: 'linthra_eviction_result_fits',
-  isLeaf: true,
-)
-external bool linthraEvictionResultFits(Pointer<LinthraEvictionResult> result);
-
-@Native<Size Function(Pointer<LinthraEvictionResult>)>(
-  symbol: 'linthra_eviction_result_len',
-  isLeaf: true,
-)
-external int linthraEvictionResultLen(Pointer<LinthraEvictionResult> result);
-
-@Native<Pointer<Uint32> Function(Pointer<LinthraEvictionResult>)>(
-  symbol: 'linthra_eviction_result_indices',
-  isLeaf: true,
-)
-external Pointer<Uint32> linthraEvictionResultIndices(
-  Pointer<LinthraEvictionResult> result,
-);
-
-@Native<Void Function(Pointer<LinthraEvictionResult>)>(
-  symbol: 'linthra_eviction_result_free',
-  isLeaf: true,
-)
-external void linthraEvictionResultFree(Pointer<LinthraEvictionResult> result);
-
 /// `GroupingResult` on the Rust side
 /// (native/linthra_core/src/ffi/library_grouping.rs).
 final class LinthraGroupingResult extends Opaque {}
@@ -298,38 +225,6 @@ external LinthraLibraryGroupsView linthraGroupingResultView(
   isLeaf: true,
 )
 external void linthraGroupingResultFree(Pointer<LinthraGroupingResult> result);
-
-/// The `u8` codes the download calls (native/linthra_core/src/ffi/downloads.rs)
-/// use besides an enum's `index`.
-abstract final class LinthraDownloadCode {
-  /// A row with no status, as an argument or a result.
-  static const int none = 255;
-
-  /// An argument the Rust side did not know.
-  static const int invalid = 254;
-}
-
-@Native<Uint8 Function(Uint8, Bool)>(
-  symbol: 'linthra_download_gate',
-  isLeaf: true,
-)
-external int linthraDownloadGate(int network, bool allowMobileData);
-
-@Native<Uint8 Function(Uint8, Uint8)>(
-  symbol: 'linthra_download_settle_canceled',
-  isLeaf: true,
-)
-external int linthraDownloadSettleCanceled(int row, int committed);
-
-@Native<Uint8 Function(Bool, Bool, Uint8)>(
-  symbol: 'linthra_download_held_action',
-  isLeaf: true,
-)
-external int linthraDownloadHeldAction(
-  bool sameAccount,
-  bool inFlight,
-  int row,
-);
 
 /// `QueueEditResult` on the Rust side (native/linthra_core/src/ffi/queue.rs).
 final class LinthraQueueEditResult extends Opaque {}

@@ -1,7 +1,7 @@
 //! Where a track stands in the download lifecycle, and the rules that move it.
 //!
-//! The same rules as `lib/core/services/download_state.dart`, held to them by
-//! the shared cases in `test/fixtures/`, which both replay.
+//! Held to the cases in `test/fixtures/download_settle_cases.txt` and
+//! `download_held_cases.txt`.
 
 /// A track's download row, as `DownloadStatus` in Dart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

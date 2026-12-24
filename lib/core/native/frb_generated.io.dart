@@ -14,6 +14,7 @@ import 'api/caches.dart';
 import 'api/catalog.dart';
 import 'api/core.dart';
 import 'api/diagnostics.dart';
+import 'api/download_ledger.dart';
 import 'api/downloads.dart';
 import 'api/favorites.dart';
 import 'api/http.dart';
@@ -51,6 +52,10 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_CatalogStorePtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStorePtr;
+
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_DownloadLedgerPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedgerPtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_FavoritesSyncPtr => wire
@@ -106,6 +111,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   CatalogStore
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStore(
+          dynamic raw);
+
+  @protected
+  DownloadLedger
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           dynamic raw);
 
   @protected
@@ -166,6 +176,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalk
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
+          dynamic raw);
+
+  @protected
+  DownloadLedger
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           dynamic raw);
 
   @protected
@@ -251,6 +266,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   CatalogStore
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStore(
+          dynamic raw);
+
+  @protected
+  DownloadLedger
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           dynamic raw);
 
   @protected
@@ -387,13 +407,16 @@ abstract class LinthraBridgeApiImplPlatform
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
-  CacheEntry dco_decode_box_autoadd_cache_entry(dynamic raw);
-
-  @protected
   CatalogRow dco_decode_box_autoadd_catalog_row(dynamic raw);
 
   @protected
   DiagnosticsData dco_decode_box_autoadd_diagnostics_data(dynamic raw);
+
+  @protected
+  DownloadRow dco_decode_box_autoadd_download_row(dynamic raw);
+
+  @protected
+  DownloadSession dco_decode_box_autoadd_download_session(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
@@ -453,6 +476,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   MprisTrack dco_decode_box_autoadd_mpris_track(dynamic raw);
+
+  @protected
+  OfflineCopy dco_decode_box_autoadd_offline_copy(dynamic raw);
 
   @protected
   OfflineFaults dco_decode_box_autoadd_offline_faults(dynamic raw);
@@ -524,9 +550,6 @@ abstract class LinthraBridgeApiImplPlatform
   WalkFault dco_decode_box_autoadd_walk_fault(dynamic raw);
 
   @protected
-  CacheEntry dco_decode_cache_entry(dynamic raw);
-
-  @protected
   CatalogError dco_decode_catalog_error(dynamic raw);
 
   @protected
@@ -536,13 +559,49 @@ abstract class LinthraBridgeApiImplPlatform
   CatalogRow dco_decode_catalog_row(dynamic raw);
 
   @protected
+  CatalogTrack dco_decode_catalog_track(dynamic raw);
+
+  @protected
+  CopyChange dco_decode_copy_change(dynamic raw);
+
+  @protected
+  CopyServer dco_decode_copy_server(dynamic raw);
+
+  @protected
   DiagnosticsData dco_decode_diagnostics_data(dynamic raw);
+
+  @protected
+  DownloadBegun dco_decode_download_begun(dynamic raw);
+
+  @protected
+  DownloadFinished dco_decode_download_finished(dynamic raw);
+
+  @protected
+  DownloadGate dco_decode_download_gate(dynamic raw);
+
+  @protected
+  DownloadNeed dco_decode_download_need(dynamic raw);
+
+  @protected
+  DownloadNetwork dco_decode_download_network(dynamic raw);
+
+  @protected
+  DownloadPromoted dco_decode_download_promoted(dynamic raw);
 
   @protected
   DownloadRecord dco_decode_download_record(dynamic raw);
 
   @protected
   DownloadRecords dco_decode_download_records(dynamic raw);
+
+  @protected
+  DownloadRoomStep dco_decode_download_room_step(dynamic raw);
+
+  @protected
+  DownloadRow dco_decode_download_row(dynamic raw);
+
+  @protected
+  DownloadSession dco_decode_download_session(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -576,6 +635,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   FolderWalk dco_decode_folder_walk(dynamic raw);
+
+  @protected
+  HeldAccount dco_decode_held_account(dynamic raw);
+
+  @protected
+  HeldDownload dco_decode_held_download(dynamic raw);
 
   @protected
   HistoryKeeps dco_decode_history_keeps(dynamic raw);
@@ -666,6 +731,9 @@ abstract class LinthraBridgeApiImplPlatform
   JellyfinVersion dco_decode_jellyfin_version(dynamic raw);
 
   @protected
+  LedgerChanges dco_decode_ledger_changes(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -684,13 +752,19 @@ abstract class LinthraBridgeApiImplPlatform
   List<bool> dco_decode_list_bool(dynamic raw);
 
   @protected
-  List<CacheEntry> dco_decode_list_cache_entry(dynamic raw);
-
-  @protected
   List<CatalogNewRow> dco_decode_list_catalog_new_row(dynamic raw);
 
   @protected
   List<CatalogRow> dco_decode_list_catalog_row(dynamic raw);
+
+  @protected
+  List<CatalogTrack> dco_decode_list_catalog_track(dynamic raw);
+
+  @protected
+  List<CopyChange> dco_decode_list_copy_change(dynamic raw);
+
+  @protected
+  List<CopyServer> dco_decode_list_copy_server(dynamic raw);
 
   @protected
   List<DownloadRecord> dco_decode_list_download_record(dynamic raw);
@@ -703,6 +777,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<FavGateway> dco_decode_list_fav_gateway(dynamic raw);
+
+  @protected
+  List<HeldAccount> dco_decode_list_held_account(dynamic raw);
+
+  @protected
+  List<HeldDownload> dco_decode_list_held_download(dynamic raw);
 
   @protected
   List<HttpHeader> dco_decode_list_http_header(dynamic raw);
@@ -743,6 +823,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<MediaSpanData> dco_decode_list_media_span_data(dynamic raw);
+
+  @protected
+  List<OfflineCopy> dco_decode_list_offline_copy(dynamic raw);
 
   @protected
   List<String?> dco_decode_list_opt_String(dynamic raw);
@@ -850,6 +933,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<RemoteCacheStamp> dco_decode_list_remote_cache_stamp(dynamic raw);
+
+  @protected
+  List<RowChange> dco_decode_list_row_change(dynamic raw);
+
+  @protected
+  List<SavedCopy> dco_decode_list_saved_copy(dynamic raw);
 
   @protected
   List<ScannedRoot> dco_decode_list_scanned_root(dynamic raw);
@@ -994,6 +1083,9 @@ abstract class LinthraBridgeApiImplPlatform
   MprisTrack dco_decode_mpris_track(dynamic raw);
 
   @protected
+  OfflineCopy dco_decode_offline_copy(dynamic raw);
+
+  @protected
   OfflineFaults dco_decode_offline_faults(dynamic raw);
 
   @protected
@@ -1019,6 +1111,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CatalogRow? dco_decode_opt_box_autoadd_catalog_row(dynamic raw);
+
+  @protected
+  DownloadRow? dco_decode_opt_box_autoadd_download_row(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -1071,6 +1166,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   MprisTrack? dco_decode_opt_box_autoadd_mpris_track(dynamic raw);
+
+  @protected
+  OfflineCopy? dco_decode_opt_box_autoadd_offline_copy(dynamic raw);
 
   @protected
   OfflineFaults? dco_decode_opt_box_autoadd_offline_faults(dynamic raw);
@@ -1326,6 +1424,15 @@ abstract class LinthraBridgeApiImplPlatform
   ResolutionErrorKind dco_decode_resolution_error_kind(dynamic raw);
 
   @protected
+  RoomStepKind dco_decode_room_step_kind(dynamic raw);
+
+  @protected
+  RowChange dco_decode_row_change(dynamic raw);
+
+  @protected
+  SavedCopy dco_decode_saved_copy(dynamic raw);
+
+  @protected
   ScannedRoot dco_decode_scanned_root(dynamic raw);
 
   @protected
@@ -1499,6 +1606,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  DownloadLedger
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+          SseDeserializer deserializer);
+
+  @protected
   FavoritesSync
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
           SseDeserializer deserializer);
@@ -1556,6 +1668,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalk
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
+          SseDeserializer deserializer);
+
+  @protected
+  DownloadLedger
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           SseDeserializer deserializer);
 
   @protected
@@ -1641,6 +1758,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   CatalogStore
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStore(
+          SseDeserializer deserializer);
+
+  @protected
+  DownloadLedger
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           SseDeserializer deserializer);
 
   @protected
@@ -1780,13 +1902,17 @@ abstract class LinthraBridgeApiImplPlatform
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CacheEntry sse_decode_box_autoadd_cache_entry(SseDeserializer deserializer);
-
-  @protected
   CatalogRow sse_decode_box_autoadd_catalog_row(SseDeserializer deserializer);
 
   @protected
   DiagnosticsData sse_decode_box_autoadd_diagnostics_data(
+      SseDeserializer deserializer);
+
+  @protected
+  DownloadRow sse_decode_box_autoadd_download_row(SseDeserializer deserializer);
+
+  @protected
+  DownloadSession sse_decode_box_autoadd_download_session(
       SseDeserializer deserializer);
 
   @protected
@@ -1854,6 +1980,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   MprisTrack sse_decode_box_autoadd_mpris_track(SseDeserializer deserializer);
+
+  @protected
+  OfflineCopy sse_decode_box_autoadd_offline_copy(SseDeserializer deserializer);
 
   @protected
   OfflineFaults sse_decode_box_autoadd_offline_faults(
@@ -1941,9 +2070,6 @@ abstract class LinthraBridgeApiImplPlatform
   WalkFault sse_decode_box_autoadd_walk_fault(SseDeserializer deserializer);
 
   @protected
-  CacheEntry sse_decode_cache_entry(SseDeserializer deserializer);
-
-  @protected
   CatalogError sse_decode_catalog_error(SseDeserializer deserializer);
 
   @protected
@@ -1953,13 +2079,49 @@ abstract class LinthraBridgeApiImplPlatform
   CatalogRow sse_decode_catalog_row(SseDeserializer deserializer);
 
   @protected
+  CatalogTrack sse_decode_catalog_track(SseDeserializer deserializer);
+
+  @protected
+  CopyChange sse_decode_copy_change(SseDeserializer deserializer);
+
+  @protected
+  CopyServer sse_decode_copy_server(SseDeserializer deserializer);
+
+  @protected
   DiagnosticsData sse_decode_diagnostics_data(SseDeserializer deserializer);
+
+  @protected
+  DownloadBegun sse_decode_download_begun(SseDeserializer deserializer);
+
+  @protected
+  DownloadFinished sse_decode_download_finished(SseDeserializer deserializer);
+
+  @protected
+  DownloadGate sse_decode_download_gate(SseDeserializer deserializer);
+
+  @protected
+  DownloadNeed sse_decode_download_need(SseDeserializer deserializer);
+
+  @protected
+  DownloadNetwork sse_decode_download_network(SseDeserializer deserializer);
+
+  @protected
+  DownloadPromoted sse_decode_download_promoted(SseDeserializer deserializer);
 
   @protected
   DownloadRecord sse_decode_download_record(SseDeserializer deserializer);
 
   @protected
   DownloadRecords sse_decode_download_records(SseDeserializer deserializer);
+
+  @protected
+  DownloadRoomStep sse_decode_download_room_step(SseDeserializer deserializer);
+
+  @protected
+  DownloadRow sse_decode_download_row(SseDeserializer deserializer);
+
+  @protected
+  DownloadSession sse_decode_download_session(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -1993,6 +2155,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   FolderWalk sse_decode_folder_walk(SseDeserializer deserializer);
+
+  @protected
+  HeldAccount sse_decode_held_account(SseDeserializer deserializer);
+
+  @protected
+  HeldDownload sse_decode_held_download(SseDeserializer deserializer);
 
   @protected
   HistoryKeeps sse_decode_history_keeps(SseDeserializer deserializer);
@@ -2088,6 +2256,9 @@ abstract class LinthraBridgeApiImplPlatform
   JellyfinVersion sse_decode_jellyfin_version(SseDeserializer deserializer);
 
   @protected
+  LedgerChanges sse_decode_ledger_changes(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -2108,14 +2279,21 @@ abstract class LinthraBridgeApiImplPlatform
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
 
   @protected
-  List<CacheEntry> sse_decode_list_cache_entry(SseDeserializer deserializer);
-
-  @protected
   List<CatalogNewRow> sse_decode_list_catalog_new_row(
       SseDeserializer deserializer);
 
   @protected
   List<CatalogRow> sse_decode_list_catalog_row(SseDeserializer deserializer);
+
+  @protected
+  List<CatalogTrack> sse_decode_list_catalog_track(
+      SseDeserializer deserializer);
+
+  @protected
+  List<CopyChange> sse_decode_list_copy_change(SseDeserializer deserializer);
+
+  @protected
+  List<CopyServer> sse_decode_list_copy_server(SseDeserializer deserializer);
 
   @protected
   List<DownloadRecord> sse_decode_list_download_record(
@@ -2129,6 +2307,13 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<FavGateway> sse_decode_list_fav_gateway(SseDeserializer deserializer);
+
+  @protected
+  List<HeldAccount> sse_decode_list_held_account(SseDeserializer deserializer);
+
+  @protected
+  List<HeldDownload> sse_decode_list_held_download(
+      SseDeserializer deserializer);
 
   @protected
   List<HttpHeader> sse_decode_list_http_header(SseDeserializer deserializer);
@@ -2178,6 +2363,9 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   List<MediaSpanData> sse_decode_list_media_span_data(
       SseDeserializer deserializer);
+
+  @protected
+  List<OfflineCopy> sse_decode_list_offline_copy(SseDeserializer deserializer);
 
   @protected
   List<String?> sse_decode_list_opt_String(SseDeserializer deserializer);
@@ -2300,6 +2488,12 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   List<RemoteCacheStamp> sse_decode_list_remote_cache_stamp(
       SseDeserializer deserializer);
+
+  @protected
+  List<RowChange> sse_decode_list_row_change(SseDeserializer deserializer);
+
+  @protected
+  List<SavedCopy> sse_decode_list_saved_copy(SseDeserializer deserializer);
 
   @protected
   List<ScannedRoot> sse_decode_list_scanned_root(SseDeserializer deserializer);
@@ -2465,6 +2659,9 @@ abstract class LinthraBridgeApiImplPlatform
   MprisTrack sse_decode_mpris_track(SseDeserializer deserializer);
 
   @protected
+  OfflineCopy sse_decode_offline_copy(SseDeserializer deserializer);
+
+  @protected
   OfflineFaults sse_decode_offline_faults(SseDeserializer deserializer);
 
   @protected
@@ -2493,6 +2690,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CatalogRow? sse_decode_opt_box_autoadd_catalog_row(
+      SseDeserializer deserializer);
+
+  @protected
+  DownloadRow? sse_decode_opt_box_autoadd_download_row(
       SseDeserializer deserializer);
 
   @protected
@@ -2554,6 +2755,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   MprisTrack? sse_decode_opt_box_autoadd_mpris_track(
+      SseDeserializer deserializer);
+
+  @protected
+  OfflineCopy? sse_decode_opt_box_autoadd_offline_copy(
       SseDeserializer deserializer);
 
   @protected
@@ -2837,6 +3042,15 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  RoomStepKind sse_decode_room_step_kind(SseDeserializer deserializer);
+
+  @protected
+  RowChange sse_decode_row_change(SseDeserializer deserializer);
+
+  @protected
+  SavedCopy sse_decode_saved_copy(SseDeserializer deserializer);
+
+  @protected
   ScannedRoot sse_decode_scanned_root(SseDeserializer deserializer);
 
   @protected
@@ -3021,6 +3235,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+          DownloadLedger self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
           FavoritesSync self, SseSerializer serializer);
 
@@ -3078,6 +3297,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
           SubsonicWalk self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+          DownloadLedger self, SseSerializer serializer);
 
   @protected
   void
@@ -3163,6 +3387,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStore(
           CatalogStore self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+          DownloadLedger self, SseSerializer serializer);
 
   @protected
   void
@@ -3305,16 +3534,20 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_cache_entry(
-      CacheEntry self, SseSerializer serializer);
-
-  @protected
   void sse_encode_box_autoadd_catalog_row(
       CatalogRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_diagnostics_data(
       DiagnosticsData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_download_row(
+      DownloadRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_download_session(
+      DownloadSession self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
@@ -3388,6 +3621,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_mpris_track(
       MprisTrack self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_offline_copy(
+      OfflineCopy self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_offline_faults(
@@ -3480,9 +3717,6 @@ abstract class LinthraBridgeApiImplPlatform
       WalkFault self, SseSerializer serializer);
 
   @protected
-  void sse_encode_cache_entry(CacheEntry self, SseSerializer serializer);
-
-  @protected
   void sse_encode_catalog_error(CatalogError self, SseSerializer serializer);
 
   @protected
@@ -3492,8 +3726,38 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_catalog_row(CatalogRow self, SseSerializer serializer);
 
   @protected
+  void sse_encode_catalog_track(CatalogTrack self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_copy_change(CopyChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_copy_server(CopyServer self, SseSerializer serializer);
+
+  @protected
   void sse_encode_diagnostics_data(
       DiagnosticsData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_begun(DownloadBegun self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_finished(
+      DownloadFinished self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_gate(DownloadGate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_need(DownloadNeed self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_network(
+      DownloadNetwork self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_promoted(
+      DownloadPromoted self, SseSerializer serializer);
 
   @protected
   void sse_encode_download_record(
@@ -3502,6 +3766,17 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_download_records(
       DownloadRecords self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_room_step(
+      DownloadRoomStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_row(DownloadRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_session(
+      DownloadSession self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -3536,6 +3811,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_folder_walk(FolderWalk self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_held_account(HeldAccount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_held_download(HeldDownload self, SseSerializer serializer);
 
   @protected
   void sse_encode_history_keeps(HistoryKeeps self, SseSerializer serializer);
@@ -3637,6 +3918,9 @@ abstract class LinthraBridgeApiImplPlatform
       JellyfinVersion self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ledger_changes(LedgerChanges self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -3658,16 +3942,24 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_cache_entry(
-      List<CacheEntry> self, SseSerializer serializer);
-
-  @protected
   void sse_encode_list_catalog_new_row(
       List<CatalogNewRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_catalog_row(
       List<CatalogRow> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_catalog_track(
+      List<CatalogTrack> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_copy_change(
+      List<CopyChange> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_copy_server(
+      List<CopyServer> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_download_record(
@@ -3684,6 +3976,14 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_fav_gateway(
       List<FavGateway> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_held_account(
+      List<HeldAccount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_held_download(
+      List<HeldDownload> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_http_header(
@@ -3736,6 +4036,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_media_span_data(
       List<MediaSpanData> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_offline_copy(
+      List<OfflineCopy> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_opt_String(List<String?> self, SseSerializer serializer);
@@ -3867,6 +4171,14 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_remote_cache_stamp(
       List<RemoteCacheStamp> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_row_change(
+      List<RowChange> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_saved_copy(
+      List<SavedCopy> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_scanned_root(
@@ -4043,6 +4355,9 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_mpris_track(MprisTrack self, SseSerializer serializer);
 
   @protected
+  void sse_encode_offline_copy(OfflineCopy self, SseSerializer serializer);
+
+  @protected
   void sse_encode_offline_faults(OfflineFaults self, SseSerializer serializer);
 
   @protected
@@ -4074,6 +4389,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_catalog_row(
       CatalogRow? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_download_row(
+      DownloadRow? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
@@ -4136,6 +4455,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_mpris_track(
       MprisTrack? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_offline_copy(
+      OfflineCopy? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_offline_faults(
@@ -4430,6 +4753,15 @@ abstract class LinthraBridgeApiImplPlatform
       ResolutionErrorKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_room_step_kind(RoomStepKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_row_change(RowChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_saved_copy(SavedCopy self, SseSerializer serializer);
+
+  @protected
   void sse_encode_scanned_root(ScannedRoot self, SseSerializer serializer);
 
   @protected
@@ -4668,6 +5000,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStore');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStore =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCatalogStorePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedgerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedgerPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedgerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedgerPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
