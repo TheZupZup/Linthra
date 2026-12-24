@@ -106,9 +106,11 @@ jobs:
             exit 1
           fi
 
-          TAG_SHA="$(git ls-remote --tags --refs origin "refs/tags/$RELEASE_TAG_INPUT" | awk '{print $1}')"
-          if [ -z "${TAG_SHA:-}" ]; then
-            echo "::error::Could not resolve tag $RELEASE_TAG_INPUT to a commit SHA on origin."
+          # Asked through the API because nothing is checked out yet, so git has
+          # no origin here. It also follows an annotated tag to its commit.
+          if ! TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG_INPUT" --jq .sha)" ||
+              [[ ! "$TAG_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve tag $RELEASE_TAG_INPUT to a commit."
             exit 1
           fi
 
