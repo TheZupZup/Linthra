@@ -270,13 +270,7 @@ jobs:
         run: |
           XDG_RUNTIME_DIR="$(mktemp -d)"
           export XDG_RUNTIME_DIR
-          bundle=build/linux/x64/release/bundle
-          # The guard only works while the executable exports this.
-          nm -D "$bundle/linthra" | grep -q ' T pw_thread_loop_new$' || {
-            echo '::error::The PipeWire guard is not visible to libmpv.'
-            exit 1
-          }
-          xvfb-run --auto-servernum "$bundle/linthra"
+          xvfb-run --auto-servernum build/linux/x64/release/bundle/linthra
 
       - name: Run native audio lifecycle smoke next to PipeWire
         timeout-minutes: 5
@@ -302,7 +296,8 @@ jobs:
 
       # A build that "succeeds" without producing a runnable bundle is the
       # failure mode worth catching explicitly - mirrors the APK size check in
-      # the Android debug workflow.
+      # the Android debug workflow. The exported symbol is what lets libmpv find
+      # linux/runner/pipewire_guard.cc, so it is checked on the bundle that ships.
       - name: Verify build output exists
         run: |
           set -euo pipefail
@@ -316,6 +311,10 @@ jobs:
           done
           if [ ! -x "$binary" ]; then
             echo "::error::$binary is not executable."
+            exit 1
+          fi
+          if ! nm -D "$binary" | grep ' T pw_thread_loop_new$'; then
+            echo "::error::$binary does not export the PipeWire guard."
             exit 1
           fi
           echo "Linux bundle present at $bundle."
