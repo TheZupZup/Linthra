@@ -40,6 +40,8 @@ pub mod library_grouping;
 pub mod local_reconcile;
 pub mod local_track;
 pub mod optical;
+#[cfg(target_os = "linux")]
+pub mod pipewire;
 pub mod playback_rules;
 pub mod queue;
 pub mod scan_listing;

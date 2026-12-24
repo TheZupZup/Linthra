@@ -98,7 +98,7 @@ missing_native_deps() {
   printf '%s\n' "${missing[@]+"${missing[@]}"}"
 }
 
-# Mirrors the CI job's "Run native audio lifecycle smoke" step: run the bundle
+# Mirrors the CI job's "Run native audio lifecycle smoke" steps: run the bundle
 # that "Build native audio lifecycle smoke" just produced from
 # tool/linux_audio_backend_smoke.dart. CI always runs it under xvfb-run
 # because its runner is headless; locally, prefer xvfb-run when present so the

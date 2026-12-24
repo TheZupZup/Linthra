@@ -61,6 +61,8 @@ pub mod offline_files;
 pub mod optical;
 pub mod ordered;
 pub mod paging;
+#[cfg(target_os = "linux")]
+pub mod pipewire;
 pub mod play_reports;
 #[cfg(test)]
 mod playback_policy_cases_test;

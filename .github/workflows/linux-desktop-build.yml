@@ -106,16 +106,22 @@ jobs:
             exit 1
           fi
 
+          TAG_SHA="$(git ls-remote --tags --refs origin "refs/tags/$RELEASE_TAG_INPUT" | awk '{print $1}')"
+          if [ -z "${TAG_SHA:-}" ]; then
+            echo "::error::Could not resolve tag $RELEASE_TAG_INPUT to a commit SHA on origin."
+            exit 1
+          fi
+
           echo "is_release_build=true" >> "$GITHUB_OUTPUT"
           echo "release_tag=$RELEASE_TAG_INPUT" >> "$GITHUB_OUTPUT"
-          echo "ref=$RELEASE_TAG_INPUT" >> "$GITHUB_OUTPUT"
-          echo "Release $RELEASE_TAG_INPUT confirmed; building at that exact tag."
+          echo "ref=$TAG_SHA" >> "$GITHUB_OUTPUT"
+          echo "Release $RELEASE_TAG_INPUT confirmed; building immutable commit $TAG_SHA."
 
       # For a push/pull_request/plain-manual run, steps.resolve.outputs.ref is
       # empty, so this is exactly actions/checkout's own default behavior (PR
       # merge ref / branch head) - unchanged from before this workflow had a
       # release_tag input at all. For a validated release build it is the
-      # exact tag confirmed above.
+      # immutable commit resolved from that exact tag.
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -261,11 +267,18 @@ jobs:
       # even getting out (inside libmpv or xvfb), which used to hold the job
       # until GitHub's six-hour limit.
       #
-      # It runs next to a private PipeWire server. libmpv looks for PipeWire
-      # devices on every new player whatever output is set, and on Ubuntu 26.04
-      # that lookup can deadlock in pw_thread_loop_stop when there is no server
-      # to answer it, which froze about one run in ten.
-      - name: Run native audio lifecycle smoke
+      # It runs twice, because libmpv looks for PipeWire devices on every new
+      # player whatever output is set: once with no PipeWire server, where that
+      # lookup used to freeze about one run in ten on Ubuntu 26.04 until
+      # linux/runner/pipewire_guard.cc, and once next to a private server.
+      - name: Run native audio lifecycle smoke without PipeWire
+        timeout-minutes: 5
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          export XDG_RUNTIME_DIR
+          xvfb-run --auto-servernum build/linux/x64/release/bundle/linthra
+
+      - name: Run native audio lifecycle smoke next to PipeWire
         timeout-minutes: 5
         run: |
           XDG_RUNTIME_DIR="$(mktemp -d)"
@@ -289,7 +302,8 @@ jobs:
 
       # A build that "succeeds" without producing a runnable bundle is the
       # failure mode worth catching explicitly - mirrors the APK size check in
-      # the Android debug workflow.
+      # the Android debug workflow. The exported symbol is what lets libmpv find
+      # linux/runner/pipewire_guard.cc, so it is checked on the bundle that ships.
       - name: Verify build output exists
         run: |
           set -euo pipefail
@@ -303,6 +317,10 @@ jobs:
           done
           if [ ! -x "$binary" ]; then
             echo "::error::$binary is not executable."
+            exit 1
+          fi
+          if ! nm -D "$binary" | grep ' T pw_thread_loop_new$'; then
+            echo "::error::$binary does not export the PipeWire guard."
             exit 1
           fi
           echo "Linux bundle present at $bundle."

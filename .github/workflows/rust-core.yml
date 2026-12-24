@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'native/linthra_core/**'
+      - 'linux/runner/**'
       - '.github/workflows/rust-core.yml'
   push:
     branches: [main]
     paths:
       - 'native/linthra_core/**'
+      - 'linux/runner/**'
       - '.github/workflows/rust-core.yml'
 
 permissions:
