@@ -65,7 +65,7 @@ class TrackStatusGlyph extends ConsumerWidget {
     if (!isRemote) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.5);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     // The task axis first, and before any `watch`: an in-flight download is the
     // only thing worth saying about this row, and an idle row must not pick up

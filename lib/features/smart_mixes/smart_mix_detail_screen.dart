@@ -7,6 +7,7 @@ import '../../core/models/track.dart';
 import '../../l10n/l10n_context.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
+import '../../shared/widgets/neutral_button_style.dart';
 import '../library/widgets/track_tile.dart';
 import '../player/now_playing_after_play.dart';
 import '../player/player_providers.dart';
@@ -146,6 +147,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: FilledButton.tonalIcon(
+              style: neutralButtonStyle(context),
               onPressed: onShuffle,
               icon: const Icon(Icons.shuffle),
               label: Text(context.l10n.playerShuffle),

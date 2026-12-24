@@ -16,6 +16,7 @@ import '../../shared/layout/pane_layout.dart';
 import '../../shared/widgets/artwork_image.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
+import '../../shared/widgets/neutral_button_style.dart';
 import '../player/now_playing_after_play.dart';
 import '../player/player_providers.dart';
 import '../player/shuffle_play.dart';
@@ -366,6 +367,7 @@ class _ArtistHeader extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             FilledButton.tonalIcon(
+              style: neutralButtonStyle(context),
               onPressed: onShuffle,
               icon: const Icon(Icons.shuffle),
               label: Text(context.l10n.libraryShuffleAll),
@@ -383,6 +385,7 @@ class _ArtistHeader extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: FilledButton.tonalIcon(
+                    style: neutralButtonStyle(context),
                     onPressed: onShuffle,
                     icon: const Icon(Icons.shuffle),
                     label: Text(context.l10n.libraryShuffleAll),
@@ -442,7 +445,6 @@ class _ArtistTitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color onSurface = theme.colorScheme.onSurface;
     final TextAlign align = center ? TextAlign.center : TextAlign.start;
     return Column(
       crossAxisAlignment:
@@ -462,7 +464,7 @@ class _ArtistTitleBlock extends StatelessWidget {
           summary,
           textAlign: align,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: onSurface.withValues(alpha: 0.6),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -488,7 +490,7 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         label,
         style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w700,
         ),
       ),
