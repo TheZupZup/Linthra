@@ -625,6 +625,7 @@ class _ArtworkHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     return Center(
       child: ConstrainedBox(
         // Cap the hero on tablets/foldables so it stays a square cover, not an
@@ -637,10 +638,9 @@ class _ArtworkHero extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadii.lg),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  blurRadius: 40,
-                  spreadRadius: -12,
-                  offset: const Offset(0, 20),
+                  color: theme.colorScheme.shadow.withValues(alpha: 0.2),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),

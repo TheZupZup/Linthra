@@ -156,12 +156,6 @@ abstract final class AppTheme {
       // the user is driving with a keyboard or mouse, so a phone never shows
       // one and mobile is unchanged.
       focusColor: palette.accent.withValues(alpha: 0.18),
-      extensions: <ThemeExtension<dynamic>>[
-        LinthraAccents(
-          accentBright: palette.accentBright,
-          accentDeep: palette.accentDeep,
-        ),
-      ],
       scaffoldBackgroundColor: background,
       splashFactory: InkSparkle.splashFactory,
       cardTheme: CardThemeData(

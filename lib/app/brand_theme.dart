@@ -26,10 +26,7 @@ import 'colors.dart';
 ///  - [accent]/[onAccent]        → `colorScheme.secondary`/`onSecondary` -
 ///    filled call-to-action buttons, progress, sliders, the play button, and
 ///    the keyboard focus ring.
-///  - [accentBright]             → `colorScheme.onSecondaryContainer` and the
-///    play button's gradient top (via [LinthraAccents]).
-///  - [accentDeep]               → the play button's gradient bottom (via
-///    [LinthraAccents]); it has no Material colour-scheme slot of its own.
+///  - [accentBright]             → `colorScheme.onSecondaryContainer`.
 ///  - [accentContainer]          → `colorScheme.secondaryContainer`.
 @immutable
 class BrandPalette {
@@ -40,7 +37,6 @@ class BrandPalette {
     required this.primaryBright,
     required this.accent,
     required this.accentBright,
-    required this.accentDeep,
     required this.onAccent,
     required this.accentContainer,
   });
@@ -68,58 +64,14 @@ class BrandPalette {
   /// button, and small emphasis.
   final Color accent;
 
-  /// Lighter accent for the play button's gradient top and tonal foregrounds.
+  /// Text/icon tone on [accentContainer].
   final Color accentBright;
-
-  /// Deeper accent for the play button's gradient bottom / pressed states.
-  final Color accentDeep;
 
   /// Text/icon colour on an [accent] fill (e.g. the play button glyph).
   final Color onAccent;
 
   /// A muted surface behind selected/active accent content (selected chips).
   final Color accentContainer;
-}
-
-/// The two accent tones Material's [ColorScheme] has no slot for, carried on the
-/// [ThemeData] so call sites can read them reactively via
-/// `Theme.of(context).extension<LinthraAccents>()`.
-///
-/// [accent] and [onAccent] already live in the scheme (`secondary`/
-/// `onSecondary`), so this extension stays minimal: it only adds the play
-/// button's gradient ends. Implementing [lerp] lets a theme switch animate
-/// smoothly like any other [ThemeData] change.
-@immutable
-class LinthraAccents extends ThemeExtension<LinthraAccents> {
-  const LinthraAccents({
-    required this.accentBright,
-    required this.accentDeep,
-  });
-
-  /// The play button's gradient top (the palette's [BrandPalette.accentBright]).
-  final Color accentBright;
-
-  /// The play button's gradient bottom (the palette's [BrandPalette.accentDeep]).
-  final Color accentDeep;
-
-  @override
-  LinthraAccents copyWith({Color? accentBright, Color? accentDeep}) {
-    return LinthraAccents(
-      accentBright: accentBright ?? this.accentBright,
-      accentDeep: accentDeep ?? this.accentDeep,
-    );
-  }
-
-  @override
-  LinthraAccents lerp(ThemeExtension<LinthraAccents>? other, double t) {
-    if (other is! LinthraAccents) {
-      return this;
-    }
-    return LinthraAccents(
-      accentBright: Color.lerp(accentBright, other.accentBright, t)!,
-      accentDeep: Color.lerp(accentDeep, other.accentDeep, t)!,
-    );
-  }
 }
 
 /// The built-in brand palettes, one per [AppIconVariant], and the resolver the
@@ -142,7 +94,6 @@ abstract final class BrandPalettes {
     primaryBright: AppColors.accent,
     accent: AppColors.accent,
     accentBright: AppColors.accentBright,
-    accentDeep: AppColors.accentDeep,
     onAccent: AppColors.onAccent,
     accentContainer: AppColors.accentContainer,
   );
@@ -155,7 +106,6 @@ abstract final class BrandPalettes {
     primaryBright: Color(0xFF7ADBFF),
     accent: Color(0xFF34C5FF),
     accentBright: Color(0xFF7ADBFF),
-    accentDeep: Color(0xFF1C9FE6),
     onAccent: Color(0xFF02161F),
     accentContainer: Color(0xFF0D2735),
   );
@@ -169,7 +119,6 @@ abstract final class BrandPalettes {
     primaryBright: Color(0xFFFFDD55),
     accent: Color(0xFFF5C518),
     accentBright: Color(0xFFFFDD55),
-    accentDeep: Color(0xFFD9A400),
     onAccent: Color(0xFF241C00),
     accentContainer: Color(0xFF332808),
   );
@@ -185,7 +134,6 @@ abstract final class BrandPalettes {
     primaryBright: Color(0xFFFFFFFF),
     accent: Color(0xFFFFFFFF),
     accentBright: Color(0xFFFFFFFF),
-    accentDeep: Color(0xFFFFFFFF),
     onAccent: Color(0xFF000000),
     accentContainer: Color(0xFF000000),
   );
@@ -199,7 +147,6 @@ abstract final class BrandPalettes {
     primaryBright: Color(0xFF000000),
     accent: Color(0xFF000000),
     accentBright: Color(0xFF000000),
-    accentDeep: Color(0xFF000000),
     onAccent: Color(0xFFFFFFFF),
     accentContainer: Color(0xFFFFFFFF),
   );
@@ -214,7 +161,6 @@ abstract final class BrandPalettes {
     primaryBright: AppColors.accentLight,
     accent: AppColors.accentLight,
     accentBright: AppColors.accentBrightLight,
-    accentDeep: AppColors.accentDeepLight,
     onAccent: AppColors.onAccentLight,
     accentContainer: AppColors.accentContainerLight,
   );
@@ -229,7 +175,6 @@ abstract final class BrandPalettes {
     primaryBright: Color(0xFF085B7C),
     accent: Color(0xFF0A6E96),
     accentBright: Color(0xFF085B7C),
-    accentDeep: Color(0xFF064A66),
     onAccent: Color(0xFFFFFFFF),
     accentContainer: Color(0xFFD2EEFA),
   );
@@ -244,7 +189,6 @@ abstract final class BrandPalettes {
     primaryBright: Color(0xFF6B5000),
     accent: Color(0xFF7A5C00),
     accentBright: Color(0xFF6B5000),
-    accentDeep: Color(0xFF574100),
     onAccent: Color(0xFFFFFFFF),
     accentContainer: Color(0xFFFBEFC2),
   );

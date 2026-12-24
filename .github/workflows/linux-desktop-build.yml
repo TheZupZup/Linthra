@@ -139,6 +139,8 @@ jobs:
       #                                              plaintext credentials.
       #   libmpv-dev                                - media_kit audio backend;
       #                                              also supplies runtime libmpv
+      #   pipewire                                  - server the native audio smoke
+      #                                              runs next to
       #   desktop-file-utils                        - desktop-file-validate, for
       #                                              the installed desktop entry
       - name: Install Linux build dependencies
@@ -174,6 +176,7 @@ jobs:
             libstdc++-12-dev \
             libsecret-1-dev \
             libmpv-dev \
+            pipewire \
             desktop-file-utils \
             xauth \
             xvfb
@@ -257,9 +260,27 @@ jobs:
       # stalls for a minute. The step limit is for a hang that stops it from
       # even getting out (inside libmpv or xvfb), which used to hold the job
       # until GitHub's six-hour limit.
+      #
+      # It runs next to a private PipeWire server. libmpv looks for PipeWire
+      # devices on every new player whatever output is set, and on Ubuntu 26.04
+      # that lookup can deadlock in pw_thread_loop_stop when there is no server
+      # to answer it, which froze about one run in ten.
       - name: Run native audio lifecycle smoke
         timeout-minutes: 5
-        run: xvfb-run --auto-servernum build/linux/x64/release/bundle/linthra
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          export XDG_RUNTIME_DIR
+          pipewire &
+          trap 'kill %1' EXIT
+          for _ in $(seq 50); do
+            [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && break
+            sleep 0.1
+          done
+          [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] || {
+            echo '::error::PipeWire did not start for the audio smoke.'
+            exit 1
+          }
+          xvfb-run --auto-servernum build/linux/x64/release/bundle/linthra
 
       # Release mode, because that is the build that has to work for packaging
       # and it exercises the AOT path a debug build skips.

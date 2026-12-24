@@ -22,7 +22,6 @@ BrandPalette customBrandPalette(
     primaryBright: _shiftLightness(primary, isDark ? 0.18 : -0.12),
     accent: accent,
     accentBright: _shiftLightness(accent, isDark ? 0.16 : -0.08),
-    accentDeep: _shiftLightness(accent, isDark ? -0.14 : -0.20),
     onAccent: _foregroundFor(accent),
     accentContainer: _containerFor(accent, brightness),
   );

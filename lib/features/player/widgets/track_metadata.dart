@@ -29,7 +29,7 @@ class TrackMetadata extends StatelessWidget {
     final bool shortLargeText =
         MediaQuery.sizeOf(context).height <= 640 && scaler.scale(1) >= 1.5;
     final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.75);
-    final Color fainter = theme.colorScheme.onSurface.withValues(alpha: 0.5);
+    final Color fainter = theme.colorScheme.onSurface.withValues(alpha: 0.65);
     final bool hasArtist = artistName != null && artistName!.isNotEmpty;
     final bool hasAlbum = albumName != null && albumName!.isNotEmpty;
 

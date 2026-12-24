@@ -58,8 +58,7 @@ A small, data-driven feature that mirrors the Support module's per-build seam:
   "unknown → Classic" fallback. `AppTheme.dark`/`light` take a palette and thread
   it through the whole `ThemeData`; `LinthraApp` watches the controller and
   rebuilds the theme on every change, so the chosen accent restores on restart
-  for free. The two accent tones Material's `ColorScheme` has no slot for (the
-  play button's gradient ends) ride on a `LinthraAccents` `ThemeExtension`.
+  for free.
   The look is **neutral surfaces with one accent per theme**: untinted greys carry
   the UI and a single accent colour carries everything coloured - call-to-action
   buttons, progress, sliders, the play button, selected navigation/rows, text
