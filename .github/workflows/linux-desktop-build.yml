@@ -106,16 +106,22 @@ jobs:
             exit 1
           fi
 
+          TAG_SHA="$(git ls-remote --tags --refs origin "refs/tags/$RELEASE_TAG_INPUT" | awk '{print $1}')"
+          if [ -z "${TAG_SHA:-}" ]; then
+            echo "::error::Could not resolve tag $RELEASE_TAG_INPUT to a commit SHA on origin."
+            exit 1
+          fi
+
           echo "is_release_build=true" >> "$GITHUB_OUTPUT"
           echo "release_tag=$RELEASE_TAG_INPUT" >> "$GITHUB_OUTPUT"
-          echo "ref=$RELEASE_TAG_INPUT" >> "$GITHUB_OUTPUT"
-          echo "Release $RELEASE_TAG_INPUT confirmed; building at that exact tag."
+          echo "ref=$TAG_SHA" >> "$GITHUB_OUTPUT"
+          echo "Release $RELEASE_TAG_INPUT confirmed; building immutable commit $TAG_SHA."
 
       # For a push/pull_request/plain-manual run, steps.resolve.outputs.ref is
       # empty, so this is exactly actions/checkout's own default behavior (PR
       # merge ref / branch head) - unchanged from before this workflow had a
       # release_tag input at all. For a validated release build it is the
-      # exact tag confirmed above.
+      # immutable commit resolved from that exact tag.
       - name: Checkout
         uses: actions/checkout@v7
         with:
