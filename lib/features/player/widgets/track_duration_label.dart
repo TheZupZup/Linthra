@@ -31,7 +31,7 @@ class TrackDurationLabel extends StatelessWidget {
       child: Text(
         formatPlaybackTime(duration),
         style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          color: theme.colorScheme.onSurfaceVariant,
           // Same-width digits, so the lengths line up down the list.
           fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         ),

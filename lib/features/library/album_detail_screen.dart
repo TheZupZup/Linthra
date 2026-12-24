@@ -17,6 +17,7 @@ import '../../shared/layout/adaptive_layout.dart';
 import '../../shared/layout/pane_layout.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
+import '../../shared/widgets/neutral_button_style.dart';
 import '../downloads/collection_download_actions.dart';
 import '../player/widgets/album_artwork.dart';
 import '../playlists/widgets/add_to_playlist_sheet.dart';
@@ -404,6 +405,7 @@ class _AlbumHeader extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: FilledButton.tonalIcon(
+                  style: neutralButtonStyle(context),
                   onPressed: () => onAction(CollectionAction.shuffle),
                   icon: const Icon(Icons.shuffle),
                   label: Text(context.l10n.playerShuffle),
@@ -441,7 +443,6 @@ class _AlbumTitleBlock extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color onSurface = theme.colorScheme.onSurface;
     final String? artist = album.artistName;
     // Artists are keyed by their folded name, so the only artists named like
     // the album's artist are the one that name gives and, for a literal
@@ -492,7 +493,7 @@ class _AlbumTitleBlock extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyLarge?.copyWith(
-                color: onSurface.withValues(alpha: 0.7),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -501,7 +502,7 @@ class _AlbumTitleBlock extends ConsumerWidget {
         Text(
           count,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: onSurface.withValues(alpha: 0.6),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],

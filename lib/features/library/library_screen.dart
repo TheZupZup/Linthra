@@ -22,6 +22,7 @@ import '../../shared/layout/desktop_presentation.dart';
 import '../../shared/layout/pane_layout.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
+import '../../shared/widgets/neutral_button_style.dart';
 import '../playlists/widgets/add_to_playlist_sheet.dart';
 import '../settings/source/local_music_controller.dart';
 import 'album_detail_screen.dart';
@@ -1011,7 +1012,7 @@ class _LibrarySyncing extends StatelessWidget {
             Text(
               context.l10n.libraryScanningMessage,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -1145,7 +1146,7 @@ class _LibraryEmpty extends StatelessWidget {
                   ? Icons.library_music_outlined
                   : Icons.folder_off_outlined,
               size: 48,
-              color: theme.colorScheme.primary,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -1167,7 +1168,7 @@ class _LibraryEmpty extends StatelessWidget {
                               .libraryNothingInFolder(location!.displayLabel)
                           : context.l10n.libraryChooseFolderHint,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -1184,6 +1185,7 @@ class _LibraryEmpty extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             if (hasFolder) ...[
               FilledButton.tonal(
+                style: neutralButtonStyle(context),
                 onPressed: onRescan,
                 child: Text(
                   isDeviceLibrary
@@ -1243,13 +1245,14 @@ class _LibraryError extends StatelessWidget {
               Text(
                 message!,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
               ),
             ],
             const SizedBox(height: AppSpacing.md),
             FilledButton.tonal(
+              style: neutralButtonStyle(context),
               onPressed: onRetry,
               child: Text(context.l10n.commonRetry),
             ),

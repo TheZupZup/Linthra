@@ -385,7 +385,7 @@ class _SectionHeader extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -551,7 +551,7 @@ class _IndexLetter extends StatelessWidget {
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: active
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                      : theme.colorScheme.onSurfaceVariant,
                   fontWeight: active ? FontWeight.bold : FontWeight.w600,
                 ),
               ),

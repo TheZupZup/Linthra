@@ -18,6 +18,7 @@ import '../../l10n/l10n_context.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
+import '../../shared/widgets/neutral_button_style.dart';
 import '../../shared/widgets/reorder_focus_walk.dart';
 import '../../shared/widgets/reorder_handle.dart';
 import '../../shared/widgets/unsaved_change_notice.dart';
@@ -973,6 +974,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: FilledButton.tonalIcon(
+              style: neutralButtonStyle(context),
               onPressed: onShuffle,
               icon: const Icon(Icons.shuffle),
               label: Text(context.l10n.playerShuffle),

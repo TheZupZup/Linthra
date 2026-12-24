@@ -68,8 +68,7 @@ class AlbumTrackNumber extends StatelessWidget {
                       '$number',
                       maxLines: 1,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurfaceVariant,
                         fontFeatures: const <FontFeature>[
                           FontFeature.tabularFigures(),
                         ],

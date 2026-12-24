@@ -491,7 +491,7 @@ class _QuickSearchOverlayState extends ConsumerState<QuickSearchOverlay> {
       child: Text(
         kind.label(context.l10n),
         style: theme.textTheme.labelMedium?.copyWith(
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -510,7 +510,7 @@ class _QuickSearchOverlayState extends ConsumerState<QuickSearchOverlay> {
             child: Text(
               context.l10n.searchKeyboardHint,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -659,7 +659,7 @@ class _Placeholder extends StatelessWidget {
               Text(
                 message!,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
               ),

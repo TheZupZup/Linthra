@@ -318,7 +318,7 @@ class _LocalFoldersSection extends StatelessWidget {
             child: Text(
               context.l10n.foldersOnThisDevice,
               style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
+                color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -338,7 +338,7 @@ class _LocalFoldersSection extends StatelessWidget {
             child: Text(
               context.l10n.foldersManageHint,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -425,7 +425,7 @@ class _SourceRootsSection extends ConsumerWidget {
             child: Text(
               source.displayName,
               style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
+                color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
               ),
             ),

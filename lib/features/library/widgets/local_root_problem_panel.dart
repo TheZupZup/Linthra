@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/dimens.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
 import '../local_root_problem.dart';
 
 /// The recoverable state one unreadable local folder is shown in, wherever it
@@ -55,7 +56,7 @@ class LocalRootProblemPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final bool showReselect = onReselect != null && presentation.canReselect;
     final bool showConfirmEmpty =
         onConfirmEmpty != null && presentation.canConfirmEmpty;
@@ -106,6 +107,7 @@ class LocalRootProblemPanel extends StatelessWidget {
             children: <Widget>[
               if (onRetry != null)
                 FilledButton.tonalIcon(
+                  style: neutralButtonStyle(context),
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh, size: 18),
                   label: Text(context.l10n.commonRetry),
