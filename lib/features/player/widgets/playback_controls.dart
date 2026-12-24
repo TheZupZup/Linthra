@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/brand_theme.dart';
+import '../../../app/dimens.dart';
 import '../../../core/models/playback_state.dart';
 import '../../../core/models/repeat_mode.dart';
 import '../../../core/services/playback_controller.dart';
@@ -12,7 +12,7 @@ import '../player_providers.dart';
 ///
 /// Shuffle and repeat are live, controller-driven modes (read from
 /// [PlaybackState], toggled/cycled through the [PlaybackController]); the active
-/// state is shown in the warm accent colour and the button's selected styling.
+/// state is shown in the accent colour and the button's selected styling.
 /// Previous/next reflect the live queue (disabled at the ends) and delegate to
 /// the existing queue controls; play/pause forwards straight to the controller
 /// and shows a spinner while a track loads.
@@ -66,7 +66,7 @@ class _ShuffleButton extends StatelessWidget {
       icon: const Icon(Icons.shuffle),
       isSelected: enabled,
       // Recede when off so the transport's centre of gravity stays on the
-      // play button; warm accent when on, matching the rest of the app.
+      // play button; accent when on, matching the rest of the app.
       color: enabled
           ? theme.colorScheme.secondary
           : theme.colorScheme.onSurface.withValues(alpha: 0.65),
@@ -118,9 +118,9 @@ class _RepeatButton extends StatelessWidget {
 /// The dominant control: a large accent circle that toggles play/pause and
 /// shows a spinner while the next track resolves/buffers.
 ///
-/// Built by hand (rather than [IconButton.filled]) so it can carry the
-/// accent gradient and a soft accent glow - the one intentionally bold, "this is
-/// the music" moment on the screen - while keeping an ink ripple on tap.
+/// The only filled control on the screen, which is all it takes to lead the
+/// row. A [FilledButton], so hover, press and the keyboard focus outline are the
+/// ones every other button has.
 class _PlayPauseButton extends StatelessWidget {
   const _PlayPauseButton({required this.state, required this.controller});
 
@@ -129,19 +129,7 @@ class _PlayPauseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The bold "this is the music" moment: the accent gradient + glow follow the
-    // selected branding theme (via the colour scheme + LinthraAccents), so the
-    // play button retints with everything else. The glyph rides on onSecondary
-    // for contrast on whatever accent is active.
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
-    // The accent gradient ends ride on a theme extension; fall back to the plain
-    // accent if a theme without it is ever used (e.g. a bare test MaterialApp),
-    // so the play button always renders.
-    final LinthraAccents? accents = theme.extension<LinthraAccents>();
-    final Color gradientTop = accents?.accentBright ?? colorScheme.secondary;
-    final Color gradientBottom = accents?.accentDeep ?? colorScheme.secondary;
-    final Color onAccent = colorScheme.onSecondary;
+    final ColorScheme colors = Theme.of(context).colorScheme;
 
     // Only the initial prepare shows the spinner-and-disabled state. A mid-stream
     // re-buffer keeps the (active) pause button so the user stays in control -
@@ -151,51 +139,34 @@ class _PlayPauseButton extends StatelessWidget {
     final VoidCallback? onTap =
         loading ? null : (playing ? controller.pause : controller.play);
 
-    return Tooltip(
-      message: playing ? context.l10n.playerPause : context.l10n.playerPlay,
-      // Hand-built from Container/InkWell rather than IconButton (for the
-      // brand gradient + glow), so unlike the transport row's other buttons
-      // it doesn't get a button role or enabled state for free -- Tooltip
-      // only contributes the label. Declared explicitly here so screen
-      // readers announce this the same way as every other control.
-      child: Semantics(
-        button: true,
-        enabled: onTap != null,
-        // The spinner says "wait" to the eye. Without this a screen reader
-        // only hears a Play button that has stopped working. Same word
-        // the mini player uses for its spinner.
-        value: loading ? context.l10n.playerBuffering : null,
-        child: Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[gradientTop, gradientBottom],
+    // Merged, so the tooltip's label, the button and the buffering hint are one
+    // node to a screen reader instead of three.
+    return MergeSemantics(
+      child: Tooltip(
+        message: playing ? context.l10n.playerPause : context.l10n.playerPlay,
+        child: Semantics(
+          // The spinner says "wait" to the eye. Without this a screen reader
+          // only hears a Play button that has stopped working. Same word
+          // the mini player uses for its spinner.
+          value: loading ? context.l10n.playerBuffering : null,
+          child: FilledButton(
+            onPressed: onTap,
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.secondary,
+              foregroundColor: colors.onSecondary,
+              // Preparing is a pause in a control that is still there, so it
+              // keeps its fill instead of greying out for a moment per track.
+              disabledBackgroundColor: colors.secondary,
+              disabledForegroundColor: colors.onSecondary,
+              elevation: AppElevation.flat,
+              fixedSize: const Size.square(72),
+              padding: EdgeInsets.zero,
+              shape: const CircleBorder(),
+              visualDensity: VisualDensity.standard,
             ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: colorScheme.secondary.withValues(alpha: 0.45),
-                blurRadius: 24,
-                spreadRadius: -4,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Center(
-                child: loading
-                    ? _loadingIcon(onAccent)
-                    : _playIcon(playing, onAccent),
-              ),
-            ),
+            child: loading
+                ? _loadingIcon(colors.onSecondary)
+                : _playIcon(playing, colors.onSecondary),
           ),
         ),
       ),

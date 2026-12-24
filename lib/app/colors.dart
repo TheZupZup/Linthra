@@ -20,12 +20,8 @@ abstract final class AppColors {
   /// 4.8:1 or better on every dark surface, so it can carry small text.
   static const Color accent = Color(0xFFA78BFA);
 
-  /// Lighter step: the play button's gradient top and text on
-  /// [accentContainer].
+  /// Lighter step, for text on [accentContainer].
   static const Color accentBright = Color(0xFFB9A3FB);
-
-  /// Deeper step: the play button's gradient bottom.
-  static const Color accentDeep = Color(0xFF9779F5);
 
   /// Ink on an accent fill. White would only reach 2.7:1 there.
   static const Color onAccent = Color(0xFF18181B);
@@ -37,7 +33,6 @@ abstract final class AppColors {
   /// 4.6:1 or better on every light surface, SnackBar included.
   static const Color accentLight = Color(0xFF7553C3);
   static const Color accentBrightLight = Color(0xFF6644B2);
-  static const Color accentDeepLight = Color(0xFF5A3AA3);
   static const Color onAccentLight = Color(0xFFFFFFFF);
   static const Color accentContainerLight = Color(0xFFEDE7FA);
 

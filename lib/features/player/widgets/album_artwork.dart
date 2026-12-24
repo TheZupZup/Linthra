@@ -67,8 +67,8 @@ class AlbumArtwork extends StatelessWidget {
   }
 }
 
-/// A calm stand-in shown whenever there is no artwork (or it can't load): a soft
-/// surface tint with a centered note glyph, sized to the available box.
+/// A calm stand-in shown whenever there is no artwork (or it can't load): a flat
+/// neutral tile with a centered note glyph, sized to the available box.
 class _ArtworkPlaceholder extends StatelessWidget {
   const _ArtworkPlaceholder();
 
@@ -79,17 +79,8 @@ class _ArtworkPlaceholder extends StatelessWidget {
       builder: (context, constraints) {
         final double shortest = constraints.biggest.shortestSide;
         final double iconSize = (shortest.isFinite ? shortest : 96.0) * 0.4;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                theme.colorScheme.surfaceContainerHighest,
-                theme.colorScheme.surfaceContainerHigh,
-              ],
-            ),
-          ),
+        return ColoredBox(
+          color: theme.colorScheme.surfaceContainerHighest,
           child: Center(
             child: Icon(
               Icons.music_note,

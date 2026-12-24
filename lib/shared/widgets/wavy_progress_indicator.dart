@@ -51,7 +51,7 @@ class WavyProgressIndicator extends StatefulWidget {
   /// into itself) is treated as 0, so the line never renders garbage.
   final double value;
 
-  /// The elapsed (wavy) part of the line. Linthra passes the warm "live" accent.
+  /// The elapsed (wavy) part of the line. Linthra passes the theme's accent.
   final Color activeColor;
 
   /// The remaining (flat) part of the line.

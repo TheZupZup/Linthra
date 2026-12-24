@@ -72,4 +72,48 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('the play button keeps its accent fill while it prepares',
+      (WidgetTester tester) async {
+    // Disabled, but only for a moment per track: greying out would flicker on
+    // every song change.
+    await _pump(
+      tester,
+      const PlaybackState(status: PlaybackStatus.loading, currentTrack: _track),
+    );
+
+    final Finder button = find.byType(FilledButton);
+    final Material fill = tester.widget<Material>(
+      find.descendant(of: button, matching: find.byType(Material)),
+    );
+    expect(
+      fill.color,
+      Theme.of(tester.element(button)).colorScheme.secondary,
+    );
+    expect(tester.getSize(button), const Size.square(72));
+  });
+
+  testWidgets('the play button is the same size at desktop density',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          playbackControllerProvider
+              .overrideWithValue(FakePlaybackController()),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(visualDensity: VisualDensity.compact),
+          home: const Scaffold(
+            body: PlaybackControls(
+              state: PlaybackState(
+                status: PlaybackStatus.paused,
+                currentTrack: _track,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(FilledButton)), const Size.square(72));
+  });
 }

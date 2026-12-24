@@ -117,7 +117,7 @@ class MiniPlayer extends ConsumerWidget {
     final bool isDesktop = ref.watch(hostPlatformProvider).isDesktop;
     final subtitle = _subtitle(track);
     // The copy actually playing (Navidrome / Jellyfin / Local music / Cache),
-    // shown as a faint tag beside the metadata. Hidden while casting, where the
+    // shown as a tag beside the metadata. Hidden while casting, where the
     // cast indicator already says where the audio is going.
     final String? sourceName = (!isCasting && source != null)
         ? PlaybackSourceLabel.of(trackUri: track.uri, source: source)
@@ -379,7 +379,7 @@ class _Transport extends StatelessWidget {
 }
 
 /// The mini-player's second line: the artist • album metadata and, when known, a
-/// faint trailing tag for the copy actually playing (Navidrome / Jellyfin /
+/// trailing tag for the copy actually playing (Navidrome / Jellyfin /
 /// Local music / Cache). Both halves shrink and ellipsize so a long title or a
 /// narrow screen never overflows the bar.
 class _MiniSubtitle extends StatelessWidget {
@@ -391,11 +391,8 @@ class _MiniSubtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final TextStyle? metaStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-    );
-    final TextStyle? sourceStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+    final TextStyle? style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -404,18 +401,17 @@ class _MiniSubtitle extends StatelessWidget {
           Flexible(
             child: Text(
               subtitle!,
-              style: metaStyle,
+              style: style,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-        if (subtitle != null && sourceName != null)
-          Text('  •  ', style: sourceStyle),
+        if (subtitle != null && sourceName != null) Text('  •  ', style: style),
         if (sourceName != null)
           Flexible(
             child: Text(
               sourceName!,
-              style: sourceStyle,
+              style: style,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -522,7 +518,7 @@ class _FavoriteButton extends ConsumerWidget {
       ),
       icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
       iconSize: 22,
-      // The same violet the now-playing screen's heart uses, so a liked track
+      // The same accent the now-playing screen's heart uses, so a liked track
       // reads the same on both surfaces.
       color: isFavorite
           ? theme.colorScheme.primary
@@ -620,7 +616,7 @@ class _QueueButton extends StatelessWidget {
 }
 
 /// The mini-player's central transport control: a spinner while a track loads,
-/// then a play/pause toggle (tinted with the warm accent) that forwards to the
+/// then a play/pause toggle (tinted with the accent) that forwards to the
 /// controller. Watches the playback status itself so it stays live even though
 /// the bar around it only rebuilds when the track changes.
 class _PlayPauseButton extends ConsumerWidget {

@@ -486,7 +486,7 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// The current track row, highlighted with the warm "live" accent so it reads
+/// The current track row, highlighted with the accent so it reads
 /// as the one playing now. Its trailing equalizer animates while playback is
 /// playing and rests while paused. Non-draggable and non-removable on purpose:
 /// the queue manager never yanks the playing track out from under playback.

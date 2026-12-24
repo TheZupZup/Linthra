@@ -29,15 +29,6 @@ void main() {
       expect(theme.colorScheme.error, AppColors.darkError);
     });
 
-    test('exposes the accent gradient ends via the LinthraAccents extension',
-        () {
-      final ThemeData theme = AppTheme.dark(BrandPalettes.classic);
-      final LinthraAccents? accents = theme.extension<LinthraAccents>();
-      expect(accents, isNotNull);
-      expect(accents!.accentBright, AppColors.accentBright);
-      expect(accents.accentDeep, AppColors.accentDeep);
-    });
-
     test('Neon is a single neon-blue theme (no violet, error unchanged)', () {
       final ThemeData neon = AppTheme.dark(
         BrandPalettes.byId('neon', brightness: Brightness.dark),

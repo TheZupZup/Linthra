@@ -289,21 +289,14 @@ void main() {
           );
         });
 
-        test('the play button gradient stays visible on every surface', () {
-          final LinthraAccents accents = theme.extension<LinthraAccents>()!;
+        test('the play button stays visible on every surface', () {
           for (final ({String name, Color color}) surface
               in surfacesOf(theme)) {
             expectContrast(
-              accents.accentBright,
+              theme.colorScheme.secondary,
               surface.color,
               atLeast: 3.0,
-              reason: 'play button gradient top on ${surface.name}',
-            );
-            expectContrast(
-              accents.accentDeep,
-              surface.color,
-              atLeast: 3.0,
-              reason: 'play button gradient bottom on ${surface.name}',
+              reason: 'play button on ${surface.name}',
             );
           }
         });

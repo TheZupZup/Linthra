@@ -8,7 +8,7 @@ import '../../l10n/l10n_context.dart';
 ///
 /// While playback is playing it animates as an equalizer - a few accent-coloured
 /// bars rising and falling; while paused it shows the same bars at rest, static.
-/// It uses Linthra's warm "live" accent so it reads natively as the active track.
+/// It uses the theme's accent so it reads natively as the active track.
 ///
 /// It stays cheap by design: a single [AnimationController] drives one
 /// [CustomPainter] (a single repaint boundary), and that controller only runs

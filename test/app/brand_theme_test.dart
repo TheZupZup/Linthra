@@ -59,7 +59,6 @@ void main() {
     test('Classic takes its tones from AppColors', () {
       expect(BrandPalettes.classic.accent, AppColors.accent);
       expect(BrandPalettes.classic.accentBright, AppColors.accentBright);
-      expect(BrandPalettes.classic.accentDeep, AppColors.accentDeep);
       expect(BrandPalettes.classic.onAccent, AppColors.onAccent);
       expect(BrandPalettes.classic.accentContainer, AppColors.accentContainer);
     });
@@ -114,7 +113,6 @@ void main() {
           bw.onPrimary,
           bw.accent,
           bw.accentBright,
-          bw.accentDeep,
           bw.onAccent,
           bw.accentContainer,
         ]) {
@@ -135,30 +133,6 @@ void main() {
       // White accents on the dark surfaces; black accents on the light ones.
       expect(dark.accent, const Color(0xFFFFFFFF));
       expect(light.accent, const Color(0xFF000000));
-    });
-  });
-
-  group('LinthraAccents extension', () {
-    const LinthraAccents a = LinthraAccents(
-      accentBright: Color(0xFF111111),
-      accentDeep: Color(0xFF222222),
-    );
-    const LinthraAccents b = LinthraAccents(
-      accentBright: Color(0xFFFFFFFF),
-      accentDeep: Color(0xFFFFFFFF),
-    );
-
-    test('lerp endpoints return the start and end values', () {
-      expect(a.lerp(b, 0.0).accentBright, a.accentBright);
-      expect(a.lerp(b, 1.0).accentBright, b.accentBright);
-      expect(a.lerp(b, 0.0).accentDeep, a.accentDeep);
-      expect(a.lerp(b, 1.0).accentDeep, b.accentDeep);
-    });
-
-    test('copyWith overrides only the given field', () {
-      final LinthraAccents c = a.copyWith(accentDeep: const Color(0xFF333333));
-      expect(c.accentBright, a.accentBright);
-      expect(c.accentDeep, const Color(0xFF333333));
     });
   });
 }
