@@ -41,6 +41,8 @@ on:
       - 'scripts/flatpak_filesystem_smoke.sh'
       - 'scripts/flatpak_launch_smoke.sh'
       - 'scripts/flatpak_local_library_smoke.sh'
+      - 'scripts/flatpak_updates.sh'
+      - 'scripts/flatpak_updates_smoke.sh'
       - 'scripts/make_flatpak_smoke_manifest.py'
       - 'scripts/regenerate_flatpak_sources.sh'
       - 'scripts/verify_release_containment.py'
@@ -82,6 +84,8 @@ on:
       - 'scripts/flatpak_filesystem_smoke.sh'
       - 'scripts/flatpak_launch_smoke.sh'
       - 'scripts/flatpak_local_library_smoke.sh'
+      - 'scripts/flatpak_updates.sh'
+      - 'scripts/flatpak_updates_smoke.sh'
       - 'scripts/make_flatpak_smoke_manifest.py'
       - 'scripts/regenerate_flatpak_sources.sh'
       - 'scripts/verify_release_containment.py'
@@ -117,7 +121,8 @@ on:
 
 # Fork PRs run this workflow too, so keep it read-only and secret-free. Only
 # package-flatpak-release below (reachable only for a validated release_tag,
-# never on a PR or push) elevates to `contents: write`, and only for itself.
+# never on a PR or push) elevates to `contents: write` and sees the signing key,
+# and only for itself.
 permissions:
   contents: read
 
@@ -251,6 +256,10 @@ jobs:
           set -euo pipefail
           ./scripts/release_preflight.sh "$RELEASE_TAG"
           python3 scripts/check_release_metadata_sync.py --tag "$RELEASE_TAG"
+
+      # Early, because it takes seconds and needs no build.
+      - name: Prove an installed Flatpak updates itself
+        run: bash scripts/flatpak_updates_smoke.sh
 
       - name: Validate committed packaging metadata
         run: |
@@ -554,6 +563,25 @@ jobs:
         with:
           name: linthra-flatpak-bundle
           path: bundle
+
+      # Same commit as the tested bundle, plus a signature, the update URL and
+      # the public key, so installing it sets up updates. Here and not in the
+      # build job, which runs third-party build code and must not see the key.
+      # A tag without flatpak/linthra-flatpak.asc ships the plain bundle.
+      - name: Sign the bundle and point it at the update repository
+        env:
+          BUNDLE_NAME: ${{ needs.build-flatpak.outputs.bundle_name }}
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+          LINTHRA_FLATPAK_PUBLIC_KEY: ${{ github.workspace }}/flatpak/linthra-flatpak.asc
+        run: |
+          set -euo pipefail
+          if [ ! -f "$LINTHRA_FLATPAK_PUBLIC_KEY" ]; then
+            echo "::warning::This tag has no Flatpak signing key, so its bundle will not update itself."
+            exit 0
+          fi
+          bash .release-tooling/scripts/flatpak_updates.sh bundle \
+            "bundle/$BUNDLE_NAME" "$RUNNER_TEMP/signed.flatpak"
+          mv "$RUNNER_TEMP/signed.flatpak" "bundle/$BUNDLE_NAME"
 
       # On the downloaded bytes, not the ones in the build job: this is the
       # copy about to be attached to a public Release. The name is re-derived

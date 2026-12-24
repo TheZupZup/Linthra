@@ -1,0 +1,103 @@
+name: Publish website and Flatpak updates
+
+# linthra.ca is docs/ plus the Flatpak repository installed copies update from
+# (scripts/flatpak_updates.sh). A Pages deployment replaces the whole site, so
+# both are always published together, and the repository is made again from the
+# bundle on the latest Release rather than kept anywhere.
+#
+# publish-stable-release.yml dispatches this once a release is verified.
+#
+# Does nothing until flatpak/linthra-flatpak.asc is committed; until then GitHub
+# publishes docs/ by itself. The setup is in
+# docs/distribution/flatpak/automatic-updates.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-site.yml'
+      - 'docs/**'
+      - 'flatpak/linthra-flatpak.asc'
+      - 'scripts/flatpak_updates.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    # The signing key and the site are for main only.
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check whether Flatpak updates are set up
+        id: setup
+        run: |
+          if [ -f flatpak/linthra-flatpak.asc ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No flatpak/linthra-flatpak.asc yet, nothing to publish."
+          fi
+
+      - name: Install Flatpak tools
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update || echo 'apt-get update was incomplete; the install below decides'
+          sudo apt-get install -y --no-install-recommends flatpak ostree
+
+      # The newest stable Release that has a bundle: a Release exists for a
+      # while before its bundle is attached. Finding none fails the run, which
+      # leaves the current site up instead of publishing one without updates.
+      - name: Download the latest released bundle
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '
+            [.[]
+              | select((.draft or .prerelease) | not)
+              | select(any(.assets[]; .name | endswith("-x86_64.flatpak")))
+            ][0].tag_name // empty')"
+          if [ -z "$tag" ]; then
+            echo "::error::No stable Release has a Flatpak bundle."
+            exit 1
+          fi
+          echo "Publishing $tag."
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*-x86_64.flatpak' --output "$RUNNER_TEMP/linthra.flatpak"
+
+      - name: Assemble the site
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          cp -r docs "$RUNNER_TEMP/site"
+          bash scripts/flatpak_updates.sh repo \
+            "$RUNNER_TEMP/linthra.flatpak" "$RUNNER_TEMP/site"
+
+      - name: Upload the site
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+      - name: Deploy
+        id: deploy
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/deploy-pages@v5

@@ -340,7 +340,10 @@ void main() {
 
     test('stays read-only and secret-free', () {
       expect(workflow, contains('permissions:\n  contents: read'));
-      expect(workflow, isNot(contains(r'secrets.')));
+      // The release job after a tag signs the bundle; this job sees no secret.
+      final List<String> jobs = workflow.split('\n  sandbox-smokes:\n');
+      expect(jobs, hasLength(2));
+      expect(jobs.last, isNot(contains('secrets.')));
     });
   });
 }
