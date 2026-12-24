@@ -447,7 +447,8 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ No layout overflow on a narrow phone (≤360dp wide).
 - ☐ Bottom nav + mini-player never overlap content.
 - ☐ Keyboard screens (server URL / sign-in) are usable; fields scroll into view.
-- ☐ Dark theme is consistent; the violet + warm-orange palette is consistent.
+- ☐ Dark and light themes are consistent: neutral surfaces, one violet accent
+  (Classic).
 - ☐ Loading / error / empty states are friendly everywhere.
 - ☐ Destructive actions (delete playlist, clear cache) confirm first.
 

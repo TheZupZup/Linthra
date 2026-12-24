@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/dimens.dart';
 import '../../l10n/l10n_context.dart';
 import 'source_status.dart';
 import 'source_status_providers.dart';
@@ -103,7 +104,7 @@ class SidebarSourceStatusTile extends StatelessWidget {
         message: description,
         child: InkWell(
           onTap: onOpenConnections,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
           child: Container(
             // A row sized to its own contents is a poor target: the glyph and
             // its caption come to about 46 px tall, just under the 48 px a

@@ -65,8 +65,7 @@ class AppIconVariant {
 }
 
 // Cosmetic tints used only by the optional icon variants. Kept out of
-// [AppColors] so the core palette stays focused on Linthra's primary
-// violet+orange identity.
+// [AppColors] so the core palette stays focused on what the app itself paints.
 const Color _neonViolet = Color(0xFFB14DFF);
 const Color _neonCyan = Color(0xFF22E0D6);
 const Color _goldBright = Color(0xFFFFE08A);
@@ -81,7 +80,7 @@ abstract final class AppIconVariants {
     label: 'Classic',
     description: "Linthra's signature violet-to-orange equalizer.",
     tier: AppIconTier.free,
-    gradient: <Color>[AppColors.brandBright, AppColors.accent],
+    gradient: <Color>[AppColors.logoViolet, AppColors.logoOrange],
     bars: <double>[0.46, 0.70, 0.56, 0.34],
   );
 

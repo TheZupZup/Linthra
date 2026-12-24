@@ -198,7 +198,7 @@ class _AndroidPrivacyStatus extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),

@@ -36,8 +36,8 @@ class LinthraLogoMark extends StatelessWidget {
   /// The classic violet→orange gradient - the default mark and Linthra's
   /// primary identity.
   static const List<Color> classicGradient = <Color>[
-    AppColors.brandBright,
-    AppColors.accent,
+    AppColors.logoViolet,
+    AppColors.logoOrange,
   ];
 
   /// The classic four-bar pattern.

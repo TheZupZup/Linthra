@@ -17,18 +17,15 @@ import 'colors.dart';
 /// whole registry ships in every build and is trivially unit-testable, mirroring
 /// the `AppIconVariant` catalog it parallels.
 ///
-/// Roles - black-first: surfaces stay dark and colour carries identity and
-/// energy. Classic pairs the Linthra purple identity with a warm orange accent
-/// (black + orange + purple); the neutral themes (Neon neon-blue, Gold gold,
-/// Black & White white) stay a single accent that fills both roles:
-///  - [primary]/[primaryBright]/[onPrimary] → the colour-scheme seed and the
-///    identity tone for selected navigation, text buttons, input focus, and
-///    selected rows (Linthra purple for Classic). [primaryBright] is the
-///    accessible-on-dark tone.
-///  - [accent]/[onAccent]        → `colorScheme.secondary`/`onSecondary` - the
-///    energy accent on filled call-to-action buttons, progress, sliders, the
-///    play button, and small emphasis (warm orange for Classic). Equal to
-///    [primary] for the single-accent neutral themes.
+/// Every built-in palette is a single accent: [primary] and [accent] hold the
+/// same colour, so everything interactive reads as one family. They stay
+/// separate slots because a supporter's custom theme picks the two
+/// independently (see `customBrandPalette`):
+///  - [primary]/[primaryBright]/[onPrimary] → the colour-scheme seed, selected
+///    navigation and rows, text buttons, and input focus.
+///  - [accent]/[onAccent]        → `colorScheme.secondary`/`onSecondary` -
+///    filled call-to-action buttons, progress, sliders, the play button, and
+///    the keyboard focus ring.
 ///  - [accentBright]             → `colorScheme.onSecondaryContainer` and the
 ///    play button's gradient top (via [LinthraAccents]).
 ///  - [accentDeep]               → the play button's gradient bottom (via
@@ -51,12 +48,11 @@ class BrandPalette {
   /// The matching [AppIconVariant.id]. Never shown to users.
   final String id;
 
-  /// The theme's identity colour (Linthra purple for Classic): the colour-scheme
-  /// seed and the tint behind selected navigation and selected rows. Equal to
-  /// [accent] for the single-accent neutral themes.
+  /// The colour-scheme seed and the tint behind selected navigation and
+  /// selected rows. Equal to [accent] in every built-in palette.
   final Color primary;
 
-  /// Text/icon colour on a [primary] fill (and the selected switch thumb).
+  /// Text/icon colour on a [primary] fill.
   final Color onPrimary;
 
   /// The identity tone for text/icons/borders - selected navigation, text
@@ -68,8 +64,8 @@ class BrandPalette {
   /// palettes. Either way it is the tone that carries small text safely.
   final Color primaryBright;
 
-  /// The energy accent (warm orange for Classic) on filled call-to-action
-  /// buttons, progress, sliders, the play button, and small emphasis.
+  /// The accent on filled call-to-action buttons, progress, sliders, the play
+  /// button, and small emphasis.
   final Color accent;
 
   /// Lighter accent for the play button's gradient top and tonal foregrounds.
@@ -129,28 +125,21 @@ class LinthraAccents extends ThemeExtension<LinthraAccents> {
 /// The built-in brand palettes, one per [AppIconVariant], and the resolver the
 /// theme reads them through.
 ///
-/// [classic] is the full Linthra identity - black surfaces, a warm orange
-/// energy accent, and a Linthra-purple [primary] for the identity details
-/// (selected navigation, text buttons, input focus, selected rows). The neutral
-/// themes are a single accent with no second hue: [neon] neon cyan/blue, [gold]
-/// gold, and [blackWhite] pure black/white, each setting [primary] equal to its
-/// [accent] so the whole UI reads as one accent on black. [primaryBright] is the
-/// tone that carries identity text/icons at the contrast bar for its mode.
+/// [classic] is Linthra violet, [neon] neon cyan/blue, [gold] gold, and
+/// [blackWhite] pure black/white, each a single accent on neutral surfaces.
 ///
 /// Each variant has both a dark palette (in [all]) and a light one (in
 /// [allLight], suffixed `Light`); [byId] picks between them by brightness.
 /// Error/destructive colours are never themed by variant, though the light
 /// themes do use a deeper red than the dark ones - see [AppColors.lightError].
 abstract final class BrandPalettes {
-  /// The default - black + orange + purple: a warm orange energy accent with a
-  /// Linthra-purple identity ([primary]) for selected navigation, text buttons,
-  /// input focus, and selected rows on the dark surfaces. Also the fallback for
-  /// an unknown/absent id (see [byId]).
+  /// The default: a single Linthra-violet accent on neutral surfaces. Also the
+  /// fallback for an unknown/absent id (see [byId]).
   static const BrandPalette classic = BrandPalette(
     id: 'classic',
-    primary: AppColors.brand,
-    onPrimary: Color(0xFFFFFFFF),
-    primaryBright: AppColors.brandBright,
+    primary: AppColors.accent,
+    onPrimary: AppColors.onAccent,
+    primaryBright: AppColors.accent,
     accent: AppColors.accent,
     accentBright: AppColors.accentBright,
     accentDeep: AppColors.accentDeep,
@@ -215,20 +204,14 @@ abstract final class BrandPalettes {
     accentContainer: Color(0xFFFFFFFF),
   );
 
-  /// The light-mode counterpart of [classic] - the same purple identity and
-  /// warm orange energy accent, re-toned for light surfaces.
-  ///
-  /// The dark tones are not merely dimmer here, they are unreadable: on
-  /// [AppColors.lightBackground] the dark [primaryBright] reaches 2.71:1 and the
-  /// dark [accent] 2.04:1, both far under the 4.5:1 text bar. Hue is preserved
-  /// exactly (251.8° violet, 29.4° orange) so Classic still reads as Linthra -
-  /// only lightness moves. See `AppColors` for the per-token contrast figures
-  /// and `test/app/light_contrast_test.dart` for the enforced matrix.
+  /// The light-mode counterpart of [classic]: the same violet, deepened until
+  /// it carries text on light surfaces. See `AppColors` for the contrast figures
+  /// and `test/app/theme_contrast_test.dart` for the enforced matrix.
   static const BrandPalette classicLight = BrandPalette(
     id: 'classic',
-    primary: AppColors.brandLight,
-    onPrimary: Color(0xFFFFFFFF),
-    primaryBright: AppColors.brandBrightLight,
+    primary: AppColors.accentLight,
+    onPrimary: AppColors.onAccentLight,
+    primaryBright: AppColors.accentLight,
     accent: AppColors.accentLight,
     accentBright: AppColors.accentBrightLight,
     accentDeep: AppColors.accentDeepLight,
