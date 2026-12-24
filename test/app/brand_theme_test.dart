@@ -56,36 +56,26 @@ void main() {
       );
     });
 
-    test('Classic is a black + orange + purple palette built from AppColors',
-        () {
-      // Classic pairs a Linthra-purple identity (primary) with Linthra's warm
-      // orange energy accent - the two are deliberately different hues.
-      expect(BrandPalettes.classic.primary, AppColors.brand);
-      expect(BrandPalettes.classic.primaryBright, AppColors.brandBright);
+    test('Classic takes its tones from AppColors', () {
       expect(BrandPalettes.classic.accent, AppColors.accent);
       expect(BrandPalettes.classic.accentBright, AppColors.accentBright);
       expect(BrandPalettes.classic.accentDeep, AppColors.accentDeep);
       expect(BrandPalettes.classic.onAccent, AppColors.onAccent);
       expect(BrandPalettes.classic.accentContainer, AppColors.accentContainer);
-      // Identity and accent are distinct hues, not the same colour.
-      expect(BrandPalettes.classic.primary, isNot(AppColors.accent));
     });
 
-    test('the neutral themes are a single accent (primary == accent)', () {
-      // No second hue for Neon/Gold/Black & White: each variant's identity
-      // colour is its accent. Classic is excluded - it pairs purple + orange.
-      // Holds in both brightnesses, so the light palettes cannot quietly
-      // introduce a second hue the dark ones do not have.
-      final Iterable<BrandPalette> neutral = <BrandPalette>[
+    test('every built-in theme is a single accent (primary == accent)', () {
+      // Holds in both brightnesses, so no palette can quietly bring a second
+      // hue back into the interactive elements.
+      for (final BrandPalette p in <BrandPalette>[
         ...BrandPalettes.all,
         ...BrandPalettes.allLight,
-      ].where((BrandPalette p) => p.id != 'classic');
-      for (final BrandPalette p in neutral) {
+      ]) {
         expect(p.primary, p.accent, reason: '${p.id} primary == accent');
         expect(
           p.primaryBright,
-          p.accentBright,
-          reason: '${p.id} primaryBright == accentBright',
+          anyOf(p.accent, p.accentBright),
+          reason: '${p.id} primaryBright is an accent tone',
         );
         expect(
           p.onPrimary,
@@ -98,7 +88,7 @@ void main() {
     test('every palette keeps a legible accent/onAccent contrast', () {
       // onAccent rides on top of an accent fill (e.g. the play button glyph), so
       // the two must stay clearly distinguishable for accessibility. Checked in
-      // both brightnesses; test/app/light_contrast_test.dart pins the light
+      // both brightnesses; test/app/theme_contrast_test.dart pins the light
       // palettes to the stricter WCAG ratios.
       for (final BrandPalette p in <BrandPalette>[
         ...BrandPalettes.all,

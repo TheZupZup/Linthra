@@ -1023,7 +1023,7 @@ window and is still driven by a thumb.
 * **Hover** — `hoverColor` carries enough weight to be seen on a black-first
   theme, and every ink surface picks it up at once: list rows, buttons, grid
   cards, rail destinations, menu items. It is neutral rather than brand-tinted,
-  because the violet tint is what *selected* means.
+  because the accent tint is what *selected* means.
   `HoverHighlight`/`HoverArtworkVeil` in `shared/widgets` cover the one case ink
   cannot: an album cover hides the overlay painted on the Material behind it.
 * **Right-click and modifier-click** — `ContextMenuRegion` opens a surface's

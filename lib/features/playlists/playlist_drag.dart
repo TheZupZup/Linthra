@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/dimens.dart';
 import '../../core/models/playlist.dart';
 import '../../core/models/track.dart';
 import '../../l10n/l10n_context.dart';
@@ -145,8 +146,8 @@ class _DragFeedback extends StatelessWidget {
     final String label =
         dragged.length == 1 ? dragged.single.title : '${dragged.length} songs';
     return Material(
-      elevation: 6,
-      borderRadius: BorderRadius.circular(8),
+      elevation: AppElevation.dragged,
+      borderRadius: BorderRadius.circular(AppRadii.sm),
       color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -289,7 +290,7 @@ class _DropHighlightPainter extends CustomPainter {
       // Inset by the stroke so the outline sits inside the row rather than
       // half over its neighbour.
       Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
-      const Radius.circular(8),
+      const Radius.circular(AppRadii.sm),
     );
     canvas
       ..drawRRect(box, Paint()..color = accent.withValues(alpha: 0.10))

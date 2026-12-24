@@ -115,11 +115,11 @@ class _RepeatButton extends StatelessWidget {
   }
 }
 
-/// The dominant control: a large warm-accent circle that toggles play/pause and
+/// The dominant control: a large accent circle that toggles play/pause and
 /// shows a spinner while the next track resolves/buffers.
 ///
-/// Built by hand (rather than [IconButton.filled]) so it can carry the brand's
-/// orange gradient and a soft accent glow - the one intentionally bold, "this is
+/// Built by hand (rather than [IconButton.filled]) so it can carry the
+/// accent gradient and a soft accent glow - the one intentionally bold, "this is
 /// the music" moment on the screen - while keeping an ink ripple on tap.
 class _PlayPauseButton extends StatelessWidget {
   const _PlayPauseButton({required this.state, required this.controller});

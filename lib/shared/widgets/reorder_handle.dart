@@ -33,7 +33,7 @@ Widget liftedReorderProxy(
       final ColorScheme scheme = Theme.of(context).colorScheme;
       final double t = Curves.easeInOut.transform(animation.value);
       return Material(
-        elevation: t * 6,
+        elevation: t * AppElevation.dragged,
         color: Color.lerp(scheme.surface, scheme.surfaceContainerHighest, t),
         shadowColor: scheme.shadow,
         borderRadius: BorderRadius.circular(AppRadii.sm),

@@ -30,7 +30,7 @@ The built-in set (see
 
 | id         | Label             | Theme                                    |
 | ---------- | ----------------- | ---------------------------------------- |
-| `classic`  | Classic (default) | Black UI, orange accent (violet→orange mark) |
+| `classic`  | Classic (default) | Neutral UI, violet accent (violet→orange mark) |
 | `neon`     | Neon              | Black UI, neon cyan/blue accent          |
 | `gold`     | Gold              | Black UI, gold accent                    |
 | `blackwhite` | Black & White   | Strictly black and white (no gray)       |
@@ -60,12 +60,12 @@ A small, data-driven feature that mirrors the Support module's per-build seam:
   rebuilds the theme on every change, so the chosen accent restores on restart
   for free. The two accent tones Material's `ColorScheme` has no slot for (the
   play button's gradient ends) ride on a `LinthraAccents` `ThemeExtension`.
-  The look is **black-first with one accent per theme**: dark surfaces carry the
-  UI and a single accent colour carries everything coloured - call-to-action
+  The look is **neutral surfaces with one accent per theme**: untinted greys carry
+  the UI and a single accent colour carries everything coloured - call-to-action
   buttons, progress, sliders, the play button, selected navigation/rows, text
-  buttons, and input focus. So each variant reads as a black UI with one clear
-  accent: **Classic** orange, **Neon** neon cyan/blue, **Gold** gold, **Black &
-  White** white. There is no second hue (no purple). Each palette sets `primary`
+  buttons, and input focus. So each variant reads as a neutral UI with one
+  clear accent: **Classic** violet, **Neon** neon cyan/blue, **Gold** gold, **Black &
+  White** white. There is no second hue. Each palette sets `primary`
   to its `accent`; `primaryBright` is the tone that carries accent text/icons at
   the contrast bar for its mode. **Error / destructive colours are kept separate
   and never themed by variant** (the light themes do use a deeper red than the
@@ -76,7 +76,7 @@ A small, data-driven feature that mirrors the Support module's per-build seam:
   between them by `Brightness`, and its unknown-id fallback is itself
   brightness-correct. The light palettes are *not* the dark tones on pale
   surfaces: accents chosen for black backgrounds fall far below WCAG AA on white
-  ones, so each is re-toned at the same hue. `test/app/light_contrast_test.dart`
+  ones, so each is re-toned at the same hue. `test/app/theme_contrast_test.dart`
   enforces the ratios off a real `ThemeData`, so a regression fails CI rather
   than shipping. These palettes are what makes the light theme safe to reach.
 - **Theme mode (System / Light / Dark)** - `ThemeModeController`
@@ -294,12 +294,11 @@ Run on a real device/emulator after changing launcher icons:
 
 ### Accent theme
 
-- [ ] Each variant is a **black UI with one accent**: CTA buttons, progress,
+- [ ] Each variant is a **neutral UI with one accent**: CTA buttons, progress,
       sliders, the play button, selected navigation/rows, text buttons, and
       input focus all take that one accent.
-- [ ] **Classic** = black + orange (no purple in the UI); **Neon** = black +
-      neon cyan/blue (no purple); **Gold** = black + gold; **Black & White** =
-      pure black/white (no gray).
+- [ ] **Classic** = violet (no orange outside the logo mark); **Neon** = neon
+      cyan/blue; **Gold** = gold; **Black & White** = pure black/white accent.
 - [ ] Selected navigation labels/icons are **readable** in the accent (not dim
       or invisible); no black text on dark surfaces.
 - [ ] **Error / destructive** colours are unchanged (still the system error red).

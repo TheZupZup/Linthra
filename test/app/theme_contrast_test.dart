@@ -1,20 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/app/brand_theme.dart';
-import 'package:linthra/app/colors.dart';
 import 'package:linthra/app/theme.dart';
 
-/// Contrast guardrails for the light themes.
-///
-/// These ratios are now user-visible: Linthra follows the device's light/dark
-/// setting by default, and the light themes render for real.
-///
-/// They did not used to be. The light themes were built alongside the dark ones
-/// and then never rendered - the app pinned `ThemeMode.dark` - so their tones
-/// silently drifted out of the accessible range: before this suite, Classic's
-/// `primaryBright` carried text buttons at 2.71:1 and its `accent` carried
-/// SnackBar action text at 1.65:1. That is what this suite exists to prevent
-/// recurring now that the tones are on screen.
+/// Contrast guardrails for every built-in theme, light and dark.
 ///
 /// Every expectation below is read off a real [ThemeData] rather than off the
 /// palette constants, so it fails both when a colour regresses *and* when a
@@ -52,12 +41,14 @@ void main() {
     );
   }
 
-  /// The four light surfaces a foreground can land on, by the theme slot that
-  /// carries it. Text buttons in particular appear on all of them.
-  List<({String name, Color color})> lightSurfacesOf(ThemeData theme) {
+  /// The surfaces a foreground can land on, by the theme slot that carries it.
+  /// Text buttons in particular appear on all of them.
+  List<({String name, Color color})> surfacesOf(ThemeData theme) {
     return <({String name, Color color})>[
       (name: 'scaffold background', color: theme.scaffoldBackgroundColor),
-      (name: 'card / dialog / bottom sheet', color: theme.cardTheme.color!),
+      (name: 'card', color: theme.cardTheme.color!),
+      (name: 'dialog', color: theme.dialogTheme.backgroundColor!),
+      (name: 'bottom sheet', color: theme.bottomSheetTheme.backgroundColor!),
       (name: 'popup menu', color: theme.popupMenuTheme.color!),
       (
         name: 'navigation bar',
@@ -86,14 +77,26 @@ void main() {
     (id: 'blackwhite', palette: BrandPalettes.blackWhiteLight),
   ];
 
-  group('light theme contrast', () {
-    for (final ({String id, BrandPalette palette}) variant in lightPalettes) {
-      group(variant.id, () {
-        final ThemeData theme = AppTheme.light(variant.palette);
+  final List<({String name, bool dark, ThemeData theme})> themes =
+      <({String name, bool dark, ThemeData theme})>[
+    for (final BrandPalette palette in BrandPalettes.allLight)
+      (
+        name: '${palette.id} light',
+        dark: false,
+        theme: AppTheme.light(palette),
+      ),
+    for (final BrandPalette palette in BrandPalettes.all)
+      (name: '${palette.id} dark', dark: true, theme: AppTheme.dark(palette)),
+  ];
 
-        test('body and secondary text clear 4.5:1 on every light surface', () {
+  group('theme contrast', () {
+    for (final ({String name, bool dark, ThemeData theme}) variant in themes) {
+      group(variant.name, () {
+        final ThemeData theme = variant.theme;
+
+        test('body and secondary text clear 4.5:1 on every surface', () {
           for (final ({String name, Color color}) surface
-              in lightSurfacesOf(theme)) {
+              in surfacesOf(theme)) {
             expectContrast(
               theme.colorScheme.onSurface,
               surface.color,
@@ -109,13 +112,11 @@ void main() {
           }
         });
 
-        test('text buttons clear 4.5:1 on every light surface', () {
-          // The regression that motivated this suite: the dark primaryBright
-          // reached only 2.37:1 on the popup-menu surface.
+        test('text buttons clear 4.5:1 on every surface', () {
           final Color? foreground = textButtonColor(theme);
           expect(foreground, isNotNull);
           for (final ({String name, Color color}) surface
-              in lightSurfacesOf(theme)) {
+              in surfacesOf(theme)) {
             expectContrast(
               foreground!,
               surface.color,
@@ -203,9 +204,9 @@ void main() {
           );
         });
 
-        test('error colour clears 4.5:1 on every light surface', () {
+        test('error colour clears 4.5:1 on every surface', () {
           for (final ({String name, Color color}) surface
-              in lightSurfacesOf(theme)) {
+              in surfacesOf(theme)) {
             expectContrast(
               theme.colorScheme.error,
               surface.color,
@@ -240,12 +241,58 @@ void main() {
             atLeast: 3.0,
             reason: 'outlined button / chip border',
           );
+          expectContrast(
+            theme.colorScheme.outline,
+            theme.colorScheme.surfaceContainerHighest,
+            atLeast: 3.0,
+            reason: 'switch track and chip edge against their own fill',
+          );
         });
 
-        test('the play button gradient stays visible on light surfaces', () {
+        test('the keyboard focus ring clears 3:1 on every surface', () {
+          // FocusRing and the button outlines draw in `secondary`; a filled
+          // button, already that colour, draws in `onSurface`.
+          for (final ({String name, Color color}) surface
+              in surfacesOf(theme)) {
+            expectContrast(
+              theme.colorScheme.secondary,
+              surface.color,
+              atLeast: 3.0,
+              reason: 'focus ring on ${surface.name}',
+            );
+            expectContrast(
+              theme.colorScheme.onSurface,
+              surface.color,
+              atLeast: 3.0,
+              reason: 'filled button focus outline on ${surface.name}',
+            );
+          }
+        });
+
+        test('selected navigation matches between the bar and the rail', () {
+          // Android and narrow windows get the bar, wide Linux windows the rail.
+          expect(
+            theme.navigationRailTheme.selectedIconTheme!.color,
+            selectedNavIconColor(theme),
+          );
+          expect(
+            theme.navigationRailTheme.selectedLabelTextStyle!.color,
+            selectedNavLabelColor(theme),
+          );
+          expect(
+            theme.navigationRailTheme.indicatorColor,
+            theme.navigationBarTheme.indicatorColor,
+          );
+          expect(
+            theme.navigationRailTheme.backgroundColor,
+            theme.navigationBarTheme.backgroundColor,
+          );
+        });
+
+        test('the play button gradient stays visible on every surface', () {
           final LinthraAccents accents = theme.extension<LinthraAccents>()!;
           for (final ({String name, Color color}) surface
-              in lightSurfacesOf(theme)) {
+              in surfacesOf(theme)) {
             expectContrast(
               accents.accentBright,
               surface.color,
@@ -261,16 +308,12 @@ void main() {
           }
         });
 
-        test('no palette tone is a dark slab on a light surface', () {
-          // accentContainer used to be a dark brown (0xFF3A2A16). Its own
-          // foreground contrast passed, so only a lightness check catches it:
-          // a container on a light theme must itself be light.
-          expect(
-            theme.colorScheme.secondaryContainer.computeLuminance(),
-            greaterThan(0.5),
-            reason: '${variant.id}: secondaryContainer must be a light tint, '
-                'not a dark block punched into the light UI',
-          );
+        test('selected fills stay on the theme side of mid-grey', () {
+          // A container can pass its own label contrast and still punch a dark
+          // hole in a light page (it once did, with a dark brown).
+          final double luminance =
+              theme.colorScheme.secondaryContainer.computeLuminance();
+          expect(luminance, variant.dark ? lessThan(0.2) : greaterThan(0.5));
         });
       });
     }
@@ -288,7 +331,7 @@ void main() {
 
     test('light and dark palettes are genuinely different tones', () {
       // Guards against a future variant being added to allLight by copying its
-      // dark entry - which is precisely the bug this PR fixes.
+      // dark entry - which leaves unreadable tones on a light page.
       for (final ({String id, BrandPalette palette}) variant in lightPalettes) {
         if (variant.id == 'blackwhite') {
           continue; // Pure black/white by design; asserted in brand_theme_test.
@@ -326,53 +369,27 @@ void main() {
       );
     });
 
-    test('Classic keeps its Linthra hues in light mode', () {
-      // "Accessible" must not mean "beige". Classic stays a violet identity
-      // paired with a warm orange energy accent - the same two hue families as
-      // dark mode, only re-toned for light surfaces.
-      final HSLColor violet =
-          HSLColor.fromColor(BrandPalettes.classicLight.primary);
-      final HSLColor darkViolet =
-          HSLColor.fromColor(BrandPalettes.classic.primary);
-      final HSLColor orange =
-          HSLColor.fromColor(BrandPalettes.classicLight.accent);
-      final HSLColor darkOrange =
-          HSLColor.fromColor(BrandPalettes.classic.accent);
-
-      expect(
-        (violet.hue - darkViolet.hue).abs(),
-        lessThan(2.0),
-        reason: 'light Classic primary must keep the Linthra violet hue',
-      );
-      expect(
-        (orange.hue - darkOrange.hue).abs(),
-        lessThan(2.0),
-        reason: 'light Classic accent must keep the Linthra orange hue',
-      );
-      // Still two different hues, as in dark mode.
-      expect((violet.hue - orange.hue).abs(), greaterThan(90));
+    test('Classic keeps the same violet in both brightnesses', () {
+      final double light =
+          HSLColor.fromColor(BrandPalettes.classicLight.accent).hue;
+      final double dark = HSLColor.fromColor(BrandPalettes.classic.accent).hue;
+      expect((light - dark).abs(), lessThan(5.0));
     });
   });
 
-  group('dark theme is untouched by the light hardening', () {
-    // This PR must not change a single rendered dark pixel.
-    final ThemeData dark = AppTheme.dark(BrandPalettes.classic);
-
-    test('dark still uses one outline tone for borders and dividers', () {
-      expect(dark.colorScheme.outline, AppColors.darkOutline);
-      expect(dark.colorScheme.outlineVariant, AppColors.darkOutline);
-      expect(dark.dividerTheme.color, AppColors.darkOutline);
-    });
-
-    test('dark keeps the shared error red', () {
-      expect(dark.colorScheme.error, AppColors.error);
-    });
-
-    test('dark Classic keeps its original brand tones', () {
-      expect(dark.colorScheme.primary, AppColors.brand);
-      expect(dark.colorScheme.secondary, AppColors.accent);
-      expect(dark.colorScheme.onSecondary, AppColors.onAccent);
-      expect(dark.colorScheme.secondaryContainer, AppColors.accentContainer);
-    });
+  test('page, surface and control greys carry no tint', () {
+    for (final ThemeData theme in <ThemeData>[
+      AppTheme.dark(BrandPalettes.classic),
+      AppTheme.light(BrandPalettes.classicLight),
+    ]) {
+      for (final Color grey in <Color>[
+        theme.scaffoldBackgroundColor,
+        theme.colorScheme.surface,
+        theme.colorScheme.surfaceContainerHighest,
+      ]) {
+        expect(grey.r, closeTo(grey.g, 0.01));
+        expect(grey.b, closeTo(grey.g, 0.03));
+      }
+    }
   });
 }
