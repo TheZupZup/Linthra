@@ -261,11 +261,24 @@ jobs:
       # even getting out (inside libmpv or xvfb), which used to hold the job
       # until GitHub's six-hour limit.
       #
-      # It runs next to a private PipeWire server. libmpv looks for PipeWire
-      # devices on every new player whatever output is set, and on Ubuntu 26.04
-      # that lookup can deadlock in pw_thread_loop_stop when there is no server
-      # to answer it, which froze about one run in ten.
-      - name: Run native audio lifecycle smoke
+      # It runs twice, because libmpv looks for PipeWire devices on every new
+      # player whatever output is set: once with no PipeWire server, where that
+      # lookup used to freeze about one run in ten on Ubuntu 26.04 until
+      # linux/runner/pipewire_guard.cc, and once next to a private server.
+      - name: Run native audio lifecycle smoke without PipeWire
+        timeout-minutes: 5
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          export XDG_RUNTIME_DIR
+          bundle=build/linux/x64/release/bundle
+          # The guard only works while the executable exports this.
+          nm -D "$bundle/linthra" | grep -q ' T pw_thread_loop_new$' || {
+            echo '::error::The PipeWire guard is not visible to libmpv.'
+            exit 1
+          }
+          xvfb-run --auto-servernum "$bundle/linthra"
+
+      - name: Run native audio lifecycle smoke next to PipeWire
         timeout-minutes: 5
         run: |
           XDG_RUNTIME_DIR="$(mktemp -d)"

@@ -11,6 +11,7 @@ add_executable(${BINARY_NAME}
   "my_application.cc"
   "folder_picker_channel.cc"
   "optical_toc_channel.cc"
+  "pipewire_guard.cc"
   "window_lifecycle_channel.cc"
   "window_state_store.cc"
   # The pure half of the window-state policy (#383). Compiled straight into the
@@ -38,6 +39,11 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
+
+# pipewire_guard.cc only works if libmpv can see its function in the executable.
+target_link_libraries(${BINARY_NAME} PRIVATE ${CMAKE_DL_LIBS})
+target_link_options(${BINARY_NAME} PRIVATE
+  "-Wl,--export-dynamic-symbol=pw_thread_loop_new")
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 target_include_directories(${BINARY_NAME} PRIVATE
