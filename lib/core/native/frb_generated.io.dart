@@ -29,6 +29,7 @@ import 'api/mpris.dart';
 import 'api/offline_files.dart';
 import 'api/play_reports.dart';
 import 'api/playback_policy.dart';
+import 'api/playlist_book.dart';
 import 'api/playlists.dart';
 import 'api/plex.dart';
 import 'api/reachability.dart';
@@ -80,6 +81,10 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_OfflineDraftPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraftPtr;
+
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_PlaylistBookPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_PlexListingPtr => wire
@@ -149,6 +154,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  PlaylistBook
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          dynamic raw);
+
+  @protected
   PlexListing
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListing(
           dynamic raw);
@@ -201,6 +211,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineDraft
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
+          dynamic raw);
+
+  @protected
+  PlaylistBook
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           dynamic raw);
 
   @protected
@@ -301,6 +316,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineDraft
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
+          dynamic raw);
+
+  @protected
+  PlaylistBook
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           dynamic raw);
 
   @protected
@@ -484,13 +504,13 @@ abstract class LinthraBridgeApiImplPlatform
   OfflineFaults dco_decode_box_autoadd_offline_faults(dynamic raw);
 
   @protected
+  PlChanged dco_decode_box_autoadd_pl_changed(dynamic raw);
+
+  @protected
+  PlListing dco_decode_box_autoadd_pl_listing(dynamic raw);
+
+  @protected
   PlSource dco_decode_box_autoadd_pl_source(dynamic raw);
-
-  @protected
-  PlStatus dco_decode_box_autoadd_pl_status(dynamic raw);
-
-  @protected
-  PlStatusChange dco_decode_box_autoadd_pl_status_change(dynamic raw);
 
   @protected
   PlexAddress dco_decode_box_autoadd_plex_address(dynamic raw);
@@ -834,41 +854,28 @@ abstract class LinthraBridgeApiImplPlatform
   List<FileStamp?> dco_decode_list_opt_box_autoadd_file_stamp(dynamic raw);
 
   @protected
-  List<List<Uint16List>?> dco_decode_list_opt_list_list_prim_u_16_strict(
-      dynamic raw);
-
-  @protected
   List<Uint16List?> dco_decode_list_opt_list_prim_u_16_strict(dynamic raw);
 
   @protected
   List<PageTrackInput> dco_decode_list_page_track_input(dynamic raw);
 
   @protected
-  List<PlAction> dco_decode_list_pl_action(dynamic raw);
-
-  @protected
-  List<PlActionKind> dco_decode_list_pl_action_kind(dynamic raw);
+  List<PlAsk> dco_decode_list_pl_ask(dynamic raw);
 
   @protected
   List<PlAt> dco_decode_list_pl_at(dynamic raw);
 
   @protected
-  List<PlBefore> dco_decode_list_pl_before(dynamic raw);
-
-  @protected
-  List<PlClear> dco_decode_list_pl_clear(dynamic raw);
-
-  @protected
-  List<PlDelete> dco_decode_list_pl_delete(dynamic raw);
-
-  @protected
-  List<PlEntry> dco_decode_list_pl_entry(dynamic raw);
-
-  @protected
-  List<PlMigrate> dco_decode_list_pl_migrate(dynamic raw);
+  List<PlNext> dco_decode_list_pl_next(dynamic raw);
 
   @protected
   List<PlRemote> dco_decode_list_pl_remote(dynamic raw);
+
+  @protected
+  List<PlSource> dco_decode_list_pl_source(dynamic raw);
+
+  @protected
+  List<PlStored> dco_decode_list_pl_stored(dynamic raw);
 
   @protected
   List<PlayReport> dco_decode_list_play_report(dynamic raw);
@@ -1174,10 +1181,13 @@ abstract class LinthraBridgeApiImplPlatform
   OfflineFaults? dco_decode_opt_box_autoadd_offline_faults(dynamic raw);
 
   @protected
-  PlSource? dco_decode_opt_box_autoadd_pl_source(dynamic raw);
+  PlChanged? dco_decode_opt_box_autoadd_pl_changed(dynamic raw);
 
   @protected
-  PlStatusChange? dco_decode_opt_box_autoadd_pl_status_change(dynamic raw);
+  PlListing? dco_decode_opt_box_autoadd_pl_listing(dynamic raw);
+
+  @protected
+  PlSource? dco_decode_opt_box_autoadd_pl_source(dynamic raw);
 
   @protected
   PlexAddress? dco_decode_opt_box_autoadd_plex_address(dynamic raw);
@@ -1238,7 +1248,7 @@ abstract class LinthraBridgeApiImplPlatform
   List<LyricsLine>? dco_decode_opt_list_lyrics_line(dynamic raw);
 
   @protected
-  List<PlActionKind>? dco_decode_opt_list_pl_action_kind(dynamic raw);
+  List<PlNext>? dco_decode_opt_list_pl_next(dynamic raw);
 
   @protected
   List<PlexHomeUserRead>? dco_decode_opt_list_plex_home_user_read(dynamic raw);
@@ -1259,6 +1269,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<SessionTrackData>? dco_decode_opt_list_session_track_data(dynamic raw);
 
   @protected
+  List<SongOriginEntry>? dco_decode_opt_list_song_origin_entry(dynamic raw);
+
+  @protected
   List<StoredTrackMove>? dco_decode_opt_list_stored_track_move(dynamic raw);
 
   @protected
@@ -1268,43 +1281,43 @@ abstract class LinthraBridgeApiImplPlatform
   PageTrackInput dco_decode_page_track_input(dynamic raw);
 
   @protected
-  PlAction dco_decode_pl_action(dynamic raw);
-
-  @protected
-  PlActionKind dco_decode_pl_action_kind(dynamic raw);
-
-  @protected
   PlAddPlan dco_decode_pl_add_plan(dynamic raw);
 
   @protected
   PlAdded dco_decode_pl_added(dynamic raw);
 
   @protected
+  PlAsk dco_decode_pl_ask(dynamic raw);
+
+  @protected
   PlAt dco_decode_pl_at(dynamic raw);
 
   @protected
-  PlBefore dco_decode_pl_before(dynamic raw);
+  PlChanged dco_decode_pl_changed(dynamic raw);
 
   @protected
-  PlClear dco_decode_pl_clear(dynamic raw);
+  PlCreated dco_decode_pl_created(dynamic raw);
 
   @protected
-  PlDelete dco_decode_pl_delete(dynamic raw);
+  PlHolds dco_decode_pl_holds(dynamic raw);
 
   @protected
-  PlEntry dco_decode_pl_entry(dynamic raw);
+  PlListing dco_decode_pl_listing(dynamic raw);
 
   @protected
-  PlErrorChange dco_decode_pl_error_change(dynamic raw);
+  PlMerged dco_decode_pl_merged(dynamic raw);
 
   @protected
-  PlMergePlan dco_decode_pl_merge_plan(dynamic raw);
+  PlNext dco_decode_pl_next(dynamic raw);
 
   @protected
-  PlMigrate dco_decode_pl_migrate(dynamic raw);
+  PlOutcome dco_decode_pl_outcome(dynamic raw);
 
   @protected
-  PlOwnerChange dco_decode_pl_owner_change(dynamic raw);
+  PlPush dco_decode_pl_push(dynamic raw);
+
+  @protected
+  PlRefresh dco_decode_pl_refresh(dynamic raw);
 
   @protected
   PlRemote dco_decode_pl_remote(dynamic raw);
@@ -1316,13 +1329,7 @@ abstract class LinthraBridgeApiImplPlatform
   PlSource dco_decode_pl_source(dynamic raw);
 
   @protected
-  PlStatus dco_decode_pl_status(dynamic raw);
-
-  @protected
-  PlStatusChange dco_decode_pl_status_change(dynamic raw);
-
-  @protected
-  PlStep dco_decode_pl_step(dynamic raw);
+  PlStored dco_decode_pl_stored(dynamic raw);
 
   @protected
   PlSyncState dco_decode_pl_sync_state(dynamic raw);
@@ -1641,6 +1648,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  PlaylistBook
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          SseDeserializer deserializer);
+
+  @protected
   PlexListing
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListing(
           SseDeserializer deserializer);
@@ -1693,6 +1705,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineDraft
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
+          SseDeserializer deserializer);
+
+  @protected
+  PlaylistBook
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           SseDeserializer deserializer);
 
   @protected
@@ -1793,6 +1810,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineDraft
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
+          SseDeserializer deserializer);
+
+  @protected
+  PlaylistBook
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           SseDeserializer deserializer);
 
   @protected
@@ -1989,14 +2011,13 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  PlChanged sse_decode_box_autoadd_pl_changed(SseDeserializer deserializer);
+
+  @protected
+  PlListing sse_decode_box_autoadd_pl_listing(SseDeserializer deserializer);
+
+  @protected
   PlSource sse_decode_box_autoadd_pl_source(SseDeserializer deserializer);
-
-  @protected
-  PlStatus sse_decode_box_autoadd_pl_status(SseDeserializer deserializer);
-
-  @protected
-  PlStatusChange sse_decode_box_autoadd_pl_status_change(
-      SseDeserializer deserializer);
 
   @protected
   PlexAddress sse_decode_box_autoadd_plex_address(SseDeserializer deserializer);
@@ -2375,10 +2396,6 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
-  List<List<Uint16List>?> sse_decode_list_opt_list_list_prim_u_16_strict(
-      SseDeserializer deserializer);
-
-  @protected
   List<Uint16List?> sse_decode_list_opt_list_prim_u_16_strict(
       SseDeserializer deserializer);
 
@@ -2387,32 +2404,22 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
-  List<PlAction> sse_decode_list_pl_action(SseDeserializer deserializer);
-
-  @protected
-  List<PlActionKind> sse_decode_list_pl_action_kind(
-      SseDeserializer deserializer);
+  List<PlAsk> sse_decode_list_pl_ask(SseDeserializer deserializer);
 
   @protected
   List<PlAt> sse_decode_list_pl_at(SseDeserializer deserializer);
 
   @protected
-  List<PlBefore> sse_decode_list_pl_before(SseDeserializer deserializer);
-
-  @protected
-  List<PlClear> sse_decode_list_pl_clear(SseDeserializer deserializer);
-
-  @protected
-  List<PlDelete> sse_decode_list_pl_delete(SseDeserializer deserializer);
-
-  @protected
-  List<PlEntry> sse_decode_list_pl_entry(SseDeserializer deserializer);
-
-  @protected
-  List<PlMigrate> sse_decode_list_pl_migrate(SseDeserializer deserializer);
+  List<PlNext> sse_decode_list_pl_next(SseDeserializer deserializer);
 
   @protected
   List<PlRemote> sse_decode_list_pl_remote(SseDeserializer deserializer);
+
+  @protected
+  List<PlSource> sse_decode_list_pl_source(SseDeserializer deserializer);
+
+  @protected
+  List<PlStored> sse_decode_list_pl_stored(SseDeserializer deserializer);
 
   @protected
   List<PlayReport> sse_decode_list_play_report(SseDeserializer deserializer);
@@ -2766,11 +2773,15 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
-  PlSource? sse_decode_opt_box_autoadd_pl_source(SseDeserializer deserializer);
+  PlChanged? sse_decode_opt_box_autoadd_pl_changed(
+      SseDeserializer deserializer);
 
   @protected
-  PlStatusChange? sse_decode_opt_box_autoadd_pl_status_change(
+  PlListing? sse_decode_opt_box_autoadd_pl_listing(
       SseDeserializer deserializer);
+
+  @protected
+  PlSource? sse_decode_opt_box_autoadd_pl_source(SseDeserializer deserializer);
 
   @protected
   PlexAddress? sse_decode_opt_box_autoadd_plex_address(
@@ -2841,8 +2852,7 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
-  List<PlActionKind>? sse_decode_opt_list_pl_action_kind(
-      SseDeserializer deserializer);
+  List<PlNext>? sse_decode_opt_list_pl_next(SseDeserializer deserializer);
 
   @protected
   List<PlexHomeUserRead>? sse_decode_opt_list_plex_home_user_read(
@@ -2868,6 +2878,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<SongOriginEntry>? sse_decode_opt_list_song_origin_entry(
+      SseDeserializer deserializer);
+
+  @protected
   List<StoredTrackMove>? sse_decode_opt_list_stored_track_move(
       SseDeserializer deserializer);
 
@@ -2879,43 +2893,43 @@ abstract class LinthraBridgeApiImplPlatform
   PageTrackInput sse_decode_page_track_input(SseDeserializer deserializer);
 
   @protected
-  PlAction sse_decode_pl_action(SseDeserializer deserializer);
-
-  @protected
-  PlActionKind sse_decode_pl_action_kind(SseDeserializer deserializer);
-
-  @protected
   PlAddPlan sse_decode_pl_add_plan(SseDeserializer deserializer);
 
   @protected
   PlAdded sse_decode_pl_added(SseDeserializer deserializer);
 
   @protected
+  PlAsk sse_decode_pl_ask(SseDeserializer deserializer);
+
+  @protected
   PlAt sse_decode_pl_at(SseDeserializer deserializer);
 
   @protected
-  PlBefore sse_decode_pl_before(SseDeserializer deserializer);
+  PlChanged sse_decode_pl_changed(SseDeserializer deserializer);
 
   @protected
-  PlClear sse_decode_pl_clear(SseDeserializer deserializer);
+  PlCreated sse_decode_pl_created(SseDeserializer deserializer);
 
   @protected
-  PlDelete sse_decode_pl_delete(SseDeserializer deserializer);
+  PlHolds sse_decode_pl_holds(SseDeserializer deserializer);
 
   @protected
-  PlEntry sse_decode_pl_entry(SseDeserializer deserializer);
+  PlListing sse_decode_pl_listing(SseDeserializer deserializer);
 
   @protected
-  PlErrorChange sse_decode_pl_error_change(SseDeserializer deserializer);
+  PlMerged sse_decode_pl_merged(SseDeserializer deserializer);
 
   @protected
-  PlMergePlan sse_decode_pl_merge_plan(SseDeserializer deserializer);
+  PlNext sse_decode_pl_next(SseDeserializer deserializer);
 
   @protected
-  PlMigrate sse_decode_pl_migrate(SseDeserializer deserializer);
+  PlOutcome sse_decode_pl_outcome(SseDeserializer deserializer);
 
   @protected
-  PlOwnerChange sse_decode_pl_owner_change(SseDeserializer deserializer);
+  PlPush sse_decode_pl_push(SseDeserializer deserializer);
+
+  @protected
+  PlRefresh sse_decode_pl_refresh(SseDeserializer deserializer);
 
   @protected
   PlRemote sse_decode_pl_remote(SseDeserializer deserializer);
@@ -2927,13 +2941,7 @@ abstract class LinthraBridgeApiImplPlatform
   PlSource sse_decode_pl_source(SseDeserializer deserializer);
 
   @protected
-  PlStatus sse_decode_pl_status(SseDeserializer deserializer);
-
-  @protected
-  PlStatusChange sse_decode_pl_status_change(SseDeserializer deserializer);
-
-  @protected
-  PlStep sse_decode_pl_step(SseDeserializer deserializer);
+  PlStored sse_decode_pl_stored(SseDeserializer deserializer);
 
   @protected
   PlSyncState sse_decode_pl_sync_state(SseDeserializer deserializer);
@@ -3270,6 +3278,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          PlaylistBook self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListing(
           PlexListing self, SseSerializer serializer);
 
@@ -3322,6 +3335,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
           OfflineDraft self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          PlaylistBook self, SseSerializer serializer);
 
   @protected
   void
@@ -3422,6 +3440,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
           OfflineDraft self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          PlaylistBook self, SseSerializer serializer);
 
   @protected
   void
@@ -3631,16 +3654,16 @@ abstract class LinthraBridgeApiImplPlatform
       OfflineFaults self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_pl_changed(
+      PlChanged self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pl_listing(
+      PlListing self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_pl_source(
       PlSource self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_box_autoadd_pl_status(
-      PlStatus self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_box_autoadd_pl_status_change(
-      PlStatusChange self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_plex_address(
@@ -4049,10 +4072,6 @@ abstract class LinthraBridgeApiImplPlatform
       List<FileStamp?> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_opt_list_list_prim_u_16_strict(
-      List<List<Uint16List>?> self, SseSerializer serializer);
-
-  @protected
   void sse_encode_list_opt_list_prim_u_16_strict(
       List<Uint16List?> self, SseSerializer serializer);
 
@@ -4061,33 +4080,22 @@ abstract class LinthraBridgeApiImplPlatform
       List<PageTrackInput> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_pl_action(List<PlAction> self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_list_pl_action_kind(
-      List<PlActionKind> self, SseSerializer serializer);
+  void sse_encode_list_pl_ask(List<PlAsk> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_pl_at(List<PlAt> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_pl_before(List<PlBefore> self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_list_pl_clear(List<PlClear> self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_list_pl_delete(List<PlDelete> self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_list_pl_entry(List<PlEntry> self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_list_pl_migrate(
-      List<PlMigrate> self, SseSerializer serializer);
+  void sse_encode_list_pl_next(List<PlNext> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_pl_remote(List<PlRemote> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_pl_source(List<PlSource> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_pl_stored(List<PlStored> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_play_report(
@@ -4465,12 +4473,16 @@ abstract class LinthraBridgeApiImplPlatform
       OfflineFaults? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_pl_source(
-      PlSource? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_pl_changed(
+      PlChanged? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_pl_status_change(
-      PlStatusChange? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_pl_listing(
+      PlListing? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_pl_source(
+      PlSource? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_plex_address(
@@ -4541,8 +4553,8 @@ abstract class LinthraBridgeApiImplPlatform
       List<LyricsLine>? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_list_pl_action_kind(
-      List<PlActionKind>? self, SseSerializer serializer);
+  void sse_encode_opt_list_pl_next(
+      List<PlNext>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_plex_home_user_read(
@@ -4569,6 +4581,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<SessionTrackData>? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_song_origin_entry(
+      List<SongOriginEntry>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_stored_track_move(
       List<StoredTrackMove>? self, SseSerializer serializer);
 
@@ -4581,43 +4597,43 @@ abstract class LinthraBridgeApiImplPlatform
       PageTrackInput self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_action(PlAction self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_pl_action_kind(PlActionKind self, SseSerializer serializer);
-
-  @protected
   void sse_encode_pl_add_plan(PlAddPlan self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_added(PlAdded self, SseSerializer serializer);
 
   @protected
+  void sse_encode_pl_ask(PlAsk self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pl_at(PlAt self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_before(PlBefore self, SseSerializer serializer);
+  void sse_encode_pl_changed(PlChanged self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_clear(PlClear self, SseSerializer serializer);
+  void sse_encode_pl_created(PlCreated self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_delete(PlDelete self, SseSerializer serializer);
+  void sse_encode_pl_holds(PlHolds self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_entry(PlEntry self, SseSerializer serializer);
+  void sse_encode_pl_listing(PlListing self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_error_change(PlErrorChange self, SseSerializer serializer);
+  void sse_encode_pl_merged(PlMerged self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_merge_plan(PlMergePlan self, SseSerializer serializer);
+  void sse_encode_pl_next(PlNext self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_migrate(PlMigrate self, SseSerializer serializer);
+  void sse_encode_pl_outcome(PlOutcome self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_owner_change(PlOwnerChange self, SseSerializer serializer);
+  void sse_encode_pl_push(PlPush self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pl_refresh(PlRefresh self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_remote(PlRemote self, SseSerializer serializer);
@@ -4629,14 +4645,7 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_pl_source(PlSource self, SseSerializer serializer);
 
   @protected
-  void sse_encode_pl_status(PlStatus self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_pl_status_change(
-      PlStatusChange self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_pl_step(PlStep self, SseSerializer serializer);
+  void sse_encode_pl_stored(PlStored self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_sync_state(PlSyncState self, SseSerializer serializer);
@@ -5224,6 +5233,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraftPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

@@ -33,6 +33,7 @@ use crate::api::library::*;
 use crate::api::media_browser::*;
 use crate::api::mpris::*;
 use crate::api::offline_files::*;
+use crate::api::playlist_book::*;
 use crate::api::plex::*;
 use crate::api::reachability::*;
 use crate::api::subsonic::*;
@@ -48,7 +49,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 894047468;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 787180573;
 
 // Section: executor
 
@@ -4957,6 +4958,2013 @@ fn wire__crate__api__offline_files__OfflineDraft_publish_impl(
         },
     )
 }
+fn wire__crate__api__playlist_book__PlaylistBook_add_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_add",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::add(
+                    &mut *api_that_guard,
+                    api_id,
+                    api_uris,
+                    api_view,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_answered_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_answered",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            let api_source = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
+            let api_listing =
+                <Option<crate::api::playlist_book::PlListing>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::answered(
+                        &mut *api_that_guard,
+                        api_ticket,
+                        api_source,
+                        api_listing,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_asks_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_asks",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            let api_source = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::asks(
+                        &mut *api_that_guard,
+                        api_ticket,
+                        api_source,
+                        api_account,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_awaits_create_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_awaits_create",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::awaits_create(
+                        &mut *api_that_guard,
+                        api_id,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_clear_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_clear",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_source =
+                <Option<crate::api::playlists::PlSource>>::sse_decode(&mut deserializer);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::clear(
+                        &mut *api_that_guard,
+                        api_source,
+                        api_view,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_commit_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_commit",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ids = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::commit(&mut *api_that_guard, api_ids);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_create_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_create",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_name = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_description = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_target = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::create(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_name,
+                        api_description,
+                        api_target,
+                        api_account,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_create_answered_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_create_answered",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_remote_id = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_error = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::create_answered(
+                        &mut *api_that_guard,
+                        api_ticket,
+                        api_id,
+                        api_remote_id,
+                        api_error,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_create_ended_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_create_ended",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::create_ended(
+                        &mut *api_that_guard,
+                        api_ticket,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_create_orphaned_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_create_orphaned",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            let api_remote_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::create_orphaned(
+                        &mut *api_that_guard,
+                        api_ticket,
+                        api_remote_id,
+                        api_account,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_create_queued_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_create_queued",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::create_queued(
+                        &mut *api_that_guard,
+                        api_ticket,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_create_sent_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_create_sent",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::create_sent(
+                        &mut *api_that_guard,
+                        api_ticket,
+                        api_account,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_delete_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_delete",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::playlist_book::PlaylistBook::delete(&mut *api_that_guard, api_id),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_delete_sent_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_delete_sent",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_source = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
+            let api_owner = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_remote_id = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::delete_sent(
+                        &mut *api_that_guard,
+                        api_source,
+                        api_owner,
+                        api_remote_id,
+                        api_account,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_delete_settled_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_delete_settled",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::delete_settled(
+                        &mut *api_that_guard,
+                        api_ticket,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_discard_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_discard",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::discard(&mut *api_that_guard);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_holds_songs_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_holds_songs",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::playlist_book::PlaylistBook::holds_songs(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_load_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_load",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_stored =
+                <Vec<crate::api::playlist_book::PlStored>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::playlist_book::PlaylistBook::load(&mut *api_that_guard, api_stored),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_mark_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_mark",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_state = <crate::api::playlist_book::PlSyncState>::sse_decode(&mut deserializer);
+            let api_error = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::mark(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_state,
+                        api_error,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_merge_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_merge",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            let api_source = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::merge(
+                        &mut *api_that_guard,
+                        api_ticket,
+                        api_source,
+                        api_account,
+                        api_view,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_merged_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_merged",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::merged(
+                        &mut *api_that_guard,
+                        api_ticket,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_migrate_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_migrate",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_catalog_ids = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_catalog_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::migrate(
+                        &mut *api_that_guard,
+                        api_catalog_ids,
+                        api_catalog_uris,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_new_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_new",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::new())?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_push_answered_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_push_answered",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_error = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::push_answered(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_error,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_push_ended_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_push_ended",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::push_ended(
+                        &mut *api_that_guard,
+                        api_id,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_push_queued_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_push_queued",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::push_queued(
+                        &mut *api_that_guard,
+                        api_id,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_queues_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_queues",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_push = <crate::api::playlist_book::PlPush>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_able = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::queues(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_push,
+                        api_account,
+                        api_able,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_reassign_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_reassign",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_from = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_to = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::reassign(
+                        &mut *api_that_guard,
+                        api_from,
+                        api_to,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_refresh_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_refresh",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_connected =
+                <Vec<crate::api::playlist_book::PlAsk>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::refresh(
+                        &mut *api_that_guard,
+                        api_connected,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_refresh_ended_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_refresh_ended",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_ticket = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::refresh_ended(
+                        &mut *api_that_guard,
+                        api_ticket,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_remove_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_remove",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_uri = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::remove(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_uri,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_rename_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_rename",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_name = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_description = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::rename(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_name,
+                        api_description,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_reorder_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_reorder",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_from = <i64>::sse_decode(&mut deserializer);
+            let api_to = <i64>::sse_decode(&mut deserializer);
+            let api_shown = <Option<Vec<Vec<u16>>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::reorder(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_from,
+                        api_to,
+                        api_shown,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_restore_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_restore",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_uri = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_positions =
+                <Vec<crate::api::playlist_book::PlAt>>::sse_decode(&mut deserializer);
+            let api_view =
+                <crate::api::song_origins::SongOriginView>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::restore(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_uri,
+                        api_positions,
+                        api_view,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_retry_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_retry",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::retry(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_account,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_retry_marked_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_retry_marked",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::retry_marked(
+                        &mut *api_that_guard,
+                        api_id,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_sends_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_sends",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <Vec<u16>>::sse_decode(&mut deserializer);
+            let api_account = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
+            let api_able = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::playlist_book::PlaylistBook::sends(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_account,
+                        api_able,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__playlist_book__PlaylistBook_signed_out_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlaylistBook_signed_out",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
+            >>::sse_decode(&mut deserializer);
+            let api_sources = <Vec<crate::api::playlists::PlSource>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::playlist_book::PlaylistBook::signed_out(
+                        &mut *api_that_guard,
+                        api_sources,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__plex__PlexListing_new_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -8763,89 +10771,6 @@ fn wire__crate__api__caches__plan_artwork_trim_impl(
         },
     )
 }
-fn wire__crate__api__playlists__plan_playlist_clear_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "plan_playlist_clear",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_current = <Vec<crate::api::playlists::PlClear>>::sse_decode(&mut deserializer);
-            let api_source =
-                <Option<crate::api::playlists::PlSource>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::plan_playlist_clear(
-                    api_current,
-                    api_source,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__plan_playlist_merge_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "plan_playlist_merge",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_current = <Vec<crate::api::playlists::PlEntry>>::sse_decode(&mut deserializer);
-            let api_source = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
-            let api_account = <Vec<u16>>::sse_decode(&mut deserializer);
-            let api_answer = <Vec<crate::api::playlists::PlRemote>>::sse_decode(&mut deserializer);
-            let api_unread = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_before = <Vec<crate::api::playlists::PlBefore>>::sse_decode(&mut deserializer);
-            let api_fetch = <i64>::sse_decode(&mut deserializer);
-            let api_creating = <bool>::sse_decode(&mut deserializer);
-            let api_deletes = <Vec<crate::api::playlists::PlDelete>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::plan_playlist_merge(
-                    api_current,
-                    api_source,
-                    api_account,
-                    api_answer,
-                    api_unread,
-                    api_before,
-                    api_fetch,
-                    api_creating,
-                    api_deletes,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__playlists__playlist_accepts_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -8916,111 +10841,6 @@ fn wire__crate__api__playlists__playlist_add_plan_impl(
         },
     )
 }
-fn wire__crate__api__playlists__playlist_add_tracks_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_add_tracks",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_tracks = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::playlist_add_tracks(
-                    api_tracks, api_uris,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_awaits_create_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_awaits_create",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_status = <crate::api::playlists::PlStatus>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok =
-                    Result::<_, ()>::Ok(crate::api::playlists::playlist_awaits_create(api_status))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_create_answered_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_create_answered",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_status = <crate::api::playlists::PlStatus>::sse_decode(&mut deserializer);
-            let api_sent_source = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
-            let api_sent_owner = <Option<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_signed_out_since = <bool>::sse_decode(&mut deserializer);
-            let api_landed = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok =
-                    Result::<_, ()>::Ok(crate::api::playlists::playlist_create_answered(
-                        api_status,
-                        api_sent_source,
-                        api_sent_owner,
-                        api_signed_out_since,
-                        api_landed,
-                    ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__playlists__playlist_index_of_shown_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -9050,254 +10870,6 @@ fn wire__crate__api__playlists__playlist_index_of_shown_impl(
                 let output_ok = Result::<_, ()>::Ok(
                     crate::api::playlists::playlist_index_of_shown(api_songs, api_shown, api_index),
                 )?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_migrations_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_migrations",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_playlists =
-                <Vec<crate::api::playlists::PlMigrate>>::sse_decode(&mut deserializer);
-            let api_schemes = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_catalog_ids = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_catalog_uris = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::playlist_migrations(
-                    api_playlists,
-                    api_schemes,
-                    api_catalog_ids,
-                    api_catalog_uris,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_new_status_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_new_status",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_target = <crate::api::playlists::PlSource>::sse_decode(&mut deserializer);
-            let api_signed_in = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::playlist_new_status(
-                    api_target,
-                    api_signed_in,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_remove_track_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_remove_track",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_tracks = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_uri = <Vec<u16>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::playlist_remove_track(
-                    api_tracks, api_uri,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_reordered_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_reordered",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_tracks = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_old_index = <i64>::sse_decode(&mut deserializer);
-            let api_new_index = <i64>::sse_decode(&mut deserializer);
-            let api_shown = <Option<Vec<Vec<u16>>>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::playlist_reordered(
-                    api_tracks,
-                    api_old_index,
-                    api_new_index,
-                    api_shown,
-                ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_replace_track_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_replace_track",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_tracks = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_from = <Vec<u16>>::sse_decode(&mut deserializer);
-            let api_to = <Vec<u16>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(
-                    crate::api::playlists::playlist_replace_track(api_tracks, api_from, api_to),
-                )?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_restore_track_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_restore_track",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_tracks = <Vec<Vec<u16>>>::sse_decode(&mut deserializer);
-            let api_uri = <Vec<u16>>::sse_decode(&mut deserializer);
-            let api_positions = <Vec<crate::api::playlists::PlAt>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok =
-                    Result::<_, ()>::Ok(crate::api::playlists::playlist_restore_track(
-                        api_tracks,
-                        api_uri,
-                        api_positions,
-                    ))?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__playlists__playlist_status_step_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "playlist_status_step",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_status = <crate::api::playlists::PlStatus>::sse_decode(&mut deserializer);
-            let api_step = <crate::api::playlists::PlStep>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Result::<_, ()>::Ok(crate::api::playlists::playlist_status_step(
-                    api_status, api_step,
-                ))?;
                 Ok(output_ok)
             })())
         },
@@ -11867,6 +13439,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlexListing>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -11970,6 +13545,16 @@ impl SseDecode for OfflineDraft {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for PlaylistBook {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -12109,6 +13694,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13929,18 +15524,6 @@ impl SseDecode for Vec<Option<crate::api::scan::FileStamp>> {
     }
 }
 
-impl SseDecode for Vec<Option<Vec<Vec<u16>>>> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<Option<Vec<Vec<u16>>>>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
 impl SseDecode for Vec<Option<Vec<u16>>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13967,25 +15550,37 @@ impl SseDecode for Vec<crate::api::library::PageTrackInput> {
     }
 }
 
-impl SseDecode for Vec<crate::api::playlists::PlAction> {
+impl SseDecode for Vec<crate::api::playlist_book::PlAsk> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlAction>::sse_decode(deserializer));
+            ans_.push(<crate::api::playlist_book::PlAsk>::sse_decode(deserializer));
         }
         return ans_;
     }
 }
 
-impl SseDecode for Vec<crate::api::playlists::PlActionKind> {
+impl SseDecode for Vec<crate::api::playlist_book::PlAt> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlActionKind>::sse_decode(
+            ans_.push(<crate::api::playlist_book::PlAt>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::playlist_book::PlNext> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::playlist_book::PlNext>::sse_decode(
                 deserializer,
             ));
         }
@@ -13993,85 +15588,41 @@ impl SseDecode for Vec<crate::api::playlists::PlActionKind> {
     }
 }
 
-impl SseDecode for Vec<crate::api::playlists::PlAt> {
+impl SseDecode for Vec<crate::api::playlist_book::PlRemote> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlAt>::sse_decode(deserializer));
+            ans_.push(<crate::api::playlist_book::PlRemote>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
 }
 
-impl SseDecode for Vec<crate::api::playlists::PlBefore> {
+impl SseDecode for Vec<crate::api::playlists::PlSource> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlBefore>::sse_decode(deserializer));
+            ans_.push(<crate::api::playlists::PlSource>::sse_decode(deserializer));
         }
         return ans_;
     }
 }
 
-impl SseDecode for Vec<crate::api::playlists::PlClear> {
+impl SseDecode for Vec<crate::api::playlist_book::PlStored> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlClear>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::api::playlists::PlDelete> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlDelete>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::api::playlists::PlEntry> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlEntry>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::api::playlists::PlMigrate> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlMigrate>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
-impl SseDecode for Vec<crate::api::playlists::PlRemote> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = vec![];
-        for idx_ in 0..len_ {
-            ans_.push(<crate::api::playlists::PlRemote>::sse_decode(deserializer));
+            ans_.push(<crate::api::playlist_book::PlStored>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -15431,24 +16982,37 @@ impl SseDecode for Option<crate::api::offline_files::OfflineFaults> {
     }
 }
 
-impl SseDecode for Option<crate::api::playlists::PlSource> {
+impl SseDecode for Option<crate::api::playlist_book::PlChanged> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::playlists::PlSource>::sse_decode(deserializer));
+            return Some(<crate::api::playlist_book::PlChanged>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
     }
 }
 
-impl SseDecode for Option<crate::api::playlists::PlStatusChange> {
+impl SseDecode for Option<crate::api::playlist_book::PlListing> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::playlists::PlStatusChange>::sse_decode(
+            return Some(<crate::api::playlist_book::PlListing>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::playlists::PlSource> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::playlists::PlSource>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -15673,11 +17237,11 @@ impl SseDecode for Option<Vec<crate::api::lyrics::LyricsLine>> {
     }
 }
 
-impl SseDecode for Option<Vec<crate::api::playlists::PlActionKind>> {
+impl SseDecode for Option<Vec<crate::api::playlist_book::PlNext>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<Vec<crate::api::playlists::PlActionKind>>::sse_decode(
+            return Some(<Vec<crate::api::playlist_book::PlNext>>::sse_decode(
                 deserializer,
             ));
         } else {
@@ -15760,6 +17324,19 @@ impl SseDecode for Option<Vec<crate::api::session::SessionTrackData>> {
     }
 }
 
+impl SseDecode for Option<Vec<crate::api::song_origins::SongOriginEntry>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <Vec<crate::api::song_origins::SongOriginEntry>>::sse_decode(deserializer),
+            );
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<Vec<crate::api::store_documents::StoredTrackMove>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -15810,35 +17387,6 @@ impl SseDecode for crate::api::library::PageTrackInput {
     }
 }
 
-impl SseDecode for crate::api::playlists::PlAction {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_kind = <crate::api::playlists::PlActionKind>::sse_decode(deserializer);
-        let mut var_remote = <u32>::sse_decode(deserializer);
-        let mut var_changed = <bool>::sse_decode(deserializer);
-        return crate::api::playlists::PlAction {
-            kind: var_kind,
-            remote: var_remote,
-            changed: var_changed,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlActionKind {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::api::playlists::PlActionKind::Keep,
-            1 => crate::api::playlists::PlActionKind::Drop,
-            2 => crate::api::playlists::PlActionKind::AsDevice,
-            3 => crate::api::playlists::PlActionKind::Adopt,
-            4 => crate::api::playlists::PlActionKind::Retry,
-            _ => unreachable!("Invalid variant for PlActionKind: {}", inner),
-        };
-    }
-}
-
 impl SseDecode for crate::api::playlists::PlAddPlan {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -15851,151 +17399,178 @@ impl SseDecode for crate::api::playlists::PlAddPlan {
     }
 }
 
-impl SseDecode for crate::api::playlists::PlAdded {
+impl SseDecode for crate::api::playlist_book::PlAdded {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_tracks = <Vec<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_next =
+            <Option<Vec<crate::api::playlist_book::PlNext>>>::sse_decode(deserializer);
         let mut var_added = <Vec<Vec<u16>>>::sse_decode(deserializer);
-        return crate::api::playlists::PlAdded {
-            tracks: var_tracks,
+        return crate::api::playlist_book::PlAdded {
+            next: var_next,
             added: var_added,
         };
     }
 }
 
-impl SseDecode for crate::api::playlists::PlAt {
+impl SseDecode for crate::api::playlist_book::PlAsk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
+        let mut var_account = <Option<Vec<u16>>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlAsk {
+            source: var_source,
+            account: var_account,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlAt {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_at = <i64>::sse_decode(deserializer);
-        return crate::api::playlists::PlAt { at: var_at };
+        return crate::api::playlist_book::PlAt { at: var_at };
     }
 }
 
-impl SseDecode for crate::api::playlists::PlBefore {
+impl SseDecode for crate::api::playlist_book::PlChanged {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
-        let mut var_remoteId = <Option<Vec<u16>>>::sse_decode(deserializer);
-        let mut var_owner = <Option<Vec<u16>>>::sse_decode(deserializer);
-        return crate::api::playlists::PlBefore {
-            source: var_source,
-            remote_id: var_remoteId,
-            owner: var_owner,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlClear {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
-        let mut var_bound = <bool>::sse_decode(deserializer);
-        return crate::api::playlists::PlClear {
-            source: var_source,
-            bound: var_bound,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlDelete {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_remoteId = <Vec<u16>>::sse_decode(deserializer);
-        let mut var_settled = <Option<i64>>::sse_decode(deserializer);
-        return crate::api::playlists::PlDelete {
-            remote_id: var_remoteId,
-            settled: var_settled,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlEntry {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
-        let mut var_owner = <Option<Vec<u16>>>::sse_decode(deserializer);
-        let mut var_remoteId = <Option<Vec<u16>>>::sse_decode(deserializer);
-        let mut var_pushing = <bool>::sse_decode(deserializer);
-        let mut var_mergedBy = <Option<i64>>::sse_decode(deserializer);
-        let mut var_edited = <bool>::sse_decode(deserializer);
         let mut var_name = <Vec<u16>>::sse_decode(deserializer);
-        let mut var_tracks = <Vec<Vec<u16>>>::sse_decode(deserializer);
-        let mut var_state = <crate::api::playlists::PlSyncState>::sse_decode(deserializer);
-        let mut var_error = <bool>::sse_decode(deserializer);
-        return crate::api::playlists::PlEntry {
-            source: var_source,
-            owner: var_owner,
-            remote_id: var_remoteId,
-            pushing: var_pushing,
-            merged_by: var_mergedBy,
-            edited: var_edited,
+        let mut var_description = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
+        let mut var_remoteId = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_tracks = <Option<Vec<Vec<u16>>>>::sse_decode(deserializer);
+        let mut var_state = <crate::api::playlist_book::PlSyncState>::sse_decode(deserializer);
+        let mut var_error = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_owner = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_origins =
+            <Option<Vec<crate::api::song_origins::SongOriginEntry>>>::sse_decode(deserializer);
+        let mut var_touched = <bool>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlChanged {
             name: var_name,
+            description: var_description,
+            source: var_source,
+            remote_id: var_remoteId,
             tracks: var_tracks,
             state: var_state,
             error: var_error,
+            owner: var_owner,
+            origins: var_origins,
+            touched: var_touched,
         };
     }
 }
 
-impl SseDecode for crate::api::playlists::PlErrorChange {
+impl SseDecode for crate::api::playlist_book::PlCreated {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_next =
+            <Option<Vec<crate::api::playlist_book::PlNext>>>::sse_decode(deserializer);
+        let mut var_create = <Option<i64>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlCreated {
+            next: var_next,
+            create: var_create,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlHolds {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_any = <bool>::sse_decode(deserializer);
+        let mut var_device = <bool>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlHolds {
+            any: var_any,
+            device: var_device,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlListing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_playlists =
+            <Vec<crate::api::playlist_book::PlRemote>>::sse_decode(deserializer);
+        let mut var_unread = <Vec<Vec<u16>>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlListing {
+            playlists: var_playlists,
+            unread: var_unread,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlMerged {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_outcome = <crate::api::playlist_book::PlOutcome>::sse_decode(deserializer);
+        let mut var_count = <u32>::sse_decode(deserializer);
+        let mut var_retries = <Vec<Vec<u16>>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlMerged {
+            outcome: var_outcome,
+            count: var_count,
+            retries: var_retries,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlNext {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_from = <Option<u32>>::sse_decode(deserializer);
+        let mut var_change =
+            <Option<crate::api::playlist_book::PlChanged>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlNext {
+            from: var_from,
+            change: var_change,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlOutcome {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::api::playlists::PlErrorChange::Keep,
-            1 => crate::api::playlists::PlErrorChange::Clear,
-            2 => crate::api::playlists::PlErrorChange::Message,
-            _ => unreachable!("Invalid variant for PlErrorChange: {}", inner),
+            0 => crate::api::playlist_book::PlOutcome::NotConfigured,
+            1 => crate::api::playlist_book::PlOutcome::Synced,
+            2 => crate::api::playlist_book::PlOutcome::Failed,
+            _ => unreachable!("Invalid variant for PlOutcome: {}", inner),
         };
     }
 }
 
-impl SseDecode for crate::api::playlists::PlMergePlan {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_actions = <Vec<crate::api::playlists::PlAction>>::sse_decode(deserializer);
-        let mut var_imports = <Vec<u32>>::sse_decode(deserializer);
-        let mut var_changed = <bool>::sse_decode(deserializer);
-        return crate::api::playlists::PlMergePlan {
-            actions: var_actions,
-            imports: var_imports,
-            changed: var_changed,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlMigrate {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_tracks = <Vec<Vec<u16>>>::sse_decode(deserializer);
-        let mut var_sourceScheme = <Option<Vec<u16>>>::sse_decode(deserializer);
-        return crate::api::playlists::PlMigrate {
-            tracks: var_tracks,
-            source_scheme: var_sourceScheme,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlOwnerChange {
+impl SseDecode for crate::api::playlist_book::PlPush {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::api::playlists::PlOwnerChange::Keep,
-            1 => crate::api::playlists::PlOwnerChange::Clear,
-            2 => crate::api::playlists::PlOwnerChange::Account,
-            _ => unreachable!("Invalid variant for PlOwnerChange: {}", inner),
+            0 => crate::api::playlist_book::PlPush::Rename,
+            1 => crate::api::playlist_book::PlPush::Reorder,
+            2 => crate::api::playlist_book::PlPush::Songs,
+            _ => unreachable!("Invalid variant for PlPush: {}", inner),
         };
     }
 }
 
-impl SseDecode for crate::api::playlists::PlRemote {
+impl SseDecode for crate::api::playlist_book::PlRefresh {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_ticket = <i64>::sse_decode(deserializer);
+        let mut var_joined = <bool>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlRefresh {
+            ticket: var_ticket,
+            joined: var_joined,
+        };
+    }
+}
+
+impl SseDecode for crate::api::playlist_book::PlRemote {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_remoteId = <Vec<u16>>::sse_decode(deserializer);
         let mut var_name = <Vec<u16>>::sse_decode(deserializer);
         let mut var_tracks = <Vec<Vec<u16>>>::sse_decode(deserializer);
-        return crate::api::playlists::PlRemote {
+        return crate::api::playlist_book::PlRemote {
             remote_id: var_remoteId,
             name: var_name,
             tracks: var_tracks,
@@ -16003,14 +17578,15 @@ impl SseDecode for crate::api::playlists::PlRemote {
     }
 }
 
-impl SseDecode for crate::api::playlists::PlRemoved {
+impl SseDecode for crate::api::playlist_book::PlRemoved {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_positions = <Vec<crate::api::playlists::PlAt>>::sse_decode(deserializer);
-        let mut var_tracks = <Vec<Vec<u16>>>::sse_decode(deserializer);
-        return crate::api::playlists::PlRemoved {
+        let mut var_next =
+            <Option<Vec<crate::api::playlist_book::PlNext>>>::sse_decode(deserializer);
+        let mut var_positions = <Vec<crate::api::playlist_book::PlAt>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlRemoved {
+            next: var_next,
             positions: var_positions,
-            tracks: var_tracks,
         };
     }
 }
@@ -16028,69 +17604,46 @@ impl SseDecode for crate::api::playlists::PlSource {
     }
 }
 
-impl SseDecode for crate::api::playlists::PlStatus {
+impl SseDecode for crate::api::playlist_book::PlStored {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <Vec<u16>>::sse_decode(deserializer);
+        let mut var_name = <Vec<u16>>::sse_decode(deserializer);
+        let mut var_description = <Option<Vec<u16>>>::sse_decode(deserializer);
         let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
-        let mut var_state = <crate::api::playlists::PlSyncState>::sse_decode(deserializer);
-        let mut var_error = <bool>::sse_decode(deserializer);
-        let mut var_bound = <bool>::sse_decode(deserializer);
+        let mut var_remoteId = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_tracks = <Vec<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_state = <crate::api::playlist_book::PlSyncState>::sse_decode(deserializer);
+        let mut var_error = <Option<Vec<u16>>>::sse_decode(deserializer);
         let mut var_owner = <Option<Vec<u16>>>::sse_decode(deserializer);
-        return crate::api::playlists::PlStatus {
+        let mut var_origins =
+            <Vec<crate::api::song_origins::SongOriginEntry>>::sse_decode(deserializer);
+        return crate::api::playlist_book::PlStored {
+            id: var_id,
+            name: var_name,
+            description: var_description,
             source: var_source,
+            remote_id: var_remoteId,
+            tracks: var_tracks,
             state: var_state,
             error: var_error,
-            bound: var_bound,
             owner: var_owner,
+            origins: var_origins,
         };
     }
 }
 
-impl SseDecode for crate::api::playlists::PlStatusChange {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_source = <crate::api::playlists::PlSource>::sse_decode(deserializer);
-        let mut var_state = <crate::api::playlists::PlSyncState>::sse_decode(deserializer);
-        let mut var_error = <crate::api::playlists::PlErrorChange>::sse_decode(deserializer);
-        let mut var_owner = <crate::api::playlists::PlOwnerChange>::sse_decode(deserializer);
-        let mut var_bind = <bool>::sse_decode(deserializer);
-        return crate::api::playlists::PlStatusChange {
-            source: var_source,
-            state: var_state,
-            error: var_error,
-            owner: var_owner,
-            bind: var_bind,
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlStep {
+impl SseDecode for crate::api::playlist_book::PlSyncState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::api::playlists::PlStep::Loaded,
-            1 => crate::api::playlists::PlStep::PushLanded,
-            2 => crate::api::playlists::PlStep::PushFailed,
-            3 => crate::api::playlists::PlStep::RetryCreate,
-            4 => crate::api::playlists::PlStep::Adopted,
-            5 => crate::api::playlists::PlStep::AsDevice,
-            _ => unreachable!("Invalid variant for PlStep: {}", inner),
-        };
-    }
-}
-
-impl SseDecode for crate::api::playlists::PlSyncState {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::api::playlists::PlSyncState::LocalOnly,
-            1 => crate::api::playlists::PlSyncState::Synced,
-            2 => crate::api::playlists::PlSyncState::PendingCreate,
-            3 => crate::api::playlists::PlSyncState::PendingUpdate,
-            4 => crate::api::playlists::PlSyncState::PendingDelete,
-            5 => crate::api::playlists::PlSyncState::SyncFailed,
+            0 => crate::api::playlist_book::PlSyncState::LocalOnly,
+            1 => crate::api::playlist_book::PlSyncState::Synced,
+            2 => crate::api::playlist_book::PlSyncState::PendingCreate,
+            3 => crate::api::playlist_book::PlSyncState::PendingUpdate,
+            4 => crate::api::playlist_book::PlSyncState::PendingDelete,
+            5 => crate::api::playlist_book::PlSyncState::SyncFailed,
             _ => unreachable!("Invalid variant for PlSyncState: {}", inner),
         };
     }
@@ -17650,59 +19203,59 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__core__bridge_abi_version_impl(port, ptr, rust_vec_len, data_len),
-        130 => wire__crate__api__core__bridge_count_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__api__lrclib__clear_lrclib_cache_impl(port, ptr, rust_vec_len, data_len),
-        132 => wire__crate__api__offline_files__create_offline_draft_impl(
+        167 => wire__crate__api__core__bridge_abi_version_impl(port, ptr, rust_vec_len, data_len),
+        168 => wire__crate__api__core__bridge_count_impl(port, ptr, rust_vec_len, data_len),
+        169 => wire__crate__api__lrclib__clear_lrclib_cache_impl(port, ptr, rust_vec_len, data_len),
+        170 => wire__crate__api__offline_files__create_offline_draft_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        133 => wire__crate__api__scan__cut_by_sheets_impl(port, ptr, rust_vec_len, data_len),
-        134 => wire__crate__api__offline_files__delete_offline_file_impl(
+        171 => wire__crate__api__scan__cut_by_sheets_impl(port, ptr, rust_vec_len, data_len),
+        172 => wire__crate__api__offline_files__delete_offline_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        137 => {
+        175 => {
             wire__crate__api__lrclib__dismiss_lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len)
         }
-        144 => wire__crate__api__http__http_fetch_impl(port, ptr, rust_vec_len, data_len),
-        145 => wire__crate__api__scan__is_file_gone_impl(port, ptr, rust_vec_len, data_len),
-        155 => {
+        182 => wire__crate__api__http__http_fetch_impl(port, ptr, rust_vec_len, data_len),
+        183 => wire__crate__api__scan__is_file_gone_impl(port, ptr, rust_vec_len, data_len),
+        193 => {
             wire__crate__api__caches__list_artwork_covers_impl(port, ptr, rust_vec_len, data_len)
         }
-        172 => wire__crate__api__lrclib__lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len),
-        192 => wire__crate__api__offline_files__offline_file_path_impl(
+        210 => wire__crate__api__lrclib__lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len),
+        230 => wire__crate__api__offline_files__offline_file_path_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        193 => wire__crate__api__offline_files__offline_file_size_impl(
+        231 => wire__crate__api__offline_files__offline_file_size_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        242 => wire__crate__api__plex__read_plex_container_in_background_impl(
+        268 => wire__crate__api__plex__read_plex_container_in_background_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        253 => wire__crate__api__offline_files__remove_abandoned_offline_files_impl(
+        279 => wire__crate__api__offline_files__remove_abandoned_offline_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        278 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
-        279 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
-        286 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
-        287 => {
+        304 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
+        305 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
+        312 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
+        313 => {
             wire__crate__api__caches__write_artwork_cover_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -18033,351 +19586,465 @@ fn pde_ffi_dispatcher_sync_impl(
         96 => {
             wire__crate__api__offline_files__OfflineDraft_length_impl(ptr, rust_vec_len, data_len)
         }
-        98 => wire__crate__api__plex__PlexListing_new_impl(ptr, rust_vec_len, data_len),
-        99 => wire__crate__api__plex__PlexListing_page_read_impl(ptr, rust_vec_len, data_len),
-        100 => wire__crate__api__plex__PlexListing_start_impl(ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__plex__PlexPinPoll_answered_impl(ptr, rust_vec_len, data_len),
-        102 => wire__crate__api__plex__PlexPinPoll_failed_impl(ptr, rust_vec_len, data_len),
-        103 => wire__crate__api__plex__PlexPinPoll_new_impl(ptr, rust_vec_len, data_len),
-        104 => wire__crate__api__plex__PlexPinPoll_poll_again_impl(ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__library__QuickSearchIndex_build_impl(ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__library__QuickSearchIndex_rank_impl(ptr, rust_vec_len, data_len),
-        107 => {
+        98 => wire__crate__api__playlist_book__PlaylistBook_add_impl(ptr, rust_vec_len, data_len),
+        99 => {
+            wire__crate__api__playlist_book__PlaylistBook_answered_impl(ptr, rust_vec_len, data_len)
+        }
+        100 => wire__crate__api__playlist_book__PlaylistBook_asks_impl(ptr, rust_vec_len, data_len),
+        101 => wire__crate__api__playlist_book__PlaylistBook_awaits_create_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        102 => {
+            wire__crate__api__playlist_book__PlaylistBook_clear_impl(ptr, rust_vec_len, data_len)
+        }
+        103 => {
+            wire__crate__api__playlist_book__PlaylistBook_commit_impl(ptr, rust_vec_len, data_len)
+        }
+        104 => {
+            wire__crate__api__playlist_book__PlaylistBook_create_impl(ptr, rust_vec_len, data_len)
+        }
+        105 => wire__crate__api__playlist_book__PlaylistBook_create_answered_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        106 => wire__crate__api__playlist_book__PlaylistBook_create_ended_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        107 => wire__crate__api__playlist_book__PlaylistBook_create_orphaned_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        108 => wire__crate__api__playlist_book__PlaylistBook_create_queued_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        109 => wire__crate__api__playlist_book__PlaylistBook_create_sent_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        110 => {
+            wire__crate__api__playlist_book__PlaylistBook_delete_impl(ptr, rust_vec_len, data_len)
+        }
+        111 => wire__crate__api__playlist_book__PlaylistBook_delete_sent_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        112 => wire__crate__api__playlist_book__PlaylistBook_delete_settled_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        113 => {
+            wire__crate__api__playlist_book__PlaylistBook_discard_impl(ptr, rust_vec_len, data_len)
+        }
+        114 => wire__crate__api__playlist_book__PlaylistBook_holds_songs_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        115 => wire__crate__api__playlist_book__PlaylistBook_load_impl(ptr, rust_vec_len, data_len),
+        116 => wire__crate__api__playlist_book__PlaylistBook_mark_impl(ptr, rust_vec_len, data_len),
+        117 => {
+            wire__crate__api__playlist_book__PlaylistBook_merge_impl(ptr, rust_vec_len, data_len)
+        }
+        118 => {
+            wire__crate__api__playlist_book__PlaylistBook_merged_impl(ptr, rust_vec_len, data_len)
+        }
+        119 => {
+            wire__crate__api__playlist_book__PlaylistBook_migrate_impl(ptr, rust_vec_len, data_len)
+        }
+        120 => wire__crate__api__playlist_book__PlaylistBook_new_impl(ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__playlist_book__PlaylistBook_push_answered_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        122 => wire__crate__api__playlist_book__PlaylistBook_push_ended_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        123 => wire__crate__api__playlist_book__PlaylistBook_push_queued_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        124 => {
+            wire__crate__api__playlist_book__PlaylistBook_queues_impl(ptr, rust_vec_len, data_len)
+        }
+        125 => {
+            wire__crate__api__playlist_book__PlaylistBook_reassign_impl(ptr, rust_vec_len, data_len)
+        }
+        126 => {
+            wire__crate__api__playlist_book__PlaylistBook_refresh_impl(ptr, rust_vec_len, data_len)
+        }
+        127 => wire__crate__api__playlist_book__PlaylistBook_refresh_ended_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        128 => {
+            wire__crate__api__playlist_book__PlaylistBook_remove_impl(ptr, rust_vec_len, data_len)
+        }
+        129 => {
+            wire__crate__api__playlist_book__PlaylistBook_rename_impl(ptr, rust_vec_len, data_len)
+        }
+        130 => {
+            wire__crate__api__playlist_book__PlaylistBook_reorder_impl(ptr, rust_vec_len, data_len)
+        }
+        131 => {
+            wire__crate__api__playlist_book__PlaylistBook_restore_impl(ptr, rust_vec_len, data_len)
+        }
+        132 => {
+            wire__crate__api__playlist_book__PlaylistBook_retry_impl(ptr, rust_vec_len, data_len)
+        }
+        133 => wire__crate__api__playlist_book__PlaylistBook_retry_marked_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        134 => {
+            wire__crate__api__playlist_book__PlaylistBook_sends_impl(ptr, rust_vec_len, data_len)
+        }
+        135 => wire__crate__api__playlist_book__PlaylistBook_signed_out_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        136 => wire__crate__api__plex__PlexListing_new_impl(ptr, rust_vec_len, data_len),
+        137 => wire__crate__api__plex__PlexListing_page_read_impl(ptr, rust_vec_len, data_len),
+        138 => wire__crate__api__plex__PlexListing_start_impl(ptr, rust_vec_len, data_len),
+        139 => wire__crate__api__plex__PlexPinPoll_answered_impl(ptr, rust_vec_len, data_len),
+        140 => wire__crate__api__plex__PlexPinPoll_failed_impl(ptr, rust_vec_len, data_len),
+        141 => wire__crate__api__plex__PlexPinPoll_new_impl(ptr, rust_vec_len, data_len),
+        142 => wire__crate__api__plex__PlexPinPoll_poll_again_impl(ptr, rust_vec_len, data_len),
+        143 => wire__crate__api__library__QuickSearchIndex_build_impl(ptr, rust_vec_len, data_len),
+        144 => wire__crate__api__library__QuickSearchIndex_rank_impl(ptr, rust_vec_len, data_len),
+        145 => {
             wire__crate__api__reachability__ReachabilityLedger_new_impl(ptr, rust_vec_len, data_len)
         }
-        108 => wire__crate__api__reachability__ReachabilityLedger_settle_impl(
+        146 => wire__crate__api__reachability__ReachabilityLedger_settle_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__crate__api__reachability__ReachabilityLedger_start_impl(
+        147 => wire__crate__api__reachability__ReachabilityLedger_start_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        110 => wire__crate__api__reachability__ReachabilityMemory_clear_impl(
+        148 => wire__crate__api__reachability__ReachabilityMemory_clear_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        111 => wire__crate__api__reachability__ReachabilityMemory_forget_impl(
+        149 => wire__crate__api__reachability__ReachabilityMemory_forget_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        112 => {
+        150 => {
             wire__crate__api__reachability__ReachabilityMemory_new_impl(ptr, rust_vec_len, data_len)
         }
-        113 => wire__crate__api__reachability__ReachabilityMemory_record_impl(
+        151 => wire__crate__api__reachability__ReachabilityMemory_record_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        114 => wire__crate__api__reachability__ReachabilityMemory_status_of_impl(
+        152 => wire__crate__api__reachability__ReachabilityMemory_status_of_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        115 => {
+        153 => {
             wire__crate__api__subsonic__SubsonicWalk_album_read_impl(ptr, rust_vec_len, data_len)
         }
-        116 => wire__crate__api__subsonic__SubsonicWalk_batch_delivered_impl(
+        154 => wire__crate__api__subsonic__SubsonicWalk_batch_delivered_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        117 => wire__crate__api__subsonic__SubsonicWalk_failed_impl(ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__subsonic__SubsonicWalk_new_impl(ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__subsonic__SubsonicWalk_page_read_impl(ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__subsonic__SubsonicWalk_pinged_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__subsonic__SubsonicWalk_start_impl(ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__library__album_page_tracks_impl(ptr, rust_vec_len, data_len),
-        123 => wire__crate__api__library__artist_page_tracks_impl(ptr, rust_vec_len, data_len),
-        124 => wire__crate__api__caches__artwork_looks_like_image_impl(ptr, rust_vec_len, data_len),
-        125 => wire__crate__api__audiobookshelf__audiobookshelf_has_more_impl(
+        155 => wire__crate__api__subsonic__SubsonicWalk_failed_impl(ptr, rust_vec_len, data_len),
+        156 => wire__crate__api__subsonic__SubsonicWalk_new_impl(ptr, rust_vec_len, data_len),
+        157 => wire__crate__api__subsonic__SubsonicWalk_page_read_impl(ptr, rust_vec_len, data_len),
+        158 => wire__crate__api__subsonic__SubsonicWalk_pinged_impl(ptr, rust_vec_len, data_len),
+        159 => wire__crate__api__subsonic__SubsonicWalk_start_impl(ptr, rust_vec_len, data_len),
+        160 => wire__crate__api__library__album_page_tracks_impl(ptr, rust_vec_len, data_len),
+        161 => wire__crate__api__library__artist_page_tracks_impl(ptr, rust_vec_len, data_len),
+        162 => wire__crate__api__caches__artwork_looks_like_image_impl(ptr, rust_vec_len, data_len),
+        163 => wire__crate__api__audiobookshelf__audiobookshelf_has_more_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        126 => wire__crate__api__audiobookshelf__audiobookshelf_library_items_impl(
+        164 => wire__crate__api__audiobookshelf__audiobookshelf_library_items_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        127 => {
+        165 => {
             wire__crate__api__audiobookshelf__audiobookshelf_paths_impl(ptr, rust_vec_len, data_len)
         }
-        128 => wire__crate__api__audiobookshelf__audiobookshelf_status_impl(
+        166 => wire__crate__api__audiobookshelf__audiobookshelf_status_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__crate__api__diagnostics__describe_diagnostics_server_impl(
+        173 => wire__crate__api__diagnostics__describe_diagnostics_server_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__diagnostics__diagnostics_report_impl(ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__download_ledger__download_gate_impl(ptr, rust_vec_len, data_len),
-        139 => wire__crate__api__scan__folder_kind_impl(ptr, rust_vec_len, data_len),
-        140 => wire__crate__api__diagnostics__format_cache_bytes_impl(ptr, rust_vec_len, data_len),
-        141 => {
+        174 => wire__crate__api__diagnostics__diagnostics_report_impl(ptr, rust_vec_len, data_len),
+        176 => wire__crate__api__download_ledger__download_gate_impl(ptr, rust_vec_len, data_len),
+        177 => wire__crate__api__scan__folder_kind_impl(ptr, rust_vec_len, data_len),
+        178 => wire__crate__api__diagnostics__format_cache_bytes_impl(ptr, rust_vec_len, data_len),
+        179 => {
             wire__crate__api__play_reports__history_memory_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        142 => wire__crate__api__playback_policy__history_record_keeps_impl(
+        180 => wire__crate__api__playback_policy__history_record_keeps_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        143 => wire__crate__api__play_reports__history_step_impl(ptr, rust_vec_len, data_len),
-        146 => wire__crate__api__media__is_media_document_impl(ptr, rust_vec_len, data_len),
-        147 => wire__crate__api__jellyfin__jellyfin_auth_header_impl(ptr, rust_vec_len, data_len),
-        148 => {
+        181 => wire__crate__api__play_reports__history_step_impl(ptr, rust_vec_len, data_len),
+        184 => wire__crate__api__media__is_media_document_impl(ptr, rust_vec_len, data_len),
+        185 => wire__crate__api__jellyfin__jellyfin_auth_header_impl(ptr, rust_vec_len, data_len),
+        186 => {
             wire__crate__api__jellyfin__jellyfin_server_support_impl(ptr, rust_vec_len, data_len)
         }
-        149 => wire__crate__api__jellyfin__jellyfin_url_impl(ptr, rust_vec_len, data_len),
-        150 => wire__crate__api__jellyfin__judge_jellyfin_status_impl(ptr, rust_vec_len, data_len),
-        151 => wire__crate__api__jellyfin__judge_jellyfin_stream_impl(ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__subsonic__judge_subsonic_stream_impl(ptr, rust_vec_len, data_len),
-        153 => wire__crate__api__library__library_filter_impl(ptr, rust_vec_len, data_len),
-        154 => wire__crate__api__library__library_track_ids_impl(ptr, rust_vec_len, data_len),
-        156 => wire__crate__api__local_network__local_network_any_local_impl(
+        187 => wire__crate__api__jellyfin__jellyfin_url_impl(ptr, rust_vec_len, data_len),
+        188 => wire__crate__api__jellyfin__judge_jellyfin_status_impl(ptr, rust_vec_len, data_len),
+        189 => wire__crate__api__jellyfin__judge_jellyfin_stream_impl(ptr, rust_vec_len, data_len),
+        190 => wire__crate__api__subsonic__judge_subsonic_stream_impl(ptr, rust_vec_len, data_len),
+        191 => wire__crate__api__library__library_filter_impl(ptr, rust_vec_len, data_len),
+        192 => wire__crate__api__library__library_track_ids_impl(ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__local_network__local_network_any_local_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        157 => wire__crate__api__local_network__local_network_classify_impl(
+        195 => wire__crate__api__local_network__local_network_classify_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        158 => wire__crate__api__local_network__local_network_is_vpn_interface_impl(
+        196 => wire__crate__api__local_network__local_network_is_vpn_interface_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        159 => {
+        197 => {
             wire__crate__api__scan__local_root_asks_holds_nothing_impl(ptr, rust_vec_len, data_len)
         }
-        160 => wire__crate__api__scan__local_root_canonicalize_impl(ptr, rust_vec_len, data_len),
-        161 => wire__crate__api__scan__local_root_classify_errno_impl(ptr, rust_vec_len, data_len),
-        162 => wire__crate__api__scan__local_root_is_covered_by_impl(ptr, rust_vec_len, data_len),
-        163 => wire__crate__api__scan__local_root_owner_of_impl(ptr, rust_vec_len, data_len),
-        164 => wire__crate__api__scan__local_root_probe_step_impl(ptr, rust_vec_len, data_len),
-        165 => wire__crate__api__scan__local_root_settled_impl(ptr, rust_vec_len, data_len),
-        166 => wire__crate__api__scan__local_roots_normalize_impl(ptr, rust_vec_len, data_len),
-        167 => wire__crate__api__scan__local_roots_should_poll_impl(ptr, rust_vec_len, data_len),
-        168 => wire__crate__api__scan__local_roots_sync_plan_impl(ptr, rust_vec_len, data_len),
-        169 => wire__crate__api__scan__local_scan_moved_away_impl(ptr, rust_vec_len, data_len),
-        170 => wire__crate__api__scan__local_tracks_removed_with_impl(ptr, rust_vec_len, data_len),
-        171 => wire__crate__api__lrclib__lrclib_base_url_impl(ptr, rust_vec_len, data_len),
-        173 => {
+        198 => wire__crate__api__scan__local_root_canonicalize_impl(ptr, rust_vec_len, data_len),
+        199 => wire__crate__api__scan__local_root_classify_errno_impl(ptr, rust_vec_len, data_len),
+        200 => wire__crate__api__scan__local_root_is_covered_by_impl(ptr, rust_vec_len, data_len),
+        201 => wire__crate__api__scan__local_root_owner_of_impl(ptr, rust_vec_len, data_len),
+        202 => wire__crate__api__scan__local_root_probe_step_impl(ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__scan__local_root_settled_impl(ptr, rust_vec_len, data_len),
+        204 => wire__crate__api__scan__local_roots_normalize_impl(ptr, rust_vec_len, data_len),
+        205 => wire__crate__api__scan__local_roots_should_poll_impl(ptr, rust_vec_len, data_len),
+        206 => wire__crate__api__scan__local_roots_sync_plan_impl(ptr, rust_vec_len, data_len),
+        207 => wire__crate__api__scan__local_scan_moved_away_impl(ptr, rust_vec_len, data_len),
+        208 => wire__crate__api__scan__local_tracks_removed_with_impl(ptr, rust_vec_len, data_len),
+        209 => wire__crate__api__lrclib__lrclib_base_url_impl(ptr, rust_vec_len, data_len),
+        211 => {
             wire__crate__api__media_browser__media_browse_page_row_impl(ptr, rust_vec_len, data_len)
         }
-        174 => wire__crate__api__media_browser__media_browse_plan_impl(ptr, rust_vec_len, data_len),
-        175 => {
+        212 => wire__crate__api__media_browser__media_browse_plan_impl(ptr, rust_vec_len, data_len),
+        213 => {
             wire__crate__api__media_browser__media_browse_window_impl(ptr, rust_vec_len, data_len)
         }
-        176 => wire__crate__api__media_browser__media_build_id_impl(ptr, rust_vec_len, data_len),
-        177 => wire__crate__api__media_browser__media_classify_id_impl(ptr, rust_vec_len, data_len),
-        178 => {
+        214 => wire__crate__api__media_browser__media_build_id_impl(ptr, rust_vec_len, data_len),
+        215 => wire__crate__api__media_browser__media_classify_id_impl(ptr, rust_vec_len, data_len),
+        216 => {
             wire__crate__api__media_browser__media_id_browse_page_impl(ptr, rust_vec_len, data_len)
         }
-        179 => wire__crate__api__media_browser__media_id_leaf_impl(ptr, rust_vec_len, data_len),
-        180 => {
+        217 => wire__crate__api__media_browser__media_id_leaf_impl(ptr, rust_vec_len, data_len),
+        218 => {
             wire__crate__api__media_browser__media_id_listed_track_impl(ptr, rust_vec_len, data_len)
         }
-        181 => {
+        219 => {
             wire__crate__api__media_browser__media_id_queue_row_impl(ptr, rust_vec_len, data_len)
         }
-        182 => wire__crate__api__media_browser__media_publish_id_impl(ptr, rust_vec_len, data_len),
-        183 => wire__crate__api__media_browser__media_resolve_track_position_impl(
+        220 => wire__crate__api__media_browser__media_publish_id_impl(ptr, rust_vec_len, data_len),
+        221 => wire__crate__api__media_browser__media_resolve_track_position_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        184 => wire__crate__api__scan__merge_local_scan_impl(ptr, rust_vec_len, data_len),
-        185 => wire__crate__api__mpris__mpris_bus_names_impl(ptr, rust_vec_len, data_len),
-        186 => wire__crate__api__mpris__mpris_call_impl(ptr, rust_vec_len, data_len),
-        187 => wire__crate__api__mpris__mpris_set_property_impl(ptr, rust_vec_len, data_len),
-        188 => wire__crate__api__library__names_fold_alike_impl(ptr, rust_vec_len, data_len),
-        189 => wire__crate__api__download_ledger__offline_copy_belongs_impl(
+        222 => wire__crate__api__scan__merge_local_scan_impl(ptr, rust_vec_len, data_len),
+        223 => wire__crate__api__mpris__mpris_bus_names_impl(ptr, rust_vec_len, data_len),
+        224 => wire__crate__api__mpris__mpris_call_impl(ptr, rust_vec_len, data_len),
+        225 => wire__crate__api__mpris__mpris_set_property_impl(ptr, rust_vec_len, data_len),
+        226 => wire__crate__api__library__names_fold_alike_impl(ptr, rust_vec_len, data_len),
+        227 => wire__crate__api__download_ledger__offline_copy_belongs_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        190 => wire__crate__api__offline_files__offline_file_name_impl(ptr, rust_vec_len, data_len),
-        191 => wire__crate__api__offline_files__offline_file_name_valid_impl(
+        228 => wire__crate__api__offline_files__offline_file_name_impl(ptr, rust_vec_len, data_len),
+        229 => wire__crate__api__offline_files__offline_file_name_valid_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        194 => {
+        232 => {
             wire__crate__api__offline_files__open_offline_drafts_impl(ptr, rust_vec_len, data_len)
         }
-        195 => wire__crate__api__jellyfin__parse_jellyfin_version_impl(ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__lyrics__parse_lrc_lyrics_impl(ptr, rust_vec_len, data_len),
-        197 => wire__crate__api__lyrics__parse_plain_lyrics_impl(ptr, rust_vec_len, data_len),
-        198 => wire__crate__api__caches__plan_artwork_trim_impl(ptr, rust_vec_len, data_len),
-        199 => wire__crate__api__playlists__plan_playlist_clear_impl(ptr, rust_vec_len, data_len),
-        200 => wire__crate__api__playlists__plan_playlist_merge_impl(ptr, rust_vec_len, data_len),
-        201 => wire__crate__api__playlists__playlist_accepts_impl(ptr, rust_vec_len, data_len),
-        202 => wire__crate__api__playlists__playlist_add_plan_impl(ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__playlists__playlist_add_tracks_impl(ptr, rust_vec_len, data_len),
-        204 => {
-            wire__crate__api__playlists__playlist_awaits_create_impl(ptr, rust_vec_len, data_len)
-        }
-        205 => {
-            wire__crate__api__playlists__playlist_create_answered_impl(ptr, rust_vec_len, data_len)
-        }
-        206 => {
+        233 => wire__crate__api__jellyfin__parse_jellyfin_version_impl(ptr, rust_vec_len, data_len),
+        234 => wire__crate__api__lyrics__parse_lrc_lyrics_impl(ptr, rust_vec_len, data_len),
+        235 => wire__crate__api__lyrics__parse_plain_lyrics_impl(ptr, rust_vec_len, data_len),
+        236 => wire__crate__api__caches__plan_artwork_trim_impl(ptr, rust_vec_len, data_len),
+        237 => wire__crate__api__playlists__playlist_accepts_impl(ptr, rust_vec_len, data_len),
+        238 => wire__crate__api__playlists__playlist_add_plan_impl(ptr, rust_vec_len, data_len),
+        239 => {
             wire__crate__api__playlists__playlist_index_of_shown_impl(ptr, rust_vec_len, data_len)
         }
-        207 => wire__crate__api__playlists__playlist_migrations_impl(ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__playlists__playlist_new_status_impl(ptr, rust_vec_len, data_len),
-        209 => wire__crate__api__playlists__playlist_remove_track_impl(ptr, rust_vec_len, data_len),
-        210 => wire__crate__api__playlists__playlist_reordered_impl(ptr, rust_vec_len, data_len),
-        211 => {
-            wire__crate__api__playlists__playlist_replace_track_impl(ptr, rust_vec_len, data_len)
-        }
-        212 => {
-            wire__crate__api__playlists__playlist_restore_track_impl(ptr, rust_vec_len, data_len)
-        }
-        213 => wire__crate__api__playlists__playlist_status_step_impl(ptr, rust_vec_len, data_len),
-        214 => wire__crate__api__playlists__playlist_with_move_impl(ptr, rust_vec_len, data_len),
-        215 => wire__crate__api__plex__plex_connection_order_impl(ptr, rust_vec_len, data_len),
-        216 => wire__crate__api__plex__plex_cover_art_impl(ptr, rust_vec_len, data_len),
-        217 => wire__crate__api__plex__plex_download_query_impl(ptr, rust_vec_len, data_len),
-        218 => wire__crate__api__plex__plex_metadata_path_impl(ptr, rust_vec_len, data_len),
-        219 => wire__crate__api__plex__plex_provides_server_impl(ptr, rust_vec_len, data_len),
-        220 => wire__crate__api__plex__plex_redact_token_impl(ptr, rust_vec_len, data_len),
-        221 => wire__crate__api__plex__plex_section_items_impl(ptr, rust_vec_len, data_len),
-        222 => wire__crate__api__plex__plex_server_order_impl(ptr, rust_vec_len, data_len),
-        223 => wire__crate__api__plex__plex_status_impl(ptr, rust_vec_len, data_len),
-        224 => wire__crate__api__plex__plex_timeline_query_impl(ptr, rust_vec_len, data_len),
-        225 => wire__crate__api__plex__plex_tv_auth_app_impl(ptr, rust_vec_len, data_len),
-        226 => wire__crate__api__plex__plex_tv_switch_user_impl(ptr, rust_vec_len, data_len),
-        227 => wire__crate__api__plex__plex_with_token_impl(ptr, rust_vec_len, data_len),
-        228 => wire__crate__api__reachability__reachability_fails_fast_impl(
+        240 => wire__crate__api__playlists__playlist_with_move_impl(ptr, rust_vec_len, data_len),
+        241 => wire__crate__api__plex__plex_connection_order_impl(ptr, rust_vec_len, data_len),
+        242 => wire__crate__api__plex__plex_cover_art_impl(ptr, rust_vec_len, data_len),
+        243 => wire__crate__api__plex__plex_download_query_impl(ptr, rust_vec_len, data_len),
+        244 => wire__crate__api__plex__plex_metadata_path_impl(ptr, rust_vec_len, data_len),
+        245 => wire__crate__api__plex__plex_provides_server_impl(ptr, rust_vec_len, data_len),
+        246 => wire__crate__api__plex__plex_redact_token_impl(ptr, rust_vec_len, data_len),
+        247 => wire__crate__api__plex__plex_section_items_impl(ptr, rust_vec_len, data_len),
+        248 => wire__crate__api__plex__plex_server_order_impl(ptr, rust_vec_len, data_len),
+        249 => wire__crate__api__plex__plex_status_impl(ptr, rust_vec_len, data_len),
+        250 => wire__crate__api__plex__plex_timeline_query_impl(ptr, rust_vec_len, data_len),
+        251 => wire__crate__api__plex__plex_tv_auth_app_impl(ptr, rust_vec_len, data_len),
+        252 => wire__crate__api__plex__plex_tv_switch_user_impl(ptr, rust_vec_len, data_len),
+        253 => wire__crate__api__plex__plex_with_token_impl(ptr, rust_vec_len, data_len),
+        254 => wire__crate__api__reachability__reachability_fails_fast_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        229 => {
+        255 => {
             wire__crate__api__reachability__reachability_for_error_impl(ptr, rust_vec_len, data_len)
         }
-        230 => wire__crate__api__reachability__reachability_retries_quickly_impl(
+        256 => wire__crate__api__reachability__reachability_retries_quickly_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        231 => {
+        257 => {
             wire__crate__api__audiobookshelf__read_audiobookshelf_impl(ptr, rust_vec_len, data_len)
         }
-        232 => wire__crate__api__downloads__read_download_records_impl(ptr, rust_vec_len, data_len),
-        233 => wire__crate__api__store_documents__read_favorites_document_impl(
+        258 => wire__crate__api__downloads__read_download_records_impl(ptr, rust_vec_len, data_len),
+        259 => wire__crate__api__store_documents__read_favorites_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        234 => wire__crate__api__jellyfin__read_jellyfin_impl(ptr, rust_vec_len, data_len),
-        235 => wire__crate__api__jellyfin__read_jellyfin_message_impl(ptr, rust_vec_len, data_len),
-        236 => wire__crate__api__store_documents__read_library_added_document_impl(
+        260 => wire__crate__api__jellyfin__read_jellyfin_impl(ptr, rust_vec_len, data_len),
+        261 => wire__crate__api__jellyfin__read_jellyfin_message_impl(ptr, rust_vec_len, data_len),
+        262 => wire__crate__api__store_documents__read_library_added_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        237 => wire__crate__api__store_documents__read_pending_moves_document_impl(
+        263 => wire__crate__api__store_documents__read_pending_moves_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        238 => wire__crate__api__store_documents__read_play_history_document_impl(
+        264 => wire__crate__api__store_documents__read_play_history_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        239 => wire__crate__api__store_documents__read_playlists_document_impl(
+        265 => wire__crate__api__store_documents__read_playlists_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        240 => wire__crate__api__plex__read_plex_impl(ptr, rust_vec_len, data_len),
-        241 => wire__crate__api__plex__read_plex_container_impl(ptr, rust_vec_len, data_len),
-        243 => wire__crate__api__plex__read_plex_lyrics_impl(ptr, rust_vec_len, data_len),
-        244 => wire__crate__api__caches__read_remote_cache_index_impl(ptr, rust_vec_len, data_len),
-        245 => wire__crate__api__session__read_session_impl(ptr, rust_vec_len, data_len),
-        246 => wire__crate__api__session__read_session_track_impl(ptr, rust_vec_len, data_len),
-        247 => {
+        266 => wire__crate__api__plex__read_plex_impl(ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__plex__read_plex_container_impl(ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__plex__read_plex_lyrics_impl(ptr, rust_vec_len, data_len),
+        270 => wire__crate__api__caches__read_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        271 => wire__crate__api__session__read_session_impl(ptr, rust_vec_len, data_len),
+        272 => wire__crate__api__session__read_session_track_impl(ptr, rust_vec_len, data_len),
+        273 => {
             wire__crate__api__sponsor__read_sponsor_device_code_impl(ptr, rust_vec_len, data_len)
         }
-        248 => wire__crate__api__sponsor__read_sponsor_poll_impl(ptr, rust_vec_len, data_len),
-        249 => {
+        274 => wire__crate__api__sponsor__read_sponsor_poll_impl(ptr, rust_vec_len, data_len),
+        275 => {
             wire__crate__api__sponsor__read_sponsor_verification_impl(ptr, rust_vec_len, data_len)
         }
-        250 => wire__crate__api__subsonic__read_subsonic_impl(ptr, rust_vec_len, data_len),
-        251 => {
+        276 => wire__crate__api__subsonic__read_subsonic_impl(ptr, rust_vec_len, data_len),
+        277 => {
             wire__crate__api__diagnostics__redact_diagnostics_path_impl(ptr, rust_vec_len, data_len)
         }
-        252 => wire__crate__api__caches__remote_cache_key_source_impl(ptr, rust_vec_len, data_len),
-        254 => {
+        278 => wire__crate__api__caches__remote_cache_key_source_impl(ptr, rust_vec_len, data_len),
+        280 => {
             wire__crate__api__playback_policy__replay_gain_volume_impl(ptr, rust_vec_len, data_len)
         }
-        255 => wire__crate__api__play_reports__report_dispose_impl(ptr, rust_vec_len, data_len),
-        256 => {
+        281 => wire__crate__api__play_reports__report_dispose_impl(ptr, rust_vec_len, data_len),
+        282 => {
             wire__crate__api__play_reports__report_memory_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        257 => wire__crate__api__play_reports__report_step_impl(ptr, rust_vec_len, data_len),
-        258 => wire__crate__api__play_reports__scrobble_may_send_impl(ptr, rust_vec_len, data_len),
-        259 => wire__crate__api__play_reports__scrobble_note_impl(ptr, rust_vec_len, data_len),
-        260 => {
+        283 => wire__crate__api__play_reports__report_step_impl(ptr, rust_vec_len, data_len),
+        284 => wire__crate__api__play_reports__scrobble_may_send_impl(ptr, rust_vec_len, data_len),
+        285 => wire__crate__api__play_reports__scrobble_note_impl(ptr, rust_vec_len, data_len),
+        286 => {
             wire__crate__api__play_reports__scrobble_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        261 => {
+        287 => {
             wire__crate__api__play_reports__scrobble_played_enough_impl(ptr, rust_vec_len, data_len)
         }
-        262 => wire__crate__api__play_reports__scrobble_settle_impl(ptr, rust_vec_len, data_len),
-        263 => {
+        288 => wire__crate__api__play_reports__scrobble_settle_impl(ptr, rust_vec_len, data_len),
+        289 => {
             wire__crate__api__play_reports__scrobble_track_changed_impl(ptr, rust_vec_len, data_len)
         }
-        264 => wire__crate__api__session__session_artwork_is_persistable_impl(
+        290 => wire__crate__api__session__session_artwork_is_persistable_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        265 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
-        266 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
-        267 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
-        268 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
-        269 => wire__crate__api__song_origins__song_history_key_to_record_impl(
+        291 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
+        292 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
+        293 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
+        294 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
+        295 => wire__crate__api__song_origins__song_history_key_to_record_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        270 => {
+        296 => {
             wire__crate__api__song_origins__song_origins_settle_impl(ptr, rust_vec_len, data_len)
         }
-        271 => {
+        297 => {
             wire__crate__api__song_origins__song_origins_to_record_impl(ptr, rust_vec_len, data_len)
         }
-        272 => {
+        298 => {
             wire__crate__api__song_origins__song_origins_unsettled_impl(ptr, rust_vec_len, data_len)
         }
-        273 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
-        274 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
-        275 => {
+        299 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
+        300 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
+        301 => {
             wire__crate__api__song_origins__song_refs_here_from_impl(ptr, rust_vec_len, data_len)
         }
-        276 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
-        277 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
-        280 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
-        281 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
-        282 => {
+        302 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
+        303 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
+        306 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
+        307 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
+        308 => {
             wire__crate__api__play_reports__timeline_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        283 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
-        284 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
-        285 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        309 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
+        310 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
+        311 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -18505,6 +20172,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<OfflineDraft>> for OfflineDraft {
     fn into_into_dart(self) -> FrbWrapper<OfflineDraft> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<PlaylistBook> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<PlaylistBook> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<PlaylistBook>> for PlaylistBook {
+    fn into_into_dart(self) -> FrbWrapper<PlaylistBook> {
         self.into()
     }
 }
@@ -21102,52 +22784,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::library::PageTrackInput>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlAction {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.kind.into_into_dart().into_dart(),
-            self.remote.into_into_dart().into_dart(),
-            self.changed.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlAction
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlAction>
-    for crate::api::playlists::PlAction
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlAction {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlActionKind {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Keep => 0.into_dart(),
-            Self::Drop => 1.into_dart(),
-            Self::AsDevice => 2.into_dart(),
-            Self::Adopt => 3.into_dart(),
-            Self::Retry => 4.into_dart(),
-            _ => unreachable!(),
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlActionKind
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlActionKind>
-    for crate::api::playlists::PlActionKind
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlActionKind {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlAddPlan {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -21169,222 +22805,266 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlAddPlan>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlAdded {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlAdded {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.tracks.into_into_dart().into_dart(),
+            self.next.into_into_dart().into_dart(),
             self.added.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlAdded
+    for crate::api::playlist_book::PlAdded
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlAdded>
-    for crate::api::playlists::PlAdded
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlAdded>
+    for crate::api::playlist_book::PlAdded
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlAdded {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlAdded {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlAt {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlAsk {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source.into_into_dart().into_dart(),
+            self.account.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlAsk
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlAsk>
+    for crate::api::playlist_book::PlAsk
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlAsk {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlAt {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [self.at.into_into_dart().into_dart()].into_dart()
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::playlists::PlAt {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlAt>
-    for crate::api::playlists::PlAt
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlAt {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlBefore {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.source.into_into_dart().into_dart(),
-            self.remote_id.into_into_dart().into_dart(),
-            self.owner.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlBefore
+    for crate::api::playlist_book::PlAt
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlBefore>
-    for crate::api::playlists::PlBefore
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlAt>
+    for crate::api::playlist_book::PlAt
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlBefore {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlAt {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlClear {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlChanged {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.source.into_into_dart().into_dart(),
-            self.bound.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlClear
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlClear>
-    for crate::api::playlists::PlClear
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlClear {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlDelete {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.remote_id.into_into_dart().into_dart(),
-            self.settled.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlDelete
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlDelete>
-    for crate::api::playlists::PlDelete
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlDelete {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlEntry {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.source.into_into_dart().into_dart(),
-            self.owner.into_into_dart().into_dart(),
-            self.remote_id.into_into_dart().into_dart(),
-            self.pushing.into_into_dart().into_dart(),
-            self.merged_by.into_into_dart().into_dart(),
-            self.edited.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.source.into_into_dart().into_dart(),
+            self.remote_id.into_into_dart().into_dart(),
             self.tracks.into_into_dart().into_dart(),
             self.state.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
+            self.owner.into_into_dart().into_dart(),
+            self.origins.into_into_dart().into_dart(),
+            self.touched.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlEntry
+    for crate::api::playlist_book::PlChanged
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlEntry>
-    for crate::api::playlists::PlEntry
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlChanged>
+    for crate::api::playlist_book::PlChanged
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlEntry {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlChanged {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlErrorChange {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlCreated {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.next.into_into_dart().into_dart(),
+            self.create.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlCreated
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlCreated>
+    for crate::api::playlist_book::PlCreated
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlCreated {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlHolds {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.any.into_into_dart().into_dart(),
+            self.device.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlHolds
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlHolds>
+    for crate::api::playlist_book::PlHolds
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlHolds {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlListing {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.playlists.into_into_dart().into_dart(),
+            self.unread.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlListing
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlListing>
+    for crate::api::playlist_book::PlListing
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlListing {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlMerged {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.outcome.into_into_dart().into_dart(),
+            self.count.into_into_dart().into_dart(),
+            self.retries.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlMerged
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlMerged>
+    for crate::api::playlist_book::PlMerged
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlMerged {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlNext {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.from.into_into_dart().into_dart(),
+            self.change.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlNext
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlNext>
+    for crate::api::playlist_book::PlNext
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlNext {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlOutcome {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::Keep => 0.into_dart(),
-            Self::Clear => 1.into_dart(),
-            Self::Message => 2.into_dart(),
+            Self::NotConfigured => 0.into_dart(),
+            Self::Synced => 1.into_dart(),
+            Self::Failed => 2.into_dart(),
             _ => unreachable!(),
         }
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlErrorChange
+    for crate::api::playlist_book::PlOutcome
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlErrorChange>
-    for crate::api::playlists::PlErrorChange
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlOutcome>
+    for crate::api::playlist_book::PlOutcome
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlErrorChange {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlOutcome {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlMergePlan {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.actions.into_into_dart().into_dart(),
-            self.imports.into_into_dart().into_dart(),
-            self.changed.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlMergePlan
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlMergePlan>
-    for crate::api::playlists::PlMergePlan
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlMergePlan {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlMigrate {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.tracks.into_into_dart().into_dart(),
-            self.source_scheme.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlMigrate
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlMigrate>
-    for crate::api::playlists::PlMigrate
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlMigrate {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlOwnerChange {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlPush {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::Keep => 0.into_dart(),
-            Self::Clear => 1.into_dart(),
-            Self::Account => 2.into_dart(),
+            Self::Rename => 0.into_dart(),
+            Self::Reorder => 1.into_dart(),
+            Self::Songs => 2.into_dart(),
             _ => unreachable!(),
         }
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlOwnerChange
+    for crate::api::playlist_book::PlPush
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlOwnerChange>
-    for crate::api::playlists::PlOwnerChange
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlPush>
+    for crate::api::playlist_book::PlPush
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlOwnerChange {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlPush {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlRemote {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlRefresh {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.ticket.into_into_dart().into_dart(),
+            self.joined.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::playlist_book::PlRefresh
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlRefresh>
+    for crate::api::playlist_book::PlRefresh
+{
+    fn into_into_dart(self) -> crate::api::playlist_book::PlRefresh {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlRemote {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.remote_id.into_into_dart().into_dart(),
@@ -21395,34 +23075,34 @@ impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlRemote {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlRemote
+    for crate::api::playlist_book::PlRemote
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlRemote>
-    for crate::api::playlists::PlRemote
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlRemote>
+    for crate::api::playlist_book::PlRemote
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlRemote {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlRemote {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlRemoved {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlRemoved {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.next.into_into_dart().into_dart(),
             self.positions.into_into_dart().into_dart(),
-            self.tracks.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlRemoved
+    for crate::api::playlist_book::PlRemoved
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlRemoved>
-    for crate::api::playlists::PlRemoved
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlRemoved>
+    for crate::api::playlist_book::PlRemoved
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlRemoved {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlRemoved {
         self
     }
 }
@@ -21449,77 +23129,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlSource>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlStatus {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlStored {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
             self.source.into_into_dart().into_dart(),
+            self.remote_id.into_into_dart().into_dart(),
+            self.tracks.into_into_dart().into_dart(),
             self.state.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
-            self.bound.into_into_dart().into_dart(),
             self.owner.into_into_dart().into_dart(),
+            self.origins.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlStatus
+    for crate::api::playlist_book::PlStored
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlStatus>
-    for crate::api::playlists::PlStatus
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlStored>
+    for crate::api::playlist_book::PlStored
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlStatus {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlStored {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlStatusChange {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.source.into_into_dart().into_dart(),
-            self.state.into_into_dart().into_dart(),
-            self.error.into_into_dart().into_dart(),
-            self.owner.into_into_dart().into_dart(),
-            self.bind.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlStatusChange
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlStatusChange>
-    for crate::api::playlists::PlStatusChange
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlStatusChange {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlStep {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Loaded => 0.into_dart(),
-            Self::PushLanded => 1.into_dart(),
-            Self::PushFailed => 2.into_dart(),
-            Self::RetryCreate => 3.into_dart(),
-            Self::Adopted => 4.into_dart(),
-            Self::AsDevice => 5.into_dart(),
-            _ => unreachable!(),
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::playlists::PlStep {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlStep>
-    for crate::api::playlists::PlStep
-{
-    fn into_into_dart(self) -> crate::api::playlists::PlStep {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlSyncState {
+impl flutter_rust_bridge::IntoDart for crate::api::playlist_book::PlSyncState {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
             Self::LocalOnly => 0.into_dart(),
@@ -21533,13 +23172,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlSyncState {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::playlists::PlSyncState
+    for crate::api::playlist_book::PlSyncState
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::playlists::PlSyncState>
-    for crate::api::playlists::PlSyncState
+impl flutter_rust_bridge::IntoIntoDart<crate::api::playlist_book::PlSyncState>
+    for crate::api::playlist_book::PlSyncState
 {
-    fn into_into_dart(self) -> crate::api::playlists::PlSyncState {
+    fn into_into_dart(self) -> crate::api::playlist_book::PlSyncState {
         self
     }
 }
@@ -23600,6 +25239,13 @@ impl SseEncode for OfflineDraft {
     }
 }
 
+impl SseEncode for PlaylistBook {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for PlexListing {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -23723,6 +25369,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -25147,16 +26804,6 @@ impl SseEncode for Vec<Option<crate::api::scan::FileStamp>> {
     }
 }
 
-impl SseEncode for Vec<Option<Vec<Vec<u16>>>> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <Option<Vec<Vec<u16>>>>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<Option<Vec<u16>>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -25177,92 +26824,62 @@ impl SseEncode for Vec<crate::api::library::PageTrackInput> {
     }
 }
 
-impl SseEncode for Vec<crate::api::playlists::PlAction> {
+impl SseEncode for Vec<crate::api::playlist_book::PlAsk> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::playlists::PlAction>::sse_encode(item, serializer);
+            <crate::api::playlist_book::PlAsk>::sse_encode(item, serializer);
         }
     }
 }
 
-impl SseEncode for Vec<crate::api::playlists::PlActionKind> {
+impl SseEncode for Vec<crate::api::playlist_book::PlAt> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::playlists::PlActionKind>::sse_encode(item, serializer);
+            <crate::api::playlist_book::PlAt>::sse_encode(item, serializer);
         }
     }
 }
 
-impl SseEncode for Vec<crate::api::playlists::PlAt> {
+impl SseEncode for Vec<crate::api::playlist_book::PlNext> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::playlists::PlAt>::sse_encode(item, serializer);
+            <crate::api::playlist_book::PlNext>::sse_encode(item, serializer);
         }
     }
 }
 
-impl SseEncode for Vec<crate::api::playlists::PlBefore> {
+impl SseEncode for Vec<crate::api::playlist_book::PlRemote> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::playlists::PlBefore>::sse_encode(item, serializer);
+            <crate::api::playlist_book::PlRemote>::sse_encode(item, serializer);
         }
     }
 }
 
-impl SseEncode for Vec<crate::api::playlists::PlClear> {
+impl SseEncode for Vec<crate::api::playlists::PlSource> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::playlists::PlClear>::sse_encode(item, serializer);
+            <crate::api::playlists::PlSource>::sse_encode(item, serializer);
         }
     }
 }
 
-impl SseEncode for Vec<crate::api::playlists::PlDelete> {
+impl SseEncode for Vec<crate::api::playlist_book::PlStored> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::playlists::PlDelete>::sse_encode(item, serializer);
-        }
-    }
-}
-
-impl SseEncode for Vec<crate::api::playlists::PlEntry> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::playlists::PlEntry>::sse_encode(item, serializer);
-        }
-    }
-}
-
-impl SseEncode for Vec<crate::api::playlists::PlMigrate> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::playlists::PlMigrate>::sse_encode(item, serializer);
-        }
-    }
-}
-
-impl SseEncode for Vec<crate::api::playlists::PlRemote> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::playlists::PlRemote>::sse_encode(item, serializer);
+            <crate::api::playlist_book::PlStored>::sse_encode(item, serializer);
         }
     }
 }
@@ -26312,22 +27929,32 @@ impl SseEncode for Option<crate::api::offline_files::OfflineFaults> {
     }
 }
 
+impl SseEncode for Option<crate::api::playlist_book::PlChanged> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::playlist_book::PlChanged>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::playlist_book::PlListing> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::playlist_book::PlListing>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::playlists::PlSource> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::playlists::PlSource>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<crate::api::playlists::PlStatusChange> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::playlists::PlStatusChange>::sse_encode(value, serializer);
         }
     }
 }
@@ -26512,12 +28139,12 @@ impl SseEncode for Option<Vec<crate::api::lyrics::LyricsLine>> {
     }
 }
 
-impl SseEncode for Option<Vec<crate::api::playlists::PlActionKind>> {
+impl SseEncode for Option<Vec<crate::api::playlist_book::PlNext>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <Vec<crate::api::playlists::PlActionKind>>::sse_encode(value, serializer);
+            <Vec<crate::api::playlist_book::PlNext>>::sse_encode(value, serializer);
         }
     }
 }
@@ -26582,6 +28209,16 @@ impl SseEncode for Option<Vec<crate::api::session::SessionTrackData>> {
     }
 }
 
+impl SseEncode for Option<Vec<crate::api::song_origins::SongOriginEntry>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<crate::api::song_origins::SongOriginEntry>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<Vec<crate::api::store_documents::StoredTrackMove>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -26616,34 +28253,6 @@ impl SseEncode for crate::api::library::PageTrackInput {
     }
 }
 
-impl SseEncode for crate::api::playlists::PlAction {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::playlists::PlActionKind>::sse_encode(self.kind, serializer);
-        <u32>::sse_encode(self.remote, serializer);
-        <bool>::sse_encode(self.changed, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlActionKind {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::api::playlists::PlActionKind::Keep => 0,
-                crate::api::playlists::PlActionKind::Drop => 1,
-                crate::api::playlists::PlActionKind::AsDevice => 2,
-                crate::api::playlists::PlActionKind::Adopt => 3,
-                crate::api::playlists::PlActionKind::Retry => 4,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
-    }
-}
-
 impl SseEncode for crate::api::playlists::PlAddPlan {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -26652,70 +28261,97 @@ impl SseEncode for crate::api::playlists::PlAddPlan {
     }
 }
 
-impl SseEncode for crate::api::playlists::PlAdded {
+impl SseEncode for crate::api::playlist_book::PlAdded {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<Vec<u16>>>::sse_encode(self.tracks, serializer);
+        <Option<Vec<crate::api::playlist_book::PlNext>>>::sse_encode(self.next, serializer);
         <Vec<Vec<u16>>>::sse_encode(self.added, serializer);
     }
 }
 
-impl SseEncode for crate::api::playlists::PlAt {
+impl SseEncode for crate::api::playlist_book::PlAsk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.account, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlAt {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i64>::sse_encode(self.at, serializer);
     }
 }
 
-impl SseEncode for crate::api::playlists::PlBefore {
+impl SseEncode for crate::api::playlist_book::PlChanged {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
-        <Option<Vec<u16>>>::sse_encode(self.remote_id, serializer);
-        <Option<Vec<u16>>>::sse_encode(self.owner, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlClear {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
-        <bool>::sse_encode(self.bound, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlDelete {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<u16>>::sse_encode(self.remote_id, serializer);
-        <Option<i64>>::sse_encode(self.settled, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlEntry {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
-        <Option<Vec<u16>>>::sse_encode(self.owner, serializer);
-        <Option<Vec<u16>>>::sse_encode(self.remote_id, serializer);
-        <bool>::sse_encode(self.pushing, serializer);
-        <Option<i64>>::sse_encode(self.merged_by, serializer);
-        <bool>::sse_encode(self.edited, serializer);
         <Vec<u16>>::sse_encode(self.name, serializer);
-        <Vec<Vec<u16>>>::sse_encode(self.tracks, serializer);
-        <crate::api::playlists::PlSyncState>::sse_encode(self.state, serializer);
-        <bool>::sse_encode(self.error, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.description, serializer);
+        <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.remote_id, serializer);
+        <Option<Vec<Vec<u16>>>>::sse_encode(self.tracks, serializer);
+        <crate::api::playlist_book::PlSyncState>::sse_encode(self.state, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.error, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.owner, serializer);
+        <Option<Vec<crate::api::song_origins::SongOriginEntry>>>::sse_encode(
+            self.origins,
+            serializer,
+        );
+        <bool>::sse_encode(self.touched, serializer);
     }
 }
 
-impl SseEncode for crate::api::playlists::PlErrorChange {
+impl SseEncode for crate::api::playlist_book::PlCreated {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<Vec<crate::api::playlist_book::PlNext>>>::sse_encode(self.next, serializer);
+        <Option<i64>>::sse_encode(self.create, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlHolds {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.any, serializer);
+        <bool>::sse_encode(self.device, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlListing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::playlist_book::PlRemote>>::sse_encode(self.playlists, serializer);
+        <Vec<Vec<u16>>>::sse_encode(self.unread, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlMerged {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::playlist_book::PlOutcome>::sse_encode(self.outcome, serializer);
+        <u32>::sse_encode(self.count, serializer);
+        <Vec<Vec<u16>>>::sse_encode(self.retries, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlNext {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<u32>>::sse_encode(self.from, serializer);
+        <Option<crate::api::playlist_book::PlChanged>>::sse_encode(self.change, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlOutcome {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::api::playlists::PlErrorChange::Keep => 0,
-                crate::api::playlists::PlErrorChange::Clear => 1,
-                crate::api::playlists::PlErrorChange::Message => 2,
+                crate::api::playlist_book::PlOutcome::NotConfigured => 0,
+                crate::api::playlist_book::PlOutcome::Synced => 1,
+                crate::api::playlist_book::PlOutcome::Failed => 2,
                 _ => {
                     unimplemented!("");
                 }
@@ -26725,31 +28361,14 @@ impl SseEncode for crate::api::playlists::PlErrorChange {
     }
 }
 
-impl SseEncode for crate::api::playlists::PlMergePlan {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<crate::api::playlists::PlAction>>::sse_encode(self.actions, serializer);
-        <Vec<u32>>::sse_encode(self.imports, serializer);
-        <bool>::sse_encode(self.changed, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlMigrate {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<Vec<u16>>>::sse_encode(self.tracks, serializer);
-        <Option<Vec<u16>>>::sse_encode(self.source_scheme, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlOwnerChange {
+impl SseEncode for crate::api::playlist_book::PlPush {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::api::playlists::PlOwnerChange::Keep => 0,
-                crate::api::playlists::PlOwnerChange::Clear => 1,
-                crate::api::playlists::PlOwnerChange::Account => 2,
+                crate::api::playlist_book::PlPush::Rename => 0,
+                crate::api::playlist_book::PlPush::Reorder => 1,
+                crate::api::playlist_book::PlPush::Songs => 2,
                 _ => {
                     unimplemented!("");
                 }
@@ -26759,7 +28378,15 @@ impl SseEncode for crate::api::playlists::PlOwnerChange {
     }
 }
 
-impl SseEncode for crate::api::playlists::PlRemote {
+impl SseEncode for crate::api::playlist_book::PlRefresh {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.ticket, serializer);
+        <bool>::sse_encode(self.joined, serializer);
+    }
+}
+
+impl SseEncode for crate::api::playlist_book::PlRemote {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<u16>>::sse_encode(self.remote_id, serializer);
@@ -26768,11 +28395,11 @@ impl SseEncode for crate::api::playlists::PlRemote {
     }
 }
 
-impl SseEncode for crate::api::playlists::PlRemoved {
+impl SseEncode for crate::api::playlist_book::PlRemoved {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<crate::api::playlists::PlAt>>::sse_encode(self.positions, serializer);
-        <Vec<Vec<u16>>>::sse_encode(self.tracks, serializer);
+        <Option<Vec<crate::api::playlist_book::PlNext>>>::sse_encode(self.next, serializer);
+        <Vec<crate::api::playlist_book::PlAt>>::sse_encode(self.positions, serializer);
     }
 }
 
@@ -26793,59 +28420,33 @@ impl SseEncode for crate::api::playlists::PlSource {
     }
 }
 
-impl SseEncode for crate::api::playlists::PlStatus {
+impl SseEncode for crate::api::playlist_book::PlStored {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u16>>::sse_encode(self.id, serializer);
+        <Vec<u16>>::sse_encode(self.name, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.description, serializer);
         <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
-        <crate::api::playlists::PlSyncState>::sse_encode(self.state, serializer);
-        <bool>::sse_encode(self.error, serializer);
-        <bool>::sse_encode(self.bound, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.remote_id, serializer);
+        <Vec<Vec<u16>>>::sse_encode(self.tracks, serializer);
+        <crate::api::playlist_book::PlSyncState>::sse_encode(self.state, serializer);
+        <Option<Vec<u16>>>::sse_encode(self.error, serializer);
         <Option<Vec<u16>>>::sse_encode(self.owner, serializer);
+        <Vec<crate::api::song_origins::SongOriginEntry>>::sse_encode(self.origins, serializer);
     }
 }
 
-impl SseEncode for crate::api::playlists::PlStatusChange {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::playlists::PlSource>::sse_encode(self.source, serializer);
-        <crate::api::playlists::PlSyncState>::sse_encode(self.state, serializer);
-        <crate::api::playlists::PlErrorChange>::sse_encode(self.error, serializer);
-        <crate::api::playlists::PlOwnerChange>::sse_encode(self.owner, serializer);
-        <bool>::sse_encode(self.bind, serializer);
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlStep {
+impl SseEncode for crate::api::playlist_book::PlSyncState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::api::playlists::PlStep::Loaded => 0,
-                crate::api::playlists::PlStep::PushLanded => 1,
-                crate::api::playlists::PlStep::PushFailed => 2,
-                crate::api::playlists::PlStep::RetryCreate => 3,
-                crate::api::playlists::PlStep::Adopted => 4,
-                crate::api::playlists::PlStep::AsDevice => 5,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
-    }
-}
-
-impl SseEncode for crate::api::playlists::PlSyncState {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::api::playlists::PlSyncState::LocalOnly => 0,
-                crate::api::playlists::PlSyncState::Synced => 1,
-                crate::api::playlists::PlSyncState::PendingCreate => 2,
-                crate::api::playlists::PlSyncState::PendingUpdate => 3,
-                crate::api::playlists::PlSyncState::PendingDelete => 4,
-                crate::api::playlists::PlSyncState::SyncFailed => 5,
+                crate::api::playlist_book::PlSyncState::LocalOnly => 0,
+                crate::api::playlist_book::PlSyncState::Synced => 1,
+                crate::api::playlist_book::PlSyncState::PendingCreate => 2,
+                crate::api::playlist_book::PlSyncState::PendingUpdate => 3,
+                crate::api::playlist_book::PlSyncState::PendingDelete => 4,
+                crate::api::playlist_book::PlSyncState::SyncFailed => 5,
                 _ => {
                     unimplemented!("");
                 }
@@ -27996,6 +29597,7 @@ mod io {
     use crate::api::media_browser::*;
     use crate::api::mpris::*;
     use crate::api::offline_files::*;
+    use crate::api::playlist_book::*;
     use crate::api::plex::*;
     use crate::api::reachability::*;
     use crate::api::subsonic::*;
@@ -28119,6 +29721,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>>::decrement_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]

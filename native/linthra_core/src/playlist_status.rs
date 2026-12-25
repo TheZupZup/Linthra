@@ -5,10 +5,10 @@
 //! sign-out leaving it as a device playlist, and a create the app closed
 //! on.
 //!
-//! Dart keeps the playlist itself and fills in what only it has: the
-//! error message, the account signed in and the server id a create came
-//! back with. Rust says which of them change. Nothing here sees a song
-//! list (test/fixtures/playlist_status_cases.txt).
+//! `playlist_book` holds the playlists and fills in the error message, the
+//! account signed in and the server id a create came back with: this says
+//! which of them change. Nothing here sees a song list
+//! (test/fixtures/playlist_status_cases.txt).
 
 use crate::playlists::{Key, Source};
 

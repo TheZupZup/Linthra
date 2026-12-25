@@ -6,7 +6,7 @@ import '../../core/models/playlist.dart';
 import '../../core/models/track.dart';
 import '../../core/native/api/playlists.dart' as rust;
 import '../../core/repositories/playlist_repository.dart';
-import '../../data/repositories/playlist_status.dart';
+import '../../data/repositories/playlist_source.dart';
 import '../../l10n/app_localizations.dart';
 
 /// What adding a set of tracks to a playlist would actually do.

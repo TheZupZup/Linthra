@@ -1,6 +1,5 @@
 //! Replays test/fixtures/playlist_status_cases.txt, recorded from the Dart
-//! repository's status rules before they moved here; the Dart repository
-//! (test/data/repositories/playlist_status_cases_test.dart) replays it too.
+//! repository's status rules before they moved here.
 //!
 //! A status is `source state error remoteId owner`, `-` for none. What a
 //! change fills in is the recorder's: `m` for the message of what failed,
