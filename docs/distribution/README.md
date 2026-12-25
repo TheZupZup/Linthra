@@ -44,6 +44,7 @@ signing releases, and publishing them on each store.
 | [Source pinning](flatpak/source-pinning.md) | How every build input is pinned, and refreshing them |
 | [Audio playback smoke](flatpak/audio-smoke.md) | Checking real playback inside the sandbox |
 | [Local-library sandbox smoke](flatpak/local-library-smoke.md) | Checking folder access inside the sandbox |
+| [Automatic updates](flatpak/automatic-updates.md) | How installed Flatpaks update themselves, and the one-time setup |
 | [Flathub update process](flatpak/flathub-update-process.md) | From an upstream release to a Flathub update |
 | [Flathub builder lint](flatpak/flathub-builder-lint.md) | Running Flathub's linter and its exceptions |
 | [Flathub screenshots](flatpak/flathub-screenshots.md) | Sizes, naming and the metainfo block |

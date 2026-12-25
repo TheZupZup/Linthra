@@ -439,6 +439,32 @@ jobs:
             jq -r '.[] | "| `\(.artifact)` | \(.bytes) | `\(.sha256)` |"' "$record"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Last, so that installed Flatpaks are only offered a verified release.
+      - name: Publish the update to installed Flatpaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run publish-site.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+          run_id=""
+          for attempt in $(seq 1 30); do
+            sleep 2
+            run_id="$(gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --workflow publish-site.yml \
+              --event workflow_dispatch \
+              --limit 5 \
+              --json databaseId,createdAt \
+              --jq "map(select(.createdAt >= \"$started\")) | .[0].databaseId // empty")"
+            [ -z "$run_id" ] || break
+          done
+          if [ -z "$run_id" ]; then
+            echo "::error::The website build did not appear."
+            exit 1
+          fi
+          gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status
+
       - name: Report publication failure
         if: ${{ failure() }}
         env:

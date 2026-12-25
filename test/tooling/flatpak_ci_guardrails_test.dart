@@ -22,7 +22,16 @@ void main() {
   // fork PR runs.
   test('Flatpak CI stays read-only and fork-safe', () {
     expect(workflow, contains('permissions:\n  contents: read'));
-    expect(workflow, isNot(contains(r'secrets.')));
+    // The one secret is the update signing key, and only the gated release job
+    // sees it: the build job runs on fork PRs and runs third-party build code.
+    final List<String> jobs = workflow.split('\n  package-flatpak-release:\n');
+    expect(jobs, hasLength(2));
+    final List<String> release = jobs.last.split('\n  sandbox-smokes:\n');
+    expect(release, hasLength(2));
+    expect(jobs.first, isNot(contains('secrets.')));
+    expect(release.last, isNot(contains('secrets.')));
+    expect('secrets.'.allMatches(release.first).length, 1);
+    expect(release.first, contains('secrets.FLATPAK_GPG_PRIVATE_KEY'));
     // The permission line itself, at job indentation - prose about it in the
     // comments above is not an elevation.
     expect('\n      contents: write\n'.allMatches(workflow).length, 1);
@@ -215,7 +224,27 @@ void main() {
         workflow, contains(r'cancel-in-progress: ${{ !inputs.release_tag }}'));
   });
 
+  // What is checked and uploaded has to be the signed bundle, not the one it
+  // was made from.
+  test('the release bundle is signed before it is verified', () {
+    final int sign = workflow.indexOf('scripts/flatpak_updates.sh bundle');
+    expect(sign, greaterThan(-1));
+    expect(
+      workflow.indexOf('name: Verify the downloaded bundle'),
+      greaterThan(sign),
+    );
+  });
+
+  test('the update path itself is exercised in CI', () {
+    expect(workflow, contains('bash scripts/flatpak_updates_smoke.sh'));
+  });
+
   group('stable publication', () {
+    test('offers the update only once the assets are verified', () {
+      final int update = publish.indexOf('gh workflow run publish-site.yml');
+      expect(update, greaterThan(publish.indexOf(r'"$assets"/*.flatpak')));
+    });
+
     test('dispatches the Flatpak build at the tag and waits for it', () {
       expect(publish, contains('gh workflow run flatpak-build.yml'));
       expect(publish, contains(r'-f release_tag="$RELEASE_TAG"'));

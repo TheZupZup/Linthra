@@ -759,6 +759,15 @@ Set to an existing Release tag:
 Every other trigger of this workflow - fork PRs included - stays
 `contents: read`.
 
+### Automatic updates
+
+Before checking and uploading the bundle, `package-flatpak-release` signs it and
+adds the address installed copies update from. Once every asset is verified,
+`publish-stable-release.yml` runs `publish-site.yml`, which publishes the release
+there. The setup and the signing key are covered in
+[Automatic Flatpak updates](flatpak/automatic-updates.md); until it is done, the
+bundle is attached as built.
+
 ### What `flatpak_bundle.py verify` checks
 
 Its expectations are read from `flatpak/io.github.thezupzup.linthra.yml`, not
