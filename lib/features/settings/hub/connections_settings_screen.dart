@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/dimens.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_section_header.dart';
 import '../audiobookshelf/audiobookshelf_provider_card.dart';
 import '../local_network/local_network_access_card.dart';
 import '../source/provider_summary_cards.dart';
@@ -25,7 +26,7 @@ class ConnectionsSettingsScreen extends StatelessWidget {
         // Empty unless Android 17's local network access is missing for a
         // server the user set up on their own network.
         const LocalNetworkAccessCard(),
-        _SectionHeading(context.l10n.settingsSectionMusic),
+        SettingsSectionHeader(context.l10n.settingsSectionMusic),
         const JellyfinProviderCard(),
         const SizedBox(height: AppSpacing.md),
         const SubsonicProviderCard(),
@@ -41,38 +42,9 @@ class ConnectionsSettingsScreen extends StatelessWidget {
         // Audiobooks are their own thing, not a music source: Audiobookshelf
         // has its own session and never syncs into the music catalog, so it
         // gets its own heading instead of sitting in the list above.
-        _SectionHeading(context.l10n.settingsSectionAudiobooks),
+        SettingsSectionHeader(context.l10n.settingsSectionAudiobooks),
         const AudiobookshelfProviderCard(),
       ],
-    );
-  }
-}
-
-/// A small group label above a run of cards. Only two groups exist, so this
-/// stays a plain heading rather than a new shared component.
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(
-        left: AppSpacing.xs,
-        bottom: AppSpacing.sm,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(
-          label,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
     );
   }
 }

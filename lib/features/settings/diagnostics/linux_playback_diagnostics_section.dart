@@ -7,6 +7,8 @@ import '../../../core/platform/host_platform.dart';
 import '../../../data/repositories/host_platform_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'linux_playback_diagnostics_collector.dart';
 
 /// The "Linux playback" card on Settings ▸ Diagnostics & support.
@@ -80,7 +82,7 @@ class _LinuxPlaybackDiagnosticsSectionState
     }
 
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final String? report = _report;
 
     return Card(
@@ -89,19 +91,9 @@ class _LinuxPlaybackDiagnosticsSectionState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.speaker_notes_outlined,
-                    color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    context.l10n.linuxDiagTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.speaker_notes_outlined,
+                title: context.l10n.linuxDiagTitle),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.linuxDiagIntro,
@@ -114,6 +106,7 @@ class _LinuxPlaybackDiagnosticsSectionState
             ],
             _Actions(
               copy: FilledButton.tonalIcon(
+                style: neutralButtonStyle(context),
                 onPressed: _busy ? null : _copy,
                 icon: const Icon(Icons.copy_outlined),
                 label: Text(context.l10n.linuxDiagCopy),

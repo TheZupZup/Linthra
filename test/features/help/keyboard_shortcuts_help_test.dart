@@ -89,8 +89,12 @@ void main() {
 
       for (final ShortcutActionDefinition definition
           in ShortcutActions.definitions) {
+        // Looked for among the rows: a group can share a row's name.
         expect(
-          find.text(definition.label),
+          find.descendant(
+            of: find.byType(MergeSemantics),
+            matching: find.text(definition.label),
+          ),
           findsOneWidget,
           reason: '${definition.label} is bound but not listed',
         );

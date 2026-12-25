@@ -262,10 +262,10 @@ void main() {
       }
       expect(_inSidebar('Welcome tour'), findsNothing);
       for (final String section in <String>[
-        'MUSIC & LIBRARY',
-        'STORAGE & OFFLINE',
-        'PERSONALIZATION',
-        'ABOUT & HELP',
+        'Music & library',
+        'Storage & offline',
+        'Personalization',
+        'About & help',
       ]) {
         expect(_inSidebar(section), findsOneWidget);
       }

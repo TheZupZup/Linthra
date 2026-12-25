@@ -6,6 +6,7 @@ import '../../../core/models/cache_size.dart';
 import '../../../core/services/offline_cache_manager.dart';
 import '../../../data/repositories/download_repository_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../downloads/bulk_download_controller.dart';
 import '../../downloads/download_providers.dart';
 
@@ -38,20 +39,14 @@ class CacheSettingsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.sd_storage_outlined,
-                    color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.settingsCacheTitle,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.sd_storage_outlined,
+                title: context.l10n.settingsCacheTitle),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.settingsCacheIntro,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -75,7 +70,7 @@ class CacheSettingsSection extends ConsumerWidget {
                 Text(
                   '${CacheSize.formatBytes(available)} free',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

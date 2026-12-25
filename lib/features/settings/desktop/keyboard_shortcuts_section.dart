@@ -21,7 +21,7 @@ class KeyboardShortcutsSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final Map<ShortcutAction, ShortcutBinding> bindings =
         ref.watch(activeShortcutBindingsProvider);
 

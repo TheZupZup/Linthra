@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/dimens.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
 import '../sleep_timer_controller.dart';
 
 /// Opens the Sleep Timer as a compact Material 3 bottom sheet.
@@ -161,6 +162,7 @@ class _ActiveTimer extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         FilledButton.tonalIcon(
+          style: neutralButtonStyle(context),
           onPressed: () =>
               ref.read(sleepTimerControllerProvider.notifier).cancel(),
           icon: const Icon(Icons.close),

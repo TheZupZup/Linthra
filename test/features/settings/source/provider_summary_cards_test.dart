@@ -116,6 +116,20 @@ void main() {
       expect(find.text('Test connection'), findsNothing);
     });
 
+    testWidgets('Connect is neutral, so a page of them has no loud button',
+        (tester) async {
+      await _pumpJellyfin(tester);
+
+      final Finder button = find.widgetWithText(FilledButton, 'Connect');
+      final Material surface = tester.widget<Material>(
+        find.descendant(of: button, matching: find.byType(Material)).first,
+      );
+      expect(
+        surface.color,
+        Theme.of(tester.element(button)).colorScheme.surfaceContainerHighest,
+      );
+    });
+
     testWidgets('Connect opens the existing settings in a sheet',
         (tester) async {
       await _pumpJellyfin(tester);

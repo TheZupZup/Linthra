@@ -47,12 +47,11 @@ class _ManageDownloadsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     return Card(
       child: ListTile(
-        leading:
-            Icon(Icons.download_outlined, color: theme.colorScheme.primary),
+        leading: const Icon(Icons.download_outlined),
         title: Text(context.l10n.settingsManageDownloads),
         subtitle: Text(
           context.l10n.settingsManageDownloadsHint,

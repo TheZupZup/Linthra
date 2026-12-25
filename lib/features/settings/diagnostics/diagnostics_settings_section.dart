@@ -8,6 +8,8 @@ import '../../../core/diagnostics/app_diagnostics.dart';
 import '../../../core/services/text_file_saver.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'diagnostics_collector.dart';
 
 /// The Diagnostics card on the Settings screen.
@@ -79,7 +81,7 @@ class _DiagnosticsSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     return Card(
       child: Padding(
@@ -87,15 +89,8 @@ class _DiagnosticsSettingsSectionState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.bug_report_outlined,
-                    color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.diagTitle,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.bug_report_outlined, title: context.l10n.diagTitle),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.diagIntro,
@@ -106,6 +101,7 @@ class _DiagnosticsSettingsSectionState
               children: [
                 Expanded(
                   child: FilledButton.tonalIcon(
+                    style: neutralButtonStyle(context),
                     onPressed: _busy ? null : _copy,
                     icon: const Icon(Icons.copy_outlined),
                     label: Text(context.l10n.diagCopy),

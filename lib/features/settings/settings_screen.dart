@@ -7,6 +7,7 @@ import '../../core/app_info.dart';
 import '../../l10n/l10n_context.dart';
 import '../../shared/layout/adaptive_layout.dart';
 import '../../shared/layout/pane_layout.dart';
+import '../../shared/widgets/settings_section_header.dart';
 import '../appearance/selected_logo_mark.dart';
 import '../support/support_actions_provider.dart';
 import 'hub/settings_categories.dart';
@@ -72,24 +73,11 @@ class _SettingsGroup extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      padding: const EdgeInsets.only(top: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.sm,
-              bottom: AppSpacing.sm,
-            ),
-            child: Text(
-              section.title(context.l10n).toUpperCase(),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1,
-                  ),
-            ),
-          ),
+          SettingsSectionHeader(section.title(context.l10n)),
           Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
@@ -113,7 +101,8 @@ class _SettingsGroup extends StatelessWidget {
   }
 }
 
-/// A separate, optional invitation. No popups or constant glowing animation.
+/// A separate, optional invitation: a card like the others, with only its
+/// heart in the accent. No popups or glowing animation.
 class _SupportCard extends StatelessWidget {
   const _SupportCard({required this.onTap});
 
@@ -121,181 +110,48 @@ class _SupportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final Color muted = colors.onSurfaceVariant;
-
     return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      color: Color.alphaBlend(
-        colors.primary.withValues(alpha: 0.08),
-        colors.surface,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        side: BorderSide(color: colors.primary.withValues(alpha: 0.55)),
-      ),
-      child: InkWell(
+      child: SettingsCategoryTile(
+        icon: Icons.favorite_outline,
+        iconColor: Theme.of(context).colorScheme.primary,
+        title: context.l10n.settingsSupportTitle,
+        subtitle: context.l10n.settingsSupportCardBody,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: <Widget>[
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppRadii.md),
-                ),
-                child: Icon(Icons.favorite_outline, color: colors.primary),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      context.l10n.settingsSupportTitle,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      context.l10n.settingsSupportCardBody,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: muted,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(Icons.chevron_right, color: muted),
-            ],
-          ),
-        ),
       ),
     );
   }
 }
 
-/// Linthra's identity at the top of Settings, with a single gentle entrance.
+/// Linthra's identity at the top of Settings.
 class SettingsBrandHeader extends StatelessWidget {
   const SettingsBrandHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-    final Color muted = colors.onSurfaceVariant;
-
-    return TweenAnimationBuilder<double>(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 550),
-      curve: Curves.easeOutCubic,
-      tween: Tween<double>(begin: 0, end: 1),
-      builder: (BuildContext context, double progress, Widget? child) {
-        return Opacity(
-          opacity: progress,
-          child: Transform.translate(
-            offset: Offset(0, (1 - progress) * AppSpacing.sm),
-            child: child,
-          ),
-        );
-      },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[
-                colors.primary.withValues(alpha: 0.22),
-                colors.surfaceContainerHigh,
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        children: <Widget>[
+          const SelectedLinthraLogoMark(size: 40),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(AppInfo.name, style: theme.textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  AppInfo.tagline,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
-          child: Stack(
-            children: <Widget>[
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _HeaderWavePainter(colors.primary),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Row(
-                  children: <Widget>[
-                    const SelectedLinthraLogoMark(size: 40),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            AppInfo.name,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            AppInfo.tagline,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
-}
-
-/// Decorative wave. Static after the entrance animation, so it costs no frames.
-class _HeaderWavePainter extends CustomPainter {
-  const _HeaderWavePainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path wave = Path()
-      ..moveTo(0, size.height * 0.88)
-      ..quadraticBezierTo(
-        size.width * 0.32,
-        size.height * 0.40,
-        size.width * 0.62,
-        size.height * 0.72,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.85,
-        size.height * 0.95,
-        size.width,
-        size.height * 0.40,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      wave,
-      Paint()..color = color.withValues(alpha: 0.12),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_HeaderWavePainter oldDelegate) =>
-      oldDelegate.color != color;
 }

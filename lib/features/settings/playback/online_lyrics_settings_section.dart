@@ -5,6 +5,7 @@ import '../../../app/dimens.dart';
 import '../../../app/external_link_launcher_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../player/online_lyrics_providers.dart';
 
 /// The "Lyrics" card: the opt-in switch for LRCLIB, what it sends, and, once
@@ -16,7 +17,6 @@ class OnlineLyricsSettingsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
     final AsyncValue<bool> online = ref.watch(onlineLyricsControllerProvider);
     final bool isOn = online.valueOrNull ?? false;
 
@@ -31,14 +31,9 @@ class OnlineLyricsSettingsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.lyrics_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.settingsLyricsTitle,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.lyrics_outlined,
+                title: context.l10n.settingsLyricsTitle),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               secondary: const Icon(Icons.cloud_outlined),
