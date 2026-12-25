@@ -595,63 +595,6 @@ void main() {
       expect(saved.single.fileName, fileName);
     });
 
-    test('leaves a legacy record unmigrated when its bare id is ambiguous',
-        () async {
-      files = InMemoryOfflineFileStore();
-      final String fileName =
-          await files.write('101', <int>[1, 2, 3, 4], extension: 'mp3');
-      store = InMemoryDownloadStore(initialDownloads: <CachedTrack>[
-        CachedTrack(trackId: '101', fileName: fileName, sizeBytes: 4),
-      ]);
-      // Two providers now expose id 101 - the legacy download can't be safely
-      // attributed, so it must be left as-is rather than mis-keyed.
-      final repository = CacheDownloadRepository(
-        store: store,
-        files: files,
-        downloader: downloader,
-        connectivity: connectivity,
-        preferences: preferences,
-        catalogForMigration: () async =>
-            <Track>[_jellyfin('101'), _subsonic('101')],
-      );
-
-      expect(await repository.downloadedTrackKeys(),
-          <String>[CachedTrack.cacheKeyFor(null, '101')]);
-      expect((await store.loadDownloads()).single.sourceType, isNull);
-    });
-
-    test('a migrated legacy cache belongs only to the matched provider copy',
-        () async {
-      // Pre-v0.1.6 the catalog was 1:1, so a legacy download for id 101 was one
-      // provider's (Plex here). After it migrates, a later same-bare-id copy from
-      // another provider (subsonic:101) must NOT inherit the download.
-      files = InMemoryOfflineFileStore();
-      final String fileName =
-          await files.write('101', <int>[1, 2, 3, 4], extension: 'mp3');
-      store = InMemoryDownloadStore(initialDownloads: <CachedTrack>[
-        CachedTrack(trackId: '101', fileName: fileName, sizeBytes: 4),
-      ]);
-      final repository = CacheDownloadRepository(
-        store: store,
-        files: files,
-        downloader: downloader,
-        connectivity: connectivity,
-        preferences: preferences,
-        catalogForMigration: () async => <Track>[_plex('101')],
-      );
-
-      // Migrated to the Plex copy only…
-      expect(await repository.downloadedTrackKeys(),
-          <String>[CachedTrack.cacheKeyForTrack(_plex('101'))]);
-      // …so a same-id Subsonic copy is not seen as downloaded.
-      final Map<String, DownloadStatus> snapshot =
-          await repository.statusStream.first;
-      expect(
-          snapshot.containsKey(CachedTrack.cacheKeyForTrack(_subsonic('101'))),
-          isFalse);
-      expect(await repository.statusFor('101'), DownloadStatus.downloaded);
-    });
-
     test('statusStream seeds the current snapshot then emits changes',
         () async {
       await build().requestDownload(_jellyfin('j1'));
@@ -700,18 +643,6 @@ void main() {
         expect(await store.loadDownloads(), isEmpty);
       });
 
-      test('downloads when on Wi-Fi even with mobile data not allowed',
-          () async {
-        connectivity.status = NetworkStatus.wifi;
-        final repository = build();
-
-        final DownloadRequestOutcome outcome =
-            await repository.requestDownload(_jellyfin('j1'));
-
-        expect(outcome, DownloadRequestOutcome.started);
-        expect(await repository.statusFor('j1'), DownloadStatus.downloaded);
-      });
-
       test('downloads over mobile when the user allows mobile data', () async {
         await preferences.setAllowMobileData(true);
         connectivity.status = NetworkStatus.mobile;
@@ -736,27 +667,6 @@ void main() {
         expect(outcome, DownloadRequestOutcome.waitingForConnection);
         expect(await repository.statusFor('j1'), DownloadStatus.queued);
         expect(downloader.fetchCount, 0);
-      });
-
-      test('treats an unknown connection conservatively, like mobile data',
-          () async {
-        connectivity.status = NetworkStatus.unknown;
-        final repository = build();
-
-        // Mobile data not allowed: an unknown link is held for Wi-Fi…
-        expect(
-          await repository.requestDownload(_jellyfin('j1')),
-          DownloadRequestOutcome.waitingForWifi,
-        );
-        expect(await repository.statusFor('j1'), DownloadStatus.queued);
-
-        // …and allowed once the user opts into mobile data.
-        await preferences.setAllowMobileData(true);
-        expect(
-          await repository.requestDownload(_jellyfin('j1')),
-          DownloadRequestOutcome.started,
-        );
-        expect(await repository.statusFor('j1'), DownloadStatus.downloaded);
       });
 
       test('a local track is never queued, even on mobile data', () async {
@@ -982,20 +892,6 @@ void main() {
         await repository.notePlayed(_jellyfin('j1'));
         await repository.requestDownload(_jellyfin('j3'));
 
-        expect(await repository.statusFor('j1'), DownloadStatus.downloaded);
-        expect(await repository.statusFor('j2'), DownloadStatus.notDownloaded);
-        expect(await repository.statusFor('j3'), DownloadStatus.downloaded);
-      });
-
-      test('pinned tracks are never evicted automatically', () async {
-        final repository = buildLimited(maxBytes: 10, now: incrementingClock());
-
-        await repository.requestDownload(_jellyfin('j1')); // oldest
-        await repository.setPinned(_jellyfin('j1'), true);
-        await repository.requestDownload(_jellyfin('j2'));
-        await repository.requestDownload(_jellyfin('j3')); // forces eviction
-
-        // j1 is pinned, so the unpinned j2 goes instead.
         expect(await repository.statusFor('j1'), DownloadStatus.downloaded);
         expect(await repository.statusFor('j2'), DownloadStatus.notDownloaded);
         expect(await repository.statusFor('j3'), DownloadStatus.downloaded);
@@ -1354,30 +1250,6 @@ void main() {
         expect(await store.loadDownloads(), isEmpty);
       });
 
-      test('runs on mobile when the user allows mobile data', () async {
-        await preferences.setAllowMobileData(true);
-        connectivity.status = NetworkStatus.mobile;
-        final repository = build();
-
-        await repository.prefetch(_jellyfin('j1'));
-
-        // Pre-cached over mobile, but it stays invisible as a download.
-        expect(downloader.fetchCount, 1);
-        expect(await repository.statusFor('j1'), DownloadStatus.notDownloaded);
-        expect((await store.loadDownloads()).single.preloaded, isTrue);
-      });
-
-      test('skips when offline, even with mobile data allowed', () async {
-        await preferences.setAllowMobileData(true);
-        connectivity.status = NetworkStatus.offline;
-        final repository = build();
-
-        await repository.prefetch(_jellyfin('j1'));
-
-        expect(downloader.fetchCount, 0);
-        expect(await store.loadDownloads(), isEmpty);
-      });
-
       test('an explicit download promotes a preloaded copy without re-fetching',
           () async {
         final repository = build();
@@ -1390,30 +1262,6 @@ void main() {
         expect(await repository.statusFor('j1'), DownloadStatus.downloaded);
         expect(downloader.fetchCount, 1);
         expect((await store.loadDownloads()).single.preloaded, isFalse);
-      });
-
-      test('a preloaded track is evicted before a user download', () async {
-        // Room for two 4-byte entries; a third forces one out.
-        preferences = InMemoryDownloadPreferences(maxCacheBytes: 10);
-        final repository = CacheDownloadRepository(
-          store: store,
-          files: files,
-          downloader: downloader,
-          connectivity: connectivity,
-          preferences: preferences,
-        );
-        await repository.requestDownload(_jellyfin('keep')); // user download
-        await repository.prefetch(_jellyfin('warm')); // preload
-        await repository.requestDownload(_jellyfin('new')); // forces eviction
-
-        // The preload is sacrificed; the user download survives.
-        expect(await repository.statusFor('keep'), DownloadStatus.downloaded);
-        expect(await repository.statusFor('new'), DownloadStatus.downloaded);
-        final List<String> ids = (await store.loadDownloads())
-            .map((c) => c.trackId)
-            .toList()
-          ..sort();
-        expect(ids, <String>['keep', 'new']);
       });
 
       test('a repeated pre-cache for the same track does not fetch twice',
@@ -1454,54 +1302,6 @@ void main() {
         expect(
           (await store.loadDownloads()).map((c) => c.trackId),
           <String>['keep'],
-        );
-        expect((await repository.cacheSnapshot()).usedBytes, 4);
-      });
-
-      test('evicts an older pre-cache to stay under the limit', () async {
-        // Room for one 4-byte entry; a second pre-cache forces the first out.
-        preferences = InMemoryDownloadPreferences(maxCacheBytes: 4);
-        final repository = CacheDownloadRepository(
-          store: store,
-          files: files,
-          downloader: downloader,
-          connectivity: connectivity,
-          preferences: preferences,
-        );
-
-        await repository.prefetch(_jellyfin('old'));
-        await repository.prefetch(_jellyfin('new'));
-
-        // The limit held: only the newest pre-cache remains, still invisible
-        // as a download.
-        expect((await repository.cacheSnapshot()).usedBytes, 4);
-        final List<CachedTrack> saved = await store.loadDownloads();
-        expect(saved.single.trackId, 'new');
-        expect(saved.single.preloaded, isTrue);
-        expect(await repository.downloadedTrackKeys(), isEmpty);
-      });
-
-      test('a pre-cache never evicts the currently playing track', () async {
-        // Room for one 4-byte track, held by the currently playing track.
-        preferences = InMemoryDownloadPreferences(maxCacheBytes: 4);
-        final repository = CacheDownloadRepository(
-          store: store,
-          files: files,
-          downloader: downloader,
-          connectivity: connectivity,
-          preferences: preferences,
-          currentlyPlayingTrack: () => _jellyfin('now'),
-        );
-        await repository.prefetch(_jellyfin('now'));
-        expect((await store.loadDownloads()).single.trackId, 'now');
-
-        // The only cached entry is the playing track (protected), so a new
-        // pre-cache is skipped - the playing track is never evicted.
-        await repository.prefetch(_jellyfin('next'));
-
-        expect(
-          (await store.loadDownloads()).map((c) => c.trackId),
-          <String>['now'],
         );
         expect((await repository.cacheSnapshot()).usedBytes, 4);
       });
@@ -2703,30 +2503,6 @@ void main() {
     });
 
     test(
-        'a copy kept for another server still counts toward the limit, and '
-        'can make room', () async {
-      await preferences.setMaxCacheBytes(8);
-      final CacheDownloadRepository repository = build();
-      await repository.requestDownload(_plex('101'));
-      await repository.requestDownload(_plex('102'));
-      final Map<String, String> homeFiles = <String, String>{
-        for (final CachedTrack c in await store.loadDownloads())
-          c.trackId: c.fileName!,
-      };
-      await switchTo('machine-friend');
-      expect((await repository.cacheSnapshot()).usedBytes, 8);
-
-      // The friend's own 101 sits next to the home copy of 101 rather than
-      // replacing it, so room is made: the least recently used copy goes.
-      await repository.requestDownload(_plex('101'));
-
-      expect(await repository.statusFor('101'), DownloadStatus.downloaded);
-      expect((await repository.cacheSnapshot()).usedBytes, 8);
-      expect(files.bytesFor(homeFiles['101']!), isNull);
-      expect(files.bytesFor(homeFiles['102']!), isNotNull);
-    });
-
-    test(
         'a pre-cache fetched from one server is not saved once another is '
         'connected', () async {
       final Completer<void> gate = Completer<void>();
@@ -2777,9 +2553,9 @@ void main() {
 
       downloader.calls[1].complete();
       await busy;
-      await _pumpUntil(() => downloader.calls.length >= 3);
-      downloader.calls[2].complete();
       await friend;
+      // Its turn came with its server gone, so it was never fetched.
+      expect(downloader.calls, hasLength(2));
 
       expect(await repository.statusFor('101'), DownloadStatus.downloaded);
       expect(await repository.statusFor('300'), DownloadStatus.notDownloaded);
@@ -2908,185 +2684,6 @@ void main() {
           '105@machine-friend'
         },
       );
-    });
-  });
-
-  // Smart cleanup is one shared, provider-agnostic policy: every offline-capable
-  // remote provider (Plex, Jellyfin, Subsonic/Navidrome) caches through the same
-  // repository and is evicted by the same LRU rules - keyed by the provider-aware
-  // (sourceType, trackId) identity so same-id tracks never shadow or evict each
-  // other. These tests drive one repository whose downloader claims all three.
-  group('CacheDownloadRepository - provider-agnostic smart cleanup', () {
-    late InMemoryDownloadStore store;
-    late InMemoryOfflineFileStore files;
-    late InMemoryDownloadPreferences preferences;
-    late _FakeConnectivity connectivity;
-    late _FakeRemoteDownloader downloader;
-
-    // A clock that advances one minute per call, so least-recently-used ordering
-    // is deterministic across providers.
-    DateTime Function() incrementingClock() {
-      int tick = 0;
-      return () => DateTime(2024, 1, 1).add(Duration(minutes: tick++));
-    }
-
-    CacheDownloadRepository buildLimited({
-      required int maxBytes,
-      Track? Function()? currentlyPlaying,
-      DateTime Function()? now,
-    }) {
-      preferences = InMemoryDownloadPreferences(maxCacheBytes: maxBytes);
-      return CacheDownloadRepository(
-        store: store,
-        files: files,
-        downloader: downloader,
-        connectivity: connectivity,
-        preferences: preferences,
-        currentlyPlayingTrack: currentlyPlaying,
-        now: now,
-      );
-    }
-
-    setUp(() {
-      store = InMemoryDownloadStore();
-      files = InMemoryOfflineFileStore();
-      connectivity = _FakeConnectivity(NetworkStatus.wifi);
-      downloader = _FakeRemoteDownloader(
-        schemes: const <String>['plex:', 'jellyfin:', 'subsonic:'],
-      );
-    });
-
-    test('a Subsonic/Navidrome track is evicted like any other provider',
-        () async {
-      final repo = buildLimited(maxBytes: 10, now: incrementingClock());
-
-      await repo.requestDownload(_subsonic('s1')); // oldest
-      await repo.requestDownload(_subsonic('s2'));
-      await repo.requestDownload(_subsonic('s3')); // forces eviction
-
-      expect(await repo.statusFor('s1'), DownloadStatus.notDownloaded);
-      expect(await repo.statusFor('s2'), DownloadStatus.downloaded);
-      expect(await repo.statusFor('s3'), DownloadStatus.downloaded);
-      expect(files.bytesFor('subsonic_s1.mp3'), isNull);
-    });
-
-    test('eviction ranks Plex, Jellyfin, and Subsonic together as one LRU list',
-        () async {
-      // Room for three 4-byte tracks; a fourth evicts the least-recently-used
-      // across ALL providers (the plex track cached first).
-      final repo = buildLimited(maxBytes: 12, now: incrementingClock());
-
-      await repo.requestDownload(_plex('a')); // oldest, across providers
-      await repo.requestDownload(_jellyfin('b'));
-      await repo.requestDownload(_subsonic('c'));
-      await repo.requestDownload(_jellyfin('d')); // forces one eviction
-
-      expect(await repo.statusFor('a'), DownloadStatus.notDownloaded);
-      expect(await repo.statusFor('b'), DownloadStatus.downloaded);
-      expect(await repo.statusFor('c'), DownloadStatus.downloaded);
-      expect(await repo.statusFor('d'), DownloadStatus.downloaded);
-      expect(files.bytesFor('plex_a.mp3'), isNull);
-    });
-
-    test('a recently played cross-provider track is kept; a stale one evicted',
-        () async {
-      final repo = buildLimited(maxBytes: 12, now: incrementingClock());
-
-      await repo.requestDownload(_plex('a')); // oldest
-      await repo.requestDownload(_jellyfin('b'));
-      await repo.requestDownload(_subsonic('c'));
-      // Replaying the oldest (Plex 'a') makes the Jellyfin 'b' the LRU now.
-      await repo.notePlayed(_plex('a'));
-      await repo.requestDownload(_subsonic('d')); // forces one eviction
-
-      expect(await repo.statusFor('a'), DownloadStatus.downloaded); // refreshed
-      expect(await repo.statusFor('b'), DownloadStatus.notDownloaded); // stale
-      expect(await repo.statusFor('c'), DownloadStatus.downloaded);
-      expect(await repo.statusFor('d'), DownloadStatus.downloaded);
-    });
-
-    test('a download evicts a same-id track from another provider (no shadow)',
-        () async {
-      // The exact same-id collision: subsonic:101 is cached and is the only
-      // evictable track; downloading plex:101 (same catalog id, different
-      // provider) must EVICT it to fit - never treat it as the incoming track's
-      // own old copy and silently overshoot the limit.
-      final repo = buildLimited(maxBytes: 4, now: incrementingClock());
-
-      await repo.requestDownload(_subsonic('101'));
-      expect(await repo.statusFor('101'), DownloadStatus.downloaded);
-
-      final outcome = await repo.requestDownload(_plex('101'));
-      expect(outcome, DownloadRequestOutcome.started);
-
-      // subsonic:101 gave way; plex:101 is the lone copy and the limit held.
-      final saved = await store.loadDownloads();
-      expect(saved, hasLength(1));
-      expect(saved.single.sourceType, 'plex');
-      expect(files.bytesFor('subsonic_101.mp3'), isNull);
-      expect(files.bytesFor('plex_101.mp3'), isNotNull);
-      expect((await repo.cacheSnapshot()).usedBytes, 4);
-    });
-
-    test('the playing track is protected per-provider, not by bare id',
-        () async {
-      // plex:101 is playing; a jellyfin:101 with the SAME id is a different
-      // track and must stay evictable - only the playing provider's copy is safe.
-      final repo = buildLimited(
-        maxBytes: 8,
-        currentlyPlaying: () => _plex('101'),
-        now: incrementingClock(),
-      );
-
-      await repo.requestDownload(_plex('101')); // playing
-      await repo.requestDownload(_jellyfin('101')); // same id, other provider
-      await repo.requestDownload(_subsonic('x')); // full → forces one eviction
-
-      final Set<String?> sources =
-          (await store.loadDownloads()).map((c) => c.sourceType).toSet();
-      expect(sources, containsAll(<String>['plex', 'subsonic']));
-      // The same-id, non-playing Jellyfin copy was evicted, not the playing one.
-      expect(sources, isNot(contains('jellyfin')));
-      expect(files.bytesFor('plex_101.mp3'), isNotNull);
-      expect(files.bytesFor('jellyfin_101.mp3'), isNull);
-    });
-
-    test('pre-cache continues after cleanup frees cross-provider space',
-        () async {
-      // A Jellyfin pre-cache fills the cache; a Plex pre-cache then evicts it
-      // (pre-cached entries are sacrificed first) and caches itself - pre-cache
-      // resumes after cleanup, and the limit holds.
-      final repo = buildLimited(maxBytes: 4, now: incrementingClock());
-
-      await repo.prefetch(_jellyfin('old'));
-      expect((await store.loadDownloads()).single.trackId, 'old');
-
-      await repo.prefetch(_plex('new'));
-
-      final saved = await store.loadDownloads();
-      expect(saved, hasLength(1));
-      expect(saved.single.sourceType, 'plex');
-      expect(saved.single.trackId, 'new');
-      expect(saved.single.preloaded, isTrue);
-      expect((await repo.cacheSnapshot()).usedBytes, 4);
-    });
-
-    test('pre-cache is skipped safely when cleanup cannot free enough',
-        () async {
-      // The cache is full of a pinned download (never evictable). A pre-cache
-      // must skip rather than break - no fetch, no throw, nothing cached.
-      final repo = buildLimited(maxBytes: 4, now: incrementingClock());
-      await repo.requestDownload(_jellyfin('pinned'));
-      await repo.setPinned(_jellyfin('pinned'), true);
-
-      await repo.prefetch(_plex('want')); // no room, nothing safe to evict
-
-      final saved = await store.loadDownloads();
-      expect(saved, hasLength(1));
-      expect(saved.single.trackId, 'pinned');
-      expect(
-          downloader.fetched.any((Track t) => t.uri == 'plex:want'), isFalse);
-      expect((await repo.cacheSnapshot()).usedBytes, 4);
     });
   });
 

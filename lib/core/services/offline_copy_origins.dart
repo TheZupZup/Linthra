@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../native/api/download_ledger.dart' as rust;
 import '../repositories/download_store.dart';
 
 /// Which server each provider whose ids only mean something on one server is
@@ -39,11 +42,21 @@ abstract interface class OfflineCopyOrigins {
 bool offlineCopyBelongs(CachedTrack copy, OfflineCopyOrigins? origins) {
   final String? scheme = copy.sourceType;
   if (origins == null || scheme == null) return true;
+  String? current;
   try {
     if (!origins.binds(scheme)) return true;
-    final String? origin = copy.origin;
-    return origin == null || origin == origins.current(scheme);
+    current = origins.current(scheme);
   } catch (_) {
-    return copy.origin == null;
+    current = null;
   }
+  // The same rule the download ledger sorts copies by
+  // (native/linthra_core/src/download_ledger.rs).
+  return rust.offlineCopyBelongs(
+    binds: true,
+    origin: _units(copy.origin),
+    current: _units(current),
+  );
 }
+
+Uint16List? _units(String? text) =>
+    text == null ? null : Uint16List.fromList(text.codeUnits);

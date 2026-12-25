@@ -55,7 +55,7 @@ import 'track_prefetcher.dart';
 ///
 /// Smart pre-cache is automatic and *evictable*. To keep a song permanently,
 /// the user downloads it (and can pin it with "Keep offline"); automatic
-/// caching never removes those (see `CacheEvictionPolicy`).
+/// caching never removes those (see `CacheDownloadRepository`).
 class SmartPrecacheService {
   SmartPrecacheService({
     required Stream<PlaybackState> playbackStates,

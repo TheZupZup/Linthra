@@ -1,5 +1,4 @@
-//! Replays test/fixtures/download_gate_cases.txt, the cases the Dart gate
-//! (test/core/services/download_gate_cases_test.dart) replays too.
+//! Replays test/fixtures/download_gate_cases.txt.
 
 use crate::download_gate::{download_gate, DownloadGate, NetworkStatus};
 

@@ -1,9 +1,7 @@
 # Shared cases: what becomes of a download held by the network policy
 # when it is asked again.
 #
-# Replayed by both implementations, so they cannot drift apart:
-#   - native/linthra_core/src/download_held_cases_test.rs (Rust)
-#   - test/core/services/download_held_cases_test.dart (Dart)
+# Replayed by native/linthra_core/src/download_held_cases_test.rs.
 #
 # One case per line, fields separated by a single TAB. `#` starts a comment.
 #

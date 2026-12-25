@@ -7,70 +7,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `entry`, `protected`, `utf16`
+// These functions are ignored because they are not marked as `pub`: `utf16`
 
 /// Reads a saved records document. A panic reads as a document that can't
 /// be read: the store keeps it aside rather than write over it.
 DownloadRecords readDownloadRecords({required String raw}) =>
     LinthraBridge.instance.api.crateApiDownloadsReadDownloadRecords(raw: raw);
-
-/// Whether `e` may be removed to make room (see
-/// `cache_eviction::is_evictable`); `protect` are cache keys never to
-/// evict. A panic keeps it.
-bool cacheEntryEvictable(
-        {required CacheEntry e,
-        required List<String> protect,
-        required bool onlyPreloaded}) =>
-    LinthraBridge.instance.api.crateApiDownloadsCacheEntryEvictable(
-        e: e, protect: protect, onlyPreloaded: onlyPreloaded);
-
-/// The room a pre-cache may take: what is free under `max_bytes`, plus the
-/// pre-cached copies it may displace (never a user download, a pinned copy,
-/// or one of `protect`). Wrapping, as Dart's arithmetic does. A panic gives
-/// none.
-PlatformInt64 precacheRoom(
-        {required List<CacheEntry> entries,
-        required List<String> protect,
-        required PlatformInt64 maxBytes}) =>
-    LinthraBridge.instance.api.crateApiDownloadsPrecacheRoom(
-        entries: entries, protect: protect, maxBytes: maxBytes);
-
-/// A cached copy as the cache's rules see it: `key` is its
-/// `CachedTrack.cacheKey` (source and id joined by NUL), compared whole.
-class CacheEntry {
-  final String key;
-  final bool managed;
-  final PlatformInt64 sizeBytes;
-  final bool pinned;
-  final bool preloaded;
-
-  const CacheEntry({
-    required this.key,
-    required this.managed,
-    required this.sizeBytes,
-    required this.pinned,
-    required this.preloaded,
-  });
-
-  @override
-  int get hashCode =>
-      key.hashCode ^
-      managed.hashCode ^
-      sizeBytes.hashCode ^
-      pinned.hashCode ^
-      preloaded.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CacheEntry &&
-          runtimeType == other.runtimeType &&
-          key == other.key &&
-          managed == other.managed &&
-          sizeBytes == other.sizeBytes &&
-          pinned == other.pinned &&
-          preloaded == other.preloaded;
-}
 
 /// One download or pre-cache as it was saved.
 class DownloadRecord {

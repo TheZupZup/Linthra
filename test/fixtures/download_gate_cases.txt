@@ -1,8 +1,6 @@
 # Shared download network-gate cases.
 #
-# Replayed by both implementations, so they cannot drift apart:
-#   - native/linthra_core/src/download_gate_cases_test.rs (Rust)
-#   - test/core/services/download_gate_cases_test.dart (Dart)
+# Replayed by native/linthra_core/src/download_gate_cases_test.rs.
 #
 # One case per line, fields separated by a single TAB. `#` starts a comment.
 #

@@ -1,7 +1,6 @@
 //! Whether the network lets a download run now, and why not when it doesn't.
 //!
-//! The same rule as `lib/core/services/download_gate.dart`, held to it by the
-//! cases in `test/fixtures/download_gate_cases.txt`, which both replay.
+//! Held to the cases in `test/fixtures/download_gate_cases.txt`.
 //!
 //!  - Unmetered (Wi-Fi, Ethernet): always allowed.
 //!  - Metered, or metering unknown: allowed only when the user turned on

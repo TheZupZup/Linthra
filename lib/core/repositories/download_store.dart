@@ -58,8 +58,9 @@ class CachedTrack {
   /// Whether this entry was *auto-preloaded* (prefetched ahead of play) rather
   /// than explicitly downloaded by the user. Preloaded entries count toward the
   /// cache budget but never appear as user downloads, and are evicted before any
-  /// user download when space is needed (see [CacheEvictionPolicy]). Cleared
-  /// when the user explicitly downloads the same track, promoting it.
+  /// user download when space is needed (see
+  /// native/linthra_core/src/cache_eviction.rs). Cleared when the user
+  /// explicitly downloads the same track, promoting it.
   final bool preloaded;
 
   /// The server these bytes came from, for a provider whose ids only mean
@@ -85,8 +86,7 @@ class CachedTrack {
   /// The provider-aware cache identity - the source scheme plus the catalog id -
   /// so two providers that expose the same catalog id (a Plex ratingKey `101`
   /// and a Subsonic id `101`) never share a cache slot, file, or eviction
-  /// decision. The shared cache and [CacheEvictionPolicy] key on this, never on
-  /// the bare [trackId].
+  /// decision. The shared cache keys on this, never on the bare [trackId].
   String get cacheKey => cacheKeyFor(sourceType, trackId);
 
   /// Builds a [cacheKey] from a raw `(sourceType, trackId)` pair, so a live

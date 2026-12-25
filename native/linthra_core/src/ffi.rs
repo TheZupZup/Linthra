@@ -31,10 +31,8 @@ use std::ptr;
 use crate::{LibraryIndex, TrackRecord};
 
 pub mod audio_focus;
-pub mod cache_eviction;
 pub mod cue_sheet;
 pub mod documents;
-pub mod downloads;
 pub mod hash;
 pub mod library_grouping;
 pub mod local_reconcile;
@@ -55,7 +53,7 @@ pub mod track_end;
 pub mod track_unifier;
 
 /// Version of this C ABI. Dart checks it before calling anything else.
-pub const ABI_VERSION: u32 = 27;
+pub const ABI_VERSION: u32 = 28;
 
 /// The call did what it was asked.
 pub const STATUS_OK: i32 = 0;
@@ -801,9 +799,6 @@ mod tests {
             "linthra_cue_decode",
             "linthra_cue_parse",
             "linthra_document_plan",
-            "linthra_download_gate",
-            "linthra_download_settle_canceled",
-            "linthra_download_held_action",
             "linthra_library_group",
             "linthra_local_reconcile",
             "linthra_local_track_map",
