@@ -608,19 +608,91 @@ pub fn plex_server_order(provides: Vec<String>, owned: Vec<bool>) -> Vec<u32> {
         .collect()
 }
 
-/// The order a server's addresses are tried in, relays last: indexes into
-/// `relay`. A panic keeps plex.tv's order.
-#[frb(sync)]
-pub fn plex_connection_order(relay: Vec<bool>) -> Vec<u32> {
-    let count = relay.len();
-    let order = crate::ffi::fail_safe(
-        || sign_in::connection_order(&relay),
-        || (0..count).collect(),
-    );
-    order
-        .into_iter()
-        .filter_map(|i| u32::try_from(i).ok())
-        .collect()
+/// What trying a server's addresses does next (see
+/// `plex::sign_in::AddressStep`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlexAddressStep {
+    /// The address to try now, if any: an index into the ones given.
+    pub address: Option<u32>,
+    /// Whether to call `head_start_over` once that address has had its head
+    /// start, unless an answer comes first.
+    pub head_start: bool,
+    /// Every address failed.
+    pub over: bool,
+}
+
+impl PlexAddressStep {
+    const OVER: PlexAddressStep = PlexAddressStep {
+        address: None,
+        head_start: false,
+        over: true,
+    };
+
+    fn of(step: sign_in::AddressStep) -> Self {
+        match step {
+            sign_in::AddressStep::Try {
+                address,
+                head_start,
+            } => PlexAddressStep {
+                address: u32::try_from(address).ok(),
+                head_start,
+                over: false,
+            },
+            sign_in::AddressStep::Wait => PlexAddressStep {
+                address: None,
+                head_start: false,
+                over: false,
+            },
+            sign_in::AddressStep::Over => PlexAddressStep::OVER,
+        }
+    }
+}
+
+/// Trying a server's addresses until one reaches it (see
+/// `plex::sign_in::AddressProbe`). A panic ends it: the server reads as
+/// unreachable.
+#[frb(opaque)]
+pub struct PlexAddressProbe {
+    probe: sign_in::AddressProbe,
+}
+
+impl PlexAddressProbe {
+    /// `relay` says of each address, in plex.tv's order, whether it is one.
+    #[frb(sync)]
+    pub fn new(relay: Vec<bool>) -> Self {
+        PlexAddressProbe {
+            probe: sign_in::AddressProbe::new(&relay),
+        }
+    }
+
+    /// The first address to try.
+    #[frb(sync)]
+    pub fn start(&mut self) -> PlexAddressStep {
+        self.step(sign_in::AddressProbe::start)
+    }
+
+    /// The last address tried has had its head start.
+    #[frb(sync)]
+    pub fn head_start_over(&mut self) -> PlexAddressStep {
+        self.step(sign_in::AddressProbe::head_start_over)
+    }
+
+    /// An address being tried failed, or reached another server.
+    #[frb(sync)]
+    pub fn failed(&mut self) -> PlexAddressStep {
+        self.step(sign_in::AddressProbe::failed)
+    }
+
+    fn step(
+        &mut self,
+        next: fn(&mut sign_in::AddressProbe) -> sign_in::AddressStep,
+    ) -> PlexAddressStep {
+        let probe = &mut self.probe;
+        crate::ffi::fail_safe(
+            || PlexAddressStep::of(next(probe)),
+            || PlexAddressStep::OVER,
+        )
+    }
 }
 
 /// Polling a PIN until it is approved (see `plex::sign_in::PinPoll`).

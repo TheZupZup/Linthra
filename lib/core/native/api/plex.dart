@@ -7,7 +7,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `container`, `fill`, `next`, `opt16`, `step`, `utf16`
+// These functions are ignored because they are not marked as `pub`: `container`, `fill`, `next`, `of`, `opt16`, `step`, `step`, `utf16`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// A body read as a `MediaContainer`, or none when it isn't one (not JSON,
 /// not an object, no envelope): not a Plex answer. A panic reads as none.
@@ -113,10 +114,21 @@ Uint32List plexServerOrder(
     LinthraBridge.instance.api
         .crateApiPlexPlexServerOrder(provides: provides, owned: owned);
 
-/// The order a server's addresses are tried in, relays last: indexes into
-/// `relay`. A panic keeps plex.tv's order.
-Uint32List plexConnectionOrder({required List<bool> relay}) =>
-    LinthraBridge.instance.api.crateApiPlexPlexConnectionOrder(relay: relay);
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlexAddressProbe>>
+abstract class PlexAddressProbe implements RustOpaqueInterface {
+  /// An address being tried failed, or reached another server.
+  PlexAddressStep failed();
+
+  /// The last address tried has had its head start.
+  PlexAddressStep headStartOver();
+
+  /// `relay` says of each address, in plex.tv's order, whether it is one.
+  factory PlexAddressProbe({required List<bool> relay}) =>
+      LinthraBridge.instance.api.crateApiPlexPlexAddressProbeNew(relay: relay);
+
+  /// The first address to try.
+  PlexAddressStep start();
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlexListing>>
 abstract class PlexListing implements RustOpaqueInterface {
@@ -173,6 +185,38 @@ class PlexAddress {
           runtimeType == other.runtimeType &&
           path == other.path &&
           query == other.query;
+}
+
+/// What trying a server's addresses does next (see
+/// `plex::sign_in::AddressStep`).
+class PlexAddressStep {
+  /// The address to try now, if any: an index into the ones given.
+  final int? address;
+
+  /// Whether to call `head_start_over` once that address has had its head
+  /// start, unless an answer comes first.
+  final bool headStart;
+
+  /// Every address failed.
+  final bool over;
+
+  const PlexAddressStep({
+    this.address,
+    required this.headStart,
+    required this.over,
+  });
+
+  @override
+  int get hashCode => address.hashCode ^ headStart.hashCode ^ over.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlexAddressStep &&
+          runtimeType == other.runtimeType &&
+          address == other.address &&
+          headStart == other.headStart &&
+          over == other.over;
 }
 
 /// Which request an HTTP status answered (see `plex::request::Call`).

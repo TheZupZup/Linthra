@@ -87,6 +87,10 @@ abstract class LinthraBridgeApiImplPlatform
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr;
 
   CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_PlexAddressProbePtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbePtr;
+
+  CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_PlexListingPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListingPtr;
 
@@ -159,6 +163,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  PlexAddressProbe
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+          dynamic raw);
+
+  @protected
   PlexListing
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListing(
           dynamic raw);
@@ -216,6 +225,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlaylistBook
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          dynamic raw);
+
+  @protected
+  PlexAddressProbe
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
           dynamic raw);
 
   @protected
@@ -321,6 +335,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlaylistBook
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          dynamic raw);
+
+  @protected
+  PlexAddressProbe
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
           dynamic raw);
 
   @protected
@@ -1344,6 +1363,9 @@ abstract class LinthraBridgeApiImplPlatform
   PlexAddress dco_decode_plex_address(dynamic raw);
 
   @protected
+  PlexAddressStep dco_decode_plex_address_step(dynamic raw);
+
+  @protected
   PlexCall dco_decode_plex_call(dynamic raw);
 
   @protected
@@ -1653,6 +1675,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  PlexAddressProbe
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+          SseDeserializer deserializer);
+
+  @protected
   PlexListing
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListing(
           SseDeserializer deserializer);
@@ -1710,6 +1737,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlaylistBook
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          SseDeserializer deserializer);
+
+  @protected
+  PlexAddressProbe
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
           SseDeserializer deserializer);
 
   @protected
@@ -1815,6 +1847,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlaylistBook
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
+          SseDeserializer deserializer);
+
+  @protected
+  PlexAddressProbe
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
           SseDeserializer deserializer);
 
   @protected
@@ -2956,6 +2993,9 @@ abstract class LinthraBridgeApiImplPlatform
   PlexAddress sse_decode_plex_address(SseDeserializer deserializer);
 
   @protected
+  PlexAddressStep sse_decode_plex_address_step(SseDeserializer deserializer);
+
+  @protected
   PlexCall sse_decode_plex_call(SseDeserializer deserializer);
 
   @protected
@@ -3283,6 +3323,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+          PlexAddressProbe self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexListing(
           PlexListing self, SseSerializer serializer);
 
@@ -3340,6 +3385,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           PlaylistBook self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+          PlexAddressProbe self, SseSerializer serializer);
 
   @protected
   void
@@ -3445,6 +3495,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           PlaylistBook self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+          PlexAddressProbe self, SseSerializer serializer);
 
   @protected
   void
@@ -4660,6 +4715,10 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_plex_address(PlexAddress self, SseSerializer serializer);
 
   @protected
+  void sse_encode_plex_address_step(
+      PlexAddressStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_plex_call(PlexCall self, SseSerializer serializer);
 
   @protected
@@ -5265,6 +5324,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBookPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbe =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexAddressProbePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

@@ -648,6 +648,121 @@ void main() {
       expect(await relaunch.autoSync.read(), _account('alice'));
     });
 
+    test(
+        'a server that is off is asked on each resume, without the card '
+        'spinning, and the sync finishes once it is back', () async {
+      final SyntheticNavidrome server = SyntheticNavidrome(albums: 20);
+      final _App app = _App(server);
+      await app.signIn();
+      server.off = true;
+      await app.sync.sync();
+      expect(app.state.isError, isTrue);
+      final int listCalls = server.albumListCalls;
+
+      // On a desktop, every return to the window is a resume.
+      final List<SubsonicSyncStatus> shown = <SubsonicSyncStatus>[];
+      app.container.listen(
+        subsonicSyncControllerProvider,
+        (_, SubsonicSyncState next) => shown.add(next.status),
+      );
+      for (int i = 0; i < 5; i++) {
+        await app.sync.resumeIncompleteSync();
+      }
+
+      expect(shown, isNot(contains(SubsonicSyncStatus.syncing)));
+      expect(app.state.isError, isTrue);
+      expect(server.albumListCalls, listCalls);
+      expect(await app.pending.read(), _account('alice'));
+
+      server.off = false;
+      await app.sync.resumeIncompleteSync();
+
+      expect(app.state.status, SubsonicSyncStatus.success);
+      _expectSameSet(await app.subsonicUris(), server.urisFor('alice'));
+      expect(await app.pending.read(), isNull);
+    });
+
+    test(
+        'resumes during a sync that fails because the server is off do not '
+        'start it over', () async {
+      final SyntheticNavidrome server =
+          SyntheticNavidrome(albums: 20, stallAtAlbumCall: 5);
+      final _App app = _App(server);
+      await app.signIn();
+      final Future<void> running = app.sync.sync();
+      await server.stalled;
+      server.off = true;
+      final int listCalls = server.albumListCalls;
+
+      await app.sync.resumeIncompleteSync();
+      await app.sync.resumeIncompleteSync();
+      server.releaseStall();
+      await running;
+
+      expect(app.state.isError, isTrue);
+      expect(server.albumListCalls, listCalls);
+      expect(await app.pending.read(), _account('alice'));
+    });
+
+    test('a relaunch with the server off says so, without a sync', () async {
+      final SyntheticNavidrome server = SyntheticNavidrome(albums: 20)
+        ..off = true;
+      final _App app = _App(
+        server,
+        pending: InMemorySubsonicSyncPendingStore(_account('alice')),
+        restoredSession: _session('alice'),
+      );
+      await app.restore();
+
+      await app.sync.resumeIncompleteSync();
+
+      expect(app.state.isError, isTrue);
+      expect(server.albumListCalls, 0);
+    });
+
+    test('Sync now does not wait for a resume still asking the server',
+        () async {
+      final SyntheticNavidrome server = SyntheticNavidrome(albums: 20);
+      final _App app = _App(
+        server,
+        pending: InMemorySubsonicSyncPendingStore(_account('alice')),
+        restoredSession: _session('alice'),
+      );
+      await app.restore();
+      server.heldPings = Completer<void>();
+      final Future<void> resumed = app.sync.resumeIncompleteSync();
+
+      await app.sync.sync();
+      expect(app.state.status, SubsonicSyncStatus.success);
+      final int albumCalls = server.albumCalls;
+
+      // The answer comes once there is nothing left to resume.
+      server.heldPings!.complete();
+      await resumed;
+      expect(server.albumCalls, albumCalls);
+    });
+
+    test('signing out while a resume asks the server leaves the card alone',
+        () async {
+      final SyntheticNavidrome server = SyntheticNavidrome(albums: 20);
+      final _App app = _App(
+        server,
+        pending: InMemorySubsonicSyncPendingStore(_account('alice')),
+        restoredSession: _session('alice'),
+      );
+      await app.restore();
+      server.heldPings = Completer<void>();
+      final Future<void> resumed = app.sync.resumeIncompleteSync();
+      await app.signOut();
+      server
+        ..off = true
+        ..heldPings!.complete();
+      await resumed;
+
+      expect(app.state.status, SubsonicSyncStatus.idle);
+      expect(server.albumListCalls, 0);
+    });
+
     test('resume is a no-op when no sync is unfinished', () async {
       final _App app = _App(
         SyntheticNavidrome(albums: 10),

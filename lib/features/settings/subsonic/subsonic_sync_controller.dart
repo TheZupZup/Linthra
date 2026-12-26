@@ -102,6 +102,11 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
   /// more straight away instead of waiting for the next return to the app.
   bool _resumeRequested = false;
 
+  /// Whether [resumeIncompleteSync] is running, its question to the server
+  /// included. Apart from [_syncing], so that a sync started by hand never
+  /// waits for a server that doesn't answer that question.
+  bool _resuming = false;
+
   /// The catalog write most recently handed out; the next one waits for it
   /// (see [_writeInTurn]).
   ///
@@ -184,16 +189,56 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
   /// out. Called on launch and on every resume; a no-op unless such a sync is on
   /// record for *this* account and nothing is running. A marker left by another
   /// account is dropped. Never throws.
+  ///
+  /// The server is asked whether it answers first, and only then does the card
+  /// show a sync. On a desktop every return to the window is a resume, so with
+  /// the server off, walking it each time (over a minute of retries) kept the
+  /// card spinning for as long as the app was in use. The sync stays on record,
+  /// for the next resume to ask again.
   Future<void> resumeIncompleteSync() async {
-    if (_syncing) {
+    if (_syncing || _resuming) {
       _resumeRequested = true;
       return;
     }
-    final String? account = await _pendingForCurrentAccount();
-    if (account == null) return;
-    // Pass the account along so a resumed *first* sync still marks the
-    // account as auto-synced once it lands, like the run it replaces would.
-    await _runSync(recordFingerprint: account);
+    _resuming = true;
+    try {
+      do {
+        _resumeRequested = false;
+        final String? account = await _pendingForCurrentAccount();
+        if (account == null) return;
+        if (!await _serverAnswers(account)) continue;
+        // A sync started by hand while the server was being asked covers this,
+        // whether it is still running or already done.
+        if (_syncing || await _pendingForCurrentAccount() != account) return;
+        // Pass the account along so a resumed *first* sync still marks the
+        // account as auto-synced once it lands, like the run it replaces would.
+        await _syncAndRerun(recordFingerprint: account);
+      } while (_resumeRequested);
+    } catch (_) {
+      // Only the container going away mid-way gets here (see [_syncAndRerun]).
+    } finally {
+      _resuming = false;
+    }
+  }
+
+  /// Whether [account]'s server answers. One that doesn't is reported on the
+  /// card, unless a sync has started meanwhile and will say so itself. A
+  /// failure that waiting won't fix counts as an answer: the sync then
+  /// reports it and stops being resumed.
+  Future<bool> _serverAnswers(String account) async {
+    try {
+      await ref.read(subsonicMusicSourceProvider)?.verifyReachable();
+    } on SubsonicException catch (error) {
+      if (!_worthRetrying(error.kind)) return _isCurrentAccount(account);
+      if (!_syncing && !state.isError && _isCurrentAccount(account)) {
+        state = SubsonicSyncState.error(
+          _friendlyMessage(error),
+          errorKind: error.kind.name,
+        );
+      }
+      return false;
+    }
+    return _isCurrentAccount(account);
   }
 
   /// The signed-in account's fingerprint when an unfinished sync is on record
@@ -225,6 +270,14 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
   /// automatically on the next fresh connection rather than being silently
   /// marked done - and the manual sync stays available meanwhile.
   Future<void> _runSync({String? recordFingerprint}) async {
+    await _syncAndRerun(recordFingerprint: recordFingerprint);
+    // A resume came in while this run was going. The marker is still set only
+    // if the run failed in a way worth retrying; then retry now, once per
+    // resume, rather than until the next one.
+    if (_resumeRequested && !_syncing) await resumeIncompleteSync();
+  }
+
+  Future<void> _syncAndRerun({String? recordFingerprint}) async {
     if (_syncing) {
       // A sync is already in flight; never stack a second concurrent one.
       _queueIfAnotherAccount(recordFingerprint);
@@ -239,16 +292,6 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
         await _syncOnce(recordFingerprint: record);
         record = _rerunRecordFingerprint;
         _rerunRecordFingerprint = null;
-        if (!_rerunQueued && _resumeRequested) {
-          // A resume came in while this run was going. The marker is still
-          // set only if the run failed in a way worth retrying; then retry
-          // now, once per resume, rather than until the next resume.
-          final String? account = await _pendingForCurrentAccount();
-          if (account != null) {
-            _rerunQueued = true;
-            record = account;
-          }
-        }
       } while (_rerunQueued);
     } catch (_) {
       // _syncOnce settles its own failures; this only catches one raised while
