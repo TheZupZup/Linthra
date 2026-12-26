@@ -3,11 +3,9 @@
 //! playlists, what an edit does to a song list, how old bare ids are
 //! re-keyed, and what a sign-out leaves.
 //!
-//! Dart holds the playlists, the turn every change waits in, the pushes
-//! and creates in flight and the store: it says which playlists were
-//! edited, pushed or merged by another refresh meanwhile, and builds the
-//! playlists these decisions describe, in their order, so new ids and
-//! times are handed out as they were (test/fixtures/playlist_sync_cases.txt).
+//! The playlists themselves, and what is out for them, are in
+//! `playlist_book`, which asks these rules and builds what they describe
+//! (test/fixtures/playlist_sync_cases.txt).
 //!
 //! Songs are UTF-16 code units, exactly as Dart has them.
 
@@ -16,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 /// A song, a remote id or an account, as UTF-16 code units.
 pub type Key = Vec<u16>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Source {
     Local,
     Jellyfin,

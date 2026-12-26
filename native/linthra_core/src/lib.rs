@@ -77,6 +77,11 @@ pub mod playback_session;
 mod playback_session_cases_test;
 #[cfg(test)]
 mod playlist_add_cases_test;
+pub mod playlist_book;
+#[cfg(test)]
+mod playlist_book_run_test;
+#[cfg(test)]
+mod playlist_book_test;
 pub mod playlist_status;
 #[cfg(test)]
 mod playlist_status_cases_test;

@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show mapEquals;
-
 import '../../core/models/playlist.dart';
 import '../../core/models/track.dart';
-import '../../core/native/api/playlists.dart' as rust;
+import '../../core/native/api/playlist_book.dart' as rust;
+import '../../core/native/api/playlists.dart' show PlSource;
+import '../../core/native/api/song_origins.dart' show SongOriginEntry;
 import '../../core/native/linthra_bridge.dart';
 import '../../core/repositories/local_store_write_exception.dart';
 import '../../core/repositories/playlist_repository.dart';
@@ -15,11 +15,8 @@ import '../../core/repositories/remote_sync_result.dart';
 import '../../core/repositories/track_identity_reassignable.dart';
 import '../../core/services/song_origins.dart';
 import '../../core/services/stability_diagnostics.dart';
-import '../../core/sources/jellyfin/jellyfin_track_mapper.dart';
 import '../../core/sources/music_provider.dart';
-import '../../core/sources/plex/plex_track_mapper.dart';
-import '../../core/sources/subsonic/subsonic_track_mapper.dart';
-import 'playlist_status.dart';
+import 'playlist_source.dart';
 
 /// The app's [PlaylistRepository]: a local, persisted set of playlists with
 /// optional best-effort server sync layered on top, across any number of
@@ -43,15 +40,12 @@ import 'playlist_status.dart';
 /// importing its own, so a sign-out whose save the disk refused, then a
 /// restart, can't push one account's playlists under the next one's ids.
 ///
-/// What each change and each server answer does to the playlists is decided
-/// in the Rust core (native/linthra_core/src/playlists.rs): how an answer
-/// folds in, what an edit does to a song list, how old bare ids are
-/// re-keyed, what a sign-out leaves. Where each playlist stands with its
-/// server (sync state, error, server id, account) after a create, a push or
-/// an answer is decided there too (src/playlist_status.rs, through
-/// playlist_status.dart). This class holds the playlists, the
-/// turn changes wait in, the pushes, creates and deletes in flight, and the
-/// store; it builds the playlists those decisions describe, in their order.
+/// What each edit, server answer and sign-out does to the playlists, and
+/// which pushes, creates, deletes and refreshes still count when they land,
+/// is decided in the Rust core (native/linthra_core/src/playlist_book.rs).
+/// This class does the waiting: the turn each change takes, the store, the
+/// servers, and the streams. It keeps [Playlist] copies of what the core
+/// holds, to save and to show.
 ///
 /// Security: only non-secret metadata and track ids are stored or sent. Sessions
 /// (with their tokens) live behind the gateways - never logged or persisted here.
@@ -92,6 +86,10 @@ class SyncedPlaylistRepository
   final StreamController<List<Playlist>> _changes =
       StreamController<List<Playlist>>.broadcast();
 
+  /// What the core holds. Every change is staged there, saved, then made
+  /// current here and there (see [_write]).
+  late final rust.PlaylistBook _book = rust.PlaylistBook();
+
   List<Playlist> _playlists = <Playlist>[];
   bool _loaded = false;
 
@@ -103,48 +101,12 @@ class SyncedPlaylistRepository
   /// most once, after the catalog is available (see [_migrateLegacyTrackIdsOnce]).
   bool _migratedLegacyTrackIds = false;
 
-  /// How many times each provider's synced playlists have been cleared (its
-  /// sign-out). A refresh notes the counts before fetching and discards a
-  /// provider's answer if its count moved meanwhile (see [refreshFromRemote]).
-  final Map<PlaylistSource, int> _clears = <PlaylistSource, int>{};
+  /// The latest refresh, for a caller the core lets join it.
+  Future<PlaylistSyncResult>? _refresh;
 
-  /// The refresh currently fetching, and the clear count and account of each
-  /// provider it is asking, so an overlapping caller can join it.
-  Future<PlaylistSyncResult>? _refreshInFlight;
-  Map<PlaylistSource, ({int clears, String? account})> _refreshInFlightAsks =
-      const <PlaylistSource, ({int clears, String? account})>{};
-
-  /// Numbers each provider fetch in the order it was sent, so a later request
-  /// (a newer answer) can be told from an earlier one.
-  int _fetchesSent = 0;
-
-  /// How many refreshes have fetches out, and, while any do, which playlist
-  /// object each merge left in place and the number of the fetch it came
-  /// from. Two refreshes overlap when a provider signs in or out while one is
-  /// out; this is how each tells the other's merge from the user's edit (see
-  /// [_mergeRemote]). Only a refresh already out when a merge landed can ask
-  /// about it, so it is dropped once none are.
-  int _refreshesOut = 0;
-  final Map<String, ({Playlist playlist, int fetch})> _mergedBy =
-      <String, ({Playlist playlist, int fetch})>{};
-
-  /// The latest rename or membership push queued for each synced playlist,
-  /// until it has finished. See [_pushInOrder].
+  /// The latest push queued for each synced playlist, until it has finished.
+  /// See [_pushInOrder].
   final Map<String, Future<void>> _pushes = <String, Future<void>>{};
-
-  /// The creates still out, each as the provider and account it went to and
-  /// that provider's sign-out count when it left. See [_mergeRemote].
-  final List<({PlaylistSource source, int clears, String? account})>
-      _createsOut = <({PlaylistSource source, int clears, String? account})>[];
-
-  /// Server playlists deleted here, with the account they were deleted from,
-  /// that a refresh answer for that account may still list: `null` while the
-  /// delete is out, then the number of the last fetch sent before it settled.
-  /// Kept while a refresh that may have read the server before it is out; see
-  /// [_mergeRemote] and [_settleDelete].
-  final Map<({PlaylistSource source, String? account, String remoteId}), int?>
-      _deletes =
-      <({PlaylistSource source, String? account, String remoteId}), int?>{};
 
   static String Function() _defaultIdGenerator() {
     int counter = 0;
@@ -160,20 +122,18 @@ class SyncedPlaylistRepository
     // reorder a change queued meanwhile.
     if (!LinthraBridgeLoader.isUp) await LinthraBridgeLoader.ensureReady();
     if (!_loaded) {
-      _playlists = <Playlist>[
-        for (final Playlist p in await _store.load())
-          // A create still out when the app last closed is a create that
-          // failed: no answer is coming.
-          playlistStepped(p, rust.PlStep.loaded, error: _unfinishedCreate),
-      ];
-      _loaded = true;
+      final List<Playlist> stored = await _store.load();
+      if (!_loaded) {
+        _playlists = stored;
+        final List<rust.PlNext>? next = _book.load(
+          stored: <rust.PlStored>[for (final Playlist p in stored) _stored(p)],
+        );
+        if (next != null) _playlists = _listOf(next, stored);
+        _loaded = true;
+      }
     }
     await _migrateLegacyTrackIdsOnce();
   }
-
-  /// The [Playlist.lastSyncError] of a playlist whose create never answered.
-  static const String _unfinishedCreate =
-      'Linthra closed before the server confirmed this playlist was created.';
 
   /// The connected gateway that serves [source], or `null` when that provider is
   /// local-only, not registered, or not signed in.
@@ -182,20 +142,6 @@ class SyncedPlaylistRepository
       if (gateway.source == source && gateway.isConnected) return gateway;
     }
     return null;
-  }
-
-  /// The gateway [playlist] may be pushed through: its provider's, signed in
-  /// to the account it belongs to. Null otherwise, an unowned playlist from
-  /// before owners were recorded included: nothing of it is pushed until a
-  /// refresh has adopted it.
-  ///
-  /// Asked right before each request: a gateway reads its session when the
-  /// request starts, so nothing can switch accounts in between.
-  RemotePlaylistGateway? _gatewayFor(Playlist playlist) {
-    final RemotePlaylistGateway? gateway = _gatewayForSource(playlist.source);
-    final String? account = gateway?.accountKey;
-    if (account == null || account != playlist.owner) return null;
-    return gateway;
   }
 
   @override
@@ -231,41 +177,34 @@ class SyncedPlaylistRepository
     final RemotePlaylistGateway? gateway =
         source == PlaylistSource.local ? null : _gatewayForSource(source);
     final String? account = gateway?.accountKey;
-    Playlist playlist = playlistWithStatus(
-      Playlist(
-        id: _newId(),
-        name: name,
-        description: description,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      rust.playlistNewStatus(
+    final String id = _newId();
+    int? create;
+    final Playlist? created = await _change(() {
+      final rust.PlCreated created = _book.create(
+        id: _key(id),
+        name: _key(name),
+        description: _optKey(description),
         target: playlistSourceOf(source),
-        signedIn: account != null,
-      ),
-      account: account,
-    );
-    await _inTurn(() => _write(<Playlist>[..._playlists, playlist]));
-    if (gateway != null && playlist.isRemote) {
-      // On the push queue like every later push for it: the playlist is on
-      // screen and editable at once, but an edit has no server id to go to
-      // until this lands, so it waits for it instead of being skipped.
-      final Playlist pending = playlist;
-      // Out until it has settled (bound to its server id, failed, or deleted
-      // on the server again); see [_mergeRemote].
-      final ({PlaylistSource source, int clears, String? account}) create =
-          (source: source, clears: _clearsOf(source), account: account);
-      _createsOut.add(create);
-      try {
-        playlist = await _pushInOrder(
-          pending.id,
-          () => _pushCreate(pending, gateway),
-        );
-      } finally {
-        _createsOut.remove(create);
-      }
+        account: _optKey(account),
+      );
+      create = created.create;
+      return created.next;
+    }, (_) => _byId(id), newId: id, now: now);
+    if (created == null) throw StateError('The playlist could not be created.');
+    final int? ticket = create;
+    if (gateway == null || ticket == null) return created;
+    // On the push queue like every later push for it: the playlist is on
+    // screen and editable at once, but an edit has no server id to go to
+    // until this lands, so it waits for it instead of being skipped.
+    _book.createQueued(ticket: ticket);
+    try {
+      return await _pushInOrder(
+        id,
+        () => _pushCreate(ticket, created, gateway),
+      );
+    } finally {
+      _book.createEnded(ticket: ticket);
     }
-    return playlist;
   }
 
   @override
@@ -275,96 +214,119 @@ class SyncedPlaylistRepository
     String? description,
   }) async {
     await _ensureLoaded();
-    await _edit(
+    await _change(
+      () => _book.rename(
+        id: _key(id),
+        name: _key(name),
+        description: _optKey(description),
+      ),
+      _changed,
+    );
+    // Pushed only when the provider supports it (Subsonic does; a Jellyfin
+    // rename stays local-only, and a refresh re-adopts the server name). See
+    // docs/features/playlists-and-delete.md.
+    if (!_queues(id, rust.PlPush.rename)) return;
+    await _pushInOrder(
       id,
-      (Playlist p) => p.copyWith(
-        name: name,
-        description: description == null
-            ? null
-            : () => description.isEmpty ? null : description,
-        updatedAt: _now(),
+      () => _send(
+        id,
+        rust.PlPush.rename,
+        (RemotePlaylistGateway gateway, String remoteId, Playlist _) =>
+            gateway.renameRemote(remoteId, name),
       ),
     );
-    // Push the rename only for a synced playlist whose provider supports it
-    // (Subsonic does; a Jellyfin rename stays local-only, and a refresh
-    // re-adopts the server name). See docs/features/playlists-and-delete.md.
-    final Playlist? playlist = _byId(id);
-    if (playlist == null || !playlist.isRemote) return;
-    if (!(_gatewayFor(playlist)?.pushesRename ?? false)) return;
-    await _pushInOrder(id, () => _sendRename(id, name));
   }
 
-  /// Sends a rename to the server, reading the playlist when it goes out.
-  Future<void> _sendRename(String id, String name) async {
+  /// Whether to queue a [push] of the edit just made to [id].
+  bool _queues(String id, rust.PlPush push) {
     final Playlist? playlist = _byId(id);
-    if (playlist == null || !playlist.isRemote || playlist.remoteId == null) {
-      return;
-    }
-    final RemotePlaylistGateway? gateway = _gatewayFor(playlist);
-    if (gateway == null || !gateway.pushesRename) return;
+    if (playlist == null) return false;
+    final RemotePlaylistGateway? gateway = _gatewayForSource(playlist.source);
+    return _book.queues(
+      id: _key(id),
+      push: push,
+      account: _optKey(gateway?.accountKey),
+      able: _takes(gateway, push),
+    );
+  }
+
+  static bool _takes(RemotePlaylistGateway? gateway, rust.PlPush push) =>
+      gateway != null &&
+      switch (push) {
+        rust.PlPush.rename => gateway.pushesRename,
+        rust.PlPush.reorder => gateway.pushesReorder,
+        rust.PlPush.songs => true,
+      };
+
+  /// Sends an edit of [id] through [send], its turn come, and records how it
+  /// went. Reads the playlist, its server id and the account signed in as it
+  /// goes out.
+  Future<void> _send(
+    String id,
+    rust.PlPush push,
+    Future<void> Function(RemotePlaylistGateway, String remoteId, Playlist)
+        send,
+  ) async {
+    final Playlist? playlist = _byId(id);
+    if (playlist == null) return;
+    final RemotePlaylistGateway? gateway = _gatewayForSource(playlist.source);
+    if (gateway == null) return;
+    final Uint16List? remoteId = _book.sends(
+      id: _key(id),
+      account: _optKey(gateway.accountKey),
+      able: _takes(gateway, push),
+    );
+    if (remoteId == null) return;
+    String? error;
     try {
-      await gateway.renameRemote(playlist.remoteId!, name);
-      await _record(id, _confirmedPush);
-    } on RemoteSyncException catch (error) {
-      await _record(
-        id,
-        (Playlist p) =>
-            playlistStepped(p, rust.PlStep.pushFailed, error: error.message),
-      );
+      await send(gateway, String.fromCharCodes(remoteId), playlist);
+    } on RemoteSyncException catch (failure) {
+      error = failure.message;
     }
+    await _record(
+      id,
+      () => _book.pushAnswered(id: _key(id), error: _optKey(error)),
+    );
   }
 
   @override
   Future<void> deletePlaylist(String id) async {
     await _ensureLoaded();
-    final Playlist? playlist = await _inTurn(() async {
-      final Playlist? found = _byId(id);
-      if (found == null) return null;
-      await _write(<Playlist>[
-        for (final Playlist p in _playlists)
-          if (p.id != id) p,
-      ]);
-      return found;
-    });
-    if (playlist == null) return;
-    // Best-effort server delete for a synced playlist (only ever reached after
-    // the UI's explicit delete confirmation). A failure can't restore the local
-    // copy, so it is intentionally swallowed - the local delete stands.
-    if (playlist.isRemote && playlist.remoteId != null) {
-      final RemotePlaylistGateway? gateway = _gatewayFor(playlist);
-      if (gateway != null) {
-        final ({
-          PlaylistSource source,
-          String? account,
-          String remoteId
-        }) deleted = (
-          source: playlist.source,
-          account: playlist.owner,
-          remoteId: playlist.remoteId!,
-        );
-        _deletes[deleted] = null;
-        try {
-          await gateway.deleteRemote(playlist.remoteId!);
-        } on RemoteSyncException catch (_) {
-          // Swallowed: the playlist is already gone locally. It may reappear on a
-          // later refresh if the server still has it (documented limitation).
-        } finally {
-          _settleDelete(deleted);
-        }
-      }
-    }
+    Playlist? playlist;
+    await _change(() {
+      playlist = _byId(id);
+      return _book.delete(id: _key(id));
+    }, _changed);
+    final Playlist? deleted = playlist;
+    if (deleted == null) return;
+    final RemotePlaylistGateway? gateway = _gatewayForSource(deleted.source);
+    if (gateway == null) return;
+    final int? ticket = _book.deleteSent(
+      source: playlistSourceOf(deleted.source),
+      owner: _optKey(deleted.owner),
+      remoteId: _optKey(deleted.remoteId),
+      account: _optKey(gateway.accountKey),
+    );
+    final String? remoteId = deleted.remoteId;
+    if (ticket == null || remoteId == null) return;
+    await _deleteRemote(ticket, gateway, remoteId);
   }
 
-  /// Notes that the server delete of [deleted] has settled. A refresh that
-  /// asked the server before this may still have it in its answer; one that
-  /// asks after won't, unless the delete failed (then it is back, as a failed
-  /// delete always was).
-  void _settleDelete(
-      ({PlaylistSource source, String? account, String remoteId}) deleted) {
-    if (_refreshesOut == 0) {
-      _deletes.remove(deleted);
-    } else {
-      _deletes[deleted] = _fetchesSent;
+  /// Best-effort server delete of [remoteId], which the core numbered
+  /// [ticket]. A failure can't restore the local copy, so it is swallowed: the
+  /// playlist may reappear on a later refresh if the server still has it
+  /// (documented limitation).
+  Future<void> _deleteRemote(
+    int ticket,
+    RemotePlaylistGateway gateway,
+    String remoteId,
+  ) async {
+    try {
+      await gateway.deleteRemote(remoteId);
+    } on RemoteSyncException catch (_) {
+      // See above.
+    } finally {
+      _book.deleteSettled(ticket: ticket);
     }
   }
 
@@ -378,34 +340,6 @@ class SyncedPlaylistRepository
     return <String>[for (final int at in here) uris[at]];
   }
 
-  /// [p]'s entry origins with [uris], just added, recorded as the origin
-  /// signed in now. Only a device playlist keeps them: a synced one's songs
-  /// are its account's.
-  Map<String, String> _withOrigins(Playlist p, Iterable<String> uris) {
-    if (p.isRemote) return p.entryOrigins;
-    final Map<String, String> origins = <String, String>{...p.entryOrigins};
-    final List<String> added = uris.toList();
-    final List<String?> recorded = songOriginsToRecord(_origins, added);
-    for (int i = 0; i < added.length; i++) {
-      final String? origin = recorded[i];
-      if (origin != null) origins[added[i]] = origin;
-    }
-    return origins;
-  }
-
-  /// [origins] without the entries [trackIds] no longer lists.
-  static Map<String, String> _keptOrigins(
-    Map<String, String> origins,
-    List<String> trackIds,
-  ) {
-    if (origins.isEmpty) return origins;
-    final Set<String> listed = trackIds.toSet();
-    return <String, String>{
-      for (final MapEntry<String, String> entry in origins.entries)
-        if (listed.contains(entry.key)) entry.key: entry.value,
-    };
-  }
-
   @override
   Future<void> addTrack(String playlistId, String trackUri) =>
       addTracks(playlistId, <String>[trackUri]);
@@ -413,46 +347,35 @@ class SyncedPlaylistRepository
   @override
   Future<void> addTracks(String playlistId, List<String> trackUris) async {
     await _ensureLoaded();
-    final List<String> added = <String>[];
-    await _edit(playlistId, (Playlist p) {
-      final rust.PlAdded result = rust.playlistAddTracks(
-        tracks: _keys(p.trackIds),
+    List<String> added = const <String>[];
+    await _change(() {
+      final rust.PlAdded result = _book.add(
+        id: _key(playlistId),
         uris: _keys(trackUris),
+        view: songOriginView(_origins),
       );
-      added.addAll(_texts(result.added));
-      if (added.isEmpty) return p;
-      return p.copyWith(
-        trackIds: _texts(result.tracks),
-        updatedAt: _now(),
-        entryOrigins: _withOrigins(p, added),
-      );
-    });
+      added = _texts(result.added);
+      return result.next;
+    }, _changed);
     if (added.isEmpty) return;
-    await _pushMembership(playlistId, added: added, removed: const <String>[]);
+    await _pushSongs(playlistId, added: added);
   }
 
   @override
   Future<List<int>> removeTrack(String playlistId, String trackUri) async {
     await _ensureLoaded();
     List<int> positions = const <int>[];
-    await _edit(playlistId, (Playlist p) {
-      final rust.PlRemoved result = rust.playlistRemoveTrack(
-        tracks: _keys(p.trackIds),
+    await _change(() {
+      final rust.PlRemoved result = _book.remove(
+        id: _key(playlistId),
         uri: _key(trackUri),
       );
       positions = <int>[for (final rust.PlAt p in result.positions) p.at];
-      if (positions.isEmpty) return p;
-      final List<String> kept = _texts(result.tracks);
-      return p.copyWith(
-        trackIds: kept,
-        updatedAt: _now(),
-        entryOrigins: _keptOrigins(p.entryOrigins, kept),
-      );
-    });
+      return result.next;
+    }, _changed);
     if (positions.isEmpty) return positions;
-    await _pushMembership(
+    await _pushSongs(
       playlistId,
-      added: const <String>[],
       removed: <String>[trackUri],
     );
     return positions;
@@ -466,32 +389,24 @@ class SyncedPlaylistRepository
   ) async {
     await _ensureLoaded();
     if (trackUri.isEmpty || positions.isEmpty) return;
-    bool restored = false;
-    await _edit(playlistId, (Playlist p) {
-      // Each copy goes back in its place, lowest first.
-      final List<Uint16List>? updated = rust.playlistRestoreTrack(
-        tracks: _keys(p.trackIds),
+    final bool restored = await _change(
+      () => _book.restore(
+        id: _key(playlistId),
         uri: _key(trackUri),
         positions: <rust.PlAt>[
           for (final int at in positions) rust.PlAt(at: at)
         ],
-      );
-      if (updated == null) return p;
-      restored = true;
-      return p.copyWith(
-        trackIds: _texts(updated),
-        updatedAt: _now(),
-        entryOrigins: _withOrigins(p, <String>[trackUri]),
-      );
-    });
+        view: songOriginView(_origins),
+      ),
+      _changed,
+    );
     if (!restored) return;
     // Subsonic replaces the whole ordered list, so the server gets the track
     // back in its place; Jellyfin appends it there, the same as a reorder,
     // which stays local until the next refresh adopts the server's order.
-    await _pushMembership(
+    await _pushSongs(
       playlistId,
       added: <String>[for (final int _ in positions) trackUri],
-      removed: const <String>[],
     );
   }
 
@@ -503,37 +418,24 @@ class SyncedPlaylistRepository
     List<String>? shown,
   }) async {
     await _ensureLoaded();
-    bool moved = false;
-    await _edit(playlistId, (Playlist p) {
-      // A downward move reports a newIndex one past the intended slot, as
-      // ReorderableListView does; with [shown], the song moved is found by
-      // identity, the order the caller saw being maybe no longer the stored
-      // one.
-      final List<Uint16List>? ids = rust.playlistReordered(
-        tracks: _keys(p.trackIds),
-        oldIndex: oldIndex,
-        newIndex: newIndex,
+    // A downward move reports a newIndex one past the intended slot, as
+    // ReorderableListView does; with [shown], the song moved is found by
+    // identity, the order the caller saw being maybe no longer the stored one.
+    final bool moved = await _change(
+      () => _book.reorder(
+        id: _key(playlistId),
+        from: oldIndex,
+        to: newIndex,
         shown: shown == null ? null : _keys(shown),
-      );
-      if (ids == null) return p;
-      moved = true;
-      return p.copyWith(trackIds: _texts(ids), updatedAt: _now());
-    });
+      ),
+      _changed,
+    );
     if (!moved) return;
-    // Push reorder only for a provider that mirrors order (Subsonic replaces the
+    // Pushed only to a provider that mirrors order (Subsonic replaces the
     // full ordered list; Jellyfin reorder stays local-only, and a refresh
     // re-adopts the server order).
-    final Playlist? current = _byId(playlistId);
-    if (current == null || !current.isRemote || current.remoteId == null) {
-      return;
-    }
-    final RemotePlaylistGateway? gateway = _gatewayFor(current);
-    if (gateway == null || !gateway.pushesReorder) return;
-    await _pushMembership(
-      playlistId,
-      added: const <String>[],
-      removed: const <String>[],
-    );
+    if (!_queues(playlistId, rust.PlPush.reorder)) return;
+    await _pushSongs(playlistId);
   }
 
   @override
@@ -543,12 +445,13 @@ class SyncedPlaylistRepository
     String? error,
   }) async {
     await _ensureLoaded();
-    await _edit(
-      id,
-      (Playlist p) => p.copyWith(
-        syncState: state,
-        lastSyncError: () => error,
+    await _change(
+      () => _book.mark(
+        id: _key(id),
+        state: _stateOf(state),
+        error: _optKey(error),
       ),
+      _changed,
     );
   }
 
@@ -565,453 +468,146 @@ class SyncedPlaylistRepository
 
     // Startup, resume, opening the Playlists tab and the end of every library
     // sync all ask for a refresh, often at once. A caller joins the one in
-    // flight rather than stacking another 1 + N round-trips per provider, but
-    // only when that one is asking exactly the providers this call would ask,
-    // under the same sign-in: one that started before a sign-in (or a sign-out)
-    // would answer for the wrong set of accounts, and could still be waiting
-    // on one that is gone.
-    final Map<PlaylistSource, int> clears = <PlaylistSource, int>{
-      for (final RemotePlaylistGateway g in connected)
-        g.source: _clearsOf(g.source),
-    };
-    // An account can take over without a sign-out in between, so the clear
-    // counts alone don't say it's the same sign-in.
-    final Map<PlaylistSource, ({int clears, String? account})> asks =
-        <PlaylistSource, ({int clears, String? account})>{
-      for (final RemotePlaylistGateway g in connected)
-        g.source: (clears: clears[g.source]!, account: g.accountKey),
-    };
-    final Future<PlaylistSyncResult>? inFlight = _refreshInFlight;
-    if (inFlight != null && mapEquals(asks, _refreshInFlightAsks)) {
-      return inFlight;
-    }
-    final Future<PlaylistSyncResult> refresh =
-        _fetchAndMerge(connected, clears);
-    _refreshInFlight = refresh;
-    _refreshInFlightAsks = asks;
-    try {
-      return await refresh;
-    } finally {
-      if (identical(_refreshInFlight, refresh)) _refreshInFlight = null;
-    }
+    // flight rather than stacking another 1 + N round-trips per provider, when
+    // it asks the same accounts.
+    final rust.PlRefresh asked = _book.refresh(
+      connected: <rust.PlAsk>[
+        for (final RemotePlaylistGateway g in connected)
+          rust.PlAsk(
+            source: playlistSourceOf(g.source),
+            account: _optKey(g.accountKey),
+          ),
+      ],
+    );
+    final Future<PlaylistSyncResult>? inFlight = _refresh;
+    if (asked.joined && inFlight != null) return inFlight;
+    return _refresh = _fetchAndMerge(asked.ticket, connected);
   }
 
   /// Fetches every connected provider's playlists, then folds them into the
-  /// playlists as they are *when the answers land*.
-  ///
-  /// The fetch is 1 + N requests per provider, and the user keeps editing
-  /// while it runs. So nothing read from [_playlists] before an await is ever
-  /// written back after it: the merge reads the current list in its turn with
-  /// the edits, and nothing else changes it before the result is saved (see
-  /// [_mergeAnswers]).
+  /// playlists as they are *when the answers land*: the fetch is 1 + N
+  /// requests per provider, and the user keeps editing while it runs.
   Future<PlaylistSyncResult> _fetchAndMerge(
+    int ticket,
     List<RemotePlaylistGateway> connected,
-    Map<PlaylistSource, int> clears,
   ) async {
-    _refreshesOut++;
     try {
-      return await _fetchAndMergeOnce(connected, clears);
-    } finally {
-      if (--_refreshesOut == 0) {
-        _mergedBy.clear();
-        _deletes.removeWhere((_, int? settled) => settled != null);
+      final List<RemotePlaylistGateway> asked = <RemotePlaylistGateway>[];
+      for (final RemotePlaylistGateway gateway in connected) {
+        final PlSource source = playlistSourceOf(gateway.source);
+        if (!_book.asks(
+          ticket: ticket,
+          source: source,
+          account: _optKey(_connectedAccount(gateway)),
+        )) {
+          continue;
+        }
+        asked.add(gateway);
+        rust.PlListing? listing;
+        try {
+          listing = _listingOf(await gateway.fetchPlaylists());
+        } on RemoteSyncException {
+          // Offline or transient for this provider: keep its synced playlists
+          // and move on to the others.
+        }
+        _book.answered(ticket: ticket, source: source, listing: listing);
       }
+      // In turn from here: nothing else changes the playlists between the
+      // merge reading them and the result being saved.
+      return await _inTurn(() => _mergeAnswers(ticket, asked));
+    } finally {
+      _book.refreshEnded(ticket: ticket);
     }
   }
 
-  Future<PlaylistSyncResult> _fetchAndMergeOnce(
-    List<RemotePlaylistGateway> connected,
-    Map<PlaylistSource, int> clears,
+  static String? _connectedAccount(RemotePlaylistGateway gateway) =>
+      gateway.isConnected ? gateway.accountKey : null;
+
+  /// Merges every answer to the refresh [ticket] and saves the result. A save
+  /// the disk refuses throws, and the refresh reports it failed, with the
+  /// playlists left as they were. Called in turn.
+  Future<PlaylistSyncResult> _mergeAnswers(
+    int ticket,
+    List<RemotePlaylistGateway> asked,
   ) async {
-    // Playlists are immutable and every edit replaces the object, so keeping
-    // the ones present now lets the merge tell, by identity, which playlists
-    // were created, edited or deleted while the fetch was in flight.
-    final Map<String, Playlist> before = <String, Playlist>{
-      for (final Playlist p in _playlists) p.id: p,
-    };
-
-    final Map<RemotePlaylistGateway,
-            ({RemotePlaylistListing answer, int fetch, String account})>
-        fetched = <RemotePlaylistGateway,
-            ({RemotePlaylistListing answer, int fetch, String account})>{};
-    int failures = 0;
-    for (final RemotePlaylistGateway gateway in connected) {
-      // Signed out while an earlier provider answered: don't ask for an
-      // account that is gone.
-      final String? account = gateway.accountKey;
-      if (!gateway.isConnected ||
-          account == null ||
-          _clearsOf(gateway.source) != clears[gateway.source]) {
-        continue;
-      }
-      final int fetch = ++_fetchesSent;
-      try {
-        fetched[gateway] = (
-          answer: await gateway.fetchPlaylists(),
-          fetch: fetch,
-          account: account,
+    List<Playlist> next = _playlists;
+    final List<String> imported = <String>[];
+    try {
+      for (final RemotePlaylistGateway gateway in asked) {
+        final List<rust.PlNext>? merged = _book.merge(
+          ticket: ticket,
+          source: playlistSourceOf(gateway.source),
+          account: _optKey(_connectedAccount(gateway)),
+          view: songOriginView(_origins),
         );
-      } on RemoteSyncException {
-        // Offline or transient for this provider: keep its synced playlists and
-        // move on to the others.
-        failures++;
+        if (merged != null) next = _listOf(merged, next, imported: imported);
       }
+    } catch (_) {
+      _book.discard();
+      rethrow;
     }
-
-    // In turn from here: nothing else changes the playlists between the
-    // merge reading them and the result being saved.
-    return _inTurn(
-      () => _mergeAnswers(fetched, clears, before, failures),
-    );
+    if (!identical(next, _playlists)) await _write(next, imported: imported);
+    final rust.PlMerged result = _book.merged(ticket: ticket);
+    // A create is a push, and a push records its outcome in turn, so it can
+    // only start after this one. The refresh doesn't wait for it: it reports
+    // what it fetched, and the create settles its playlist when it lands.
+    if (result.retries.isNotEmpty) {
+      unawaited(_retryCreates(_texts(result.retries)));
+    }
+    return switch (result.outcome) {
+      rust.PlOutcome.synced => PlaylistSyncResult.synced(result.count),
+      rust.PlOutcome.failed => const PlaylistSyncResult.failed(),
+      rust.PlOutcome.notConfigured => const PlaylistSyncResult.notConfigured(),
+    };
   }
 
   /// Sends again the create of each playlist in [ids], whose earlier one
   /// failed (or never answered) and which the server does not list.
-  ///
-  /// Without this a playlist made while the server could not be reached
-  /// stayed "Sync failed" for good: nothing retried it, and later edits
-  /// skipped it for having no server id. Each goes out the way a first
-  /// create does, so the refresh that follows can't import its copy as a
-  /// second playlist while it is out.
   Future<void> _retryCreates(List<String> ids) async {
     for (final String id in ids) {
       final Playlist? failed = _byId(id);
-      if (failed == null ||
-          rust.playlistStatusStep(
-                status: playlistStatusOf(failed),
-                step: rust.PlStep.retryCreate,
-              ) ==
-              null) {
-        continue;
-      }
-      final RemotePlaylistGateway? gateway = _gatewayFor(failed);
+      if (failed == null) continue;
+      final RemotePlaylistGateway? gateway = _gatewayForSource(failed.source);
       if (gateway == null) continue;
-      final ({PlaylistSource source, int clears, String? account}) create = (
-        source: failed.source,
-        clears: _clearsOf(failed.source),
-        account: failed.owner,
-      );
-      _createsOut.add(create);
+      final int? ticket =
+          _book.retry(id: _key(id), account: _optKey(gateway.accountKey));
+      if (ticket == null) continue;
       try {
         await _pushInOrder(id, () async {
-          final Playlist? pending = await _record(
-            id,
-            (Playlist p) => playlistStepped(p, rust.PlStep.retryCreate),
-          );
-          if (pending == null ||
-              !rust.playlistAwaitsCreate(status: playlistStatusOf(pending))) {
-            return;
-          }
-          await _pushCreate(pending, gateway);
+          final Playlist? pending =
+              await _record(id, () => _book.retryMarked(id: _key(id)));
+          if (pending == null || !_book.awaitsCreate(id: _key(id))) return;
+          await _pushCreate(ticket, pending, gateway);
         });
       } finally {
-        _createsOut.remove(create);
+        _book.createEnded(ticket: ticket);
       }
     }
   }
-
-  /// Merges every provider's answer in [fetched] (see [_mergeRemote]) and
-  /// saves the result. A save the disk refuses throws, and the refresh reports
-  /// it failed, with the playlists left as they were. Called in turn.
-  Future<PlaylistSyncResult> _mergeAnswers(
-    Map<RemotePlaylistGateway,
-            ({RemotePlaylistListing answer, int fetch, String account})>
-        fetched,
-    Map<PlaylistSource, int> clears,
-    Map<String, Playlist> before,
-    int failures,
-  ) async {
-    List<Playlist> next = _playlists;
-    // The playlists whose create is to be sent again once this turn is over.
-    final List<String> retries = <String>[];
-    final List<({Playlist playlist, int fetch})> merged =
-        <({Playlist playlist, int fetch})>[];
-    int total = 0;
-    int complete = 0;
-    for (final MapEntry<RemotePlaylistGateway,
-            ({RemotePlaylistListing answer, int fetch, String account})> entry
-        in fetched.entries) {
-      final RemotePlaylistGateway gateway = entry.key;
-      // Signed out (or cleared) while the fetch was in flight: the answer is
-      // that account's, which is gone. A Subsonic fetch keeps the session it
-      // started with, so the gateway can still look connected; the clear count
-      // is what says so.
-      if (!gateway.isConnected ||
-          gateway.accountKey != entry.value.account ||
-          _clearsOf(gateway.source) != clears[gateway.source]) {
-        continue;
-      }
-      final RemotePlaylistListing answer = entry.value.answer;
-      total += answer.playlists.length;
-      if (answer.unread.isEmpty) {
-        complete++;
-      } else {
-        // What it read is merged, but some playlists it listed could not be
-        // read: report it like a provider that could not be reached.
-        failures++;
-      }
-      next = _mergeRemote(
-        next,
-        gateway.source,
-        entry.value.account,
-        answer,
-        before,
-        entry.value.fetch,
-        merged,
-        retries,
-      );
-    }
-
-    if (!identical(next, _playlists)) await _write(next);
-    if (_refreshesOut > 1) {
-      // Another refresh is still out and will ask what set these.
-      for (final ({Playlist playlist, int fetch}) m in merged) {
-        _mergedBy[m.playlist.id] = m;
-      }
-    }
-    // A create is a push, and a push records its outcome in turn, so it can
-    // only start after this one. The refresh doesn't wait for it: it reports
-    // what it fetched, and the create settles its playlist when it lands.
-    if (retries.isNotEmpty) unawaited(_retryCreates(retries));
-    if (complete == 0) {
-      return failures > 0
-          ? const PlaylistSyncResult.failed()
-          : const PlaylistSyncResult.notConfigured();
-    }
-    return PlaylistSyncResult.synced(total);
-  }
-
-  /// Folds one provider's server playlists ([listing], the answer to request
-  /// number [fetch], sent while [before] was the list) into [current], the
-  /// playlists as they are now, returning the result ([current] itself when
-  /// nothing changed) and adding each playlist it set from the answer to
-  /// [merged].
-  ///
-  /// The server is the source of truth for synced playlists, but only as of
-  /// the fetch. A synced playlist the user created, edited or deleted while it
-  /// was in flight is newer than that answer, so it is left as the user left
-  /// it: not reverted to the older server copy, not dropped because the answer
-  /// predates its create, and not re-imported after a local delete. Its edit
-  /// was pushed (or marked syncFailed) as usual, and the next refresh
-  /// reconciles it against a server that has seen it. Local-only playlists are
-  /// never touched.
-  ///
-  /// Only a playlist missing from the listing was deleted on the server. One
-  /// the server listed but whose tracks could not be read
-  /// ([RemotePlaylistListing.unread]) is not known to have changed at all, so
-  /// it is kept exactly as it is, under the same id and with any unpushed
-  /// edit, until a refresh can read it.
-  ///
-  /// A refresh that overlaps this one (a provider signed in while it was out)
-  /// replaces playlists too, and that is not an edit: whichever of the two
-  /// asked the server later has the newer answer, and it wins, whichever
-  /// order they land in.
-  ///
-  /// The answer is [account]'s. Another account's synced playlists go first,
-  /// the way its sign-out drops them: one bound to a server playlist is
-  /// dropped, one that never reached a server stays as a device playlist.
-  /// One saved before owners were recorded can't say whose it is: it is
-  /// adopted from the answer like any synced playlist, and so becomes
-  /// [account]'s with the server's own name and songs, or dropped when the
-  /// answer doesn't list it. Nothing of it was ever pushed meanwhile.
-  List<Playlist> _mergeRemote(
-    List<Playlist> current,
-    PlaylistSource source,
-    String account,
-    RemotePlaylistListing listing,
-    Map<String, Playlist> before,
-    int fetch,
-    List<({Playlist playlist, int fetch})> merged,
-    List<String> retries,
-  ) {
-    final List<RemotePlaylistData> remote = listing.playlists;
-    // A create still out may already be on the server, and in this answer,
-    // under an id nothing here has yet: imported now, it would be a second
-    // copy of that playlist, bound to the same server playlist. What is new
-    // on the server waits for the next refresh instead.
-    final bool creating = _createsOut.any(
-      (({PlaylistSource source, int clears, String? account}) c) =>
-          c.source == source &&
-          c.clears == _clearsOf(source) &&
-          c.account == account,
-    );
-    // Playlists are immutable and every edit replaces the object, so what
-    // happened to each one since the fetch went out is told by identity
-    // here; the Rust core decides what that means for it.
-    final rust.PlMergePlan plan = rust.planPlaylistMerge(
-      current: <rust.PlEntry>[
-        for (final Playlist p in current)
-          rust.PlEntry(
-            source: playlistSourceOf(p.source),
-            owner: _optKey(p.owner),
-            remoteId: _optKey(p.remoteId),
-            pushing: _pushes.containsKey(p.id),
-            mergedBy: _mergedFetchOf(p),
-            edited: !identical(before[p.id], p),
-            name: _key(p.name),
-            tracks: _keys(p.trackIds),
-            state: playlistSyncStateOf(p.syncState),
-            error: p.lastSyncError != null,
-          ),
-      ],
-      source: playlistSourceOf(source),
-      account: _key(account),
-      answer: <rust.PlRemote>[
-        for (final RemotePlaylistData dto in remote)
-          rust.PlRemote(
-            remoteId: _key(dto.remoteId),
-            name: _key(dto.name),
-            tracks: _keys(dto.trackUris),
-          ),
-      ],
-      unread: _keys(listing.unread),
-      before: <rust.PlBefore>[
-        for (final Playlist p in before.values)
-          rust.PlBefore(
-            source: playlistSourceOf(p.source),
-            remoteId: _optKey(p.remoteId),
-            owner: _optKey(p.owner),
-          ),
-      ],
-      fetch: fetch,
-      creating: creating,
-      deletes: <rust.PlDelete>[
-        for (final MapEntry<
-            ({PlaylistSource source, String? account, String remoteId}),
-            int?> d in _deletes.entries)
-          if (d.key.source == source && d.key.account == account)
-            rust.PlDelete(remoteId: _key(d.key.remoteId), settled: d.value),
-      ],
-    );
-    final List<Playlist> next = <Playlist>[];
-    for (int i = 0; i < current.length; i++) {
-      final Playlist p = current[i];
-      final rust.PlAction action = plan.actions[i];
-      switch (action.kind) {
-        case rust.PlActionKind.keep:
-          next.add(p);
-        case rust.PlActionKind.drop:
-          break;
-        case rust.PlActionKind.asDevice:
-          next.add(_asDevicePlaylist(p));
-        case rust.PlActionKind.retry:
-          next.add(p);
-          retries.add(p.id);
-        case rust.PlActionKind.adopt:
-          final Playlist adopted = action.changed
-              ? _serverCopy(p, remote[action.remote], account)
-              : p;
-          next.add(adopted);
-          merged.add((playlist: adopted, fetch: fetch));
-      }
-    }
-    for (final int i in plan.imports) {
-      final RemotePlaylistData dto = remote[i];
-      final Playlist imported = Playlist(
-        id: _newId(),
-        name: dto.name,
-        source: source,
-        remoteId: dto.remoteId,
-        trackIds: dto.trackUris,
-        createdAt: _now(),
-        updatedAt: _now(),
-        syncState: PlaylistSyncState.synced,
-        owner: account,
-      );
-      next.add(imported);
-      merged.add((playlist: imported, fetch: fetch));
-    }
-    return plan.changed ? next : current;
-  }
-
-  /// The fetch of the other refresh whose merge left [p] as it is, or null
-  /// when [p] has been replaced since (or no merge set it).
-  int? _mergedFetchOf(Playlist p) {
-    final ({Playlist playlist, int fetch})? last = _mergedBy[p.id];
-    return last != null && identical(last.playlist, p) ? last.fetch : null;
-  }
-
-  /// [p] with the server's name and membership adopted, as [account]'s.
-  /// Asked only when something differs, so [Playlist.updatedAt] moves only
-  /// when something did.
-  Playlist _serverCopy(
-    Playlist p,
-    RemotePlaylistData dto,
-    String account,
-  ) =>
-      // A create that landed after all (its answer never came back) has no
-      // id here yet: the copy found is that create, so it binds to it.
-      playlistStepped(
-        p,
-        rust.PlStep.adopted,
-        account: account,
-        remoteId: dto.remoteId,
-      ).copyWith(
-        name: dto.name,
-        trackIds: dto.trackUris,
-        updatedAt: _now(),
-      );
-
-  /// [p], a synced playlist that never reached a server, as the device
-  /// playlist it becomes once its account is gone: this device holds the
-  /// only copy, so there is nothing to drop it in favour of.
-  ///
-  /// Its songs keep naming its account's: an account's songs are what
-  /// the origin of a device playlist's entry records for it.
-  Playlist _asDevicePlaylist(Playlist p) {
-    final String? owner = p.owner;
-    return playlistStepped(p, rust.PlStep.asDevice).copyWith(
-      updatedAt: _now(),
-      entryOrigins: owner == null
-          ? const <String, String>{}
-          : <String, String>{
-              for (final int at in songRefsBound(_origins, p.trackIds))
-                p.trackIds[at]: owner,
-            },
-    );
-  }
-
-  int _clearsOf(PlaylistSource source) => _clears[source] ?? 0;
 
   @override
   Future<void> clearRemote({PlaylistSource? source}) async {
     // Counted before anything else, so a refresh whose fetch is in flight
     // drops the signed-out account's answer instead of re-importing it.
-    for (final RemotePlaylistGateway g in _gateways) {
-      if (source == null || g.source == source) {
-        _clears[g.source] = _clearsOf(g.source) + 1;
-      }
+    // With the bridge not up yet, nothing has been asked of a server.
+    if (LinthraBridgeLoader.isUp) {
+      _book.signedOut(sources: <PlSource>[
+        for (final RemotePlaylistGateway g in _gateways)
+          if (source == null || g.source == source) playlistSourceOf(g.source),
+      ]);
     }
     await _ensureLoaded();
-    await _inTurn(() => _clearSynced(source));
-  }
-
-  /// Drops [source]'s synced playlists (every provider's when null). Called in
-  /// turn. Unlike an edit, this stands even when the disk refuses it: the
-  /// account is signed out either way, and keeping its playlists would show
-  /// them to whoever signs in next. The next save that lands writes it too.
-  Future<void> _clearSynced(PlaylistSource? source) async {
-    // A playlist that never reached the server (created while it couldn't be
-    // reached) is the only copy there is, so signing out has nothing to drop
-    // it in favour of. It stays, as the device playlist it now is.
-    final List<Playlist> current = _playlists;
-    final List<rust.PlActionKind>? actions = rust.planPlaylistClear(
-      current: <rust.PlClear>[
-        for (final Playlist p in current)
-          rust.PlClear(
-              source: playlistSourceOf(p.source), bound: p.remoteId != null),
-      ],
-      source: source == null ? null : playlistSourceOf(source),
+    // Unlike an edit, this stands even when the disk refuses it: the account
+    // is signed out either way, and keeping its playlists would show them to
+    // whoever signs in next. The next save that lands writes it too.
+    await _change(
+      () => _book.clear(
+        source: source == null ? null : playlistSourceOf(source),
+        view: songOriginView(_origins),
+      ),
+      _changed,
+      keepIfRefused: true,
     );
-    if (actions == null) return;
-    final List<Playlist> next = <Playlist>[
-      for (int i = 0; i < current.length; i++)
-        if (actions[i] == rust.PlActionKind.keep)
-          current[i]
-        else if (actions[i] == rust.PlActionKind.asDevice)
-          _asDevicePlaylist(current[i]),
-    ];
-    await _write(next, keepIfRefused: true);
   }
 
   /// Carries a moved local file to its new path in every device playlist that
@@ -1037,29 +633,8 @@ class SyncedPlaylistRepository
     if (_isRemoteUri(fromUri) || _isRemoteUri(toUri)) return true;
     try {
       await _ensureLoaded();
-      await _inTurn(() async {
-        bool changed = false;
-        final List<Playlist> next = <Playlist>[];
-        for (final Playlist p in _playlists) {
-          if (p.source != PlaylistSource.local ||
-              !p.trackIds.contains(fromUri)) {
-            next.add(p);
-            continue;
-          }
-          changed = true;
-          // In place; where the playlist lists the new path already, the
-          // entry that came first stays.
-          final List<Uint16List>? moved = rust.playlistReplaceTrack(
-            tracks: _keys(p.trackIds),
-            from: _key(fromUri),
-            to: _key(toUri),
-          );
-          next.add(p.copyWith(
-            trackIds: moved == null ? p.trackIds : _texts(moved),
-          ));
-        }
-        if (changed) await _write(next);
-      });
+      await _change(
+          () => _book.reassign(from: _key(fromUri), to: _key(toUri)), _changed);
       return true;
     } on LocalStoreWriteException {
       return false; // Already reported by [_write].
@@ -1085,19 +660,15 @@ class SyncedPlaylistRepository
   /// or when the catalog doesn't have it. Persists locally only (never pushes).
   Future<void> _migrateLegacyTrackIdsOnce() async {
     if (_migratedLegacyTrackIds) return;
-    final bool anyMembers =
-        _playlists.any((Playlist p) => p.trackIds.isNotEmpty);
-    if (!anyMembers) {
+    final rust.PlHolds holds = _book.holdsSongs();
+    if (!holds.any) {
       _migratedLegacyTrackIds = true;
       return;
     }
 
     List<Track> catalog = const <Track>[];
     final Future<List<Track>> Function()? oracle = _catalogForMigration;
-    final bool needCatalog = oracle != null &&
-        _playlists.any((Playlist p) =>
-            p.source == PlaylistSource.local && p.trackIds.isNotEmpty);
-    if (needCatalog) {
+    if (oracle != null && holds.device) {
       final List<Track> tracks;
       try {
         tracks = await oracle();
@@ -1113,189 +684,97 @@ class SyncedPlaylistRepository
 
     // In turn, and kept even when the disk refuses it: it re-keys the same
     // way on every try, so the next save that lands writes it.
-    await _inTurn(() async {
-      final List<Playlist> current = _playlists;
-      final List<List<Uint16List>?> migrated = rust.playlistMigrations(
-        playlists: <rust.PlMigrate>[
-          for (final Playlist p in current)
-            rust.PlMigrate(
-              tracks: _keys(p.trackIds),
-              sourceScheme: _optKey(_schemeOf(p.source)),
-            ),
-        ],
-        schemes: _keys(_remoteSchemes),
+    await _change(
+      () => _book.migrate(
         catalogIds: <Uint16List>[for (final Track t in catalog) _key(t.id)],
         catalogUris: <Uint16List>[for (final Track t in catalog) _key(t.uri)],
-      );
-      bool changed = false;
-      final List<Playlist> next = <Playlist>[];
-      for (int i = 0; i < current.length; i++) {
-        final List<Uint16List>? ids = migrated[i];
-        if (ids == null) {
-          next.add(current[i]);
-        } else {
-          changed = true;
-          next.add(current[i].copyWith(trackIds: _texts(ids)));
-        }
-      }
-      if (changed) await _write(next, keepIfRefused: true);
-    });
+      ),
+      _changed,
+      keepIfRefused: true,
+    );
   }
 
-  /// The schemes of the servers' song uris: an entry under one is already
-  /// a uri.
-  static const List<String> _remoteSchemes = <String>[
-    JellyfinTrackMapper.uriScheme,
-    SubsonicTrackMapper.uriScheme,
-    PlexTrackMapper.uriScheme,
-  ];
-
-  /// The scheme of a synced playlist's songs: its bare ids can only be its
-  /// server's items. None for a device playlist.
-  static String? _schemeOf(PlaylistSource source) => switch (source) {
-        PlaylistSource.jellyfin => JellyfinTrackMapper.uriScheme,
-        PlaylistSource.subsonic => SubsonicTrackMapper.uriScheme,
-        PlaylistSource.local => null,
-      };
-
-  /// Pushes a freshly created playlist to its server, returning the updated
-  /// playlist (with a [Playlist.remoteId] + [PlaylistSyncState.synced] on
-  /// success, or [PlaylistSyncState.syncFailed] + a friendly error on failure).
+  /// Sends the create [ticket] of [playlist] to its server, returning the
+  /// updated playlist (with a [Playlist.remoteId] + [PlaylistSyncState.synced]
+  /// on success, or [PlaylistSyncState.syncFailed] + a friendly error on
+  /// failure).
   Future<Playlist> _pushCreate(
+    int ticket,
     Playlist playlist,
     RemotePlaylistGateway gateway,
   ) async {
-    // Signing out while the create is out turns the playlist into a device
-    // playlist (see [clearRemote]). What the create says after that is about
-    // an account that is gone: neither its failure nor its server id belongs
-    // on the device's copy.
-    final int clears = _clearsOf(gateway.source);
-    // Signed in as someone else since it was made here: not theirs to have.
-    // It waits as it is; the next refresh of that account makes it a device
-    // playlist (see [_mergeRemote]).
-    if (gateway.accountKey != playlist.owner) return playlist;
+    final Uint16List id = _key(playlist.id);
+    if (!_book.createSent(
+      ticket: ticket,
+      account: _optKey(gateway.accountKey),
+    )) {
+      return playlist;
+    }
     final String remoteId;
     try {
       remoteId = await gateway.createRemotePlaylist(
         playlist.name,
         playlist.trackIds,
       );
-    } on RemoteSyncException catch (error) {
-      return await _record(
-            playlist.id,
-            (Playlist p) => _createAnswered(p, playlist, gateway, clears,
-                error: error.message),
-          ) ??
-          playlist;
+    } on RemoteSyncException catch (failure) {
+      final Playlist? failed = await _record(
+        playlist.id,
+        () => _book.createAnswered(
+          ticket: ticket,
+          id: id,
+          error: _key(failure.message),
+        ),
+      );
+      return failed ?? playlist;
     }
     // In turn, so a delete or a sign-out made while the server was making it
     // has settled by the time this reads the playlist.
-    //
-    // Another account may also have taken over meanwhile, and its refresh
-    // made this a device playlist: the server id is the previous account's,
-    // and only its own copy may carry it.
     final Playlist? bound = await _record(
       playlist.id,
-      (Playlist p) =>
-          _createAnswered(p, playlist, gateway, clears, remoteId: remoteId),
+      () => _book.createAnswered(
+        ticket: ticket,
+        id: id,
+        remoteId: _key(remoteId),
+      ),
     );
-    // Gone here, but only this account's server copy can be deleted through
-    // the gateway now. Another account's stays there, as a sign-out leaves it.
-    if (bound != null ||
-        _clearsOf(gateway.source) != clears ||
-        gateway.accountKey != playlist.owner) {
-      return bound ?? playlist;
-    }
-    // Deleted here while the server was still making it. That delete had
-    // no server id to send, so it goes now: left there, the playlist would
+    if (bound != null) return bound;
+    // Deleted here while the server was still making it: left there, it would
     // come back with the next refresh.
-    final ({PlaylistSource source, String? account, String remoteId}) deleted =
-        (source: gateway.source, account: playlist.owner, remoteId: remoteId);
-    _deletes[deleted] = null;
-    try {
-      await gateway.deleteRemote(remoteId);
-    } on RemoteSyncException catch (_) {
-      // Best-effort, like every server delete (see [deletePlaylist]).
-    } finally {
-      _settleDelete(deleted);
-    }
+    final int? orphan = _book.createOrphaned(
+      ticket: ticket,
+      remoteId: _key(remoteId),
+      account: _optKey(gateway.accountKey),
+    );
+    if (orphan != null) await _deleteRemote(orphan, gateway, remoteId);
     return playlist;
   }
 
-  /// [p] once the create of [sent] to [gateway] has answered: bound to
-  /// [remoteId] when it landed, failed with [error] otherwise. Unchanged
-  /// when the answer is about an account that is gone (someone signed out
-  /// since [clears], or another account's refresh made it a device
-  /// playlist).
-  Playlist _createAnswered(
-    Playlist p,
-    Playlist sent,
-    RemotePlaylistGateway gateway,
-    int clears, {
-    String? remoteId,
-    String? error,
-  }) =>
-      playlistWithStatus(
-        p,
-        rust.playlistCreateAnswered(
-          status: playlistStatusOf(p),
-          sentSource: playlistSourceOf(sent.source),
-          sentOwner: _optKey(sent.owner),
-          signedOutSince: _clearsOf(gateway.source) != clears,
-          landed: remoteId != null,
-        ),
-        error: error,
-        remoteId: remoteId,
-      );
-
-  /// Queues a membership push for a synced playlist behind any push for it
-  /// still out (see [_pushInOrder]). A local-only playlist is left alone.
-  Future<void> _pushMembership(
-    String playlistId, {
-    required List<String> added,
-    required List<String> removed,
-  }) async {
-    if (!(_byId(playlistId)?.isRemote ?? false)) return;
-    await _pushInOrder(
-      playlistId,
-      () => _sendMembership(playlistId, added: added, removed: removed),
-    );
-  }
-
-  /// Runs a best-effort membership change against the server for a synced
-  /// playlist, flipping its sync state to synced or syncFailed accordingly. A
-  /// local-only playlist (or one not yet created on the server) is left alone.
+  /// Queues a push of the songs of [id] behind any push for it still out
+  /// (see [_pushInOrder]), when its server takes one.
   ///
-  /// [added]/[removed] are the delta; the current full ordered membership is
-  /// read fresh when the push goes out and passed too, so a full-replace
-  /// provider (Subsonic) has the exact list while an incremental one
-  /// (Jellyfin) uses the delta.
-  Future<void> _sendMembership(
-    String playlistId, {
-    required List<String> added,
-    required List<String> removed,
+  /// [added]/[removed] are the delta; the full ordered membership is read as
+  /// the push goes out and passed too, so a full-replace provider (Subsonic)
+  /// has the exact list while an incremental one (Jellyfin) uses the delta.
+  Future<void> _pushSongs(
+    String id, {
+    List<String> added = const <String>[],
+    List<String> removed = const <String>[],
   }) async {
-    final Playlist? playlist = _byId(playlistId);
-    if (playlist == null || !playlist.isRemote || playlist.remoteId == null) {
-      return;
-    }
-    final RemotePlaylistGateway? gateway = _gatewayFor(playlist);
-    if (gateway == null) return;
-    try {
-      await gateway.syncMembership(
-        playlist.remoteId!,
-        orderedTrackUris: playlist.trackIds,
-        added: added,
-        removed: removed,
-      );
-      await _record(playlistId, _confirmedPush);
-    } on RemoteSyncException catch (error) {
-      await _record(
-        playlistId,
-        (Playlist p) =>
-            playlistStepped(p, rust.PlStep.pushFailed, error: error.message),
-      );
-    }
+    if (!_queues(id, rust.PlPush.songs)) return;
+    await _pushInOrder(
+      id,
+      () => _send(
+        id,
+        rust.PlPush.songs,
+        (RemotePlaylistGateway gateway, String remoteId, Playlist playlist) =>
+            gateway.syncMembership(
+          remoteId,
+          orderedTrackUris: playlist.trackIds,
+          added: added,
+          removed: removed,
+        ),
+      ),
+    );
   }
 
   /// Runs [send] once every push queued before it for [playlistId] has
@@ -1309,6 +788,8 @@ class SyncedPlaylistRepository
   /// the edit on screen, and the next Subsonic push, sending the list as it
   /// then stood, would drop it on the server too.
   Future<T> _pushInOrder<T>(String playlistId, Future<T> Function() send) {
+    final Uint16List id = _key(playlistId);
+    _book.pushQueued(id: id);
     final Future<void>? earlier = _pushes[playlistId];
     final Future<T> push = earlier == null
         ? send()
@@ -1317,24 +798,10 @@ class SyncedPlaylistRepository
         : earlier.then((_) {}, onError: (Object _) {}).then((_) => send());
     _pushes[playlistId] = push;
     return push.whenComplete(() {
+      _book.pushEnded(id: id);
       if (identical(_pushes[playlistId], push)) _pushes.remove(playlistId);
     });
   }
-
-  /// [p] once a rename or membership push for it has landed: synced, unless
-  /// an earlier push for it failed. A push carries only its own change (a
-  /// Jellyfin edit sends just what it added or removed, and a Subsonic song
-  /// list goes without the name), so it landing says nothing about the one
-  /// that didn't. That one stays marked until a refresh reconciles the
-  /// playlist with the server, rather than the marker quietly going away and
-  /// the next refresh dropping the edit with no sign it never got there.
-  ///
-  /// Always a new object, though, even when nothing on it changes: a refresh
-  /// that read the server before this push landed tells that its answer is
-  /// older only by identity (see [_mergeRemote]), and by then the push has
-  /// left [_pushes]. Handing back [p] itself let that answer undo the edit.
-  static Playlist _confirmedPush(Playlist p) =>
-      playlistStepped(p, rust.PlStep.pushLanded);
 
   Playlist? _byId(String id) {
     for (final Playlist p in _playlists) {
@@ -1352,70 +819,126 @@ class SyncedPlaylistRepository
     return run;
   }
 
-  /// Saves [next] and only then makes it the playlists and emits it. Called in
-  /// turn (see [_inTurn]).
+  /// Saves [next], the list the core has staged, and only then makes it the
+  /// playlists, there and here, and emits it. Called in turn (see [_inTurn]).
   ///
   /// A save the disk refuses throws with memory, the stream and the disk all
   /// as they were: the edit is not half there, where the next save that works
   /// would write it after all. With [keepIfRefused], for what stands
   /// whatever the disk says, [next] is made current anyway before it throws.
-  Future<void> _write(List<Playlist> next, {bool keepIfRefused = false}) async {
+  Future<void> _write(
+    List<Playlist> next, {
+    List<String> imported = const <String>[],
+    bool keepIfRefused = false,
+  }) async {
     try {
       await _store.save(next);
     } catch (error) {
       if (error is LocalStoreWriteException) {
         StabilityDiagnostics.localStoreWriteFailure(error.area.name);
       }
-      if (keepIfRefused) _commit(next);
+      if (keepIfRefused) {
+        _commit(next, imported);
+      } else {
+        _book.discard();
+      }
       rethrow;
     }
-    _commit(next);
+    _commit(next, imported);
   }
 
-  void _commit(List<Playlist> next) {
+  void _commit(List<Playlist> next, List<String> imported) {
+    _book.commit(ids: _keys(imported));
     _playlists = next;
     _emit();
   }
 
-  /// Applies [transform], in turn, to the playlist with [id] as it is by then,
-  /// and saves the result: a change the listener made. Returns the playlist
-  /// it left (unchanged, with nothing saved, when [transform] hands it back as
-  /// is), or null when there is no such playlist. A refused save throws,
-  /// having changed nothing.
-  Future<Playlist?> _edit(String id, Playlist Function(Playlist) transform) =>
-      _inTurn(() => _replace(id, transform));
+  /// Saves, in turn, what [stage] makes of the playlists, then answers
+  /// [result], told whether it changed any. A refused save throws, having
+  /// changed nothing unless [keepIfRefused].
+  Future<T> _change<T>(
+    List<rust.PlNext>? Function() stage,
+    T Function(bool changed) result, {
+    String newId = '',
+    DateTime? now,
+    bool keepIfRefused = false,
+  }) =>
+      _inTurn(() async {
+        final List<Playlist> next;
+        try {
+          final List<rust.PlNext>? staged = stage();
+          if (staged == null) return result(false);
+          next = _listOf(staged, _playlists, newId: newId, now: now);
+        } catch (_) {
+          _book.discard();
+          rethrow;
+        }
+        await _write(next, keepIfRefused: keepIfRefused);
+        return result(true);
+      });
 
-  /// [_edit] for what a server answered (a create's id, a push landing or
-  /// failing): true whether or not the disk takes it, so it is kept when the
-  /// save is refused, and the next save that lands writes it. Never throws:
-  /// the listener's own change was saved already.
+  static bool _changed(bool changed) => changed;
+
+  /// [_change] for what a server answered about [id] (a create's id, a push
+  /// landing or failing): true whether or not the disk takes it, so it is
+  /// kept when the save is refused, and the next save that lands writes it.
+  /// Never throws: the listener's own change was saved already. Returns the
+  /// playlist it left, or null when there is none.
   Future<Playlist?> _record(
     String id,
-    Playlist Function(Playlist) transform,
+    List<rust.PlNext>? Function() stage,
   ) async {
     try {
-      return await _inTurn(() => _replace(id, transform, keepIfRefused: true));
+      return await _change(stage, (_) => _byId(id), keepIfRefused: true);
     } catch (_) {
       return _byId(id);
     }
   }
 
-  Future<Playlist?> _replace(
-    String id,
-    Playlist Function(Playlist) transform, {
-    bool keepIfRefused = false,
-  }) async {
-    final Playlist? current = _byId(id);
-    if (current == null) return null;
-    final Playlist next = transform(current);
-    if (identical(next, current)) return current;
-    await _write(
-      <Playlist>[
-        for (final Playlist p in _playlists) identical(p, current) ? next : p,
-      ],
-      keepIfRefused: keepIfRefused,
-    );
-    return next;
+  /// The playlists the core staged as [next], from [before]. One it imported
+  /// gets an id, added to [imported] for the core to have too; a new one of
+  /// the listener's is [newId], made at [now].
+  List<Playlist> _listOf(
+    List<rust.PlNext> next,
+    List<Playlist> before, {
+    List<String>? imported,
+    String newId = '',
+    DateTime? now,
+  }) {
+    final List<Playlist> list = <Playlist>[];
+    for (final rust.PlNext step in next) {
+      final int? from = step.from;
+      final rust.PlChanged? c = step.change;
+      final Playlist? old = from == null ? null : before[from];
+      if (c == null) {
+        if (old != null) list.add(old);
+        continue;
+      }
+      String id = old?.id ?? newId;
+      if (old == null && imported != null) imported.add(id = _newId());
+      final List<Uint16List>? tracks = c.tracks;
+      final List<SongOriginEntry>? origins = c.origins;
+      list.add(Playlist(
+        id: id,
+        name: String.fromCharCodes(c.name),
+        description: _optText(c.description),
+        source: _sourceFrom(c.source),
+        remoteId: _optText(c.remoteId),
+        trackIds: tracks == null ? old!.trackIds : _texts(tracks),
+        createdAt: old == null ? now ?? _now() : old.createdAt,
+        updatedAt: c.touched ? now ?? _now() : old?.updatedAt,
+        syncState: _stateFrom(c.state),
+        lastSyncError: _optText(c.error),
+        owner: _optText(c.owner),
+        entryOrigins: origins == null
+            ? old!.entryOrigins
+            : <String, String>{
+                for (final SongOriginEntry e in origins)
+                  String.fromCharCodes(e.key): String.fromCharCodes(e.origin),
+              },
+      ));
+    }
+    return list;
   }
 
   List<Playlist> _snapshot() => List<Playlist>.unmodifiable(_playlists);
@@ -1438,3 +961,58 @@ List<Uint16List> _keys(Iterable<String> texts) =>
 
 List<String> _texts(List<Uint16List> units) =>
     <String>[for (final Uint16List u in units) String.fromCharCodes(u)];
+
+String? _optText(Uint16List? units) =>
+    units == null ? null : String.fromCharCodes(units);
+
+rust.PlStored _stored(Playlist p) => rust.PlStored(
+      id: _key(p.id),
+      name: _key(p.name),
+      description: _optKey(p.description),
+      source: playlistSourceOf(p.source),
+      remoteId: _optKey(p.remoteId),
+      tracks: _keys(p.trackIds),
+      state: _stateOf(p.syncState),
+      error: _optKey(p.lastSyncError),
+      owner: _optKey(p.owner),
+      origins: <SongOriginEntry>[
+        for (final MapEntry<String, String> e in p.entryOrigins.entries)
+          SongOriginEntry(key: _key(e.key), origin: _key(e.value)),
+      ],
+    );
+
+rust.PlListing _listingOf(RemotePlaylistListing listing) => rust.PlListing(
+      playlists: <rust.PlRemote>[
+        for (final RemotePlaylistData p in listing.playlists)
+          rust.PlRemote(
+            remoteId: _key(p.remoteId),
+            name: _key(p.name),
+            tracks: _keys(p.trackUris),
+          ),
+      ],
+      unread: _keys(listing.unread),
+    );
+
+PlaylistSource _sourceFrom(PlSource source) => switch (source) {
+      PlSource.local => PlaylistSource.local,
+      PlSource.jellyfin => PlaylistSource.jellyfin,
+      PlSource.subsonic => PlaylistSource.subsonic,
+    };
+
+rust.PlSyncState _stateOf(PlaylistSyncState state) => switch (state) {
+      PlaylistSyncState.localOnly => rust.PlSyncState.localOnly,
+      PlaylistSyncState.synced => rust.PlSyncState.synced,
+      PlaylistSyncState.pendingCreate => rust.PlSyncState.pendingCreate,
+      PlaylistSyncState.pendingUpdate => rust.PlSyncState.pendingUpdate,
+      PlaylistSyncState.pendingDelete => rust.PlSyncState.pendingDelete,
+      PlaylistSyncState.syncFailed => rust.PlSyncState.syncFailed,
+    };
+
+PlaylistSyncState _stateFrom(rust.PlSyncState state) => switch (state) {
+      rust.PlSyncState.localOnly => PlaylistSyncState.localOnly,
+      rust.PlSyncState.synced => PlaylistSyncState.synced,
+      rust.PlSyncState.pendingCreate => PlaylistSyncState.pendingCreate,
+      rust.PlSyncState.pendingUpdate => PlaylistSyncState.pendingUpdate,
+      rust.PlSyncState.pendingDelete => PlaylistSyncState.pendingDelete,
+      rust.PlSyncState.syncFailed => PlaylistSyncState.syncFailed,
+    };

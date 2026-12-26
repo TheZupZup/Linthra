@@ -22,6 +22,7 @@ pub mod mpris;
 pub mod offline_files;
 pub mod play_reports;
 pub mod playback_policy;
+pub mod playlist_book;
 pub mod playlists;
 pub mod plex;
 pub mod reachability;
