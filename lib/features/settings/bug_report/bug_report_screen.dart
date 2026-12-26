@@ -10,6 +10,8 @@ import '../../../core/services/text_file_saver.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/loading_indicator.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'bug_report_providers.dart';
 
 /// The "Report a bug" screen.
@@ -160,7 +162,7 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
 
   Widget _form(BuildContext context, BugReportDiagnostics bundle) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final String report = _composeReport(bundle);
 
     return ListView(
@@ -252,6 +254,7 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
           children: [
             Expanded(
               child: FilledButton.tonalIcon(
+                style: neutralButtonStyle(context),
                 onPressed: _busy ? null : () => _copy(bundle),
                 icon: const Icon(Icons.copy_outlined),
                 label: Text(context.l10n.bugCopy),
@@ -368,24 +371,16 @@ class _PreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.description_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.bugPreview,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.description_outlined,
+                title: context.l10n.bugPreview),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.bugPreviewHint,

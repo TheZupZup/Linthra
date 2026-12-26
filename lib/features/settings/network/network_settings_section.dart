@@ -7,6 +7,7 @@ import '../../../app/dimens.dart';
 import '../../../core/repositories/download_preferences.dart';
 import '../../../data/repositories/download_repository_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'metered_network_wording.dart';
 
 /// Loads and persists the user's metered-network profile.
@@ -42,7 +43,7 @@ class NetworkSettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final MeteredNetworkWording wording = MeteredNetworkWording.of(context);
 
     return Card(
@@ -56,13 +57,8 @@ class NetworkSettingsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(wording.sectionIcon, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(wording.sectionTitle, style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: wording.sectionIcon, title: wording.sectionTitle),
             const SizedBox(height: AppSpacing.xs),
             Text(
               wording.sectionIntro,

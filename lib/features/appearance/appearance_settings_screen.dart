@@ -6,6 +6,7 @@ import '../../app/dimens.dart';
 import '../../data/repositories/audio_quality_probe_provider.dart';
 import '../../data/repositories/launcher_icon_service_provider.dart';
 import '../../l10n/l10n_context.dart';
+import '../../shared/widgets/settings_card_title.dart';
 import '../settings/settings_panes.dart';
 import '../support/supporter_entitlement.dart';
 import 'app_icon_controller.dart';
@@ -108,7 +109,7 @@ class _SuggestionsNote extends StatelessWidget {
         context.l10n.appearanceIdea,
         textAlign: TextAlign.center,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -124,27 +125,16 @@ class _IntroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.palette_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    context.l10n.appearanceMakeYours,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.palette_outlined,
+                title: context.l10n.appearanceMakeYours),
             const SizedBox(height: AppSpacing.sm),
             Text(
               showCustomPalette

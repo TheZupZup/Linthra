@@ -9,6 +9,7 @@ import '../../../app/external_link_launcher_provider.dart';
 import '../../../core/app_info.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'app_info_report.dart';
 import 'bug_report_email.dart';
 
@@ -42,7 +43,7 @@ class SupportSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,17 +58,9 @@ class SupportSection extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.support_agent_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(context.l10n.settingsSupportSectionTitle,
-                        style: theme.textTheme.titleMedium),
-                  ],
-                ),
+                SettingsCardTitle(
+                    icon: Icons.support_agent_outlined,
+                    title: context.l10n.settingsSupportSectionTitle),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   context.l10n.settingsSupportDescription,
@@ -174,9 +167,9 @@ class _SupportRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return ListTile(
-      leading: Icon(icon, color: theme.colorScheme.primary),
+      leading: Icon(icon),
       title: Text(label),
       subtitle: value == null ? null : Text(value!),
       trailing: trailingIcon == null

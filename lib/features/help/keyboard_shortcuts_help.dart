@@ -121,7 +121,7 @@ class _KeyboardShortcutsHelpListState
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final Map<ShortcutAction, ShortcutBinding> bindings =
         ref.watch(activeShortcutBindingsProvider);
 
@@ -178,7 +178,7 @@ class _ShortcutHelpRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final String aliases = definition.aliases
         .map((ShortcutBinding alias) => alias.label)
         .join(', ');

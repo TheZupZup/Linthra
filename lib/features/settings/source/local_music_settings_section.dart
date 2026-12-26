@@ -11,6 +11,8 @@ import '../../../core/sources/local/local_scan_report.dart';
 import '../../../data/repositories/host_platform_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/library_providers.dart';
 import '../../library/local_root_problem.dart';
 import '../../library/local_scan_report_provider.dart';
@@ -31,7 +33,7 @@ class LocalMusicSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final List<String> folders =
         ref.watch(selectedFolderControllerProvider).valueOrNull ?? <String>[];
     final LocalScanReport? report = ref.watch(localScanReportProvider);
@@ -58,17 +60,9 @@ class LocalMusicSettingsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.folder_special_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.providerLocalName,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.folder_special_outlined,
+                title: context.l10n.providerLocalName),
             const SizedBox(height: AppSpacing.xs),
             Text(
               _blurbFor(context.l10n, host),
@@ -194,7 +188,7 @@ class _AndroidPrivacyStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: theme.colorScheme.outlineVariant),
@@ -363,7 +357,7 @@ class _SelectedFolderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final bool isDeviceLibrary = location.isAndroidMediaStore;
     final LocalRootFault? fault = this.fault;
     return Column(
@@ -438,7 +432,7 @@ class _ScanSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final String? counts =
         report.hadError ? null : _counts(context.l10n, report);
     final String? hint = _hint(context.l10n, report, host, isDeviceLibrary);
@@ -555,11 +549,11 @@ class _ScanHintLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.info_outline, size: 18, color: theme.colorScheme.primary),
+        Icon(Icons.info_outline, size: 18, color: muted),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
@@ -609,6 +603,7 @@ class _FolderActions extends StatelessWidget {
           children: [
             Expanded(
               child: FilledButton.tonalIcon(
+                style: neutralButtonStyle(context),
                 onPressed: onRescan,
                 icon: const Icon(Icons.refresh),
                 label: Text(context.l10n.providerRescan),
@@ -669,7 +664,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color color =
-        isError ? theme.colorScheme.error : theme.colorScheme.primary;
+        isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

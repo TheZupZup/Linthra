@@ -13,17 +13,15 @@ void main() {
           ),
         );
 
-    testWidgets('renders its title in upper case', (tester) async {
+    testWidgets('renders its title as written', (tester) async {
       await pump(tester);
 
-      expect(find.text('STORAGE & OFFLINE'), findsOneWidget);
+      expect(find.text('Storage & offline'), findsOneWidget);
     });
 
-    testWidgets('is a heading, read as written rather than in capitals',
-        (tester) async {
-      // The capitals are a look. Some screen readers spell a capitalised word
-      // out letter by letter, and without the role a group title read like
-      // any other line of text (#460).
+    testWidgets('is a heading', (tester) async {
+      // Without the role a group title reads like any other line of text
+      // (#460).
       final SemanticsHandle handle = tester.ensureSemantics();
       await pump(tester);
 
@@ -35,7 +33,6 @@ void main() {
       expect(nodes, hasLength(1));
       final SemanticsData data = nodes.single.getSemanticsData();
       expect(data.flagsCollection.isHeader, isTrue);
-      expect(find.bySemanticsLabel('STORAGE & OFFLINE'), findsNothing);
       handle.dispose();
     });
   });

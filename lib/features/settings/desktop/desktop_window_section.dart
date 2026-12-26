@@ -5,6 +5,7 @@ import '../../../app/dimens.dart';
 import '../../../core/models/desktop_close_behavior.dart';
 import '../../../core/services/background_permission.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'close_behavior_controller.dart';
 import 'desktop_window_providers.dart';
 
@@ -20,7 +21,7 @@ class DesktopWindowSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final AsyncValue<DesktopCloseBehavior> behavior =
         ref.watch(desktopCloseBehaviorControllerProvider);
     final DesktopCloseBehavior selected =
@@ -50,17 +51,9 @@ class DesktopWindowSettingsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.desktop_windows_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.settingsDesktopWindow,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.desktop_windows_outlined,
+                title: context.l10n.settingsDesktopWindow),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.settingsDesktopWindowIntro,

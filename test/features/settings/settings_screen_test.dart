@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:linthra/app/routes.dart';
 import 'package:linthra/core/app_info.dart';
+import 'package:linthra/features/settings/hub/settings_category_tile.dart';
 import 'package:linthra/features/settings/settings_screen.dart';
 
 /// The hub renders into a router whose category routes resolve to simple markers,
@@ -81,6 +82,19 @@ void main() {
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('Diagnostics & support'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
+    });
+
+    testWidgets('only the support heart takes the accent', (tester) async {
+      await _pump(tester);
+
+      final ColorScheme colors =
+          Theme.of(tester.element(find.byType(SettingsScreen))).colorScheme;
+      final List<IconData?> accented = <IconData?>[
+        for (final SettingsCategoryTile tile
+            in tester.widgetList(find.byType(SettingsCategoryTile)))
+          if (tile.iconColor == colors.primary) tile.icon,
+      ];
+      expect(accented, <IconData>[Icons.favorite_outline]);
     });
 
     testWidgets('each category opens its page', (tester) async {

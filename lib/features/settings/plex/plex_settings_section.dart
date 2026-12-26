@@ -6,6 +6,8 @@ import '../../../core/sources/music_provider.dart';
 import '../../../core/sources/plex/plex_exception.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'plex_settings_controller.dart';
 import 'plex_settings_state.dart';
 import 'plex_sync_controller.dart';
@@ -167,22 +169,16 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.dns_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                    state.isConnected
-                        ? state.displayName
-                        : context.l10n.providerPlexName,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.dns_outlined,
+                title: state.isConnected
+                    ? state.displayName
+                    : context.l10n.providerPlexName),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.providerPlexIntro,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -306,7 +302,7 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
       Text(
         context.l10n.providerPlexBrowserHint,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
       const SizedBox(height: AppSpacing.sm),
@@ -328,7 +324,7 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
         Text(
           context.l10n.providerPlexManualHint,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -469,7 +465,7 @@ class _LinkingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -598,7 +594,7 @@ class _UserPickerViewState extends State<_UserPickerView> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     final String? pinUuid = _pinForUuid;
     if (pinUuid != null) {
@@ -681,7 +677,7 @@ class _PinEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -749,7 +745,7 @@ class _ServerPickerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     if (servers.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -837,7 +833,7 @@ class _ConnectedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -945,6 +941,7 @@ class _ConnectedView extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.md),
         FilledButton.tonalIcon(
+          style: neutralButtonStyle(context),
           onPressed: onSync,
           icon: syncState.isSyncing
               ? const SizedBox.square(
@@ -999,7 +996,7 @@ class _PickerNotice extends StatelessWidget {
           Text(
             message,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -1047,7 +1044,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color color =
-        isError ? theme.colorScheme.error : theme.colorScheme.primary;
+        isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

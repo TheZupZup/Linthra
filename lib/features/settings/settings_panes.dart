@@ -7,6 +7,7 @@ import '../../l10n/l10n_context.dart';
 import '../../shared/focus/focus_handoff.dart';
 import '../../shared/focus/focus_ring.dart';
 import '../../shared/layout/adaptive_layout.dart';
+import '../../shared/widgets/settings_section_header.dart';
 import '../support/support_actions_provider.dart';
 import 'hub/settings_categories.dart';
 import 'settings_screen.dart';
@@ -258,12 +259,8 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
         title: Text(category.title),
         selected: category == widget.selected,
         selectedTileColor: primary.withValues(alpha: 0.08),
-        tileColor: category.prominent ? primary.withValues(alpha: 0.06) : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.sm),
-          side: category.prominent
-              ? BorderSide(color: primary.withValues(alpha: 0.5))
-              : BorderSide.none,
         ),
         onTap: () => _open(category),
       ),
@@ -272,7 +269,6 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
 
   @override
   Widget build(BuildContext context) {
-    final Color primary = Theme.of(context).colorScheme.primary;
     return Material(
       child: ListView(
         key: const Key('settings_sidebar'),
@@ -282,20 +278,11 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
           for (final SettingsSection section
               in SettingsSection.values) ...<Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.xs,
+              padding: const EdgeInsets.only(
+                left: AppSpacing.sm,
+                top: AppSpacing.sm,
               ),
-              child: Text(
-                section.title(context.l10n).toUpperCase(),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: primary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                    ),
-              ),
+              child: SettingsSectionHeader(section.title(context.l10n)),
             ),
             for (final SettingsCategory category in widget.categories)
               if (category.section == section && !category.prominent)

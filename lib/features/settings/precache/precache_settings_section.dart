@@ -5,6 +5,7 @@ import '../../../app/dimens.dart';
 import '../../../core/repositories/download_preferences.dart'
     show kDefaultPrecacheCount;
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../downloads/download_providers.dart';
 
 /// The smart pre-cache card on the Settings screen.
@@ -23,7 +24,7 @@ class PrecacheSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     final AsyncValue<bool> enabled = ref.watch(smartPrecacheEnabledProvider);
     final bool isOn = enabled.valueOrNull ?? true;
@@ -39,15 +40,9 @@ class PrecacheSettingsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.auto_awesome_outlined,
-                    color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.settingsPrecache,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.auto_awesome_outlined,
+                title: context.l10n.settingsPrecache),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.settingsPrecacheIntro,

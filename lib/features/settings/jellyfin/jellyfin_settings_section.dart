@@ -7,6 +7,8 @@ import '../../../core/sources/jellyfin/jellyfin_server_capabilities.dart';
 import '../../../core/sources/source_availability.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/remote_library_refresher.dart';
 import 'jellyfin_availability_controller.dart';
 import 'jellyfin_settings_controller.dart';
@@ -167,19 +169,14 @@ class _JellyfinSettingsSectionState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.cloud_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.providerJellyfinName,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.cloud_outlined,
+                title: context.l10n.providerJellyfinName),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.providerJellyfinIntro,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -351,8 +348,7 @@ class _ConnectedView extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   if (state.serverVersion != null &&
@@ -360,8 +356,7 @@ class _ConnectedView extends StatelessWidget {
                     Text(
                       _serverVersionLine(context.l10n, state),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -393,6 +388,7 @@ class _ConnectedView extends StatelessWidget {
         // own down the same path, so this button doubles as the on-demand
         // refresh - and, after a failure, the retry below points back to it.
         FilledButton.tonalIcon(
+          style: neutralButtonStyle(context),
           onPressed: onSync,
           icon: syncState.isSyncing
               ? const SizedBox.square(
@@ -499,7 +495,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color color =
-        isError ? theme.colorScheme.error : theme.colorScheme.primary;
+        isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
