@@ -1,7 +1,6 @@
 // The player's rules, which run in the Rust core
 // (native/linthra_core/src/playback_rules.rs), through the calls the player
-// makes: what an engine error reads as, the failure it records, and what an
-// audio focus change asks for.
+// makes: what an engine error reads as and the failure it records.
 //
 // Engine errors are free text, so they are held to the cases in
 // test/fixtures/playback_error_cases.txt, which the Rust tests replay too.
@@ -10,8 +9,11 @@ import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart' show ProcessingState;
 import 'package:linthra/core/models/playback_failure.dart';
-import 'package:linthra/core/services/just_audio_playback_controller.dart';
+import 'package:linthra/core/models/playback_state.dart';
+import 'package:linthra/core/models/repeat_mode.dart';
+import 'package:linthra/core/native/api/player_desk.dart';
 import 'package:linthra/core/services/playable_uri_resolver.dart';
 import 'package:linthra/core/services/playback_failure_classifier.dart';
 import 'package:linthra/core/services/stream_interruption.dart';
@@ -187,24 +189,18 @@ void main() {
     });
   });
 
-  test('every audio focus change asks for its action', () {
-    const Map<(bool, AudioInterruptionType), AudioFocusAction> expected =
-        <(bool, AudioInterruptionType), AudioFocusAction>{
-      (true, AudioInterruptionType.pause): AudioFocusAction.pauseTransient,
-      (true, AudioInterruptionType.unknown): AudioFocusAction.pausePermanent,
-      (true, AudioInterruptionType.duck): AudioFocusAction.duck,
-      (false, AudioInterruptionType.pause): AudioFocusAction.resume,
-      (false, AudioInterruptionType.unknown): AudioFocusAction.resume,
-      (false, AudioInterruptionType.duck): AudioFocusAction.unduck,
-    };
-    expected.forEach((input, action) {
-      expect(
-        JustAudioPlaybackController.audioFocusAction(
-          AudioInterruptionEvent(input.$1, input.$2),
-        ),
-        action,
-        reason: '$input',
-      );
-    });
+  test("the player's core numbers its enums as Dart does", () {
+    List<String> names(List<Enum> values) =>
+        <String>[for (final Enum value in values) value.name];
+    expect(names(PdStatus.values), names(PlaybackStatus.values));
+    expect(names(PdProcessing.values), names(ProcessingState.values));
+    expect(names(PdRepeat.values), names(RepeatMode.values));
+    expect(names(PdFailureKind.values), names(PlaybackFailureKind.values));
+    // What `focus_action` in the core reads.
+    expect(names(AudioInterruptionType.values), <String>[
+      'pause',
+      'duck',
+      'unknown',
+    ]);
   });
 }

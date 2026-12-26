@@ -377,7 +377,7 @@ libmpv directly.
 
 What the engine is actually set to is the listener's level *times* the current
 track's ReplayGain (when normalization is on) *times* the audio-focus duck
-factor, in `JustAudioPlaybackController.engineVolumeFor`. Automatic attenuation
+factor, in `level` of `native/linthra_core/src/player_desk.rs`. Automatic attenuation
 therefore never moves the slider, and the slider never cancels a duck. Mute
 keeps the level it was at, so unmute returns to exactly it.
 

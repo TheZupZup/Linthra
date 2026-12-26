@@ -215,60 +215,6 @@ void main() {
     });
   });
 
-  group('JustAudioPlaybackController.engineVolumeFor', () {
-    double engine(
-      Track? t, {
-      bool normalizeVolume = false,
-      double volume = 1.0,
-      bool muted = false,
-      bool ducked = false,
-    }) =>
-        JustAudioPlaybackController.engineVolumeFor(
-          t,
-          normalizeVolume: normalizeVolume,
-          volume: volume,
-          muted: muted,
-          ducked: ducked,
-        );
-
-    test('full volume with nothing attenuating', () {
-      expect(engine(track()), 1.0);
-    });
-
-    test('the listener level and ReplayGain multiply', () {
-      final loud = track(gain: const ReplayGain(trackGainDb: -6.0));
-      final double normalized =
-          JustAudioPlaybackController.volumeFor(loud, normalizeVolume: true);
-
-      expect(
-        engine(loud, normalizeVolume: true, volume: 0.5),
-        closeTo(normalized * 0.5, 0.0001),
-      );
-    });
-
-    test('mute silences whatever else is applied', () {
-      final loud = track(gain: const ReplayGain(trackGainDb: -6.0));
-
-      expect(
-          engine(loud, normalizeVolume: true, volume: 0.8, muted: true), 0.0);
-    });
-
-    test('a duck attenuates the listener level without replacing it', () {
-      final double ducked = engine(track(), volume: 0.6, ducked: true);
-
-      expect(ducked, lessThan(0.6),
-          reason: 'a duck lowers whatever the listener chose');
-      expect(ducked, greaterThan(0.0),
-          reason: 'ducking stays audible, it never silences');
-    });
-
-    test('never exceeds full volume', () {
-      final quiet = track(gain: const ReplayGain(trackGainDb: 6.0));
-
-      expect(engine(quiet, normalizeVolume: true), lessThanOrEqualTo(1.0));
-    });
-  });
-
   group('PlaybackState.sanitizeVolume', () {
     test('passes an in-range level through', () {
       expect(PlaybackState.sanitizeVolume(0.35), 0.35);

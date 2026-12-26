@@ -3,10 +3,9 @@
 //! and what an audio focus change asks for.
 //!
 //! `classifyEngineError` (lib/core/services/stream_interruption.dart), the
-//! failure classifier, `PlaybackRecoveryPolicy` and
-//! `JustAudioPlaybackController.audioFocusAction` call these, held to
-//! `test/fixtures/playback_error_cases.txt`. Values cross as codes numbered
-//! like the Dart enums.
+//! failure classifier call these, held to
+//! `test/fixtures/playback_error_cases.txt`, with values crossing as codes
+//! numbered like the Dart enums. The rest is `player_desk`'s.
 
 use crate::tags::dart::is_regex_space;
 
@@ -270,21 +269,6 @@ pub enum FailureKind {
     PlaybackEngineUnavailable = 4,
 }
 
-impl FailureKind {
-    pub fn from_code(code: u8) -> Option<Self> {
-        use FailureKind::*;
-        [
-            TemporarySource,
-            LocalFileUnavailable,
-            SourceSignInRequired,
-            UnplayableMedia,
-            PlaybackEngineUnavailable,
-        ]
-        .get(usize::from(code))
-        .copied()
-    }
-}
-
 /// `PlaybackFailureCause`, in Dart's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -402,40 +386,13 @@ impl InterruptionKind {
     }
 }
 
-/// `PlaybackRecoveryStep`, in Dart's order.
+/// What the player does next, on its own, after a track failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum RecoveryStep {
     Retry = 0,
     Advance = 1,
     Settle = 2,
-}
-
-/// Where the queue would move after the failed track.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
-pub enum NextTrack {
-    /// Nowhere: the queue ends here.
-    None = 0,
-    /// Back to the failed track itself (repeat-one, or a queue of one).
-    Same = 1,
-    /// To a track that already failed in this streak.
-    FailedBefore = 2,
-    /// To a track that hasn't failed yet.
-    Fresh = 3,
-}
-
-impl NextTrack {
-    pub fn from_code(code: u8) -> Option<Self> {
-        [
-            NextTrack::None,
-            NextTrack::Same,
-            NextTrack::FailedBefore,
-            NextTrack::Fresh,
-        ]
-        .get(usize::from(code))
-        .copied()
-    }
 }
 
 /// `PlaybackRecoveryPolicy`'s limits, in milliseconds.
@@ -464,13 +421,14 @@ impl RecoveryPolicy {
     /// failures into the streak: retry it once (only the first temporary
     /// failure of a streak, and only once), move on with a countdown, or
     /// stop. An engine failure stops at once, since every track plays through
-    /// the same engine.
+    /// the same engine. `has_next` when the queue has a track to move to that
+    /// hasn't failed in this streak.
     pub fn decide(
         &self,
         kind: FailureKind,
         failures_before: u32,
         retry_spent: bool,
-        next: NextTrack,
+        has_next: bool,
     ) -> (RecoveryStep, u64) {
         if kind == FailureKind::PlaybackEngineUnavailable {
             return (RecoveryStep::Settle, 0);
@@ -479,14 +437,14 @@ impl RecoveryPolicy {
             return (RecoveryStep::Retry, self.retry_delay_ms);
         }
         let failures = failures_before.saturating_add(1);
-        if failures >= self.max_consecutive_failures || next != NextTrack::Fresh {
+        if failures >= self.max_consecutive_failures || !has_next {
             return (RecoveryStep::Settle, 0);
         }
         (RecoveryStep::Advance, self.delay_before_advance(failures))
     }
 }
 
-/// `AudioFocusAction`, in Dart's order.
+/// What a focus change asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum FocusAction {
@@ -548,37 +506,27 @@ mod tests {
             max_consecutive_failures: 6,
         };
         assert_eq!(
-            policy.decide(FailureKind::TemporarySource, 0, false, NextTrack::Fresh),
+            policy.decide(FailureKind::TemporarySource, 0, false, true),
             (RecoveryStep::Retry, 10_000)
         );
         assert_eq!(
-            policy.decide(FailureKind::TemporarySource, 0, true, NextTrack::Fresh),
+            policy.decide(FailureKind::TemporarySource, 0, true, true),
             (RecoveryStep::Advance, 5_000)
         );
         assert_eq!(
-            policy.decide(FailureKind::UnplayableMedia, 2, false, NextTrack::Fresh),
+            policy.decide(FailureKind::UnplayableMedia, 2, false, true),
             (RecoveryStep::Advance, 20_000)
         );
         assert_eq!(
-            policy.decide(FailureKind::UnplayableMedia, 5, false, NextTrack::Fresh),
+            policy.decide(FailureKind::UnplayableMedia, 5, false, true),
             (RecoveryStep::Settle, 0)
         );
         assert_eq!(
-            policy.decide(
-                FailureKind::UnplayableMedia,
-                0,
-                false,
-                NextTrack::FailedBefore
-            ),
+            policy.decide(FailureKind::UnplayableMedia, 0, false, false),
             (RecoveryStep::Settle, 0)
         );
         assert_eq!(
-            policy.decide(
-                FailureKind::PlaybackEngineUnavailable,
-                0,
-                false,
-                NextTrack::Fresh
-            ),
+            policy.decide(FailureKind::PlaybackEngineUnavailable, 0, false, true),
             (RecoveryStep::Settle, 0)
         );
     }
