@@ -1,12 +1,14 @@
 //! What it takes for a receiver to be believed. Every certificate and key is
 //! made up (`testing.rs`).
 
+use std::sync::LazyLock;
+
 use super::certificate::Untrusted;
-use super::device_auth::{self, Refused, GOOGLE};
+use super::device_auth::{self, Nonce, Refused, GOOGLE};
 use super::revocation::{self, sha256, Revoked};
 use super::testing::*;
 
-const NONCE: [u8; 16] = *b"0123456789abcdef";
+static NONCE: LazyLock<Nonce> = LazyLock::new(|| device_auth::nonce().unwrap());
 
 fn peer() -> Vec<u8> {
     connection().signed(&CONNECTION_KEY, &CONNECTION_KEY)
@@ -54,7 +56,7 @@ fn a_proof_only_fits_the_connection_it_was_made_for() {
 #[test]
 fn a_proof_for_another_question_is_refused() {
     let peer = peer();
-    let other = *b"fedcba9876543210";
+    let other = device_auth::nonce().unwrap();
     let proof = Proof::new(&other, &peer);
     assert_eq!(proof.verify(&NONCE, &peer, now()), Err(Refused::WrongNonce));
 
@@ -223,7 +225,7 @@ fn papers(own: &Paper, maker: &Paper, at: i64) -> Result<(), Untrusted> {
     match proof.verify(&NONCE, &peer, at) {
         Ok(_) => Ok(()),
         Err(Refused::Certificate(why)) => Err(why),
-        Err(other) => panic!("{other:?}"),
+        Err(_) => panic!("refused for something else than its certificates"),
     }
 }
 

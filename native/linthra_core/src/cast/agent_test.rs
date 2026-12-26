@@ -398,7 +398,7 @@ fn the_receiver_gets_the_music_and_not_the_login() {
     assert_eq!((status.as_str(), body.as_slice()), ("200", &b"PNG"[..]));
 
     // Nothing of the server or the account got through, in any of it.
-    for secret in [
+    for private in [
         "alice",
         "5ebe2294",
         "c19b2d",
@@ -407,7 +407,10 @@ fn the_receiver_gets_the_music_and_not_the_login() {
         "secret",
         "server:",
     ] {
-        assert!(!everything.contains(secret), "{secret} in {everything}");
+        assert!(
+            !everything.contains(private),
+            "it got through: {everything}"
+        );
     }
 }
 

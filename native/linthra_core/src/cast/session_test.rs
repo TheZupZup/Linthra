@@ -1,6 +1,8 @@
 //! A session driven by hand: the tests play the receiver and move the clock.
 
-use super::device_auth::Refused;
+use std::sync::LazyLock;
+
+use super::device_auth::{self, Nonce, Refused};
 use super::session::*;
 use super::testing::*;
 use super::wire::{Message, Payload, Unframer};
@@ -10,7 +12,7 @@ const PLATFORM: &str = "urn:x-cast:com.google.cast.receiver";
 const MEDIA: &str = "urn:x-cast:com.google.cast.media";
 const HEARTBEAT: &str = "urn:x-cast:com.google.cast.tp.heartbeat";
 const CONNECTION: &str = "urn:x-cast:com.google.cast.tp.connection";
-const NONCE: [u8; 16] = [5; 16];
+static NONCE: LazyLock<Nonce> = LazyLock::new(|| device_auth::nonce().unwrap());
 
 struct Table {
     session: Session<'static>,
@@ -32,7 +34,7 @@ impl Table {
     fn new(known: Option<String>) -> Self {
         let peer = connection().signed(&CONNECTION_KEY, &CONNECTION_KEY);
         Table {
-            session: Session::new(static_roots(), peer.clone(), NONCE, known, 0),
+            session: Session::new(static_roots(), peer.clone(), *NONCE, known, 0),
             peer,
             now: 0,
         }
