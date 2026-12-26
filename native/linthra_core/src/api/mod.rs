@@ -4,6 +4,7 @@
 
 pub mod audiobookshelf;
 pub mod caches;
+pub mod cast;
 pub mod catalog;
 pub mod core;
 pub mod diagnostics;

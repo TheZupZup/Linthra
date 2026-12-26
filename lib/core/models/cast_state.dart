@@ -22,9 +22,52 @@ enum CastAvailability {
   /// Connected to a device; playback should be handed off to it.
   connected,
 
-  /// Discovery or connection failed. [CastState.message] carries a friendly,
-  /// secret-free explanation for the sheet to show.
+  /// Discovery or connection failed. [CastState.notice] says why.
   error,
+}
+
+/// Something the cast sheet has to say. Worded by the UI (`castNoticeText`), in
+/// the user's language.
+enum CastNotice {
+  /// The network couldn't be searched.
+  searchFailed,
+
+  /// Android doesn't let Linthra on the local network (Android 17 asks).
+  localNetworkOff,
+
+  /// The device can't be reached.
+  unreachable,
+
+  /// The device couldn't prove it is a genuine Cast device.
+  notGenuine,
+
+  /// It isn't the device that was used under this name before.
+  changedDevice,
+
+  /// What device this was before can't be read or written, so it can't be
+  /// checked.
+  cannotRemember,
+
+  /// The device is there, and wouldn't start its player.
+  noPlayer,
+
+  /// The connection to the device was lost.
+  connectionLost,
+
+  /// Casting was stopped, or taken over, from somewhere else.
+  stoppedElsewhere,
+
+  /// The current track is a file on this device.
+  localTrack,
+
+  /// The track's server needs a new sign-in.
+  signInNeeded,
+
+  /// The track's server can't provide it right now.
+  trackUnavailable,
+
+  /// The device wouldn't play the track.
+  trackNotPlayed,
 }
 
 /// A discoverable cast target (e.g. a Chromecast). Identity is its [id] so the
@@ -54,7 +97,7 @@ class CastState {
     this.availability = CastAvailability.unavailable,
     this.devices = const <CastDevice>[],
     this.connectedDevice,
-    this.message,
+    this.notice,
     this.isCasting = false,
     this.volume,
     this.muted = false,
@@ -74,11 +117,10 @@ class CastState {
   /// otherwise.
   final CastDevice? connectedDevice;
 
-  /// A friendly, secret-free note for the sheet to show: the [error]
-  /// explanation, or a non-fatal notice while connected (e.g. the current track
-  /// is a local file that cannot be cast). Never carries a token or an
-  /// authenticated URL.
-  final String? message;
+  /// What the sheet should tell the user: why it went wrong
+  /// ([CastAvailability.error]), why the last session ended, or, while
+  /// connected, why the current track isn't playing on the device.
+  final CastNotice? notice;
 
   /// Whether a real handoff is in effect: connected *and* the current track's
   /// media has been loaded onto the receiver, so the receiver is the active
@@ -122,7 +164,7 @@ class CastState {
     CastAvailability? availability,
     List<CastDevice>? devices,
     CastDevice? connectedDevice,
-    String? message,
+    CastNotice? notice,
     bool? isCasting,
     double? volume,
     bool? muted,
@@ -132,7 +174,7 @@ class CastState {
       availability: availability ?? this.availability,
       devices: devices ?? this.devices,
       connectedDevice: connectedDevice ?? this.connectedDevice,
-      message: message ?? this.message,
+      notice: notice ?? this.notice,
       isCasting: isCasting ?? this.isCasting,
       volume: volume ?? this.volume,
       muted: muted ?? this.muted,
@@ -148,7 +190,7 @@ class CastState {
           other.availability == availability &&
           listEquals(other.devices, devices) &&
           other.connectedDevice == connectedDevice &&
-          other.message == message &&
+          other.notice == notice &&
           other.isCasting == isCasting &&
           other.volume == volume &&
           other.muted == muted &&
@@ -159,7 +201,7 @@ class CastState {
         availability,
         Object.hashAll(devices),
         connectedDevice,
-        message,
+        notice,
         isCasting,
         volume,
         muted,

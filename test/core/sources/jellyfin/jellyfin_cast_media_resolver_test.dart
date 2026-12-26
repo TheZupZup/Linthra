@@ -147,7 +147,7 @@ void main() {
           await JellyfinCastMediaResolver(() => source).resolve(_jellyfinTrack);
           fail('expected a CastMediaException');
         } on CastMediaException catch (e) {
-          return e.message;
+          return e.toString();
         }
       }
 

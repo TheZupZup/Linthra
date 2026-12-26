@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `position`
+// These functions are ignored because they are not marked as `pub`: `build_on_media_worker`, `position`
 
 /// `id` as a page container, or none when it is not a well-formed one.
 MediaBrowsePageData? mediaIdBrowsePage({required List<int> id}) =>

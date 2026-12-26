@@ -1,101 +1,77 @@
 # Verifying a release's artifacts
 
 A green CI run says the *tree* was in the state we think it was. It does not say
-the file a user installs was built from that tree. For an ordinary release that
-gap is theoretical. For a security maintenance release it is the whole point: the
-release exists to put a safeguard on people's phones, so "the safeguard is in the
-distributed binary" has to be checked against the binary.
+the file a user installs was built from that tree. For what a security promise
+rests on, that gap matters, so the shipped file is checked too.
 
-This page is how that check is run, what it is worth, and the record of the
-releases it has been run on. The safeguard in question is the Cast security
-containment - casting is withheld from shipped builds while a reported security
-issue is resolved. See [cast.md](../features/cast.md#temporary-containment); the report
-itself stays in the private advisory.
+The promise here is the one about [casting](../features/cast.md): a Chromecast
+never gets a server address or a login, and has to prove that it is genuine
+before it gets anything. The [cast agent](../design/cast-agent.md) keeps it, so
+what is checked is that the shipped app casts with that agent, and that the
+agent trusts Google's roots and no others in their place.
 
 ## The check
 
-`scripts/verify_release_containment.py` reads an APK, an AAB, the Linux
-tarball, or the Linux `.flatpak` bundle, pulls out every compiled Dart payload
-inside it (`libapp.so`, one per ABI on Android), and searches those bytes for:
+`scripts/verify_release_cast.py` reads an APK, an AAB, the Linux tarball, or
+the Linux `.flatpak` bundle, and looks in both of Linthra's own libraries, for
+every ABI:
 
-- **the containment message**, exactly as `CastContainment.userMessage` spells it
-  in the checkout the script runs from. It is a compile-time constant reached
-  only through the contained production wiring, so it is compiled into the
-  snapshot while containment holds and folded away when it does not;
-- **`UnavailableCastService`**, the service the contained wiring binds; and
-- **the absence** of `DefaultCastService`, `ChromecastCastTransport`, and the
-  Cast protocol namespaces the live transport talks. Nothing constructs them
-  while containment holds, so tree shaking drops them.
+- **the compiled Dart** (`libapp.so`) hands casting to `AgentCastTransport` and
+  has nothing of the Cast protocol in it;
+- **the Rust core** (`liblinthra_core.so`) asks a device for its proof, and has
+  the three root certificates in it, byte for byte as the source tree has them.
 
-A `.flatpak` is an OSTree static delta rather than an archive, so the payloads
-are read by unpacking the bundle with the extractor in
-`scripts/flatpak_bundle.py` - one way of opening a bundle, shared with the
-packaging checks. It needs `flatpak` and `ostree` on the machine running it,
-installs nothing, and touches no Flatpak installation; a missing tool is an
-error, not a skipped check.
+A `.flatpak` is an OSTree static delta rather than an archive, so it is unpacked
+with the extractor in `scripts/flatpak_bundle.py`. That needs `flatpak` and
+`ostree` on the machine running it, installs nothing, and touches no Flatpak
+installation; a missing tool is an error, not a skipped check.
 
 It prints each artifact's SHA-256, and `--json` writes the same record to a file.
 
-Run it on a published release like this:
+Run it on a published release like this, from a checkout of the commit it was
+built from (or give that checkout with `--tree`):
 
 ```sh
-gh release download v0.2.6 --repo TheZupZup/Linthra --dir /tmp/linthra-v0.2.6
-python3 scripts/verify_release_containment.py \
-  --json /tmp/linthra-v0.2.6/containment.json \
-  /tmp/linthra-v0.2.6/*.apk /tmp/linthra-v0.2.6/*.aab /tmp/linthra-v0.2.6/*.tar.gz
+gh release download <tag> --repo TheZupZup/Linthra --dir /tmp/linthra-release
+python3 scripts/verify_release_cast.py \
+  --json /tmp/linthra-release/record.json \
+  /tmp/linthra-release/*.apk /tmp/linthra-release/*.aab \
+  /tmp/linthra-release/*.tar.gz /tmp/linthra-release/*.flatpak
 ```
-
-From `v0.2.7` on a Release also carries a `.flatpak` bundle; add
-`/tmp/linthra-<tag>/*.flatpak` to that command to check it too.
-
-Run it from a checkout of the commit the release was built from: the expected
-message is read from that checkout's `cast_containment.dart`, so checking an old
-release from today's `main` compares against today's copy.
 
 ### What it proves, and what it does not
 
-It is a byte search over a compiled snapshot. What a green run really says is
-"this artifact was built from a tree whose containment constants were still
-reachable, and it carries none of the live-cast strings we know to look for". It
-cannot see a bypass that leaves every string in place, anything outside the Dart
-snapshot (platform channels, native libraries, a plugin's own Java/Kotlin), or
-whether an absent string is absent because the code is gone or because this build
-stored it differently.
+It is a byte search. It says that the artifact was built from a tree with the
+agent in it and with these roots. It cannot see a second way to cast under a
+name it doesn't know, or what the code does with the bytes it finds.
 
-The behavioural evidence is still the test suite -
-`test/app/production_cast_containment_test.dart` drives the real production
-wiring per platform, and `test/core/services/cast/cast_containment_test.dart`
-calls the transport directly - at the commit the artifact is built from. What
-this script adds is the one thing those cannot give: it looks at the file that is
-actually distributed, so a release built from some other tree, or an artifact
-swapped after the fact, does not pass quietly.
+The evidence for that is the test suite at the commit the artifact is built
+from: the agent's own tests in `native/linthra_core/src/cast/`,
+`test/app/production_cast_test.dart` for what a shipped build is wired to, and
+`test/tooling/cast_agent_boundary_test.dart`, which keeps any other Cast client
+out of the app. What this script adds is the one thing those cannot give: it
+looks at the file that is actually distributed.
 
-It fails closed. An artifact with no readable Dart payload, an unknown file type,
-an unreadable archive, or a message it cannot parse out of the Dart source all
+It fails closed. An artifact without one of the two libraries, an unknown file
+type, an unreadable archive, or a tree it cannot tell what to expect from all
 exit non-zero rather than reporting a pass.
 
 ## Where it runs
 
 | When | Where | What it checks |
 | --- | --- | --- |
-| Every PR and push | `ci.yml` ▸ *Cast containment markers* | The verifier's own unit tests (`test/tooling/verify_release_containment_test.py`), on synthetic artifacts, so a change that stops it catching an uncontained build is caught here. |
-| Every release build | `android-release-build.yml` ▸ *Verify the built artifacts carry the Cast containment* | The APK/AAB in `dist/`, before they are uploaded anywhere. |
-| Every Linux release build | `linux-desktop-build.yml` ▸ *Verify the archive carries the Cast containment* | The `.tar.gz`, before it is attached to the Release - the Release is already public by then, so an artifact that fails the check must never become downloadable from it. |
-| Every Flatpak release build | `flatpak-build.yml` ▸ *Verify the bundle carries the Cast containment* | The `.flatpak` bundle, before it is attached to the Release, for the same reason. The bundle is also checked against its own manifest first (`scripts/flatpak_bundle.py verify`) - see [release-process.md §4b](release-process.md#4b-linux-flatpak-bundle-dispatched-alongside-the-android-and-linux-builds). |
+| Every PR and push | `ci.yml` ▸ *Artifact checks* | The verifier's own tests (`test/tooling/verify_release_cast_test.py`), on synthetic artifacts, so a change that stops it catching a bad build is caught here. |
+| Every release build | `android-release-build.yml` ▸ *Verify what the built artifacts cast with* | The APK/AAB in `dist/`, before they are uploaded anywhere. |
+| Every Linux release build | `linux-desktop-build.yml` ▸ *Verify what the archive casts with* | The `.tar.gz`, before it is attached to the Release - the Release is already public by then, so an artifact that fails the check must never become downloadable from it. |
+| Every Flatpak release build | `flatpak-build.yml` ▸ *Verify what the bundle casts with* | The `.flatpak` bundle, before it is attached to the Release, for the same reason. The bundle is also checked against its own manifest first (`scripts/flatpak_bundle.py verify`) - see [release-process.md §4b](release-process.md#4b-linux-flatpak-bundle-dispatched-alongside-the-android-and-linux-builds). |
+| Stable publication | `publish-stable-release.yml` ▸ *Verify what the published artifacts cast with* | The assets downloaded back from the published GitHub Release, with every SHA-256 written into the job summary. |
 
 Each of those release builds checks out the tag it is building, so the script
 itself comes from a second, script-only checkout of the revision the workflow is
-running from, and `--containment-source` points it at the *built* tree's
-`cast_containment.dart`. That way rebuilding an existing release is still
-verified, against that release's own message, even though its tree predates the
-verifier. The one case with nothing to check is a tag from before the
-containment existed at all: there the step says so and continues, because those
-artifacts never carried a message to look for.
-| Stable publication | `publish-stable-release.yml` ▸ *Verify the published artifacts carry the Cast containment* | The assets downloaded back from the published GitHub Release, with every SHA-256 written into the job summary. |
-
-The source-level tripwire (`scripts/check_cast_containment.py`, also in `ci.yml`)
-is unchanged and still the first line: it greps the tree for the markers of the
-three containment layers. This is its artifact-level twin, not its replacement.
+running from, and `--tree` points it at the *built* tree. Rebuilding an existing
+release is still verified that way, against what that release had to be. A tag
+from before `v0.2.6` has nothing to check: there the step says so and
+continues.
 
 ## Record: `v0.2.6` (security maintenance release)
 
@@ -112,8 +88,10 @@ release for its own sake.
 | Published | 2026-09-08 |
 | Release notes | [docs/release-notes/v0.2.6.md](../release-notes/v0.2.6.md) |
 
-Every published asset was downloaded from the Release and verified with the
-script above. Digests are of the assets as published:
+Casting was switched off from this release until the
+[cast agent](../design/cast-agent.md) replaced it. Every published asset was
+downloaded from the Release and checked for that: the message saying so has to
+be in the compiled app, and the old cast code must not be. Digests are of the assets as published:
 
 | Asset | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -142,13 +120,3 @@ The user-facing message, the disclosure timing, and any credential-rotation
 guidance are coordinated in the private advisory. Nothing in this repository
 claims that exploitation or credential theft occurred; there is no evidence of
 either, and saying otherwise without it would be its own harm.
-
-## When containment is lifted
-
-The reviewed restoration ([#575](https://github.com/TheZupZup/Linthra/issues/575))
-changes `CastContainment`, the production wiring, the transport guards and
-`scripts/check_cast_containment.py` in one pull request. It must update this
-verifier too - its markers describe a contained build, so after restoration they
-describe nothing. That edit is one of the signals a reviewer should look for, the
-same way the tripwire's is. Until then, an artifact that does not verify is not
-published.

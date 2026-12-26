@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Remembers which receiver certificate a given cast device presented, so that
 /// "a genuine Cast device" can be narrowed to "*your* Cast device".
 ///
-/// Receiver authentication (`CastReceiverAuthenticator`) answers a different
+/// The check the cast agent makes answers a different
 /// question than people assume. Cast's device authentication proves that the
 /// thing on the other end holds a manufacturer certificate chaining to a Cast
 /// root: it is a real, licensed receiver. It does not prove that it is the
@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart';
 /// used, the fingerprint of the certificate it proved itself with is recorded
 /// against it; every later connection has to present the same one. It is
 /// trust-on-first-use, with all of that model's limits (see
-/// docs/design/cast-hardened.md), and it is still the difference between
+/// docs/design/cast-agent.md), and it is still the difference between
 /// noticing a swapped receiver and never being able to.
 ///
 /// Fingerprints are not secrets. They are digests of a certificate the device
@@ -53,8 +53,7 @@ abstract interface class CastReceiverPinStore {
 ///
 /// This is the default so that the absence of a configured store can never mean
 /// the absence of pinning: the worst case is a shorter memory, not a missing
-/// check. A restored cast feature is expected to supply a persistent store; see
-/// docs/design/cast-hardened.md.
+/// check. The app uses one that lasts.
 class InMemoryCastReceiverPinStore implements CastReceiverPinStore {
   InMemoryCastReceiverPinStore();
 

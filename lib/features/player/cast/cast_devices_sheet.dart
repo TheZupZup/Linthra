@@ -10,17 +10,14 @@ import '../../../data/repositories/cast_receiver_pin_store_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../settings/local_network/local_network_providers.dart';
 import 'cast_providers.dart';
 
 /// The cast target picker, opened from the now-playing [CastButton].
 ///
-/// It renders honestly from [castStateProvider]: when casting is unavailable it
-/// shows a calm explanation rather than an empty or fake device list - the
-/// platform has no backend, or (with a [CastState.message]) casting is
-/// temporarily withheld by the security containment.
-/// When a real backend lands, the same sheet lists discovered devices and lets
-/// the user connect/disconnect - no UI changes needed. Discovery is started
-/// while the sheet is open and stopped when it closes.
+/// It renders honestly from [castStateProvider]: where casting is unavailable it
+/// says so rather than showing an empty device list. Devices are searched for
+/// while the sheet is open.
 class CastDevicesSheet extends ConsumerStatefulWidget {
   const CastDevicesSheet({super.key});
 
@@ -105,59 +102,19 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!state.isAvailable) {
-      // A carried message means casting is off for a reason of its own (the
-      // security containment) rather than unsupported by the platform, so it
-      // replaces the platform copy: telling an Android user to "try a supported
-      // platform" would be untrue and unhelpful.
-      final String? reason = state.message;
-      return Padding(
+      return SingleChildScrollView(
         padding: _pad,
         child: EmptyState(
           icon: Icons.cast,
-          title: reason != null
-              ? context.l10n.castTemporarilyUnavailable
-              : context.l10n.castNotAvailableHere,
-          message: reason ?? context.l10n.castNeedsMobile,
-        ),
-      );
-    }
-
-    if (state.hasError) {
-      // A failed connection keeps the list the device was picked from, because
-      // the list is where the user acts next. It is the retry, and for
-      // [CastTrustFailureKind.changedReceiver] it is also the recovery: that
-      // refusal tells the user to forget the device "in the cast list", so
-      // replacing the list with an empty state would take away the one place
-      // the message points at. Discovery failing with nothing found still lands
-      // on the empty state below.
-      if (state.devices.isNotEmpty) {
-        return const _DeviceList();
-      }
-      final CastService service = ref.read(castServiceProvider);
-      return Padding(
-        padding: _pad,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            EmptyState(
-              icon: Icons.cast,
-              title: context.l10n.castNoDevices,
-              message: state.message ?? context.l10n.castSameWifi,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextButton.icon(
-              onPressed: service.startDiscovery,
-              icon: const Icon(Icons.refresh),
-              label: Text(context.l10n.castSearchAgain),
-            ),
-          ],
+          title: context.l10n.castNotAvailableHere,
+          message: context.l10n.castNeedsMobile,
         ),
       );
     }
 
     if (state.isConnecting) {
       final String name = state.connectedDevice?.name ?? 'device';
-      return Padding(
+      return SingleChildScrollView(
         padding: _pad,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -170,15 +127,21 @@ class _Body extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              onPressed: ref.read(castServiceProvider).disconnect,
+              child: Text(context.l10n.commonCancel),
+            ),
           ],
         ),
       );
     }
 
-    final devices = state.devices;
-    if (devices.isEmpty) {
+    // A failed connection keeps the list the device was picked from: it is
+    // where to try again, and where a replaced device can be forgotten.
+    if (state.devices.isEmpty && !state.isConnected) {
       if (state.isDiscovering) {
-        return Padding(
+        return SingleChildScrollView(
           padding: _pad,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -191,12 +154,29 @@ class _Body extends ConsumerWidget {
           ),
         );
       }
-      return Padding(
+      final CastNotice? notice = state.notice;
+      return SingleChildScrollView(
         padding: _pad,
-        child: EmptyState(
-          icon: Icons.cast,
-          title: context.l10n.castNoDevicesFound,
-          message: context.l10n.castSameWifi,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EmptyState(
+              icon: Icons.cast,
+              title: context.l10n.castNoDevicesFound,
+              message: notice == null
+                  ? context.l10n.castSameWifi
+                  : castNoticeText(context.l10n, notice),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            // Android stops asking after two refusals, and then its settings
+            // are the only way.
+            if (notice == CastNotice.localNetworkOff)
+              FilledButton(
+                onPressed: ref.read(localNetworkAccessProvider).openAppSettings,
+                child: Text(context.l10n.settingsOpenAndroidSettings),
+              ),
+            const _SearchAgain(),
+          ],
         ),
       );
     }
@@ -205,10 +185,36 @@ class _Body extends ConsumerWidget {
   }
 }
 
-/// The discovered devices, plus whatever note the current state carries.
-///
-/// Shared by the ordinary listing and by the error state, which keeps its list
-/// (see [_Body]) so a refusal can be acted on where it was caused.
+class _SearchAgain extends ConsumerWidget {
+  const _SearchAgain();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => TextButton.icon(
+        onPressed: ref.read(castServiceProvider).startDiscovery,
+        icon: const Icon(Icons.refresh),
+        label: Text(context.l10n.castSearchAgain),
+      );
+}
+
+/// What the sheet says for [notice].
+String castNoticeText(AppLocalizations l10n, CastNotice notice) =>
+    switch (notice) {
+      CastNotice.searchFailed => l10n.castNoticeSearchFailed,
+      CastNotice.localNetworkOff => l10n.castNoticeLocalNetworkOff,
+      CastNotice.unreachable => l10n.castNoticeUnreachable,
+      CastNotice.notGenuine => l10n.castNoticeNotGenuine,
+      CastNotice.changedDevice => l10n.castNoticeChangedDevice,
+      CastNotice.cannotRemember => l10n.castNoticeCannotRemember,
+      CastNotice.noPlayer => l10n.castNoticeNoPlayer,
+      CastNotice.connectionLost => l10n.castNoticeConnectionLost,
+      CastNotice.stoppedElsewhere => l10n.castNoticeStoppedElsewhere,
+      CastNotice.localTrack => l10n.castNoticeLocalTrack,
+      CastNotice.signInNeeded => l10n.castNoticeSignInNeeded,
+      CastNotice.trackUnavailable => l10n.castNoticeTrackUnavailable,
+      CastNotice.trackNotPlayed => l10n.castNoticeTrackNotPlayed,
+    };
+
+/// The discovered devices, plus whatever the current state has to say.
 class _DeviceList extends ConsumerWidget {
   const _DeviceList();
 
@@ -218,23 +224,49 @@ class _DeviceList extends ConsumerWidget {
     final CastState state =
         ref.watch(castStateProvider).valueOrNull ?? service.state;
 
+    final CastNotice? notice = state.notice;
+    final CastDevice? connected = state.connectedDevice;
+
     return ListView(
       shrinkWrap: true,
       children: [
+        if (state.isDiscovering) const LinearProgressIndicator(minHeight: 2),
         // Whatever the state has to say, above the list it is about: a
         // non-fatal notice while connected (the current track is a local file
         // that can't be cast), or the reason the last connection was refused.
-        if (state.message != null) _Notice(message: state.message!),
+        if (notice != null)
+          _Notice(message: castNoticeText(context.l10n, notice)),
         // Cast device volume, only while connected, since it controls the
         // receiver's own volume (not the phone's).
         if (state.isConnected)
           CastVolumeControls(state: state, service: service),
-        for (final CastDevice device in state.devices)
+        // The connected one always has its row: that is where Disconnect is.
+        for (final CastDevice device in <CastDevice>[
+          if (connected != null && !state.devices.contains(connected))
+            connected,
+          ...state.devices,
+        ])
           _DeviceTile(
             device: device,
             isConnected: state.connectedDevice == device,
             service: service,
           ),
+        // The one that is wanted may have been slow to answer.
+        if (!state.isDiscovering && !state.isConnected) const _SearchAgain(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Text(
+            context.l10n.castPrivacy,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ),
       ],
     );
   }
@@ -268,7 +300,7 @@ class _DeviceTileState extends ConsumerState<_DeviceTile> {
   /// cannot see (the next connection trusts whichever receiver answers, exactly
   /// as a first use does), so it is confirmed rather than done on a tap, and
   /// the dialog says what it costs. Nothing in the trust path calls this: see
-  /// [CastReceiverPinStore.forget] and docs/design/cast-hardened.md.
+  /// [CastReceiverPinStore.forget] and docs/design/cast-agent.md.
   Future<void> _forget() async {
     final AppLocalizations l10n = context.l10n;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -365,8 +397,7 @@ class _DeviceTileState extends ConsumerState<_DeviceTile> {
 /// Cast device volume controls, shown in the sheet while connected.
 ///
 /// Drives the receiver's *own* volume entirely through [CastService] - never a
-/// cast SDK directly - so a command failure can't break playback (the service
-/// swallows it and surfaces a calm notice). It follows live volume updates from
+/// cast SDK directly. It follows live volume updates from
 /// [CastState] (which the sheet watches) while tracking the in-progress drag
 /// locally, mirroring [PlaybackProgressBar]. When the device doesn't support
 /// volume control ([CastState.supportsVolumeControl] false) the slider and mute

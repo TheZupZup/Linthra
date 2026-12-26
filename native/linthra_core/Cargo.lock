@@ -618,6 +618,7 @@ version = "0.1.0"
 dependencies = [
  "flutter_rust_bridge",
  "jni",
+ "libc",
  "md-5 0.11.0",
  "ring",
  "rusqlite",

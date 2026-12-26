@@ -156,7 +156,7 @@ The short version: there's nothing to declare.
 | Ads           | No  | No ad libraries or code. |
 | Tracking      | No  | No telemetry/analytics/crash SDK; on-device signals only; nothing is auto-sent. |
 | NonFreeAdd    | No  | It promotes or installs no non-free add-ons. |
-| NonFreeDep    | No  | All 160 resolved lockfile entries are free software (one MPL-2.0, rest permissive); playback is AndroidX Media3 (Apache-2.0); Cast is pure-Dart, not the GMS Cast SDK. |
+| NonFreeDep    | No  | All 140 resolved lockfile entries are free software (one MPL-2.0, rest permissive); playback is AndroidX Media3 (Apache-2.0); Cast is Linthra's own Rust client, not the GMS Cast SDK. |
 | NonFreeNet    | No  | The local-first core needs no network; Jellyfin/Navidrome/Subsonic are optional, user-supplied, free-software servers - none bundled, promoted, or required. |
 | UpstreamNonFree | No | The repo is entirely AGPL-3.0-or-later; the icons are generated from a committed SVG. |
 | KnownVuln     | No  | Nothing in the resolved tree was a known-vulnerable version at audit time; F-Droid's scanner re-checks. |

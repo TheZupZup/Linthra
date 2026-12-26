@@ -16,6 +16,7 @@ pub mod audiobookshelf;
 pub mod cache_eviction;
 #[cfg(test)]
 mod cache_eviction_cases_test;
+pub mod cast;
 pub mod catalog;
 pub mod cue_sheet;
 mod dart_num;

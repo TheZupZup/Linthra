@@ -1,73 +1,94 @@
 import '../../models/cast_media.dart';
 import '../../models/cast_playback_status.dart';
-import '../../models/cast_state.dart';
 import '../../models/cast_volume.dart';
+import '../../native/api/cast.dart' show CastEnd;
+import 'cast_discovery.dart';
 
-/// The low-level cast plumbing [DefaultCastService] drives, isolated behind an
-/// interface so the orchestration logic (discovery → state, connect → handoff,
-/// disconnect → resume local) is unit-testable with a fake, while the one real
-/// implementation that talks to the cast SDK ([ChromecastCastTransport]) stays a
-/// thin, swappable adapter - exactly how [JustAudioPlaybackController] hides
-/// `just_audio` behind [PlaybackController].
-///
-/// This split is what lets the network-touching parts (mDNS discovery, the TLS
-/// cast socket) live in code that can't run on a test host, while everything
-/// that decides *what* to do - including resolving and handing off the current
-/// track's URL - is covered by tests.
+export '../../native/api/cast.dart' show CastEnd;
+
+/// Opens sessions with Cast devices for [DefaultCastService]. Production uses
+/// the agent in the Rust core ([AgentCastTransport]); tests a fake.
 abstract interface class CastTransport {
-  /// Scans for cast receivers for up to [timeout] and returns those found.
-  /// Throws on a discovery failure so the service can show an error state.
-  Future<List<CastDevice>> discover(Duration timeout);
-
-  /// Opens a session to [device]. The returned handle is not ready for media
-  /// until its [CastSessionHandle.readyStream] emits `true`.
-  Future<CastSessionHandle> connect(CastDevice device);
+  /// Starts a session with [receiver]. [known] is the fingerprint the device
+  /// had when it was used before, or null: another device under the same name
+  /// ends the session before anything is said to it.
+  CastSession open(CastReceiver receiver, {String? known});
 }
 
-/// A live cast session. Created by [CastTransport.connect]; closed by [close].
-abstract interface class CastSessionHandle {
-  /// Emits `true` once the receiver's media app has launched and the session is
-  /// ready to accept [loadMedia], and `false`/closes if the session ends.
-  Stream<bool> get readyStream;
+/// One session with one device. Commands never wait and never fail: what came
+/// of them shows in [events].
+abstract interface class CastSession {
+  /// What happens, in order. The last event is always [CastEnded]. Can be
+  /// listened to once.
+  Stream<CastEvent> get events;
 
-  /// Position/play-state updates parsed from the receiver's media status, so the
-  /// app can mirror the device (and follow its position for lyrics) instead of
-  /// the silenced local engine while casting. Carries no track identity, URL, or
-  /// token.
-  Stream<CastPlaybackStatus> get statusStream;
+  /// Hands [media] to the device under the name [id], which has to be new.
+  /// Whatever played before is over once the device accepts it.
+  void load(
+    int id,
+    CastMedia media, {
+    Duration position = Duration.zero,
+    bool paused = false,
+  });
 
-  /// The receiver's device volume, parsed from its receiver status, so the app
-  /// can show and follow the *device* volume (not the phone's). Emits whenever
-  /// the device reports a change. Carries no track identity, URL, or token.
-  Stream<CastVolume> get volumeStream;
+  /// Stops what plays; the session stays.
+  void clear();
 
-  /// Tells the receiver to fetch and play [media]. Only valid once the session
-  /// is ready.
-  Future<void> loadMedia(CastMedia media);
+  void play();
+  void pause();
+  void seek(Duration position);
 
-  /// Resumes playback on the receiver.
-  Future<void> play();
+  /// The device's own volume, `0.0` to `1.0`.
+  void setVolume(double level);
+  void setMuted(bool muted);
 
-  /// Pauses playback on the receiver.
-  Future<void> pause();
+  /// Asks the device where it is, after a time in the background.
+  void refresh();
 
-  /// Seeks the receiver to [position].
-  Future<void> seek(Duration position);
+  /// Ends the session, and with it every address the device was given.
+  void leave();
+}
 
-  /// Sets the receiver's device volume to [level] (`0.0–1.0`). Targets the
-  /// platform receiver, not the media app, so it changes the device's own
-  /// volume.
-  Future<void> setVolume(double level);
+sealed class CastEvent {
+  const CastEvent();
+}
 
-  /// Mutes ([muted] true) or unmutes the receiver's device volume.
-  Future<void> setMuted(bool muted);
+/// The device proved it is a genuine Cast device and can be given a track.
+class CastReady extends CastEvent {
+  const CastReady(this.fingerprint);
 
-  /// Asks the receiver for a fresh media status (used to re-sync position, e.g.
-  /// after the app returns from the background, and as the relay keep-alive).
-  /// Best-effort; when no media session is known yet it asks for every media
-  /// session's status rather than doing nothing.
-  Future<void> requestStatus();
+  /// What it can be recognised by next time.
+  final String fingerprint;
+}
 
-  /// Tears the session down and returns control to this device.
-  Future<void> close();
+class CastVolumeChanged extends CastEvent {
+  const CastVolumeChanged(this.volume);
+
+  final CastVolume volume;
+}
+
+class CastPlaybackChanged extends CastEvent {
+  const CastPlaybackChanged(this.status);
+
+  final CastPlaybackStatus status;
+}
+
+/// The device took the track loaded as [id].
+class CastAccepted extends CastEvent {
+  const CastAccepted(this.id);
+
+  final int id;
+}
+
+/// The track loaded as [id] isn't going to play, or stopped with an error.
+class CastRejected extends CastEvent {
+  const CastRejected(this.id);
+
+  final int id;
+}
+
+class CastEnded extends CastEvent {
+  const CastEnded(this.end);
+
+  final CastEnd end;
 }

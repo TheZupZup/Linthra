@@ -188,7 +188,8 @@ the widgets hold no playback logic of their own.
   the wire format are untouched by any of it. Lyrics are shown in place on Now
   Playing - the artwork hero swaps for the lyrics panel - so the transport
   controls stay exactly where they are.
-- **Cast** drives real Chromecast through `CastService`; see [cast.md](../features/cast.md).
+- **Cast** drives real Chromecast through `CastService` and the Rust
+  [cast agent](../design/cast-agent.md); see [cast.md](../features/cast.md).
 
 ## Android folder selection (SAF)
 

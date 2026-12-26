@@ -1,1149 +1,820 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/active_playback_output.dart';
 import 'package:linthra/core/models/cast_media.dart';
 import 'package:linthra/core/models/cast_playback_status.dart';
 import 'package:linthra/core/models/cast_state.dart';
 import 'package:linthra/core/models/cast_volume.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/track.dart';
-import 'package:linthra/core/services/cast/cast_media_access.dart';
-import 'package:linthra/core/services/cast/cast_media_relay.dart';
+import 'package:linthra/core/services/active_playback_controller.dart';
+import 'package:linthra/core/services/cast/cast_discovery.dart';
 import 'package:linthra/core/services/cast/cast_media_resolver.dart';
-import 'package:linthra/core/services/cast/cast_receiver_trust.dart';
+import 'package:linthra/core/services/cast/cast_receiver_pinning.dart';
 import 'package:linthra/core/services/cast/cast_transport.dart';
 import 'package:linthra/core/services/cast/default_cast_service.dart';
 
-/// A [CastSessionHandle] whose readiness, status, and lifetime the test drives.
-/// It replays the latest readiness to each new listener, exactly like the real
-/// handle, so the service's `firstWhere` sees a session that became ready before
-/// it subscribed.
-class _FakeHandle implements CastSessionHandle {
-  _FakeHandle({bool readyImmediately = true}) {
-    if (readyImmediately) _last = true;
-  }
+import '../../../features/player/fake_playback_controller.dart';
 
-  final StreamController<bool> _ready = StreamController<bool>.broadcast();
-  final StreamController<CastPlaybackStatus> _status =
-      StreamController<CastPlaybackStatus>.broadcast();
-  final StreamController<CastVolume> _volume =
-      StreamController<CastVolume>.broadcast();
-  bool? _last;
-  final List<CastMedia> loaded = <CastMedia>[];
-  int playCount = 0;
-  int pauseCount = 0;
-  final List<Duration> seeks = <Duration>[];
-  int statusRequests = 0;
-  final List<double> volumes = <double>[];
-  final List<bool> mutes = <bool>[];
+class _Load {
+  _Load(this.id, this.media, this.position, this.paused);
 
-  /// When set, [setVolume]/[setMuted] throw it, so a test can drive a failed
-  /// volume command.
-  Object? volumeError;
+  final int id;
+  final CastMedia media;
+  final Duration position;
+  final bool paused;
+}
 
-  /// When set, [loadMedia] throws it instead of recording the media, so a test
-  /// can drive a refused handoff.
-  Object? loadError;
-  bool closed = false;
+/// A session the test plays the device in.
+class _Session implements CastSession {
+  final StreamController<CastEvent> device = StreamController<CastEvent>();
+  final List<_Load> loads = <_Load>[];
 
-  /// When true, [requestStatus] is answered with a status push, like a live
-  /// receiver. False models a receiver that died without the session noticing.
-  bool answerStatusRequests = false;
+  /// Everything it was told, in order.
+  final List<String> said = <String>[];
 
-  /// When set, [close] waits for it, so a test can drive a slow goodbye.
-  Completer<void>? closeGate;
+  @override
+  Stream<CastEvent> get events => device.stream;
 
-  void becomeReady() {
-    _last = true;
-    if (!_ready.isClosed) _ready.add(true);
-  }
-
-  void drop() {
-    _last = false;
-    if (!_ready.isClosed) _ready.add(false);
-  }
-
-  void pushStatus(CastPlaybackStatus status) {
-    if (!_status.isClosed) _status.add(status);
-  }
-
-  void pushVolume(CastVolume volume) {
-    if (!_volume.isClosed) _volume.add(volume);
+  @override
+  void load(
+    int id,
+    CastMedia media, {
+    Duration position = Duration.zero,
+    bool paused = false,
+  }) {
+    loads.add(_Load(id, media, position, paused));
+    said.add('load ${media.title}');
   }
 
   @override
-  Stream<bool> get readyStream async* {
-    if (_last != null) yield _last!;
-    yield* _ready.stream;
-  }
+  void clear() => said.add('clear');
+  @override
+  void play() => said.add('play');
+  @override
+  void pause() => said.add('pause');
+  @override
+  void seek(Duration position) => said.add('seek ${position.inSeconds}');
+  @override
+  void setVolume(double level) => said.add('volume $level');
+  @override
+  void setMuted(bool muted) => said.add('muted $muted');
+  @override
+  void refresh() => said.add('refresh');
+  @override
+  void leave() => said.add('leave');
+}
+
+class _Transport implements CastTransport {
+  final List<_Session> sessions = <_Session>[];
+  final List<({CastReceiver receiver, String? known})> opened =
+      <({CastReceiver receiver, String? known})>[];
+  Object? error;
 
   @override
-  Stream<CastPlaybackStatus> get statusStream => _status.stream;
-
-  @override
-  Stream<CastVolume> get volumeStream => _volume.stream;
-
-  @override
-  Future<void> loadMedia(CastMedia media) async {
-    if (loadError != null) throw loadError!;
-    loaded.add(media);
-  }
-
-  @override
-  Future<void> play() async => playCount++;
-
-  @override
-  Future<void> pause() async => pauseCount++;
-
-  @override
-  Future<void> seek(Duration position) async => seeks.add(position);
-
-  @override
-  Future<void> setVolume(double level) async {
-    if (volumeError != null) throw volumeError!;
-    volumes.add(level);
-  }
-
-  @override
-  Future<void> setMuted(bool muted) async {
-    if (volumeError != null) throw volumeError!;
-    mutes.add(muted);
-  }
-
-  @override
-  Future<void> requestStatus() async {
-    statusRequests++;
-    if (answerStatusRequests) {
-      pushStatus(const CastPlaybackStatus(status: PlaybackStatus.paused));
-    }
-  }
-
-  @override
-  Future<void> close() async {
-    closed = true;
-    final Completer<void>? gate = closeGate;
-    if (gate != null) await gate.future;
-    if (!_ready.isClosed) await _ready.close();
-    if (!_status.isClosed) await _status.close();
-    if (!_volume.isClosed) await _volume.close();
+  CastSession open(CastReceiver receiver, {String? known}) {
+    opened.add((receiver: receiver, known: known));
+    if (error != null) throw error!;
+    final _Session session = _Session();
+    sessions.add(session);
+    return session;
   }
 }
 
-class _FakeTransport implements CastTransport {
-  _FakeTransport();
-
-  List<CastDevice> devices = const <CastDevice>[];
-  Object? discoverError;
-  Object? connectError;
-  _FakeHandle? handle;
-
-  /// Per-device handles, for tests that connect to more than one device.
-  Map<String, _FakeHandle> handlesById = <String, _FakeHandle>{};
-
-  /// Per-device connect failures.
-  Map<String, Object> connectErrorById = <String, Object>{};
-
-  int discoverCount = 0;
-  final List<CastDevice> connectRequests = <CastDevice>[];
+class _Discovery implements CastDiscovery {
+  StreamController<List<CastReceiver>>? network;
+  int searches = 0;
 
   @override
-  Future<List<CastDevice>> discover(Duration timeout) async {
-    discoverCount++;
-    if (discoverError != null) throw discoverError!;
-    return devices;
-  }
-
-  @override
-  Future<CastSessionHandle> connect(CastDevice device) async {
-    connectRequests.add(device);
-    if (connectError != null) throw connectError!;
-    final Object? deviceError = connectErrorById[device.id];
-    if (deviceError != null) throw deviceError;
-    return handlesById[device.id] ?? (handle ??= _FakeHandle());
+  Stream<List<CastReceiver>> search() {
+    searches++;
+    return (network = StreamController<List<CastReceiver>>()).stream;
   }
 }
 
-/// A resolver that yields a token-bearing URL derived from the track (so a test
-/// can tell which track was cast), or fails as configured.
-class _FakeResolver implements CastMediaResolver {
-  bool castable = true;
-  CastMediaException? error;
-  final List<Track> resolved = <Track>[];
+/// Resolves at once, or when the test says so.
+class _Resolver implements CastMediaResolver {
+  final List<Track> asked = <Track>[];
+  final Map<String, Completer<void>> gates = <String, Completer<void>>{};
+  Object? error;
 
   @override
-  bool canCast(Track track) => castable;
-
-  @override
-  CastMediaAccess accessFor(Track track) =>
-      castable ? CastMediaAccess.undeclared : CastMediaAccess.none;
+  bool canCast(Track track) => !track.uri.startsWith('/');
 
   @override
   Future<CastMedia> resolve(Track track) async {
-    resolved.add(track);
+    asked.add(track);
+    await gates[track.id]?.future;
     if (error != null) throw error!;
     return CastMedia(
-      url: Uri.parse(
-          'https://music.example.com/Audio/${track.id}/stream?api_key=TOKEN'),
+      url: Uri.parse('https://music.example.com/${track.id}?api_key=TOKEN'),
       contentType: 'audio/mpeg',
-      title: track.title,
+      title: track.id,
     );
   }
 }
 
-/// A relay that records what it was asked to re-serve and hands back a
-/// token-free address, or fails as configured.
-class _FakeRelay implements CastMediaRelay {
-  bool running = false;
-  Object? startError;
-  Object? publishError;
-  int startCount = 0;
-  int stopCount = 0;
-  int touchCount = 0;
-  final List<CastMedia> published = <CastMedia>[];
-
-  /// Holds the n-th [stop] call (1-based) until completed, after it has
-  /// already taken effect, like the real relay awaiting its socket close.
-  final Map<int, Completer<void>> stopGates = <int, Completer<void>>{};
+class _Pins extends InMemoryCastReceiverPinStore {
+  Object? readError;
+  Object? writeError;
+  Completer<void>? readGate;
 
   @override
-  bool get isRunning => running;
-
-  /// Holds the n-th [start] call (1-based) until completed; a call listed in
-  /// [failingStarts] then throws instead of starting.
-  final Map<int, Completer<void>> startGates = <int, Completer<void>>{};
-  final Set<int> failingStarts = <int>{};
-
-  @override
-  Future<void> start() async {
-    startCount++;
-    final int call = startCount;
-    final Completer<void>? gate = startGates[call];
-    if (gate != null) await gate.future;
-    if (startError != null || failingStarts.contains(call)) {
-      throw startError ?? const CastMediaRelayException('down');
-    }
-    running = true;
+  Future<String?> pinFor(String deviceId) async {
+    await readGate?.future;
+    if (readError != null) throw readError!;
+    return super.pinFor(deviceId);
   }
 
   @override
-  CastMedia publish(CastMedia media) {
-    if (publishError != null) throw publishError!;
-    if (!running) {
-      throw const CastMediaRelayException(
-          CastMediaRelayException.unavailableMessage);
-    }
-    published.add(media);
-    return CastMedia(
-      url: Uri.parse('http://192.168.1.20:40000/cast/item${published.length}'),
-      contentType: media.contentType,
-      title: media.title,
-      access: CastMediaAccess.localRelay,
-    );
-  }
-
-  @override
-  void touch() => touchCount++;
-
-  final List<CastMedia> revoked = <CastMedia>[];
-
-  @override
-  void revoke(CastMedia relayed) => revoked.add(relayed);
-
-  @override
-  Future<void> stop() async {
-    stopCount++;
-    running = false;
-    final Completer<void>? gate = stopGates[stopCount];
-    if (gate != null) await gate.future;
+  Future<void> remember(String deviceId, String fingerprint) {
+    if (writeError != null) throw writeError!;
+    return super.remember(deviceId, fingerprint);
   }
 }
 
-const _d1 = CastDevice(id: 'd1', name: 'Living Room');
-const _d2 = CastDevice(id: 'd2', name: 'Kitchen');
-const _jellyfinTrack = Track(id: 'j1', title: 'Streamed', uri: 'jellyfin:j1');
-const _localTrack = Track(id: 'l1', title: 'On device', uri: '/music/x.mp3');
+const CastDevice _tv = CastDevice(id: 'tv', name: 'TV');
+const CastDevice _kitchen = CastDevice(id: 'kitchen', name: 'Kitchen');
+const Track _a = Track(id: 'a', title: 'A', uri: 'jellyfin:a');
+const Track _b = Track(id: 'b', title: 'B', uri: 'jellyfin:b');
+const Track _c = Track(id: 'c', title: 'C', uri: 'subsonic:c');
+const Track _file = Track(id: 'f', title: 'F', uri: '/music/f.mp3');
+
+Future<void> _settle() async {
+  for (int i = 0; i < 10; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
 
 void main() {
-  late _FakeTransport transport;
-  late _FakeResolver resolver;
-  late _FakeRelay relay;
-  late StreamController<Track?> trackChanges;
-  Track? current;
+  late _Transport transport;
+  late _Discovery discovery;
+  late _Resolver resolver;
+  late _Pins pins;
+  late StreamController<PlaybackState> phoneChanges;
+  late PlaybackState phone;
+  late DefaultCastService service;
+  Future<bool> Function()? mayUseNetwork;
 
-  DefaultCastService build({
-    Duration relayKeepAlive = const Duration(minutes: 5),
-  }) =>
-      DefaultCastService(
-        transport: transport,
-        mediaResolver: resolver,
-        mediaRelay: relay,
-        currentTrack: () => current,
-        trackChanges: trackChanges.stream,
-        discoveryTimeout: const Duration(milliseconds: 5),
-        connectTimeout: const Duration(milliseconds: 100),
-        relayKeepAlive: relayKeepAlive,
+  void phoneIs(PlaybackState next) {
+    phone = next;
+    phoneChanges.add(next);
+  }
+
+  void playing(Track track, {Duration at = Duration.zero}) => phoneIs(
+        PlaybackState(
+          status: PlaybackStatus.playing,
+          currentTrack: track,
+          position: at,
+        ),
       );
 
   setUp(() {
-    transport = _FakeTransport();
-    resolver = _FakeResolver();
-    relay = _FakeRelay();
-    trackChanges = StreamController<Track?>.broadcast();
-    current = null;
+    transport = _Transport();
+    discovery = _Discovery();
+    resolver = _Resolver();
+    pins = _Pins();
+    phoneChanges = StreamController<PlaybackState>.broadcast();
+    phone = const PlaybackState();
+    mayUseNetwork = null;
+    service = DefaultCastService(
+      discovery: discovery,
+      transport: transport,
+      mediaResolver: resolver,
+      pins: pins,
+      phone: () => phone,
+      phoneChanges: phoneChanges.stream,
+      mayUseNetwork: () async => await mayUseNetwork?.call() ?? true,
+    );
   });
 
   tearDown(() async {
-    await trackChanges.close();
+    await service.dispose();
+    await phoneChanges.close();
   });
 
-  group('discovery', () {
-    test('starts idle (a real backend is present, nothing discovered yet)', () {
-      final service = build();
-      addTearDown(service.dispose);
+  /// The devices are found and one is picked, which hasn't answered yet.
+  Future<_Session> pick([CastDevice device = _tv]) async {
+    if (discovery.searches == 0) {
+      await service.startDiscovery();
+      discovery.network!.add(const <CastReceiver>[
+        CastReceiver(device: _tv, host: '192.168.1.2', port: 8009),
+        CastReceiver(device: _kitchen, host: '192.168.1.3', port: 8009),
+      ]);
+      await _settle();
+    }
+    await service.connect(device);
+    await _settle();
+    return transport.sessions.last;
+  }
+
+  Future<void> hear(_Session session, CastEvent event) async {
+    session.device.add(event);
+    await _settle();
+  }
+
+  Future<_Session> connect([CastDevice device = _tv]) async {
+    final _Session session = await pick(device);
+    await hear(session, CastReady('f-${device.id}'));
+    return session;
+  }
+
+  /// Connected, and the device plays [track].
+  Future<_Session> casting([Track track = _a]) async {
+    playing(track);
+    final _Session session = await connect();
+    await hear(session, CastAccepted(session.loads.last.id));
+    await hear(
+      session,
+      const CastPlaybackChanged(
+        CastPlaybackStatus(
+          status: PlaybackStatus.playing,
+          position: Duration(seconds: 40),
+        ),
+      ),
+    );
+    expect(service.state.isCasting, isTrue);
+    session.said.clear();
+    return session;
+  }
+
+  group('finding devices', () {
+    test('they are listed as they answer', () async {
       expect(service.state.availability, CastAvailability.idle);
-      expect(service.state.isAvailable, isTrue);
-      expect(service.state.isCasting, isFalse);
+      await service.startDiscovery();
+      expect(service.state.isDiscovering, isTrue);
+      discovery.network!.add(const <CastReceiver>[
+        CastReceiver(device: _tv, host: '192.168.1.2', port: 8009),
+      ]);
+      await _settle();
+
+      expect(service.state.isDiscovering, isTrue);
+      expect(service.state.devices, <CastDevice>[_tv]);
+
+      await service.stopDiscovery();
+      expect(service.state.availability, CastAvailability.idle);
+      expect(service.state.devices, <CastDevice>[_tv]);
+      expect(discovery.network!.hasListener, isFalse);
     });
 
-    test('populates the device list', () async {
-      transport.devices = const <CastDevice>[_d1];
-      final service = build();
-      addTearDown(service.dispose);
-
+    test('one search runs at a time', () async {
+      await service.startDiscovery();
       await service.startDiscovery();
 
-      expect(transport.discoverCount, 1);
-      expect(service.state.availability, CastAvailability.idle);
-      expect(service.state.devices, const <CastDevice>[_d1]);
+      expect(discovery.searches, 1);
     });
 
-    test('a discovery failure becomes a friendly error state', () async {
-      transport.discoverError = Exception('mdns down');
-      final service = build();
-      addTearDown(service.dispose);
-
+    test('a search that fails says so, and can be tried again', () async {
       await service.startDiscovery();
-
+      discovery.network!.addError(StateError('no wifi'));
+      await _settle();
       expect(service.state.hasError, isTrue);
-      expect(service.state.message, isNotNull);
-      expect(service.state.message, isNot(contains('Exception')));
+      expect(service.state.notice, CastNotice.searchFailed);
+
+      await service.startDiscovery();
+      expect(service.state.isDiscovering, isTrue);
+      expect(service.state.notice, isNull);
+      expect(discovery.searches, 2);
+    });
+
+    test('nothing is searched without access to the network', () async {
+      mayUseNetwork = () async => false;
+      await service.startDiscovery();
+
+      expect(discovery.searches, 0);
+      expect(service.state.notice, CastNotice.localNetworkOff);
+    });
+
+    test('a sheet closed while access is asked for starts no search', () async {
+      final Completer<bool> answer = Completer<bool>();
+      mayUseNetwork = () => answer.future;
+      unawaited(service.startDiscovery());
+      await _settle();
+      await service.stopDiscovery();
+      answer.complete(true);
+      await _settle();
+
+      expect(discovery.searches, 0);
+      expect(service.state.availability, CastAvailability.idle);
+    });
+
+    test('a search ends by itself', () async {
+      final DefaultCastService short = DefaultCastService(
+        discovery: discovery,
+        transport: transport,
+        mediaResolver: resolver,
+        pins: pins,
+        phone: () => phone,
+        phoneChanges: phoneChanges.stream,
+        searchTime: const Duration(milliseconds: 1),
+      );
+      addTearDown(short.dispose);
+      await short.startDiscovery();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(short.state.availability, CastAvailability.idle);
+      expect(discovery.network!.hasListener, isFalse);
     });
   });
 
-  group('connect + handoff', () {
-    test('casts the current streamable track and marks isCasting', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
+  group('connecting', () {
+    test('a device is given nothing before it proved itself', () async {
+      playing(_a);
+      final _Session session = await pick();
 
-      await service.connect(_d1);
+      expect(service.state.isConnecting, isTrue);
+      expect(session.said, isEmpty);
+      expect(resolver.asked, isEmpty);
+    });
 
-      expect(transport.connectRequests, const <CastDevice>[_d1]);
+    test('it is remembered the first time, and recognised after', () async {
+      await connect();
+      expect(transport.opened.last.known, isNull);
       expect(service.state.isConnected, isTrue);
-      expect(service.state.isCasting, isTrue);
-      expect(service.state.connectedDevice, _d1);
-      // The receiver got the relay's address; the resolved, token-bearing URL
-      // went to the relay and no further.
-      expect(handle.loaded, hasLength(1));
-      expect(handle.loaded.single.url.host, '192.168.1.20');
-      expect(handle.loaded.single.title, 'Streamed');
-      expect(relay.published.single.url.queryParameters['api_key'], 'TOKEN');
-    });
-
-    test('a local file is reported as a clear limitation, not cast', () async {
-      current = _localTrack;
-      resolver.castable = false;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(service.state.isConnected, isTrue);
-      // Not a real handoff: the engine must be left alone for local files.
-      expect(service.state.isCasting, isFalse);
-      expect(service.state.message, DefaultCastService.localFileLimitation);
-      expect(handle.loaded, isEmpty);
-      expect(resolver.resolved, isEmpty);
-    });
-
-    test('a resolve failure surfaces the message and does not claim casting',
-        () async {
-      current = _jellyfinTrack;
-      resolver.error = const CastMediaException(
-        'Sign in to Jellyfin before casting this track.',
-        kind: CastMediaErrorKind.notSignedIn,
-      );
-      transport.handle = _FakeHandle();
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(service.state.isConnected, isTrue);
-      expect(service.state.isCasting, isFalse);
-      expect(service.state.message, contains('Sign in to Jellyfin'));
-      expect(transport.handle!.loaded, isEmpty);
-    });
-
-    test('a session that never becomes ready becomes an error state', () async {
-      current = _jellyfinTrack;
-      transport.handle = _FakeHandle(readyImmediately: false);
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(service.state.hasError, isTrue);
-      expect(service.state.isCasting, isFalse);
-      expect(service.state.message, contains('Living Room'));
-    });
-
-    test('a connect failure becomes a friendly error state', () async {
-      transport.connectError = Exception('socket refused');
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(service.state.hasError, isTrue);
-      expect(service.state.message, isNot(contains('Exception')));
-    });
-
-    test('a refused receiver says why, not "couldn\'t connect"', () async {
-      // The trust gate (#575) refuses a receiver that cannot prove who it is.
-      // That is not a flaky network, and telling the user to try again would be
-      // wrong - its own secret-free message has to survive to the sheet.
-      transport.connectError = const CastReceiverTrustException(
-        "Linthra can't verify this device yet, so it won't send your music to "
-        'it.',
-        kind: CastTrustFailureKind.unsupported,
-      );
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(service.state.hasError, isTrue);
-      expect(service.state.message, contains("can't verify this device"));
-      expect(service.state.isCasting, isFalse);
-    });
-
-    test('a handoff refused by the trust gate says why too', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle()
-        ..loadError = const CastReceiverTrustException(
-          "Linthra stopped casting to that device because it couldn't keep "
-          'verifying it.',
-          kind: CastTrustFailureKind.incomplete,
-        );
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(service.state.isCasting, isFalse);
-      expect(service.state.message, contains('stopped casting'));
-    });
-
-    test('re-casts when the playing track changes mid-session', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      expect(handle.loaded.single.title, 'Streamed');
-
-      const next = Track(id: 'j2', title: 'Next up', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-
-      expect(handle.loaded, hasLength(2));
-      expect(handle.loaded.last.title, 'Next up');
-      expect(service.state.isCasting, isTrue);
-    });
-
-    test('a duplicate emission of the same track does not reload the receiver',
-        () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      expect(handle.loaded, hasLength(1));
-      final int resolvesAfterConnect = resolver.resolved.length;
-
-      // The same track is emitted again (a duplicate stream event / metadata
-      // refresh). It must not re-resolve or re-LOAD - that would restart the
-      // receiver and re-mint the stream URL for nothing.
-      trackChanges.add(_jellyfinTrack);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-
-      expect(handle.loaded, hasLength(1));
-      expect(resolver.resolved.length, resolvesAfterConnect);
-      expect(service.state.isCasting, isTrue);
-    });
-
-    test('re-casts a same-bare-id copy from another provider (uri de-dupe)',
-        () async {
-      // Two castable copies that share a server-side id: switching from one to
-      // the other must reload the receiver, not be dropped as the "same track"
-      // (the de-dupe keys on the uri, not the bare id).
-      const jelly101 = Track(id: '101', title: 'Alpha', uri: 'jellyfin:101');
-      const sub101 = Track(id: '101', title: 'Beta', uri: 'subsonic:101');
-      current = jelly101;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      expect(handle.loaded, hasLength(1));
-
-      current = sub101;
-      trackChanges.add(sub101);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-
-      expect(handle.loaded, hasLength(2));
-      expect(handle.loaded.last.title, 'Beta');
-    });
-
-    test('reconnecting re-casts the current track (no stale dedupe)', () async {
-      current = _jellyfinTrack;
-      final firstHandle = _FakeHandle();
-      transport.handle = firstHandle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      expect(firstHandle.loaded, hasLength(1));
+      expect(service.state.connectedDevice, _tv);
+      expect(pins.pins, <String, String>{'tv': 'f-tv'});
 
       await service.disconnect();
-
-      // A brand-new session for the (unchanged) current track must load it
-      // again - the previous session's loaded-track memory is cleared on
-      // teardown, so a reconnect is never mistaken for a duplicate.
-      final secondHandle = _FakeHandle();
-      transport.handle = secondHandle;
-      await service.connect(_d1);
-
-      expect(secondHandle.loaded, hasLength(1));
-      expect(service.state.isCasting, isTrue);
+      await connect();
+      expect(transport.opened.last.known, 'f-tv');
     });
 
-    test('a track change resets the reported position and duration', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
+    test('a store that cannot be read or written refuses the device', () async {
+      playing(_a);
+      pins.readError = StateError('broken');
+      await service.startDiscovery();
+      discovery.network!.add(const <CastReceiver>[
+        CastReceiver(device: _tv, host: '192.168.1.2', port: 8009),
+      ]);
+      await _settle();
+      await service.connect(_tv);
+      expect(service.state.notice, CastNotice.cannotRemember);
+      expect(transport.opened, isEmpty);
 
-      await service.connect(_d1);
-      // The receiver reports the first track playing near its end.
-      handle.pushStatus(const CastPlaybackStatus(
-        status: PlaybackStatus.playing,
-        position: Duration(seconds: 175),
-        duration: Duration(seconds: 180),
+      pins
+        ..readError = null
+        ..writeError = StateError('full');
+      final _Session session = await connect();
+      expect(service.state.notice, CastNotice.cannotRemember);
+      expect(session.said, <String>['leave']);
+    });
+
+    test('why it did not work is said', () async {
+      const Map<CastEnd, CastNotice?> reasons = <CastEnd, CastNotice?>{
+        CastEnd.unreachable: CastNotice.unreachable,
+        CastEnd.lost: CastNotice.unreachable,
+        CastEnd.notGenuine: CastNotice.notGenuine,
+        CastEnd.changed: CastNotice.changedDevice,
+        CastEnd.noPlayer: CastNotice.noPlayer,
+      };
+      for (final MapEntry<CastEnd, CastNotice?> reason in reasons.entries) {
+        final _Session session = await pick();
+        await hear(session, CastEnded(reason.key));
+
+        expect(service.state.hasError, isTrue);
+        expect(service.state.notice, reason.value);
+        // The list stays: that is where to try again.
+        expect(service.state.devices, <CastDevice>[_tv, _kitchen]);
+      }
+    });
+
+    test('the reason is still there when the list is opened again', () async {
+      final _Session session = await casting();
+      await hear(session, const CastEnded(CastEnd.takenOver));
+      await service.startDiscovery();
+
+      expect(service.state.isDiscovering, isTrue);
+      expect(service.state.notice, CastNotice.stoppedElsewhere);
+    });
+
+    test('a device that was never found cannot be connected to', () async {
+      await service.connect(const CastDevice(id: 'x', name: 'X'));
+
+      expect(service.state.notice, CastNotice.unreachable);
+      expect(transport.opened, isEmpty);
+    });
+
+    test('an agent that cannot start is an error like another', () async {
+      await pick();
+      transport.error = StateError('no core');
+      await service.connect(_tv);
+
+      expect(service.state.notice, CastNotice.unreachable);
+    });
+  });
+
+  group('changing one\'s mind', () {
+    test('cancelling while connecting leaves the device', () async {
+      final _Session session = await pick();
+      await service.disconnect();
+      expect(session.said, <String>['leave']);
+      expect(service.state.availability, CastAvailability.idle);
+
+      // What it still says is nobody's business.
+      await hear(session, const CastReady('f'));
+      await hear(session, const CastEnded(CastEnd.lost));
+      expect(service.state.availability, CastAvailability.idle);
+      expect(service.state.notice, isNull);
+    });
+
+    test('cancelling before the session opened opens none', () async {
+      await pick();
+      pins.readGate = Completer<void>();
+      final int opened = transport.opened.length;
+      final Future<void> connecting = service.connect(_kitchen);
+      await _settle();
+      await service.disconnect();
+      pins.readGate!.complete();
+      await connecting;
+
+      expect(transport.opened, hasLength(opened));
+      expect(service.state.availability, CastAvailability.idle);
+    });
+
+    test('picking another device drops the first one', () async {
+      playing(_a);
+      final _Session first = await pick();
+      final _Session second = await connect(_kitchen);
+      await hear(first, const CastReady('f-tv'));
+
+      expect(first.said, <String>['leave']);
+      expect(first.loads, isEmpty);
+      expect(second.loads, hasLength(1));
+      expect(service.state.connectedDevice, _kitchen);
+    });
+
+    test('disposing while connecting leaves quietly', () async {
+      final _Session session = await pick();
+      await service.dispose();
+      await hear(session, const CastReady('f'));
+
+      expect(session.said, <String>['leave']);
+    });
+  });
+
+  group('taking over from the phone', () {
+    test('goes on where the phone was', () async {
+      playing(_a, at: const Duration(minutes: 2));
+      final _Session session = await connect();
+
+      expect(session.loads.single.position, const Duration(minutes: 2));
+      expect(session.loads.single.paused, isFalse);
+      // The phone keeps playing until the device does.
+      expect(service.state.isCasting, isFalse);
+
+      await hear(session, CastAccepted(session.loads.single.id));
+      expect(service.state.isCasting, isTrue);
+      expect(service.playbackStatus.position, const Duration(minutes: 2));
+    });
+
+    test('a paused phone hands over a paused track', () async {
+      phoneIs(const PlaybackState(
+        status: PlaybackStatus.paused,
+        currentTrack: _a,
+        position: Duration(seconds: 30),
       ));
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      expect(service.playbackStatus.position, const Duration(seconds: 175));
+      final _Session session = await connect();
 
-      // Skip to the next track while casting.
-      const next = Track(id: 'j2', title: 'Next up', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(session.loads.single.paused, isTrue);
+      expect(session.loads.single.position, const Duration(seconds: 30));
+    });
 
-      // The reported status is reset for the freshly loaded media, so the phone
-      // UI never briefly shows the new track at the previous track's 2:55.
+    test('pausing the phone meanwhile holds on the device', () async {
+      playing(_a);
+      resolver.gates['a'] = Completer<void>();
+      final _Session session = await connect();
+      phoneIs(const PlaybackState(
+        status: PlaybackStatus.paused,
+        currentTrack: _a,
+      ));
+      await _settle();
+      resolver.gates['a']!.complete();
+      await _settle();
+      expect(session.loads.single.paused, isTrue);
+
+      // And once it is on its way.
+      playing(_a);
+      await _settle();
+      expect(session.said.last, 'play');
+    });
+
+    test('a device that will not play leaves the phone alone', () async {
+      playing(_a);
+      final _Session session = await connect();
+      await hear(session, CastRejected(session.loads.single.id));
+
+      expect(service.state.isConnected, isTrue);
+      expect(service.state.isCasting, isFalse);
+      expect(service.state.notice, CastNotice.trackNotPlayed);
+    });
+
+    test('a file on the phone is not cast, and that is said', () async {
+      playing(_file);
+      final _Session session = await connect();
+
+      expect(service.state.isConnected, isTrue);
+      expect(service.state.isCasting, isFalse);
+      expect(service.state.notice, CastNotice.localTrack);
+      expect(session.loads, isEmpty);
+
+      // The next one can be.
+      playing(_a);
+      await _settle();
+      expect(session.loads.single.media.title, 'a');
+      expect(service.state.notice, isNull);
+    });
+
+    test('a server that will not give the track is said', () async {
+      playing(_a);
+      resolver.error = const CastMediaException(CastMediaErrorKind.notSignedIn);
+      final _Session session = await connect();
+      expect(service.state.notice, CastNotice.signInNeeded);
+
+      resolver.error = StateError('with a https://secret?api_key=TOKEN');
+      playing(_b);
+      await _settle();
+      expect(service.state.notice, CastNotice.trackUnavailable);
+      expect(session.loads, isEmpty);
+    });
+  });
+
+  group('following the queue', () {
+    test('a new track is loaded from its start', () async {
+      final _Session session = await casting();
+      playing(_b, at: const Duration(seconds: 40));
+      await _settle();
+
+      expect(session.said, <String>['pause', 'load b']);
+      expect(session.loads.last.position, Duration.zero);
+      expect(service.state.isCasting, isTrue);
       expect(service.playbackStatus.status, PlaybackStatus.loading);
       expect(service.playbackStatus.position, Duration.zero);
-      expect(service.playbackStatus.duration, Duration.zero);
+
+      // Until it is there, the device still talks about the one before.
+      await hear(
+        session,
+        const CastPlaybackChanged(
+          CastPlaybackStatus(status: PlaybackStatus.completed),
+        ),
+      );
+      expect(service.playbackStatus.status, PlaybackStatus.loading);
+    });
+
+    test('the same track said again is not loaded again', () async {
+      final _Session session = await casting();
+      playing(_a);
+      playing(_a.copyWith(title: 'Renamed'));
+      await _settle();
+
+      expect(session.said, isEmpty);
+    });
+
+    test('the same song from another server is another track', () async {
+      final _Session session = await casting();
+      playing(const Track(id: 'a', title: 'A', uri: 'subsonic:a'));
+      await _settle();
+
+      expect(session.said, <String>['pause', 'load a']);
+    });
+
+    test('skipping fast loads only where it stopped', () async {
+      final _Session session = await casting();
+      resolver.gates['b'] = Completer<void>();
+      playing(_b);
+      playing(_c);
+      await _settle();
+      resolver.gates['b']!.complete();
+      await _settle();
+
+      expect(
+          session.loads.skip(1).map((_Load l) => l.media.title), <String>['c']);
+      // And a late word about an older one changes nothing.
+      await hear(session, CastRejected(session.loads.last.id - 1));
+      expect(service.state.isCasting, isTrue);
+    });
+
+    test('a pause or a seek while a track is fetched is not lost', () async {
+      final _Session session = await casting();
+      resolver.gates['b'] = Completer<void>();
+      playing(_b);
+      await _settle();
+      await service.pause();
+      await service.seek(const Duration(seconds: 9));
+      resolver.gates['b']!.complete();
+      await _settle();
+
+      expect(session.loads.last.paused, isTrue);
+      expect(session.loads.last.position, const Duration(seconds: 9));
+      // From here the agent sees to it.
+      await service.play();
+      expect(session.said.last, 'play');
+    });
+
+    test('a file in the queue stops the device and is said', () async {
+      final _Session session = await casting();
+      final List<CastPlaybackStatus> statuses = <CastPlaybackStatus>[];
+      service.playbackStream.listen(statuses.add);
+      playing(_file);
+      await _settle();
+
+      expect(session.said, <String>['clear']);
+      expect(service.state.isCasting, isFalse);
+      expect(service.state.notice, CastNotice.localTrack);
+      // The other track's position isn't where this one goes on.
+      expect(statuses.single, CastPlaybackStatus.idle);
+    });
+
+    test('an emptied queue stops the device', () async {
+      final _Session session = await casting();
+      phoneIs(const PlaybackState());
+      await _settle();
+
+      expect(session.said, <String>['clear']);
+      expect(service.state.isConnected, isTrue);
+      expect(service.state.isCasting, isFalse);
+      expect(service.state.notice, isNull);
+
+      playing(_a);
+      await _settle();
+      expect(session.said.last, 'load a');
     });
   });
 
-  group('receiver status', () {
-    test('forwards the receiver media status on playbackStream', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      const status = CastPlaybackStatus(
-        status: PlaybackStatus.playing,
-        position: Duration(seconds: 12),
+  group('what the device says', () {
+    test('its playback is passed on', () async {
+      final _Session session = await casting();
+      const CastPlaybackStatus status = CastPlaybackStatus(
+        status: PlaybackStatus.paused,
+        position: Duration(seconds: 41),
         duration: Duration(minutes: 3),
       );
-      final Future<CastPlaybackStatus> next = service.playbackStream.first;
-      handle.pushStatus(status);
+      await hear(session, const CastPlaybackChanged(status));
 
-      expect(await next, status);
       expect(service.playbackStatus, status);
     });
-  });
 
-  group('transport commands route to the session', () {
-    test('play/pause/seek/refresh forward to the handle while casting',
-        () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
+    test('commands go to it, and nowhere without a session', () async {
       await service.play();
-      await service.pause();
-      await service.seek(const Duration(seconds: 30));
+      await service.seek(Duration.zero);
       await service.refresh();
-
-      expect(handle.playCount, 1);
-      expect(handle.pauseCount, 1);
-      expect(handle.seeks, const <Duration>[Duration(seconds: 30)]);
-      expect(handle.statusRequests, 1);
-    });
-
-    test('commands are safe no-ops when not connected', () async {
-      final service = build();
-      addTearDown(service.dispose);
-
-      // Must not throw with no session.
-      await service.play();
+      final _Session session = await casting();
       await service.pause();
+      await service.play();
       await service.seek(const Duration(seconds: 5));
       await service.refresh();
+
+      expect(session.said, <String>['pause', 'play', 'seek 5', 'refresh']);
     });
-  });
 
-  group('disconnect + recovery (no surprise local restart)', () {
-    test('disconnect closes the session and returns to idle', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
+    test('a track that breaks half way goes on on the phone from there',
+        () async {
+      final _Session session = await casting();
+      final List<Object> order = <Object>[];
+      service.stateStream.listen((CastState s) => order.add(s.isCasting));
+      service.playbackStream.listen((CastPlaybackStatus s) => order.add(s));
+      await hear(session, CastRejected(session.loads.last.id));
 
-      await service.connect(_d1);
-      expect(service.state.isCasting, isTrue);
+      expect(order, <Object>[false, CastPlaybackStatus.idle]);
+      expect(service.state.notice, CastNotice.trackNotPlayed);
+    });
 
-      await service.disconnect();
+    test('a lost session is told before its position is forgotten', () async {
+      final _Session session = await casting();
+      final List<Object> order = <Object>[];
+      service.stateStream.listen((CastState s) => order.add(s.notice!));
+      service.playbackStream.listen((CastPlaybackStatus s) => order.add(s));
+      await hear(session, const CastEnded(CastEnd.lost));
 
-      expect(handle.closed, isTrue);
-      expect(service.state.availability, CastAvailability.idle);
-      expect(service.state.isCasting, isFalse);
+      expect(order, <Object>[
+        CastNotice.connectionLost,
+        CastPlaybackStatus.idle,
+      ]);
       expect(service.state.connectedDevice, isNull);
-      // Playback status is reset; the router (not this service) decides what the
-      // device does next, and it never auto-starts local playback.
-      expect(service.playbackStatus, CastPlaybackStatus.idle);
-    });
-
-    test('a receiver-dropped session recovers to a disconnected state',
-        () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      handle.drop();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-
-      expect(service.state.availability, CastAvailability.idle);
-      expect(service.state.isCasting, isFalse);
     });
   });
 
-  group('security', () {
-    test('no token leaks into cast state on success or failure', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
+  group('volume', () {
+    test('is the device\'s, from the first word about it', () async {
+      final _Session session = await pick();
+      await hear(
+        session,
+        const CastVolumeChanged(CastVolume(level: 0.4, muted: false)),
+      );
+      await hear(session, const CastReady('f'));
+      expect(service.state.volume, 0.4);
+      expect(service.state.supportsVolumeControl, isTrue);
 
-      await service.connect(_d1);
-      // The token stayed with the relay; the receiver never saw it.
-      expect(handle.loaded.single.url.toString(), isNot(contains('TOKEN')));
-      expect(handle.loaded.single.access, CastMediaAccess.localRelay);
-      // Never in the user-facing state.
-      expect(service.state.message ?? '', isNot(contains('TOKEN')));
-      expect(service.state.message ?? '', isNot(contains('api_key')));
-    });
-  });
-
-  group('media relay', () {
-    test(
-        'a relay that cannot start refuses the session before any receiver '
-        'contact', () async {
-      current = _jellyfinTrack;
-      relay.startError = const CastMediaRelayException('boom');
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(transport.connectRequests, isEmpty);
-      expect(handle.loaded, isEmpty);
-      expect(resolver.resolved, isEmpty);
-      expect(service.state.hasError, isTrue);
-      expect(service.state.isCasting, isFalse);
-      expect(service.state.message, CastMediaRelayException.unavailableMessage);
-    });
-
-    test('the relay stops when the session ends', () async {
-      current = _jellyfinTrack;
-      transport.handle = _FakeHandle();
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      expect(relay.running, isTrue);
+      session.said.clear();
+      await service.volumeUp();
+      await service.setVolume(3);
+      await service.setMuted(true);
+      expect(session.said, <String>['volume 0.5', 'volume 1.0', 'muted true']);
 
       await service.disconnect();
-
-      expect(relay.running, isFalse);
+      expect(service.state.volume, isNull);
     });
 
-    test('the relay stops when the receiver drops the session', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
+    test('a fixed one is left alone', () async {
+      final _Session session = await casting();
+      await hear(
+        session,
+        const CastVolumeChanged(
+          CastVolume(level: 1, muted: false, controllable: false),
+        ),
+      );
+      await service.setVolume(0.2);
+      await service.volumeDown();
+      await service.setMuted(true);
 
-      await service.connect(_d1);
-      handle.drop();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-
-      expect(relay.running, isFalse);
-    });
-
-    test('the relay stops when connecting fails', () async {
-      current = _jellyfinTrack;
-      transport.connectError = Exception('no route');
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(relay.startCount, 1);
-      expect(relay.running, isFalse);
-    });
-
-    test('an idle-stopped relay is brought back for the next track', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      relay.running = false; // as if the idle timer fired
-      const Track next = Track(id: 'j2', title: 'Next', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(relay.startCount, 2);
-      expect(handle.loaded, hasLength(2));
-      expect(handle.loaded.last.url.toString(), isNot(contains('TOKEN')));
+      expect(session.said, isEmpty);
+      expect(service.state.supportsVolumeControl, isFalse);
       expect(service.state.isCasting, isTrue);
-    });
-
-    test(
-        'a relay that cannot come back ends the session, never falling back '
-        'to the server URL', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      relay.running = false;
-      relay.startError = const CastMediaRelayException('boom');
-      const Track next = Track(id: 'j2', title: 'Next', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(handle.loaded, hasLength(1));
-      for (final CastMedia media in handle.loaded) {
-        expect(media.url.toString(), isNot(contains('TOKEN')));
-      }
-      expect(handle.closed, isTrue);
-      expect(service.state.hasError, isTrue);
-      expect(service.state.isCasting, isFalse);
-      expect(service.state.message, CastMediaRelayException.unavailableMessage);
-    });
-
-    test('a publish failure hands the receiver nothing', () async {
-      current = _jellyfinTrack;
-      relay.publishError = StateError('nope');
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-
-      expect(handle.loaded, isEmpty);
-      expect(handle.closed, isTrue);
-      expect(relay.running, isFalse);
-      expect(service.state.message, CastMediaRelayException.unavailableMessage);
-    });
-
-    test('a connected session keeps the relay awake through a long pause',
-        () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle()..answerStatusRequests = true;
-      transport.handle = handle;
-      final service = build(relayKeepAlive: const Duration(milliseconds: 10));
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      // No status and no requests, as with a paused receiver.
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      expect(relay.touchCount, greaterThanOrEqualTo(3));
-      expect(relay.running, isTrue);
-
-      await service.disconnect();
-      final int afterDisconnect = relay.touchCount;
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-
-      // Nothing keeps a relay awake once its session is gone.
-      expect(relay.touchCount, afterDisconnect);
-    });
-
-    test('a receiver that stops answering stops keeping the relay awake',
-        () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle(); // never answers a status request
-      transport.handle = handle;
-      final service = build(relayKeepAlive: const Duration(milliseconds: 10));
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      // It was asked, and its silence renewed nothing, so the relay's own idle
-      // shutdown is still armed for a session that died unnoticed.
-      expect(handle.statusRequests, greaterThanOrEqualTo(3));
-      expect(relay.touchCount, 0);
-    });
-
-    test('the relay is revoked before a slow session close finishes', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle()..closeGate = Completer<void>();
-      transport.handle = handle;
-      final service = build();
-
-      await service.connect(_d1);
-      final Future<void> disconnecting = service.disconnect();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(handle.closed, isTrue);
-      expect(relay.running, isFalse);
-
-      handle.closeGate!.complete();
-      await disconnecting;
-      await service.dispose();
-    });
-
-    test('a superseded connection attempt leaves the newer session alone',
-        () async {
-      current = _jellyfinTrack;
-      final slow = _FakeHandle(readyImmediately: false); // times out
-      final fast = _FakeHandle();
-      transport.handlesById = <String, _FakeHandle>{'d1': slow, 'd2': fast};
-      final service = build();
-      addTearDown(service.dispose);
-
-      final Future<void> first = service.connect(_d1);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      await service.connect(_d2);
-      expect(service.state.isCasting, isTrue);
-
-      await first; // its readiness wait runs out now
-
-      expect(slow.closed, isTrue);
-      expect(relay.running, isTrue);
-      expect(service.state.connectedDevice, _d2);
-      expect(service.state.isCasting, isTrue);
-      expect(service.state.hasError, isFalse);
-    });
-
-    test('a failed attempt that lost the race while cleaning up stays quiet',
-        () async {
-      current = _jellyfinTrack;
-      transport.connectErrorById = <String, Object>{'d1': Exception('no')};
-      transport.handlesById = <String, _FakeHandle>{'d2': _FakeHandle()};
-      // Stop #1 is the first attempt's teardown, #2 its cleanup after the
-      // failed connect: hold that one while the second attempt connects.
-      final Completer<void> slowStop = Completer<void>();
-      relay.stopGates[2] = slowStop;
-      final service = build();
-      addTearDown(service.dispose);
-
-      final Future<void> first = service.connect(_d1);
-      await Future<void>.delayed(Duration.zero);
-      await service.connect(_d2);
-      expect(service.state.isCasting, isTrue);
-
-      slowStop.complete();
-      await first;
-
-      expect(service.state.connectedDevice, _d2);
-      expect(service.state.isCasting, isTrue);
-      expect(service.state.hasError, isFalse);
-      expect(relay.running, isTrue);
-    });
-
-    test(
-        'an attempt superseded while the relay starts never contacts its '
-        'device', () async {
-      current = _jellyfinTrack;
-      transport.handlesById = <String, _FakeHandle>{
-        'd1': _FakeHandle(),
-        'd2': _FakeHandle(),
-      };
-      final Completer<void> slowStart = Completer<void>();
-      relay.startGates[1] = slowStart; // the first attempt's relay start
-      final service = build();
-      addTearDown(service.dispose);
-
-      final Future<void> first = service.connect(_d1);
-      await Future<void>.delayed(Duration.zero);
-      await service.connect(_d2);
-      slowStart.complete();
-      await first;
-
-      expect(transport.connectRequests, const <CastDevice>[_d2]);
-      expect(service.state.connectedDevice, _d2);
-      expect(service.state.isCasting, isTrue);
-    });
-
-    test('a stale handoff failing late leaves the next session alone',
-        () async {
-      current = _jellyfinTrack;
-      final d1 = _FakeHandle();
-      final d2 = _FakeHandle();
-      transport.handlesById = <String, _FakeHandle>{'d1': d1, 'd2': d2};
-      final service = build();
-      addTearDown(service.dispose);
-      await service.connect(_d1);
-
-      // The relay idled out; the next track has to bring it back, and that
-      // restart is slow and ends up failing.
-      relay.running = false;
-      final Completer<void> slowRestart = Completer<void>();
-      relay.startGates[2] = slowRestart;
-      relay.failingStarts.add(2);
-      const Track next = Track(id: 'j2', title: 'Next', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(Duration.zero);
-
-      // Meanwhile the user moves to another receiver.
-      await service.connect(_d2);
-      expect(service.state.isCasting, isTrue);
-
-      slowRestart.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-
-      expect(d2.closed, isFalse);
-      expect(service.state.connectedDevice, _d2);
-      expect(service.state.isCasting, isTrue);
-      expect(service.state.hasError, isFalse);
-    });
-
-    test('the playing item stays reachable when the next LOAD fails', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      final CastMedia playing = handle.loaded.single;
-
-      handle.loadError = Exception('socket write failed');
-      const Track next = Track(id: 'j2', title: 'Next', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(Duration.zero);
-
-      // Only the refused item's token went; the playing one was never touched.
-      expect(relay.revoked, hasLength(1));
-      expect(relay.revoked.single.url, isNot(playing.url));
-    });
-
-    test('receiver status keeps the relay awake', () async {
-      current = _jellyfinTrack;
-      final handle = _FakeHandle();
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.connect(_d1);
-      handle
-          .pushStatus(const CastPlaybackStatus(status: PlaybackStatus.playing));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(relay.touchCount, 1);
     });
   });
 
-  group('device volume', () {
-    Future<DefaultCastService> connectedService(_FakeHandle handle) async {
-      current = _jellyfinTrack;
-      transport.handle = handle;
-      final service = build();
-      addTearDown(service.dispose);
-      await service.connect(_d1);
-      return service;
+  // With the controller the app plays through, instead of a phone the test
+  // moves by hand.
+  group('coming back to the phone', () {
+    late FakePlaybackController local;
+    late DefaultCastService cast;
+    late ActivePlaybackController player;
+
+    setUp(() async {
+      local = FakePlaybackController();
+      cast = DefaultCastService(
+        discovery: discovery,
+        transport: transport,
+        mediaResolver: resolver,
+        pins: pins,
+        phone: () => local.state,
+        phoneChanges: local.stateStream,
+      );
+      player = ActivePlaybackController(local: local, cast: cast);
+      addTearDown(() async {
+        await player.dispose();
+        await cast.dispose();
+      });
+    });
+
+    Future<_Session> play() async {
+      await player.playTracks(const <Track>[_a, _b]);
+      await cast.startDiscovery();
+      discovery.network!.add(const <CastReceiver>[
+        CastReceiver(device: _tv, host: '192.168.1.2', port: 8009),
+      ]);
+      await _settle();
+      await cast.connect(_tv);
+      await _settle();
+      final _Session session = transport.sessions.last;
+      await hear(session, const CastReady('f'));
+      await hear(session, CastAccepted(session.loads.last.id));
+      await hear(
+        session,
+        const CastPlaybackChanged(
+          CastPlaybackStatus(
+            status: PlaybackStatus.paused,
+            position: Duration(seconds: 40),
+          ),
+        ),
+      );
+      expect(player.activeOutput, ActivePlaybackOutput.cast);
+      expect(local.isSuspended, isTrue);
+      return session;
     }
 
-    Future<void> settle() =>
-        Future<void>.delayed(const Duration(milliseconds: 5));
+    void expectHandedBack(Duration at) {
+      expect(player.activeOutput, ActivePlaybackOutput.local);
+      expect(local.isSuspended, isFalse);
+      expect(local.lastResumeAt, at);
+      expect(local.lastResumePlay, isFalse);
+    }
 
-    test('a receiver volume update folds into the cast state', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
+    test('a lost device leaves off where it was, without starting', () async {
+      final _Session session = await play();
+      await hear(session, const CastEnded(CastEnd.lost));
 
-      handle.pushVolume(const CastVolume(level: 0.4, muted: false));
-      await settle();
-
-      expect(service.state.volume, 0.4);
-      expect(service.state.muted, isFalse);
-      expect(service.state.supportsVolumeControl, isTrue);
-      // Folding volume must not disturb the handoff.
-      expect(service.state.isCasting, isTrue);
+      expectHandedBack(const Duration(seconds: 40));
+      expect(player.state.currentTrack, _a);
     });
 
-    test('setVolume forwards a clamped level to the session', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(const CastVolume(level: 0.5, muted: false));
-      await settle();
+    test('so does disconnecting', () async {
+      await play();
+      await cast.disconnect();
+      await _settle();
 
-      await service.setVolume(1.5);
-
-      expect(handle.volumes, <double>[1.0]);
+      expectHandedBack(const Duration(seconds: 40));
     });
 
-    test('setMuted forwards to the session', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(const CastVolume(level: 0.5, muted: false));
-      await settle();
+    test('a track the device never played starts over', () async {
+      final _Session session = await play();
+      await player.skipToNext();
+      await _settle();
+      expect(session.loads.last.media.title, 'b');
+      await hear(session, const CastEnded(CastEnd.lost));
 
-      await service.setMuted(true);
-
-      expect(handle.mutes, <bool>[true]);
-    });
-
-    test('volumeUp / volumeDown nudge from the current level', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(const CastVolume(level: 0.5, muted: false));
-      await settle();
-
-      await service.volumeUp();
-      await service.volumeDown();
-
-      expect(handle.volumes, hasLength(2));
-      expect(handle.volumes[0], closeTo(0.6, 1e-9));
-      expect(handle.volumes[1], closeTo(0.4, 1e-9));
-    });
-
-    test('volume commands are safe no-ops when not connected', () async {
-      final service = build();
-      addTearDown(service.dispose);
-
-      await service.setVolume(0.5);
-      await service.setMuted(true);
-      await service.volumeUp();
-      await service.volumeDown();
-      // No throw, nothing connected to forward to.
-    });
-
-    test('volume commands are no-ops on a fixed-volume device', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(
-        const CastVolume(level: 0.5, muted: false, controllable: false),
-      );
-      await settle();
-      expect(service.state.supportsVolumeControl, isFalse);
-
-      await service.setVolume(0.8);
-      await service.setMuted(true);
-
-      expect(handle.volumes, isEmpty);
-      expect(handle.mutes, isEmpty);
-    });
-
-    test('a failed volume command surfaces a notice but never stops playback',
-        () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(const CastVolume(level: 0.5, muted: false));
-      await settle();
-      expect(service.state.isCasting, isTrue);
-
-      handle.volumeError = Exception('receiver rejected SET_VOLUME');
-      await service.setVolume(0.7);
-
-      // Playback/handoff is untouched, and the raw error never leaks.
-      expect(service.state.isCasting, isTrue);
-      expect(service.state.message, DefaultCastService.volumeCommandFailed);
-      expect(service.state.message, isNot(contains('Exception')));
-    });
-
-    test('the device volume survives a track change mid-session', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(const CastVolume(level: 0.5, muted: false));
-      await settle();
-
-      const next = Track(id: 'j2', title: 'Next up', uri: 'jellyfin:j2');
-      current = next;
-      trackChanges.add(next);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-
-      expect(service.state.volume, 0.5);
-      expect(service.state.supportsVolumeControl, isTrue);
-    });
-
-    test('disconnect clears the device volume', () async {
-      final handle = _FakeHandle();
-      final service = await connectedService(handle);
-      handle.pushVolume(const CastVolume(level: 0.5, muted: false));
-      await settle();
-      expect(service.state.supportsVolumeControl, isTrue);
-
-      await service.disconnect();
-
-      expect(service.state.volume, isNull);
-      expect(service.state.supportsVolumeControl, isFalse);
+      expectHandedBack(Duration.zero);
+      expect(player.state.currentTrack, _b);
     });
   });
 }

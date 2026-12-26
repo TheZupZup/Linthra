@@ -22,6 +22,7 @@ on:
     paths:
       - 'native/linthra_core/fuzz/**'
       - 'native/linthra_core/src/tags/**'
+      - 'native/linthra_core/src/cast/**'
       - 'native/linthra_core/src/cue_sheet.rs'
       - 'native/linthra_core/src/lyrics.rs'
       - 'native/linthra_core/src/subsonic/**'
@@ -47,6 +48,7 @@ jobs:
         target:
           - audiobookshelf_response
           - cache_index
+          - cast_device
           - catalog_file
           - cue_sheet
           - download_records

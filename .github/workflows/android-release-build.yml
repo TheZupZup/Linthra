@@ -174,9 +174,9 @@ jobs:
 
       # The release tooling from the revision that is RUNNING, kept beside the
       # build source rather than replacing it. A run rebuilding an older tag
-      # checks that tag's tree out above, which may predate the containment
-      # verifier; the check still has to happen, so the script comes from here
-      # and the expected message from the tag's own cast_containment.dart.
+      # checks that tag's tree out above, which may predate the artifact
+      # checks; they still have to happen, so the scripts come from here and what
+      # they expect from the tag's own tree.
       - name: Check out the release tooling from this workflow's revision
         uses: actions/checkout@v7
         with:
@@ -564,33 +564,25 @@ jobs:
           python3 .release-tooling/scripts/check_android_kept_resources.py \
             --keep "$keep" dist/*.apk dist/*.aab
 
-      # Casting is withheld from shipped builds while a reported security issue
-      # is resolved (see lib/core/services/cast/cast_containment.dart). The
-      # source tripwire and the containment tests both run against the tree; this
-      # reads the compiled Dart inside the artifacts this job is about to upload,
-      # so a build that lost containment somewhere between the checkout and the
-      # APK never becomes a Release asset. It also prints each artifact's SHA-256
-      # for the release record. Fails closed - see the script's docstring for
-      # what it can and cannot see.
-      - name: Verify the built artifacts carry the Cast containment
+      # Reads back what the artifacts this job is about to upload cast with, on
+      # every ABI: the agent, with this tree's root certificates. It also prints
+      # each artifact's SHA-256 for the release record. Fails closed; see the
+      # script's docstring for what it can and cannot see.
+      - name: Verify what the built artifacts cast with
         run: |
           set -euo pipefail
 
-          source_file="lib/core/services/cast/cast_containment.dart"
-
-          # The one case with nothing to check: a tag from before the
-          # containment existed. Then there is no message to look for, and the
-          # documented rebuild path for such a tag must not fail on its absence.
-          # Anything else is checked - with the verifier from this workflow's
-          # revision, against the built tree's own message - because "the tag is
-          # old" must never become a way to replace public assets unverified.
-          if [ ! -f "$source_file" ] || ! grep -q 'static const String userMessage' "$source_file"; then
-            echo "::warning::This tag predates the Cast containment, so its artifacts carry nothing to check. See docs/distribution/release-artifact-verification.md."
+          # A tag from before v0.2.6 has nothing to check. Every other one is,
+          # with this workflow's own script against that tag's tree, so an old
+          # tag is never a way to attach an unverified asset.
+          if [ ! -f lib/core/services/cast/agent_cast_transport.dart ] &&
+            [ ! -f lib/core/services/cast/cast_containment.dart ]; then
+            echo "::warning::This tag is from before v0.2.6, so its build carries nothing to check. See docs/distribution/release-artifact-verification.md."
             exit 0
           fi
 
-          python3 .release-tooling/scripts/verify_release_containment.py \
-            --containment-source "$source_file" \
+          python3 .release-tooling/scripts/verify_release_cast.py \
+            --tree . \
             dist/*.apk dist/*.aab
 
       - name: Upload release APK

@@ -35,3 +35,4 @@ seed download_records seeds/download_records/*
 seed playback_session seeds/playback_session/*
 seed cache_index seeds/cache_index/*
 seed catalog_file seeds/catalog_file/*
+seed cast_device seeds/cast_device/* ../src/cast/roots/*.crt ../src/cast/roots/*.crl

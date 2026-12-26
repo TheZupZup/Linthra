@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/cast_state.dart';
-import 'package:linthra/core/services/cast/cast_containment.dart';
 import 'package:linthra/features/player/cast/cast_button.dart';
 import 'package:linthra/features/player/cast/cast_providers.dart';
 
@@ -31,24 +30,14 @@ void main() {
       expect(find.byIcon(Icons.cast), findsOneWidget);
     });
 
-    testWidgets('reads as temporarily unavailable while contained',
-        (tester) async {
-      await _pump(tester, FakeCastService(initial: CastContainment.state));
-      await tester.pumpAndSettle();
-
-      // "Coming soon" would misdescribe a feature that shipped and was pulled.
-      expect(find.byTooltip('Cast (temporarily unavailable)'), findsOneWidget);
-      expect(_button(tester).isSelected, isFalse);
-    });
-
-    testWidgets('is shown but marked "coming soon" when unavailable', (
+    testWidgets('is shown, and says so, where casting is unavailable', (
       tester,
     ) async {
       await _pump(tester, FakeCastService());
       await tester.pumpAndSettle();
 
       // Honest: the control is present but its tooltip signals it isn't live.
-      expect(find.byTooltip('Cast (coming soon)'), findsOneWidget);
+      expect(find.byTooltip('Cast (not available here)'), findsOneWidget);
       expect(_button(tester).isSelected, isFalse);
     });
 
@@ -105,6 +94,44 @@ void main() {
 
       await tester.tap(find.text('Living Room'));
       expect(service.connectRequests, <CastDevice>[device]);
+    });
+
+    testWidgets('says why casting stopped, unless the sheet already does', (
+      tester,
+    ) async {
+      const device = CastDevice(id: 'd1', name: 'Living Room');
+      const casting = CastState(
+        availability: CastAvailability.connected,
+        devices: <CastDevice>[device],
+        connectedDevice: device,
+        isCasting: true,
+      );
+      const lost = CastState(
+        availability: CastAvailability.error,
+        devices: <CastDevice>[device],
+        notice: CastNotice.connectionLost,
+      );
+      final service = FakeCastService();
+      await _pump(tester, service);
+      service.emit(casting);
+      await tester.pumpAndSettle();
+      service.emit(lost);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+
+      service.emit(casting);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CastButton));
+      await tester.pumpAndSettle();
+      service.emit(lost);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('was lost'), findsOneWidget);
     });
   });
 }

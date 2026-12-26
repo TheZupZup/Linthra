@@ -133,8 +133,8 @@ A short rationale; the full table is in
 
 The normal folder-picker path still uses Android's Storage Access Framework and
 does not need either media permission. Linthra does not request
-`MANAGE_EXTERNAL_STORAGE` or broad "all files" access. Cast uses a pure-Dart
-implementation, not Google Play Services. See
+`MANAGE_EXTERNAL_STORAGE` or broad "all files" access. Cast is Linthra's
+own implementation, not Google Play Services. See
 [docs/distribution/google-play/data-safety.md](data-safety.md).
 
 ## Related docs

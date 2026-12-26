@@ -664,7 +664,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsLocalNetworkAsk =>
-      'L’un de vos serveurs est sur votre réseau local. Android doit d’abord obtenir votre accord pour que Linthra puisse le joindre. Linthra ne s’en sert que pour parler aux serveurs que vous avez configurés. La musique de cet appareil continue de jouer dans tous les cas.';
+      'L’un de vos serveurs est sur votre réseau local. Android doit d’abord obtenir votre accord pour que Linthra puisse le joindre. Linthra ne s’en sert que pour parler aux serveurs que vous avez configurés et aux appareils de diffusion que vous choisissez. La musique de cet appareil continue de jouer dans tous les cas.';
 
   @override
   String get settingsOpenAndroidSettings => 'Ouvrir les paramètres Android';
@@ -2576,18 +2576,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get castTitle => 'Diffuser';
 
   @override
-  String get castTemporarilyUnavailable =>
-      'La diffusion est temporairement indisponible';
-
-  @override
   String get castNotAvailableHere => 'La diffusion n’est pas disponible ici';
 
   @override
   String get castNeedsMobile =>
       'La diffusion vers un Chromecast nécessite Android ou iOS. Le bouton est ici ; choisissez un appareil depuis une plateforme compatible.';
-
-  @override
-  String get castNoDevices => 'Aucun appareil de diffusion';
 
   @override
   String get castSameWifi =>
@@ -2981,10 +2974,63 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cet appareil ne permet pas de régler le volume depuis Linthra.';
 
   @override
-  String get castTooltipUnavailable => 'Diffuser (temporairement indisponible)';
+  String get castNotAvailable => 'Diffuser (non disponible ici)';
 
   @override
-  String get castTooltipComingSoon => 'Diffuser (bientôt disponible)';
+  String get castNoticeSearchFailed =>
+      'La recherche d’appareils a échoué. Vérifiez votre Wi-Fi et réessayez.';
+
+  @override
+  String get castNoticeLocalNetworkOff =>
+      'Linthra a besoin de l’accès au réseau local pour trouver les appareils. Autorisez-le quand Android le demande, ou dans les réglages d’Android, sous Autorisations > Appareils à proximité.';
+
+  @override
+  String get castNoticeUnreachable =>
+      'Impossible de se connecter à cet appareil. Vérifiez qu’il est allumé et sur le même réseau Wi-Fi.';
+
+  @override
+  String get castNoticeNotGenuine =>
+      'Cet appareil n’a pas pu prouver qu’il est un véritable appareil Cast. Rien ne lui a été envoyé.';
+
+  @override
+  String get castNoticeChangedDevice =>
+      'Ce n’est pas l’appareil que vous utilisiez sous ce nom. Rien ne lui a été envoyé. Si vous l’avez remplacé, oubliez l’appareil ci-dessous puis reconnectez-vous.';
+
+  @override
+  String get castNoticeCannotRemember =>
+      'Linthra n’a pas pu vérifier de quel appareil il s’agit et ne s’est pas connecté. Réessayez.';
+
+  @override
+  String get castNoticeNoPlayer =>
+      'Cet appareil a répondu, mais n’a pas pu démarrer la lecture. Réessayez ou redémarrez l’appareil.';
+
+  @override
+  String get castNoticeConnectionLost =>
+      'La connexion à l’appareil de diffusion a été perdue.';
+
+  @override
+  String get castNoticeStoppedElsewhere =>
+      'La diffusion a été arrêtée depuis l’appareil ou une autre application.';
+
+  @override
+  String get castNoticeLocalTrack =>
+      'Ce morceau est un fichier sur cet appareil. Pour l’instant, seuls les morceaux de Jellyfin, Navidrome ou Subsonic peuvent être diffusés.';
+
+  @override
+  String get castNoticeSignInNeeded =>
+      'Reconnectez-vous au serveur de ce morceau pour le diffuser.';
+
+  @override
+  String get castNoticeTrackUnavailable =>
+      'Impossible d’obtenir ce morceau depuis votre serveur.';
+
+  @override
+  String get castNoticeTrackNotPlayed =>
+      'L’appareil de diffusion n’a pas pu lire ce morceau.';
+
+  @override
+  String get castPrivacy =>
+      'L’appareil reçoit la musique de Linthra, jamais l’adresse ni l’identifiant de votre serveur.';
 
   @override
   String playerFailureSkipping(String reason) {

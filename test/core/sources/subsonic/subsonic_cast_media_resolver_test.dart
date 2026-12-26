@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/services/cast/cast_media_resolver.dart';
+import 'package:linthra/core/sources/subsonic/subsonic_artwork.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_cast_media_resolver.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_exception.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_stream_source.dart';
@@ -59,19 +61,34 @@ void main() {
     expect(media.contentType, 'audio/mpeg');
   });
 
-  test('omits artwork: Subsonic cover art needs auth, so a token never leaks',
+  test('the cover comes with the session of the moment, or not at all',
       () async {
     final source = _FakeStreamSource(
-      uri: Uri.parse(
-          'https://music.example.com/rest/stream.view?id=s1&t=tok&s=salt'),
+      uri: Uri.parse('https://music.example.com/rest/stream.view?id=s1'),
     );
-    final resolver = SubsonicCastMediaResolver(() => source);
+    final Track track = _track.copyWith(
+      artworkUri: SubsonicArtwork.reference('al-1'),
+    );
+    SubsonicSession? session = const SubsonicSession(
+      baseUrl: 'https://music.example.com',
+      username: 'alice',
+      salt: 'salt',
+      token: 'tok',
+    );
+    final resolver =
+        SubsonicCastMediaResolver(() => source, session: () => session);
 
-    final media = await resolver.resolve(_track);
+    final Uri cover = (await resolver.resolve(track)).artworkUrl!;
+    expect(cover.path, '/rest/getCoverArt.view');
+    expect(cover.queryParameters['id'], 'al-1');
 
-    // The cover-art endpoint would embed the salt+token, so it is deliberately
-    // never sent to the receiver - only the stream URL carries the credential.
-    expect(media.artworkUrl, isNull);
+    session = null;
+    expect((await resolver.resolve(track)).artworkUrl, isNull);
+    // A reference nobody can load is left out rather than passed on.
+    expect(
+      (await SubsonicCastMediaResolver(() => source).resolve(track)).artworkUrl,
+      isNull,
+    );
   });
 
   test('throws notSignedIn when no source is connected', () async {
