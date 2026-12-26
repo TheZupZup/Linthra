@@ -1104,6 +1104,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get providerRetrySync => 'Réessayer la synchronisation';
 
   @override
+  String get providerDisconnect => 'Déconnecter';
+
+  @override
   String get providerSignOutClear => 'Se déconnecter et effacer';
 
   @override
@@ -3107,6 +3110,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String ctrlJellyfinTested(String server, String version) {
     return 'Connecté à $server (Jellyfin $version).';
   }
+
+  @override
+  String get ctrlConnectionStopped => 'Déconnecté. Vous pouvez réessayer.';
 
   @override
   String get ctrlJellyfinSignedOut =>

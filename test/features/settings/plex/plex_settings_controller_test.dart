@@ -2305,6 +2305,76 @@ void main() {
       expect(notifier.session!.machineIdentifier, 'fake-machine-id');
     });
 
+    test('a picked server that never answers can be cancelled', () async {
+      final identityGate = Completer<void>();
+      final store = _FlakyPlexSessionStore(initialSession: _session);
+      final container = _container(
+        client: _GatedIdentityClient(
+          identityGate: identityGate,
+          identity:
+              const PlexServerIdentity(machineIdentifier: 'fake-machine-id'),
+          sections: const [_musicSection],
+        ),
+        store: store,
+        tvClient: FakePlexTvClient(
+          checkPinScript: <Object?>[_accountToken],
+          resources: const <PlexResource>[_officeResource],
+        ),
+      );
+      final notifier = container.read(plexSettingsControllerProvider.notifier);
+      await notifier.ensureLoaded();
+
+      final Future<void> flow = notifier.connectWithPlex();
+      await _settle();
+      await _settle();
+      expect(container.read(plexSettingsControllerProvider).phase,
+          PlexConnectionPhase.connecting);
+
+      notifier.cancelPlexLink();
+      expect(container.read(plexSettingsControllerProvider).phase,
+          PlexConnectionPhase.connected);
+
+      // The server answers after all: the session from before stays.
+      identityGate.complete();
+      await flow;
+      await _settle();
+      expect(notifier.session!.machineIdentifier, 'machine-abc');
+      expect((await store.read())!.machineIdentifier, 'machine-abc');
+    });
+
+    test('cancelling while the new session is saved puts the old one back',
+        () async {
+      final store = _SlowWriteStore(_session);
+      final container = _container(
+        client: FakePlexClient(
+          identity:
+              const PlexServerIdentity(machineIdentifier: 'fake-machine-id'),
+          sections: const [_musicSection],
+        ),
+        store: store,
+        tvClient: FakePlexTvClient(
+          checkPinScript: <Object?>[_accountToken],
+          resources: const <PlexResource>[_officeResource],
+        ),
+      );
+      final notifier = container.read(plexSettingsControllerProvider.notifier);
+      await notifier.ensureLoaded();
+      store.holdWrites = true;
+      final Future<void> flow = notifier.connectWithPlex();
+      await pumpEventQueue();
+      expect(store.heldWrites, hasLength(1));
+
+      notifier.cancelPlexLink();
+      store.holdWrites = false;
+      store.heldWrites.single.complete();
+      await flow;
+      await pumpEventQueue();
+      expect(container.read(plexSettingsControllerProvider).phase,
+          PlexConnectionPhase.connected);
+      expect(notifier.session!.machineIdentifier, 'machine-abc');
+      expect((await store.read())!.machineIdentifier, 'machine-abc');
+    });
+
     test(
         'a slow restore completing while a server PICKED from the multi-server '
         'list is being probed does not clobber the sign-in', () async {

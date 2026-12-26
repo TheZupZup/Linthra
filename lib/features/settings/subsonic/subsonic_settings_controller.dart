@@ -22,6 +22,7 @@ import '../../language/app_language_controller.dart';
 import '../../library/source_preference_controller.dart';
 import '../local_network/local_network_providers.dart';
 import '../source/connection_messages.dart';
+import '../source/session_changes.dart';
 import 'subsonic_settings_providers.dart';
 import 'subsonic_settings_state.dart';
 import 'subsonic_sync_controller.dart';
@@ -42,6 +43,20 @@ import 'subsonic_sync_controller.dart';
 class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
   SubsonicSession? _session;
   late final Future<void> _initialLoad;
+
+  /// Moves on every connection test, sign-in and [clear]. An attempt that
+  /// finds it moved when its server (or the keyring) finally answers was let
+  /// go of, and drops its result.
+  int _attempt = 0;
+
+  /// Set once a sign-in or a [clear] has decided what the session is, so a
+  /// startup restore still waiting on the keyring can't undo it.
+  bool _restoreSuperseded = false;
+
+  /// Whether the keyring may hold a session: true until it is known not to.
+  bool _maybeSaved = true;
+
+  final SessionChanges _changes = SessionChanges();
 
   /// The live signed-in session, or `null` when not connected. Used to build a
   /// [SubsonicMusicSource]; callers must not log it.
@@ -79,7 +94,8 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
       // keyring can block this read behind an unlock prompt for as long as the
       // user leaves it there, and a sign-in that already started (or finished)
       // in that time owns the state now.
-      if (_session == null &&
+      if (!_restoreSuperseded &&
+          _session == null &&
           state.phase == SubsonicConnectionPhase.disconnected &&
           state.errorMessage == null) {
         state = SubsonicSettingsState(
@@ -90,7 +106,9 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
       }
       return;
     }
+    if (_restoreSuperseded) return;
     if (saved == null) {
+      _maybeSaved = false;
       return;
     }
     _session = saved;
@@ -115,6 +133,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
     required String password,
     bool useLegacy = false,
   }) async {
+    final int attempt = ++_attempt;
     state = SubsonicSettingsState(
       phase: SubsonicConnectionPhase.testing,
       baseUrl: url,
@@ -122,6 +141,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (attempt != _attempt) return false;
       final SubsonicServerInfo info =
           await ref.read(subsonicAuthenticatorProvider).testConnection(
                 rawUrl: url,
@@ -129,6 +149,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
                 password: password,
                 useLegacy: useLegacy,
               );
+      if (attempt != _attempt) return false;
       state = SubsonicSettingsState(
         phase: SubsonicConnectionPhase.tested,
         baseUrl: url,
@@ -145,6 +166,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
       );
       return true;
     } catch (error) {
+      if (attempt != _attempt) return false;
       final SubsonicException failure = _typed(error);
       _setFailure(_failureMessage(error, failure),
           kind: failure.kind, url: url, username: username);
@@ -161,6 +183,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
     required String password,
     bool useLegacy = false,
   }) async {
+    final int attempt = ++_attempt;
     state = SubsonicSettingsState(
       phase: SubsonicConnectionPhase.signingIn,
       baseUrl: url,
@@ -168,6 +191,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (attempt != _attempt) return false;
       final SubsonicSession newSession =
           await ref.read(subsonicAuthenticatorProvider).signIn(
                 rawUrl: url,
@@ -175,40 +199,51 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
                 password: password,
                 useLegacy: useLegacy,
               );
-      try {
-        await ref.read(subsonicSessionStoreProvider).write(newSession);
-      } catch (error) {
-        // The new session couldn't reach the keyring. Adopting it anyway would
-        // look signed in until the next launch and then silently be gone, so
-        // don't: report it and let the user fix the keyring and retry. The
-        // derived salt+token is dropped here rather than kept anywhere else.
-        _setFailure(
-          _l10n.ctrlSubsonicSaveFailed(storageRemedyMessage(_l10n, error)),
-          url: url,
-          username: username,
+      final bool adopted = await _changes.run(() async {
+        if (attempt != _attempt) return false;
+        try {
+          _maybeSaved = true;
+          await ref.read(subsonicSessionStoreProvider).write(newSession);
+        } catch (error) {
+          if (attempt != _attempt) return false;
+          // The new session couldn't reach the keyring. Adopting it anyway would
+          // look signed in until the next launch and then silently be gone, so
+          // don't: report it and let the user fix the keyring and retry. The
+          // derived salt+token is dropped here rather than kept anywhere else.
+          _setFailure(
+            _l10n.ctrlSubsonicSaveFailed(storageRemedyMessage(_l10n, error)),
+            url: url,
+            username: username,
+          );
+          return false;
+        }
+        // Let go of while the keyring was saving it: the clear queued behind
+        // this removes what was just written.
+        if (attempt != _attempt) return false;
+        _session = newSession;
+        _restoreSuperseded = true;
+        // The just-signed-in server becomes the active/default provider for
+        // picking among duplicate sources: a song that also lives on Jellyfin now
+        // prefers Navidrome/Subsonic. Persisted and best-effort.
+        unawaited(
+          ref
+              .read(librarySourcePriorityProvider.notifier)
+              .markPreferred(MusicProviders.subsonic.sourceId),
         );
-        return false;
-      }
-      _session = newSession;
-      // The just-signed-in server becomes the active/default provider for
-      // picking among duplicate sources: a song that also lives on Jellyfin now
-      // prefers Navidrome/Subsonic. Persisted and best-effort.
-      unawaited(
-        ref
-            .read(librarySourcePriorityProvider.notifier)
-            .markPreferred(MusicProviders.subsonic.sourceId),
-      );
-      state = SubsonicSettingsState(
-        phase: SubsonicConnectionPhase.connected,
-        baseUrl: newSession.baseUrl,
-        username: newSession.username,
-        serverType: newSession.serverType,
-        serverVersion: newSession.serverVersion,
-        apiVersion: newSession.apiVersion,
-        isLegacy: newSession.isLegacy,
-        statusMessage:
-            _connectedMessage(newSession.username, newSession.serverType),
-      );
+        state = SubsonicSettingsState(
+          phase: SubsonicConnectionPhase.connected,
+          baseUrl: newSession.baseUrl,
+          username: newSession.username,
+          serverType: newSession.serverType,
+          serverVersion: newSession.serverVersion,
+          apiVersion: newSession.apiVersion,
+          isLegacy: newSession.isLegacy,
+          statusMessage:
+              _connectedMessage(newSession.username, newSession.serverType),
+        );
+        return true;
+      });
+      if (!adopted) return false;
       // Onboarding: start the first library sync for this connection so the
       // library (tracks, playlists, favourites) fills in on its own, without
       // the user hunting for "Sync Navidrome library". Fire-and-forget -
@@ -221,6 +256,7 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
       );
       return true;
     } catch (error) {
+      if (attempt != _attempt) return false;
       final SubsonicException failure = _typed(error);
       _setFailure(_failureMessage(error, failure),
           kind: failure.kind, url: url, username: username);
@@ -257,7 +293,21 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
   /// The synced songs leave the library (#939): none of them can play
   /// signed out. Their downloaded files stay on this device, set aside until
   /// this server is connected again.
-  Future<void> clear() async {
+  ///
+  /// Also lets go of a test or sign-in still waiting on its server or on the
+  /// keyring: the card is usable again at once, whatever they do next, and
+  /// what they answer later is dropped.
+  Future<void> clear() {
+    final int attempt = ++_attempt;
+    _restoreSuperseded = true;
+    if (_session == null) {
+      state = SubsonicSettingsState(statusMessage: _l10n.ctrlConnectionStopped);
+      if (!_maybeSaved) return Future<void>.value();
+    }
+    return _changes.run(() => _forgetServer(attempt));
+  }
+
+  Future<void> _forgetServer(int attempt) async {
     final SubsonicSession? signingOut = _session;
     try {
       await ref.read(subsonicSessionStoreProvider).clear();
@@ -265,17 +315,17 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
       // The credential would stay in the keyring; report it rather than
       // pretending the sign-out happened. Nothing else is torn down, so a
       // retry after unlocking the keyring completes the same sign-out.
+      if (attempt != _attempt) return;
       _setFailure(
         _l10n.ctrlSubsonicRemoveFailed(storageRemedyMessage(_l10n, error)),
       );
       return;
     }
     _session = null;
-    if (signingOut != null) {
-      await ref
-          .read(subsonicSyncControllerProvider.notifier)
-          .leaveLibrary(subsonicAccountFingerprint(signingOut));
-    }
+    _maybeSaved = false;
+    await ref.read(subsonicSyncControllerProvider.notifier).leaveLibrary(
+          signingOut == null ? null : subsonicAccountFingerprint(signingOut),
+        );
     try {
       await ref
           .read(favoritesRepositoryProvider)
@@ -299,7 +349,10 @@ class SubsonicSettingsController extends Notifier<SubsonicSettingsState> {
       // dropped the next time a different account resumes.
     }
     ref.invalidate(subsonicSyncControllerProvider);
-    state = SubsonicSettingsState(statusMessage: _l10n.ctrlSubsonicSignedOut);
+    // A new attempt started meanwhile owns the card now.
+    if (attempt == _attempt) {
+      state = SubsonicSettingsState(statusMessage: _l10n.ctrlSubsonicSignedOut);
+    }
     // Drop this account's prepared-track records from the durable remote cache
     // index so a signed-out library leaves no footprint. Done after the visible
     // state has already returned to the signed-out form so this best-effort,

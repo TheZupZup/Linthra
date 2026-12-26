@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../../../shared/widgets/settings_card_title.dart';
+import '../source/disconnect_button.dart';
 import 'plex_settings_controller.dart';
 import 'plex_settings_state.dart';
 import 'plex_sync_controller.dart';
@@ -118,12 +119,16 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
 
   Future<void> _disconnect() async {
     await ref.read(plexSettingsControllerProvider.notifier).disconnect();
+    if (!mounted) return;
     _urlController.clear();
     _tokenController.clear();
-    if (mounted) {
-      setState(() => _showManualSetup = false);
-    }
+    setState(() => _showManualSetup = false);
   }
+
+  /// Lets go of a connection that isn't made. The fields stay as typed, so
+  /// trying again is one tap.
+  Future<void> _stopAttempt() =>
+      ref.read(plexSettingsControllerProvider.notifier).disconnect();
 
   Future<void> _refreshSections() async {
     await ref.read(plexSettingsControllerProvider.notifier).refreshSections();
@@ -226,8 +231,7 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
                 (state.isBusy || state.isLoadingSections || syncState.isSyncing)
                     ? null
                     : _sync,
-            onDisconnect:
-                (state.isBusy || syncState.isSyncing) ? null : _disconnect,
+            onDisconnect: _disconnect,
           ),
         ];
       case PlexConnectionPhase.linking:
@@ -276,7 +280,7 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
         return [
           _FlowBusyView(
             message: state.statusMessage ?? context.l10n.providerPlexConnecting,
-            onCancel: null,
+            onCancel: _cancelLink,
           ),
         ];
       case PlexConnectionPhase.disconnected:
@@ -329,6 +333,10 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
         ),
         const SizedBox(height: AppSpacing.sm),
         _buildManualForm(state),
+      ],
+      if (state.canDisconnect) ...[
+        const SizedBox(height: AppSpacing.sm),
+        DisconnectButton(onPressed: _stopAttempt),
       ],
     ];
   }
@@ -828,7 +836,7 @@ class _ConnectedView extends StatelessWidget {
   final VoidCallback? onRefreshSections;
   final void Function(String key, bool included)? onToggleSection;
   final VoidCallback? onSync;
-  final VoidCallback? onDisconnect;
+  final VoidCallback onDisconnect;
 
   @override
   Widget build(BuildContext context) {

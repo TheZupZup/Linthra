@@ -252,9 +252,14 @@ class PlexSyncController extends Notifier<PlexSyncState> {
         message: _doneMessage(sectionKeys, tracks.length, upToDate: false),
       );
     } on PlexException catch (error) {
-      state = PlexSyncState.error(_friendlyMessage(error));
+      // A failure of a server disconnected meanwhile is not this card's.
+      state = stillCurrent()
+          ? PlexSyncState.error(_friendlyMessage(error))
+          : const PlexSyncState();
     } catch (_) {
-      state = PlexSyncState.error(_l10n.ctrlPlexSyncSaveFailed);
+      state = stillCurrent()
+          ? PlexSyncState.error(_l10n.ctrlPlexSyncSaveFailed)
+          : const PlexSyncState();
     }
   }
 

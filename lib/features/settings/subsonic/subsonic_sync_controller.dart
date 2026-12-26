@@ -82,6 +82,13 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
   /// The account (fingerprint) the running sync belongs to.
   String? _runningAccount;
 
+  /// Counts the sign-outs. Signing out takes the songs out of the library, so
+  /// a walk started before one must stop even when the same account is back:
+  /// the songs it had already saved are gone, and it would finish as though
+  /// they were still there.
+  int _signOuts = 0;
+  int _runningSignOuts = 0;
+
   /// Set when a sync is requested for a *different* account while one is still
   /// running (sign out, then straight into another account). The old walk stops
   /// at its next batch; this makes the new account's sync run right after it
@@ -263,8 +270,14 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
   /// The songs leave in turn with the catalog writes, so a walk still
   /// finishing can't put them back after; the sign-out doesn't wait for that
   /// write. Never throws: the sign-out has happened.
-  Future<void> leaveLibrary(String account) async {
-    await rememberCatalogOwner(account);
+  ///
+  /// [account] is null when the saved session couldn't be read, so nobody
+  /// knows whose the library was: then it's the last one that synced it.
+  Future<void> leaveLibrary(String? account) async {
+    _signOuts++;
+    final String? owner = account ??
+        await _readQuietly(ref.read(subsonicAutoSyncStoreProvider).read);
+    if (owner != null) await rememberCatalogOwner(owner);
     try {
       await ref.read(subsonicAutoSyncStoreProvider).clear();
     } catch (_) {
@@ -415,7 +428,7 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
     final SubsonicMusicSource? source = ref.read(subsonicMusicSourceProvider);
     if (source == null) return;
     final String account = subsonicAccountFingerprint(source.session);
-    if (account == _runningAccount) return;
+    if (account == _runningAccount && _signOuts == _runningSignOuts) return;
     _rerunQueued = true;
     // A manual Sync pressed while this account's first auto-sync waits must
     // not drop its fingerprint, or that sync would go unrecorded and the
@@ -435,6 +448,8 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
     }
     final String account = subsonicAccountFingerprint(source.session);
     _runningAccount = account;
+    final int signOuts = _runningSignOuts = _signOuts;
+    bool stillCurrent() => signOuts == _signOuts && _isCurrentAccount(account);
 
     final MusicLibraryRepository repository =
         ref.read(musicLibraryRepositoryProvider);
@@ -461,12 +476,12 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
         batchSize: syncBatchSize,
         retryDelays: ref.read(subsonicSyncRetryDelaysProvider),
         onBatch: (List<Track> batch) async {
-          if (!_isCurrentAccount(account)) return false;
+          if (!stillCurrent()) return false;
           if (writer != null) {
             // Asked again in turn: an account that signed in while this
             // batch waited has taken the slice over.
             final bool wrote = await _writeInTurn(() async {
-              if (!_isCurrentAccount(account)) return false;
+              if (!stillCurrent()) return false;
               await writer.upsertTracks(sourceId: source.id, tracks: batch);
               return true;
             });
@@ -477,7 +492,7 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
           for (final Track track in batch) {
             seen.add(track.uri);
           }
-          if (!_isCurrentAccount(account)) return false;
+          if (!stillCurrent()) return false;
           state = SubsonicSyncState.syncing(
             savedTrackCount: saved(),
             message: _l10n.ctrlSubsonicSyncing,
@@ -492,7 +507,7 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
         },
       );
 
-      if (walk.stopped || !_isCurrentAccount(account)) {
+      if (walk.stopped || !stillCurrent()) {
         // Signed out or switched account mid-walk. Leave the catalog as it is
         // and the card idle for whatever runs next; prune nothing.
         state = const SubsonicSyncState();
@@ -505,7 +520,7 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
         // nothing is more likely broken than emptied. The slice is this
         // account's, see [_adoptCatalog], so what it keeps is its own.)
         final bool pruned = await _writeInTurn(() async {
-          if (!_isCurrentAccount(account)) return false;
+          if (!stillCurrent()) return false;
           if (writer != null) {
             await writer.removeTracksNotIn(
               sourceId: source.id,
@@ -544,6 +559,11 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
       final PlaylistSyncResult playlists = await _refreshPlaylists();
       final FavoritesSyncResult favorites = await _refreshFavorites();
 
+      if (!stillCurrent()) {
+        // Signed out while those ran: the card is the next sign-in's.
+        state = const SubsonicSyncState();
+        return;
+      }
       state = SubsonicSyncState.success(
         trackCount: seen.length,
         complete: walk.isComplete,
@@ -564,7 +584,7 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
       await _recordAutoSynced(recordFingerprint);
     } on SubsonicException catch (error) {
       await _fail(
-        account,
+        stillCurrent,
         _friendlyMessage(error),
         errorKind: error.kind.name,
         saved: saved(),
@@ -572,7 +592,7 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
       );
     } catch (_) {
       await _fail(
-        account,
+        stillCurrent,
         _l10n.ctrlSubsonicSyncSaveFailed,
         errorKind: SubsonicSyncState.unexpectedErrorKind,
         saved: saved(),
@@ -585,14 +605,14 @@ class SubsonicSyncController extends Notifier<SubsonicSyncState> {
   /// is shown; the unfinished-sync marker stays too when trying again later
   /// could help, so the next launch/resume picks it up.
   Future<void> _fail(
-    String account,
+    bool Function() stillCurrent,
     String message, {
     required String errorKind,
     required int saved,
     required bool retry,
   }) async {
-    if (!_isCurrentAccount(account)) {
-      // The failure belongs to an account that's no longer signed in.
+    if (!stillCurrent()) {
+      // The failure belongs to a sign-in that's over.
       state = const SubsonicSyncState();
       return;
     }

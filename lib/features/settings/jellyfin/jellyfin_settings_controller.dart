@@ -25,6 +25,7 @@ import '../../language/app_language_controller.dart';
 import '../../library/source_preference_controller.dart';
 import '../local_network/local_network_providers.dart';
 import '../source/connection_messages.dart';
+import '../source/session_changes.dart';
 import 'jellyfin_settings_providers.dart';
 import 'jellyfin_settings_state.dart';
 import 'jellyfin_sync_controller.dart';
@@ -43,6 +44,20 @@ import 'jellyfin_sync_controller.dart';
 class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
   JellyfinSession? _session;
   late final Future<void> _initialLoad;
+
+  /// Moves on every connection test, sign-in and [clear]. An attempt that
+  /// finds it moved when its server (or the keyring) finally answers was let
+  /// go of, and drops its result.
+  int _attempt = 0;
+
+  /// Set once a sign-in or a [clear] has decided what the session is, so a
+  /// startup restore still waiting on the keyring can't undo it.
+  bool _restoreSuperseded = false;
+
+  /// Whether the keyring may hold a session: true until it is known not to.
+  bool _maybeSaved = true;
+
+  final SessionChanges _changes = SessionChanges();
 
   /// The live signed-in session, or `null` when not connected. Used to build a
   /// [JellyfinMusicSource]; callers must not log it.
@@ -82,7 +97,8 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
       // keyring can block this read behind an unlock prompt for as long as the
       // user leaves it there, and a sign-in that already started (or finished)
       // in that time owns the state now.
-      if (_session == null &&
+      if (!_restoreSuperseded &&
+          _session == null &&
           state.phase == JellyfinConnectionPhase.disconnected &&
           state.errorMessage == null) {
         state = JellyfinSettingsState(
@@ -93,7 +109,9 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
       }
       return;
     }
+    if (_restoreSuperseded) return;
     if (saved == null) {
+      _maybeSaved = false;
       return;
     }
     _session = saved;
@@ -111,6 +129,7 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
   /// Tests that [url] points to a reachable Jellyfin server. Returns whether it
   /// succeeded; details land in [state]. Needs no credentials.
   Future<bool> testConnection(String url) async {
+    final int attempt = ++_attempt;
     state = JellyfinSettingsState(
       phase: JellyfinConnectionPhase.testing,
       baseUrl: url,
@@ -121,8 +140,10 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (attempt != _attempt) return false;
       final JellyfinServerInfo info =
           await ref.read(jellyfinAuthenticatorProvider).testConnection(url);
+      if (attempt != _attempt) return false;
       state = JellyfinSettingsState(
         phase: JellyfinConnectionPhase.tested,
         baseUrl: url,
@@ -134,6 +155,7 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
       );
       return true;
     } catch (error) {
+      if (attempt != _attempt) return false;
       final JellyfinException failure = _typed(error);
       _setFailure(_failureMessage(error, failure),
           kind: failure.kind, url: url, username: state.username);
@@ -155,6 +177,7 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
     // and version would then be saved with this session and shown as its own.
     final JellyfinServerInfo? tested =
         url == state.baseUrl ? _knownServerInfo() : null;
+    final int attempt = ++_attempt;
     state = JellyfinSettingsState(
       phase: JellyfinConnectionPhase.signingIn,
       baseUrl: url,
@@ -165,6 +188,7 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (attempt != _attempt) return false;
       final JellyfinSession newSession =
           await ref.read(jellyfinAuthenticatorProvider).signIn(
                 rawUrl: url,
@@ -172,38 +196,49 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
                 password: password,
                 serverInfo: tested,
               );
-      try {
-        await ref.read(jellyfinSessionStoreProvider).write(newSession);
-      } catch (error) {
-        // The new session couldn't reach the keyring. Adopting it anyway would
-        // look signed in until the next launch and then silently be gone, so
-        // don't: report it and let the user fix the keyring and retry. The
-        // token is dropped here rather than kept anywhere else.
-        _setFailure(
-          _l10n.ctrlJellyfinSaveFailed(storageRemedyMessage(_l10n, error)),
-          url: url,
-          username: username,
+      final bool adopted = await _changes.run(() async {
+        if (attempt != _attempt) return false;
+        try {
+          _maybeSaved = true;
+          await ref.read(jellyfinSessionStoreProvider).write(newSession);
+        } catch (error) {
+          if (attempt != _attempt) return false;
+          // The new session couldn't reach the keyring. Adopting it anyway would
+          // look signed in until the next launch and then silently be gone, so
+          // don't: report it and let the user fix the keyring and retry. The
+          // token is dropped here rather than kept anywhere else.
+          _setFailure(
+            _l10n.ctrlJellyfinSaveFailed(storageRemedyMessage(_l10n, error)),
+            url: url,
+            username: username,
+          );
+          return false;
+        }
+        // Let go of while the keyring was saving it: the clear queued behind
+        // this removes what was just written.
+        if (attempt != _attempt) return false;
+        _session = newSession;
+        _restoreSuperseded = true;
+        // The just-signed-in server becomes the active/default provider for
+        // picking among duplicate sources, so a song that also lives on another
+        // server now prefers Jellyfin. Persisted and best-effort.
+        unawaited(
+          ref
+              .read(librarySourcePriorityProvider.notifier)
+              .markPreferred(MusicProviders.jellyfin.sourceId),
         );
-        return false;
-      }
-      _session = newSession;
-      // The just-signed-in server becomes the active/default provider for
-      // picking among duplicate sources, so a song that also lives on another
-      // server now prefers Jellyfin. Persisted and best-effort.
-      unawaited(
-        ref
-            .read(librarySourcePriorityProvider.notifier)
-            .markPreferred(MusicProviders.jellyfin.sourceId),
-      );
-      state = JellyfinSettingsState(
-        phase: JellyfinConnectionPhase.connected,
-        baseUrl: newSession.baseUrl,
-        username: newSession.userName,
-        serverName: newSession.serverName,
-        serverVersion: newSession.serverVersion,
-        productName: newSession.productName,
-        statusMessage: _connectedMessage(newSession),
-      );
+        state = JellyfinSettingsState(
+          phase: JellyfinConnectionPhase.connected,
+          baseUrl: newSession.baseUrl,
+          username: newSession.userName,
+          serverName: newSession.serverName,
+          serverVersion: newSession.serverVersion,
+          productName: newSession.productName,
+          statusMessage: _connectedMessage(newSession),
+        );
+        return true;
+      });
+      if (!adopted) return false;
       // Onboarding: start the first library sync for this connection so the
       // library fills in on its own, without the user hunting for "Sync
       // library". Fire-and-forget - sign-in returns now and the UI reflects the
@@ -215,6 +250,7 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
       );
       return true;
     } catch (error) {
+      if (attempt != _attempt) return false;
       final JellyfinException failure = _typed(error);
       _setFailure(_failureMessage(error, failure),
           kind: failure.kind, url: url, username: username);
@@ -251,7 +287,21 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
   /// Of the synced library, the songs downloaded on this device stay and
   /// play offline; the rest leave it (#939). What stays is this account's: a
   /// different account signing in next clears it before its own sync.
-  Future<void> clear() async {
+  ///
+  /// Also lets go of a test or sign-in still waiting on its server or on the
+  /// keyring: the card is usable again at once, whatever they do next, and
+  /// what they answer later is dropped.
+  Future<void> clear() {
+    final int attempt = ++_attempt;
+    _restoreSuperseded = true;
+    if (_session == null) {
+      state = JellyfinSettingsState(statusMessage: _l10n.ctrlConnectionStopped);
+      if (!_maybeSaved) return Future<void>.value();
+    }
+    return _changes.run(() => _forgetServer(attempt));
+  }
+
+  Future<void> _forgetServer(int attempt) async {
     final JellyfinSession? signingOut = _session;
     try {
       await ref.read(jellyfinSessionStoreProvider).clear();
@@ -259,17 +309,17 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
       // The token would stay in the keyring; report it rather than pretending
       // the sign-out happened. Nothing else is torn down, so a retry after
       // unlocking the keyring completes the same sign-out.
+      if (attempt != _attempt) return;
       _setFailure(
         _l10n.ctrlJellyfinRemoveFailed(storageRemedyMessage(_l10n, error)),
       );
       return;
     }
     _session = null;
-    if (signingOut != null) {
-      await ref
-          .read(jellyfinSyncControllerProvider.notifier)
-          .leaveLibrary(jellyfinAccountFingerprint(signingOut));
-    }
+    _maybeSaved = false;
+    await ref.read(jellyfinSyncControllerProvider.notifier).leaveLibrary(
+          signingOut == null ? null : jellyfinAccountFingerprint(signingOut),
+        );
     try {
       // Scope the drop to Jellyfin so a still-connected Subsonic/Navidrome
       // account keeps its server hearts and imported playlists.
@@ -287,7 +337,10 @@ class JellyfinSettingsController extends Notifier<JellyfinSettingsState> {
       // Same: never let a playlist-store hiccup block sign-out.
     }
     ref.invalidate(jellyfinSyncControllerProvider);
-    state = JellyfinSettingsState(statusMessage: _l10n.ctrlJellyfinSignedOut);
+    // A new attempt started meanwhile owns the card now.
+    if (attempt == _attempt) {
+      state = JellyfinSettingsState(statusMessage: _l10n.ctrlJellyfinSignedOut);
+    }
     // Drop this account's prepared-track records from the durable remote cache
     // index so a signed-out library leaves no footprint. Done after the visible
     // state has already returned to the signed-out form so this best-effort,
