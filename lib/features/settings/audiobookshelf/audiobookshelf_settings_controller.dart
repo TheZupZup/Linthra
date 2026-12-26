@@ -182,7 +182,7 @@ class AudiobookshelfSettingsController
       return true;
     } catch (error) {
       if (attempt != _attempt) return false;
-      final AudiobookshelfException failure = _typed(error);
+      final AudiobookshelfException failure = typedFailure(error);
       _forgetTestedStatus();
       _setFailure(_failureMessage(failure), kind: failure.kind, url: url);
       return false;
@@ -260,7 +260,7 @@ class AudiobookshelfSettingsController
       return true;
     } catch (error) {
       if (attempt != _attempt) return false;
-      final AudiobookshelfException failure = _typed(error);
+      final AudiobookshelfException failure = typedFailure(error);
       _setFailure(_failureMessage(failure),
           kind: failure.kind, url: url, username: username);
       return false;
@@ -270,7 +270,7 @@ class AudiobookshelfSettingsController
   /// [error] as the [AudiobookshelfException] it reports. Anything else (a
   /// response that broke parsing, say) still has to end a test or sign-in,
   /// or the card would stay busy until a restart.
-  static AudiobookshelfException _typed(Object error) =>
+  static AudiobookshelfException typedFailure(Object error) =>
       error is AudiobookshelfException
           ? error
           : error is LocalNetworkBlockedException
@@ -489,14 +489,15 @@ class AudiobookshelfSettingsController
             ),
         ],
       );
-    } on AudiobookshelfException catch (error) {
+    } catch (error) {
       if (signIn != _signIns) return;
+      final AudiobookshelfException failure = typedFailure(error);
       // The listing failed, the session didn't: stay connected and say what
       // went wrong.
       state = _connectedState(
         current,
-        errorMessage: _failureMessage(error),
-        errorKind: error.kind,
+        errorMessage: _failureMessage(failure),
+        errorKind: failure.kind,
       );
     }
   }

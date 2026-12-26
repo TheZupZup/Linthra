@@ -1829,6 +1829,48 @@ abstract class AppLocalizations {
   /// **'Connected'**
   String get providerConnected;
 
+  /// No description provided for @providerServerChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the server…'**
+  String get providerServerChecking;
+
+  /// No description provided for @providerServerReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is answering'**
+  String get providerServerReachable;
+
+  /// No description provided for @providerServerUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Server unreachable'**
+  String get providerServerUnreachable;
+
+  /// No description provided for @providerServerUnreachableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the server turned on, and can this device reach it?'**
+  String get providerServerUnreachableHint;
+
+  /// No description provided for @providerServerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in refused'**
+  String get providerServerRefused;
+
+  /// No description provided for @providerServerRefusedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered but didn\'t accept your sign-in. Sign out and sign in again under Manage.'**
+  String get providerServerRefusedHint;
+
+  /// No description provided for @providerServerCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get providerServerCheckAgain;
+
   /// No description provided for @providerSignedInAs.
   ///
   /// In en, this message translates to:

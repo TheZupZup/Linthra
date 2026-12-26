@@ -8,6 +8,7 @@ import '../../../shared/widgets/neutral_button_style.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/remote_library_refresher.dart';
 import '../source/disconnect_button.dart';
+import '../source/server_check.dart';
 import 'subsonic_settings_controller.dart';
 import 'subsonic_settings_state.dart';
 import 'subsonic_sync_controller.dart';
@@ -356,7 +357,13 @@ class _ConnectedView extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+            Consumer(
+              builder: (BuildContext context, WidgetRef ref, _) =>
+                  ServerCheckIcon(
+                availability:
+                    ref.watch(serverCheckProvider(CheckedServer.subsonic)),
+              ),
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -397,6 +404,7 @@ class _ConnectedView extends StatelessWidget {
             ),
           ],
         ),
+        const ServerCheckNotice(server: CheckedServer.subsonic),
         const SizedBox(height: AppSpacing.md),
         FilledButton.tonalIcon(
           style: neutralButtonStyle(context),

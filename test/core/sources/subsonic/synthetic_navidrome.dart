@@ -131,9 +131,16 @@ class SyntheticNavidrome {
   /// Set by [failAlbumCallsFrom]: everything fails from then on.
   bool _down = false;
 
-  /// Set by a [failingAlbumCalls] call, until the next `getAlbum` call: pings
-  /// fail meanwhile.
-  bool _blip = false;
+  /// How many more pings fail after a [failingAlbumCalls] call, unless a
+  /// `getAlbum` comes first: the one a walk sends then, and its retries.
+  int _blippedPings = 0;
+
+  /// The server is off: every request fails at the transport level, from now
+  /// until this is false again.
+  bool off = false;
+
+  /// When set, a `ping` waits here before it answers.
+  Completer<void>? heldPings;
 
   /// Set by [rateLimitAlbumCallsFrom]: everything is rate limited from then on.
   bool _rateLimited = false;
@@ -176,8 +183,10 @@ class SyntheticNavidrome {
     calls[method] = (calls[method] ?? 0) + 1;
     final Map<String, String> query = request.url.queryParameters;
     final String user = query['u'] ?? 'nobody';
+    if (method == 'ping') await heldPings?.future;
+    if (off) throw const SocketException('No route to host');
     if (method != 'getAlbum') {
-      if (_down || (_blip && method == 'ping')) {
+      if (_down || (method == 'ping' && _blippedPings-- > 0)) {
         throw const SocketException('Connection reset by peer');
       }
       if (_rateLimited) return http.Response('Too Many Requests', 429);
@@ -216,7 +225,7 @@ class SyntheticNavidrome {
         return page;
       case 'getAlbum':
         final int call = albumCalls;
-        _blip = false;
+        _blippedPings = 0;
         if (call == stallAtAlbumCall) {
           if (!_stalled.isCompleted) _stalled.complete();
           await _stall.future;
@@ -226,7 +235,7 @@ class SyntheticNavidrome {
           throw const SocketException('Connection reset by peer');
         }
         if (failingAlbumCalls.remove(call)) {
-          _blip = true;
+          _blippedPings = 3;
           throw const SocketException('Connection reset by peer');
         }
         if (rejectCredentialsFromAlbumCall != null &&

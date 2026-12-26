@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../models/plex_session.dart';
 import '../../native/api/plex.dart' as rust;
 import '../../native/linthra_bridge.dart';
@@ -83,6 +85,10 @@ class PlexPinAuth {
   /// failed request must not kill the sign-in - but a plex.tv that hasn't
   /// answered for ~30s isn't coming back within the user's patience.
   static const int maxConsecutivePollFailures = 15;
+
+  /// How long a server's address has the probe to itself before the next one
+  /// is tried alongside it. A server that is there answers well within it.
+  static const Duration addressHeadStart = Duration(seconds: 2);
 
   /// Mints a PIN and builds the browser page for it. The `clientID` woven
   /// into the URL is the same `X-Plex-Client-Identifier` the client sends on
@@ -198,10 +204,11 @@ class PlexPinAuth {
   /// scope). The session starts with no selected library sections; the
   /// existing library picker fills them.
   ///
-  /// Connections are probed one at a time in plex.tv's order, except that
-  /// relay addresses go last (they work from anywhere but are
-  /// bandwidth-capped - only worth it when nothing direct answers).
-  /// Unreachable or non-Plex answers move on to the next address. An address
+  /// Connections are probed in plex.tv's order, each [addressHeadStart] after
+  /// the one before, or as soon as that one fails; the first to reach the
+  /// server wins. Relay addresses wait until every direct one has failed (they
+  /// work from anywhere but are bandwidth-capped - only worth it when nothing
+  /// direct answers). An address
   /// that answers as a **different** server (its `machineIdentifier` doesn't
   /// match the picked [server]'s `clientIdentifier`) is skipped too: a stale
   /// or reused advertised address can reach another Plex server that - under
@@ -226,66 +233,84 @@ class PlexPinAuth {
         : accountToken;
 
     await LinthraBridgeLoader.ensureReady();
-    final List<PlexResourceConnection> ordered = <PlexResourceConnection>[
-      for (final int i in rust.plexConnectionOrder(
-        relay: <bool>[
-          for (final PlexResourceConnection c in server.connections) c.relay,
-        ],
-      ))
-        server.connections[i],
-    ];
+    // Which address to try, and when, is decided in the Rust core
+    // (native/linthra_core/src/plex/sign_in.rs).
+    final rust.PlexAddressProbe probe = rust.PlexAddressProbe(
+      relay: <bool>[
+        for (final PlexResourceConnection c in server.connections) c.relay,
+      ],
+    );
+    final Completer<PlexSession?> reached = Completer<PlexSession?>();
+    Timer? headStart;
 
     // Remembered across the whole probe: a 401/403 from any single address is
     // not fatal on its own (it may come from a stale address on a different
     // server), but if nothing matches it's the failure worth surfacing.
     PlexException? rejected;
 
-    for (final PlexResourceConnection connection in ordered) {
-      final String baseUrl;
-      try {
-        baseUrl = PlexServerUrl.normalize(connection.uri);
-      } on PlexException {
-        // A malformed advertised address can't be probed; try the next one.
-        continue;
+    late final Future<void> Function(PlexResourceConnection) tryAddress;
+    void follow(rust.PlexAddressStep step) {
+      headStart?.cancel();
+      if (step.over) {
+        reached.complete(null);
+        return;
       }
-      final PlexServerIdentity identity;
+      if (step.headStart) {
+        headStart = Timer(
+          addressHeadStart,
+          () => follow(probe.headStartOver()),
+        );
+      }
+      final int? address = step.address;
+      if (address != null) unawaited(tryAddress(server.connections[address]));
+    }
+
+    tryAddress = (PlexResourceConnection connection) async {
       try {
-        identity = await _serverClient.fetchIdentity(
+        final String baseUrl = PlexServerUrl.normalize(connection.uri);
+        final PlexServerIdentity identity = await _serverClient.fetchIdentity(
           baseUrl: baseUrl,
           token: token,
         );
-      } on PlexException catch (error) {
-        // Don't let one address's rejection abort the rest: a stale/reused
-        // address can reach a *different* server that rejects this
-        // server-scoped token, while a later address still reaches the picked
-        // one. Remember it and keep probing.
-        if (error.kind == PlexErrorKind.unauthorized) {
+        // Another address got there first.
+        if (reached.isCompleted) return;
+        // Confirm this address actually reached the server the user picked. A
+        // PMS reports its `machineIdentifier` as the resource's
+        // `clientIdentifier`, so a mismatch means a stale/reused address
+        // landed on some other server (reachable here only because the
+        // account-token fallback is accepted account-wide) - skip it rather
+        // than persist the wrong server under the picked one's name.
+        if (identity.machineIdentifier == server.clientIdentifier) {
+          headStart?.cancel();
+          reached.complete(
+            PlexSession(
+              baseUrl: baseUrl,
+              token: token,
+              machineIdentifier: identity.machineIdentifier,
+              serverName: server.name.isNotEmpty ? server.name : null,
+              serverVersion: identity.version ?? server.productVersion,
+            ),
+          );
+          return;
+        }
+      } catch (error) {
+        // Don't let one address's failure abort the rest: it may be malformed
+        // or dead, and a stale/reused one can reach a *different* server that
+        // rejects this server-scoped token, while another still reaches the
+        // picked one.
+        if (error is PlexException &&
+            error.kind == PlexErrorKind.unauthorized) {
           rejected = error;
         }
-        continue;
       }
-      // Confirm this address actually reached the server the user picked. A
-      // PMS reports its `machineIdentifier` as the resource's
-      // `clientIdentifier`, so a mismatch means a stale/reused address landed
-      // on some other server (reachable here only because the account-token
-      // fallback is accepted account-wide) - skip it rather than persist the
-      // wrong server under the picked one's name.
-      if (identity.machineIdentifier != server.clientIdentifier) {
-        continue;
-      }
-      return PlexSession(
-        baseUrl: baseUrl,
-        token: token,
-        machineIdentifier: identity.machineIdentifier,
-        serverName: server.name.isNotEmpty ? server.name : null,
-        serverVersion: identity.version ?? server.productVersion,
-      );
-    }
+      if (!reached.isCompleted) follow(probe.failed());
+    };
+    follow(probe.start());
+
+    final PlexSession? session = await reached.future;
+    if (session != null) return session;
     // Nothing reached the picked server. A token rejection on any address is
     // the more actionable outcome (reconnect/re-grant) than "unreachable".
-    if (rejected != null) {
-      throw rejected;
-    }
-    throw PlexException.serverUnreachable();
+    throw rejected ?? PlexException.serverUnreachable();
   }
 }

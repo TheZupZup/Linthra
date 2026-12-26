@@ -100,7 +100,7 @@ class AudiobooksLibraryController extends Notifier<AudiobooksLibraryState> {
         session,
         ref.read(audiobookshelfClientProvider).fetchLibraries,
       );
-    } on AudiobookshelfException catch (error) {
+    } catch (error) {
       _fail(generation, connection, error);
       return;
     }
@@ -211,17 +211,19 @@ class AudiobooksLibraryController extends Notifier<AudiobooksLibraryState> {
         hasMore: _hasMore(page),
         isLoadingMore: false,
       );
-    } on AudiobookshelfException catch (error) {
+    } catch (error) {
       if (_isStale(generation, connection)) return;
+      final AudiobookshelfException failure =
+          AudiobookshelfSettingsController.typedFailure(error);
       // The books already on screen stay there; only the footer reports that
       // the next page didn't come.
       state = state.copyWith(
         isLoadingMore: false,
         errorMessage: audiobookshelfErrorMessage(
           ref.read(appStringsProvider),
-          error,
+          failure,
         ),
-        errorKind: error.kind,
+        errorKind: failure.kind,
       );
     }
   }
@@ -262,7 +264,7 @@ class AudiobooksLibraryController extends Notifier<AudiobooksLibraryState> {
         isLoading: false,
         hasLoaded: true,
       );
-    } on AudiobookshelfException catch (error) {
+    } catch (error) {
       _fail(generation, connection, error);
     }
   }
@@ -325,18 +327,21 @@ class AudiobooksLibraryController extends Notifier<AudiobooksLibraryState> {
   void _fail(
     int generation,
     AudiobookshelfSettingsController connection,
-    AudiobookshelfException error,
+    Object error,
   ) {
     if (_isStale(generation, connection)) return;
+    // Whatever went wrong has to end the load, or its spinner never stops.
+    final AudiobookshelfException failure =
+        AudiobookshelfSettingsController.typedFailure(error);
     state = state.copyWith(
       isLoading: false,
       isLoadingMore: false,
       hasLoaded: true,
       errorMessage: audiobookshelfErrorMessage(
         ref.read(appStringsProvider),
-        error,
+        failure,
       ),
-      errorKind: error.kind,
+      errorKind: failure.kind,
     );
   }
 

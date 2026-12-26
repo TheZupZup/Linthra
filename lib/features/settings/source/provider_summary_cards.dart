@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/dimens.dart';
 import '../../../core/sources/local/folder_location.dart';
 import '../../../core/sources/local/local_scan_report.dart';
+import '../../../core/sources/source_availability.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../../library/local_scan_report_provider.dart';
@@ -25,6 +26,7 @@ import '../subsonic/subsonic_sync_controller.dart';
 import '../subsonic/subsonic_sync_state.dart';
 import 'local_music_controller.dart';
 import 'local_music_settings_section.dart';
+import 'server_check.dart';
 
 /// The compact "Music sources" overview on the Settings screen.
 ///
@@ -57,6 +59,7 @@ class ProviderSummaryCard extends StatelessWidget {
     required this.statusLabel,
     required this.onManage,
     this.statusTone = ProviderStatusTone.neutral,
+    this.server,
     this.detail,
     this.detailIsError = false,
     this.badgeLabel,
@@ -74,6 +77,11 @@ class ProviderSummaryCard extends StatelessWidget {
 
   /// Drives the colour of the status dot and label.
   final ProviderStatusTone statusTone;
+
+  /// What the connected server last answered, shown instead of the status dot;
+  /// it takes over [statusLabel], [statusTone] and [detail] when something is
+  /// wrong. Null for a source that has no server, or isn't connected to one.
+  final SourceAvailability? server;
 
   /// A secondary line under the status - the last sync summary, the selected
   /// folder, or a short hint. Omitted when null.
@@ -98,6 +106,11 @@ class ProviderSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color muted = theme.colorScheme.onSurfaceVariant;
+    final SourceAvailability? server = this.server;
+    final ({String status, String hint})? problem =
+        server == null ? null : serverProblem(context, server);
+    final String? detail = problem?.hint ?? this.detail;
+    final bool detailIsError = problem != null || this.detailIsError;
 
     return Card(
       // The card's text already merges into its tap target, so it announces as
@@ -145,11 +158,17 @@ class ProviderSummaryCard extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 3),
-                          _StatusLine(label: statusLabel, tone: statusTone),
+                          _StatusLine(
+                            label: problem?.status ?? statusLabel,
+                            tone: problem == null
+                                ? statusTone
+                                : ProviderStatusTone.error,
+                            server: server,
+                          ),
                           if (detail != null) ...<Widget>[
                             const SizedBox(height: 2),
                             Text(
-                              detail!,
+                              detail,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: detailIsError
                                     ? theme.colorScheme.error
@@ -180,10 +199,11 @@ class ProviderSummaryCard extends StatelessWidget {
 /// A small status dot plus its label. Only the dot takes [tone]'s colour,
 /// unless something is wrong.
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.label, required this.tone});
+  const _StatusLine({required this.label, required this.tone, this.server});
 
   final String label;
   final ProviderStatusTone tone;
+  final SourceAvailability? server;
 
   @override
   Widget build(BuildContext context) {
@@ -199,11 +219,14 @@ class _StatusLine extends StatelessWidget {
     };
     return Row(
       children: <Widget>[
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-        ),
+        if (server != null)
+          ServerCheckIcon(availability: server!, size: 18)
+        else
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(
@@ -378,6 +401,9 @@ class JellyfinProviderCard extends ConsumerWidget {
         ref.watch(jellyfinSettingsControllerProvider);
     final JellyfinSyncState sync = ref.watch(jellyfinSyncControllerProvider);
     final bool connected = state.isConnected;
+    final SourceAvailability? server = connected
+        ? ref.watch(serverCheckProvider(CheckedServer.jellyfin))
+        : null;
 
     void manage() => showProviderSettingsSheet(
           context,
@@ -409,22 +435,26 @@ class JellyfinProviderCard extends ConsumerWidget {
           : context.l10n.providerNotConnected,
       statusTone:
           connected ? ProviderStatusTone.positive : ProviderStatusTone.neutral,
+      server: server,
       detail: detail,
       detailIsError: detailIsError,
       onManage: manage,
       actions: connected
           ? <Widget>[
-              _BusyTonalButton(
-                icon: Icons.sync_outlined,
-                label: context.l10n.providerSyncNow,
-                busyLabel: context.l10n.providerSyncing,
-                busy: sync.isSyncing,
-                onPressed: sync.isSyncing
-                    ? null
-                    : () => ref
-                        .read(jellyfinSyncControllerProvider.notifier)
-                        .sync(),
-              ),
+              if (server!.isUnavailable && !sync.isSyncing)
+                const CheckAgainButton(server: CheckedServer.jellyfin)
+              else
+                _BusyTonalButton(
+                  icon: Icons.sync_outlined,
+                  label: context.l10n.providerSyncNow,
+                  busyLabel: context.l10n.providerSyncing,
+                  busy: sync.isSyncing,
+                  onPressed: sync.isSyncing
+                      ? null
+                      : () => ref
+                          .read(jellyfinSyncControllerProvider.notifier)
+                          .sync(),
+                ),
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[
@@ -444,6 +474,9 @@ class SubsonicProviderCard extends ConsumerWidget {
         ref.watch(subsonicSettingsControllerProvider);
     final SubsonicSyncState sync = ref.watch(subsonicSyncControllerProvider);
     final bool connected = state.isConnected;
+    final SourceAvailability? server = connected
+        ? ref.watch(serverCheckProvider(CheckedServer.subsonic))
+        : null;
 
     void manage() => showProviderSettingsSheet(
           context,
@@ -475,22 +508,26 @@ class SubsonicProviderCard extends ConsumerWidget {
           : context.l10n.providerNotConnected,
       statusTone:
           connected ? ProviderStatusTone.positive : ProviderStatusTone.neutral,
+      server: server,
       detail: detail,
       detailIsError: detailIsError,
       onManage: manage,
       actions: connected
           ? <Widget>[
-              _BusyTonalButton(
-                icon: Icons.sync_outlined,
-                label: context.l10n.providerSyncNow,
-                busyLabel: context.l10n.providerSyncing,
-                busy: sync.isSyncing,
-                onPressed: sync.isSyncing
-                    ? null
-                    : () => ref
-                        .read(subsonicSyncControllerProvider.notifier)
-                        .sync(),
-              ),
+              if (server!.isUnavailable && !sync.isSyncing)
+                const CheckAgainButton(server: CheckedServer.subsonic)
+              else
+                _BusyTonalButton(
+                  icon: Icons.sync_outlined,
+                  label: context.l10n.providerSyncNow,
+                  busyLabel: context.l10n.providerSyncing,
+                  busy: sync.isSyncing,
+                  onPressed: sync.isSyncing
+                      ? null
+                      : () => ref
+                          .read(subsonicSyncControllerProvider.notifier)
+                          .sync(),
+                ),
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[
@@ -511,6 +548,8 @@ class PlexProviderCard extends ConsumerWidget {
     final PlexSettingsState state = ref.watch(plexSettingsControllerProvider);
     final PlexSyncState sync = ref.watch(plexSyncControllerProvider);
     final bool connected = state.isConnected;
+    final SourceAvailability? server =
+        connected ? ref.watch(serverCheckProvider(CheckedServer.plex)) : null;
 
     void manage() => showProviderSettingsSheet(
           context,
@@ -545,21 +584,25 @@ class PlexProviderCard extends ConsumerWidget {
           : context.l10n.providerNotConnected,
       statusTone:
           connected ? ProviderStatusTone.positive : ProviderStatusTone.neutral,
+      server: server,
       detail: detail,
       detailIsError: detailIsError,
       onManage: manage,
       actions: connected
           ? <Widget>[
-              _BusyTonalButton(
-                icon: Icons.sync_outlined,
-                label: context.l10n.providerSyncNow,
-                busyLabel: context.l10n.providerSyncing,
-                busy: sync.isSyncing,
-                onPressed: sync.isSyncing
-                    ? null
-                    : () =>
-                        ref.read(plexSyncControllerProvider.notifier).sync(),
-              ),
+              if (server!.isUnavailable && !sync.isSyncing)
+                const CheckAgainButton(server: CheckedServer.plex)
+              else
+                _BusyTonalButton(
+                  icon: Icons.sync_outlined,
+                  label: context.l10n.providerSyncNow,
+                  busyLabel: context.l10n.providerSyncing,
+                  busy: sync.isSyncing,
+                  onPressed: sync.isSyncing
+                      ? null
+                      : () =>
+                          ref.read(plexSyncControllerProvider.notifier).sync(),
+                ),
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[

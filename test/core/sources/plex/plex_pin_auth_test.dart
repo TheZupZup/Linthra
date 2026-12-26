@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
@@ -511,6 +512,77 @@ void main() {
       );
     });
 
+    test('addresses that never answer cost a head start each, not a timeout',
+        () {
+      fakeAsync((FakeAsync async) {
+        final _SilentAddressesClient serverClient = _SilentAddressesClient(
+          answering: <String>{'https://c5.plex.direct:32400'},
+        );
+        final PlexPinAuth auth = _auth(serverClient: serverClient);
+        PlexSession? session;
+        auth
+            .connectToServer(
+              server: _dockerServer(6),
+              accountToken: _accountToken,
+            )
+            .then((PlexSession s) => session = s);
+
+        async.elapse(PlexPinAuth.addressHeadStart * 5);
+
+        expect(session?.baseUrl, 'https://c5.plex.direct:32400');
+        // The silent ones give up later, and change nothing.
+        async.elapse(const Duration(minutes: 1));
+        expect(serverClient.probed, hasLength(6));
+        expect(async.pendingTimers, isEmpty);
+      });
+    });
+
+    test('a server that answers is not probed anywhere else', () {
+      fakeAsync((FakeAsync async) {
+        final _SilentAddressesClient serverClient = _SilentAddressesClient(
+          answering: <String>{'https://c0.plex.direct:32400'},
+        );
+        PlexSession? session;
+        _auth(serverClient: serverClient)
+            .connectToServer(
+              server: _dockerServer(6),
+              accountToken: _accountToken,
+            )
+            .then((PlexSession s) => session = s);
+
+        async.elapse(const Duration(minutes: 1));
+
+        expect(session, isNotNull);
+        expect(serverClient.probed, hasLength(1));
+      });
+    });
+
+    test(
+        'a server that is down is reported within one timeout of its last '
+        'address', () {
+      fakeAsync((FakeAsync async) {
+        final _SilentAddressesClient serverClient =
+            _SilentAddressesClient(answering: const <String>{});
+        Object? failure;
+        _auth(serverClient: serverClient)
+            .connectToServer(
+              server: _dockerServer(6),
+              accountToken: _accountToken,
+            )
+            .then<void>((_) {}, onError: (Object e) => failure = e);
+
+        async.elapse(
+          PlexPinAuth.addressHeadStart * 5 + _SilentAddressesClient.timeout,
+        );
+
+        expect(
+          failure,
+          isA<PlexException>()
+              .having((e) => e.kind, 'kind', PlexErrorKind.notReachable),
+        );
+      });
+    });
+
     test('the produced session keeps redacting its token', () async {
       final PlexPinAuth auth = _auth();
 
@@ -542,6 +614,43 @@ void main() {
       }
     });
   });
+}
+
+/// A server advertising [count] direct addresses, as one with Docker networks
+/// does.
+PlexResource _dockerServer(int count) => PlexResource(
+      name: 'S',
+      clientIdentifier: 'machine-abc',
+      provides: 'server',
+      accessToken: _serverToken,
+      connections: <PlexResourceConnection>[
+        for (int i = 0; i < count; i++)
+          PlexResourceConnection(uri: 'https://c$i.plex.direct:32400'),
+      ],
+    );
+
+/// A [FakePlexClient] whose addresses take the whole request timeout to fail,
+/// as a dead one does, except those [answering].
+class _SilentAddressesClient extends FakePlexClient {
+  _SilentAddressesClient({required this.answering});
+
+  static const Duration timeout = Duration(seconds: 20);
+
+  final Set<String> answering;
+  final List<String> probed = <String>[];
+
+  @override
+  Future<PlexServerIdentity> fetchIdentity({
+    required String baseUrl,
+    required String token,
+  }) async {
+    probed.add(baseUrl);
+    if (!answering.contains(baseUrl)) {
+      await Future<void>.delayed(timeout);
+      throw PlexException.notReachable();
+    }
+    return const PlexServerIdentity(machineIdentifier: 'machine-abc');
+  }
 }
 
 /// A [FakePlexClient] that records the probed base URLs and can fail

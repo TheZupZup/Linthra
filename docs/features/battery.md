@@ -171,6 +171,9 @@ driven from `MainActivity`'s resume/pause.
   the radio for a whole listening session, refreshing a library nobody is
   looking at. See `JellyfinAvailabilityController` and `AppVisibility`
   (`lib/core/lifecycle/app_visibility.dart`).
+  The connection cards in Settings ask the other servers (Navidrome / Subsonic,
+  Plex, Audiobookshelf) the same way, but only while a card is on screen, and
+  behind the same visibility gate (`ServerCheckController`).
 - **Library sync runs on an explicit "Sync library" action**, with a one-time
   auto-sync on first connecting an account. There is no recurring sync loop.
 - **Connectivity is observed, not polled** - Linthra reacts to OS connectivity
@@ -312,6 +315,6 @@ avoid risky changes:
   the pin while nothing is animating would hand that back, but it needs care not
   to make scrolling stutter on the first flick, so it is measured-and-deferred
   rather than guessed at. See the audit for the reasoning.
-- **Per-provider availability probes.** Only Jellyfin probes today. If Subsonic
-  or Plex adopt the same probe, they should adopt the same visibility gate with
+- **Per-provider availability probes.** Outside Settings, only Jellyfin probes
+  today. If Subsonic or Plex adopt the same probe for the library, they should adopt the same visibility gate with
   it rather than each adding a timer of their own.

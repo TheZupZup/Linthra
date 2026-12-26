@@ -1,7 +1,7 @@
 //! Signing in through plex.tv (`PlexPinAuth`, lib/core/sources/plex/): how
 //! long to keep polling a PIN, which of the account's devices are servers
-//! and in what order the picker lists them, and in what order a server's
-//! addresses are tried. Dart makes the calls; the cases recorded from the
+//! and in what order the picker lists them, and in what order, and how
+//! soon after one another, a server's addresses are tried. Dart makes the calls; the cases recorded from the
 //! Dart rules are test/fixtures/plex_sign_in_cases.txt.
 
 use crate::dart_str;
@@ -86,6 +86,85 @@ impl PinPoll {
     }
 }
 
+/// What trying a server's addresses does next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AddressStep {
+    /// Try this address (an index into the ones given). `head_start` is set
+    /// when another may follow without waiting for its answer: once it has
+    /// had its head start, [AddressProbe::head_start_over] says which.
+    Try { address: usize, head_start: bool },
+    /// Wait for the addresses being tried.
+    Wait,
+    /// Every address failed.
+    Over,
+}
+
+/// Trying a server's addresses until one reaches it. A server advertises
+/// every address it has, and most may be dead from here (its Docker networks,
+/// the home network from outside it), each taking a request's whole timeout
+/// to say so. So an address only gets a head start on the next one: a server
+/// whose first address answers is asked once, and dead ones add seconds
+/// rather than a timeout each.
+///
+/// The relays are held back until every direct address has failed: a slow
+/// direct connection is still better than the bandwidth-limited relay, and
+/// the address that answers is the one saved.
+#[derive(Debug, Clone)]
+pub struct AddressProbe {
+    order: Vec<usize>,
+    direct: usize,
+    next: usize,
+    trying: usize,
+}
+
+impl AddressProbe {
+    /// `relay` says of each address, in plex.tv's order, whether it is one.
+    pub fn new(relay: &[bool]) -> Self {
+        AddressProbe {
+            order: connection_order(relay),
+            direct: relay.iter().filter(|r| !**r).count(),
+            next: 0,
+            trying: 0,
+        }
+    }
+
+    /// The first address to try.
+    pub fn start(&mut self) -> AddressStep {
+        self.step()
+    }
+
+    /// The last address tried has had its head start.
+    pub fn head_start_over(&mut self) -> AddressStep {
+        self.step()
+    }
+
+    /// An address being tried failed, or reached another server.
+    pub fn failed(&mut self) -> AddressStep {
+        self.trying = self.trying.saturating_sub(1);
+        self.step()
+    }
+
+    fn step(&mut self) -> AddressStep {
+        if self.next == self.order.len() {
+            return if self.trying == 0 {
+                AddressStep::Over
+            } else {
+                AddressStep::Wait
+            };
+        }
+        if self.next == self.direct && self.trying > 0 {
+            return AddressStep::Wait;
+        }
+        let address = self.order[self.next];
+        self.next += 1;
+        self.trying += 1;
+        AddressStep::Try {
+            address,
+            head_start: self.next < self.order.len() && self.next != self.direct,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +209,90 @@ mod tests {
         assert!(!poll.failed(false));
         assert!(!poll.poll_again());
         assert!(!PinPoll::new(3, 2).failed(true));
+    }
+
+    fn tries(address: usize, head_start: bool) -> AddressStep {
+        AddressStep::Try {
+            address,
+            head_start,
+        }
+    }
+
+    #[test]
+    fn a_silent_address_only_holds_the_next_one_for_its_head_start() {
+        let mut probe = AddressProbe::new(&[false, false, false]);
+        assert_eq!(probe.start(), tries(0, true));
+        assert_eq!(probe.head_start_over(), tries(1, true));
+        // A failure moves on at once.
+        assert_eq!(probe.failed(), tries(2, false));
+        assert_eq!(probe.failed(), AddressStep::Wait);
+        assert_eq!(probe.failed(), AddressStep::Over);
+    }
+
+    #[test]
+    fn a_relay_waits_for_every_direct_address_to_fail() {
+        let mut probe = AddressProbe::new(&[true, false, true, false]);
+        assert_eq!(probe.start(), tries(1, true));
+        assert_eq!(probe.head_start_over(), tries(3, false));
+        assert_eq!(probe.head_start_over(), AddressStep::Wait);
+        assert_eq!(probe.failed(), AddressStep::Wait);
+        assert_eq!(probe.failed(), tries(0, true));
+        assert_eq!(probe.head_start_over(), tries(2, false));
+        assert_eq!(probe.failed(), AddressStep::Wait);
+        assert_eq!(probe.failed(), AddressStep::Over);
+    }
+
+    #[test]
+    fn no_address_is_over_at_once() {
+        assert_eq!(AddressProbe::new(&[]).start(), AddressStep::Over);
+        assert_eq!(AddressProbe::new(&[true]).start(), tries(0, false));
+    }
+
+    /// Whatever the mix of addresses and the order of failures and head
+    /// starts: each address is tried once, no relay while a direct address
+    /// is out or untried, and the probe ends exactly when all have failed.
+    #[test]
+    fn every_address_is_tried_once_and_the_probe_always_ends() {
+        let mut seed: u64 = 1;
+        let mut random = |n: u64| {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (seed >> 33) % n
+        };
+        for _ in 0..20_000 {
+            let relay: Vec<bool> = (0..random(9)).map(|_| random(3) == 0).collect();
+            let direct = relay.iter().filter(|r| !**r).count();
+            let mut probe = AddressProbe::new(&relay);
+            let mut tried: Vec<usize> = Vec::new();
+            let mut failed = 0;
+            let mut step = probe.start();
+            loop {
+                let mut may_start_early = false;
+                match step {
+                    AddressStep::Try {
+                        address,
+                        head_start,
+                    } => {
+                        assert!(!tried.contains(&address));
+                        if relay[address] {
+                            assert!(tried.len() >= direct && failed >= direct);
+                        }
+                        tried.push(address);
+                        may_start_early = head_start;
+                    }
+                    AddressStep::Wait => assert!(failed < tried.len()),
+                    AddressStep::Over => break,
+                }
+                step = if may_start_early && random(2) == 0 {
+                    probe.head_start_over()
+                } else {
+                    failed += 1;
+                    probe.failed()
+                };
+            }
+            assert_eq!(tried.len(), relay.len());
+            assert_eq!(failed, relay.len());
+        }
     }
 }

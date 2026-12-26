@@ -11,6 +11,7 @@ import '../../../shared/widgets/neutral_button_style.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/remote_library_refresher.dart';
 import '../source/disconnect_button.dart';
+import '../source/server_check.dart';
 import 'jellyfin_availability_controller.dart';
 import 'jellyfin_settings_controller.dart';
 import 'jellyfin_settings_state.dart';
@@ -340,7 +341,13 @@ class _ConnectedView extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+            Consumer(
+              builder: (BuildContext context, WidgetRef ref, _) =>
+                  ServerCheckIcon(
+                availability:
+                    ref.watch(serverCheckProvider(CheckedServer.jellyfin)),
+              ),
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(

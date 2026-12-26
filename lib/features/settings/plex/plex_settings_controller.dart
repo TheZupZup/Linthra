@@ -349,10 +349,10 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
     final PlexPinLink link;
     try {
       link = await ref.read(plexPinAuthProvider).begin();
-    } on PlexException catch (error) {
+    } catch (error) {
       if (_linkAttempt != attempt) return;
       _resetLinkFlow();
-      _setFailure(error);
+      _setFailure(_typed(error));
       return;
     }
     if (_linkAttempt != attempt) return;
@@ -376,10 +376,10 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
             link.pinId,
             isCancelled: () => _linkAttempt != attempt,
           );
-    } on PlexException catch (error) {
+    } catch (error) {
       if (_linkAttempt != attempt) return;
       _resetLinkFlow();
-      _setFailure(error);
+      _setFailure(_typed(error));
       return;
     }
     // Cancelled (null) or superseded: someone else owns the card now.
@@ -403,7 +403,7 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       users = await ref
           .read(plexPinAuthProvider)
           .fetchHomeUsers(accountToken: accountToken);
-    } on PlexException {
+    } catch (_) {
       users = const <PlexHomeUser>[];
     }
     if (_linkAttempt != attempt) return;
@@ -438,10 +438,10 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       servers = await ref
           .read(plexPinAuthProvider)
           .fetchServers(accountToken: accountToken);
-    } on PlexException catch (error) {
+    } catch (error) {
       if (_linkAttempt != attempt) return;
       _resetLinkFlow();
-      _setFailure(error);
+      _setFailure(_typed(error));
       return;
     }
     if (_linkAttempt != attempt) return;
@@ -524,18 +524,19 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
               accountToken: accountToken,
               pin: pin,
             );
-      } on PlexException catch (error) {
+      } catch (error) {
         if (_linkAttempt != attempt) return false;
+        final PlexException failure = _typed(error);
         // Back to the user picker so another profile - or the right PIN - can
         // be tried. A protected profile's rejection is almost always the PIN.
         final bool pinIssue =
-            picked.protected && error.kind == PlexErrorKind.unauthorized;
+            picked.protected && failure.kind == PlexErrorKind.unauthorized;
         state = state.copyWith(
           phase: PlexConnectionPhase.pickingUser,
           statusMessage: null,
           errorMessage:
-              pinIssue ? _l10n.ctrlPlexPinRejected : _failureMessage(error),
-          errorKind: error.kind,
+              pinIssue ? _l10n.ctrlPlexPinRejected : _failureMessage(failure),
+          errorKind: failure.kind,
         );
         return false;
       }
