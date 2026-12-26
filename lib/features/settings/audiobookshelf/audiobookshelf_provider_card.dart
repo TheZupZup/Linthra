@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/sources/source_availability.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../source/provider_summary_cards.dart';
+import '../source/server_check.dart';
 import 'audiobookshelf_settings_controller.dart';
 import 'audiobookshelf_settings_section.dart';
 import 'audiobookshelf_settings_state.dart';
@@ -26,6 +28,9 @@ class AudiobookshelfProviderCard extends ConsumerWidget {
     final AudiobookshelfSettingsState state =
         ref.watch(audiobookshelfSettingsControllerProvider);
     final bool connected = state.isConnected;
+    final SourceAvailability? server = connected
+        ? ref.watch(serverCheckProvider(CheckedServer.audiobookshelf))
+        : null;
 
     void manage() => showProviderSettingsSheet(
           context,
@@ -59,22 +64,26 @@ class AudiobookshelfProviderCard extends ConsumerWidget {
           : context.l10n.providerNotConnected,
       statusTone:
           connected ? ProviderStatusTone.positive : ProviderStatusTone.neutral,
+      server: server,
       detail: detail,
       detailIsError: detailIsError,
       onManage: manage,
       actions: connected
           ? <Widget>[
               _ManageAction(onPressed: manage),
-              // The way into the books themselves. Pushed, like every other
-              // Settings detail page, so Back returns to this card rather
-              // than to the Settings hub. It sits here only until Audiobooks
-              // gets its own navigation destination, its own change agreed
-              // on the tracking issue.
-              FilledButton.tonal(
-                style: neutralButtonStyle(context),
-                onPressed: () => context.push(AppRoutes.audiobooks),
-                child: Text(context.l10n.providerBrowse),
-              ),
+              if (server!.isUnavailable)
+                const CheckAgainButton(server: CheckedServer.audiobookshelf)
+              else
+                // The way into the books themselves. Pushed, like every other
+                // Settings detail page, so Back returns to this card rather
+                // than to the Settings hub. It sits here only until Audiobooks
+                // gets its own navigation destination, its own change agreed
+                // on the tracking issue.
+                FilledButton.tonal(
+                  style: neutralButtonStyle(context),
+                  onPressed: () => context.push(AppRoutes.audiobooks),
+                  child: Text(context.l10n.providerBrowse),
+                ),
             ]
           : <Widget>[
               ProviderConnectButton(onPressed: manage),

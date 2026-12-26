@@ -1070,6 +1070,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get providerConnected => 'Connecté';
 
   @override
+  String get providerServerChecking => 'Vérification du serveur…';
+
+  @override
+  String get providerServerReachable => 'Le serveur répond';
+
+  @override
+  String get providerServerUnreachable => 'Serveur injoignable';
+
+  @override
+  String get providerServerUnreachableHint =>
+      'Le serveur est-il bien allumé et joignable depuis cet appareil ?';
+
+  @override
+  String get providerServerRefused => 'Connexion refusée';
+
+  @override
+  String get providerServerRefusedHint =>
+      'Le serveur répond, mais refuse votre connexion. Déconnectez-vous, puis reconnectez-vous dans Gérer.';
+
+  @override
+  String get providerServerCheckAgain => 'Vérifier de nouveau';
+
+  @override
   String providerSignedInAs(String name) {
     return 'Connecté en tant que $name';
   }

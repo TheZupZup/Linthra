@@ -1051,6 +1051,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get providerConnected => 'Connected';
 
   @override
+  String get providerServerChecking => 'Checking the server…';
+
+  @override
+  String get providerServerReachable => 'The server is answering';
+
+  @override
+  String get providerServerUnreachable => 'Server unreachable';
+
+  @override
+  String get providerServerUnreachableHint =>
+      'Is the server turned on, and can this device reach it?';
+
+  @override
+  String get providerServerRefused => 'Sign-in refused';
+
+  @override
+  String get providerServerRefusedHint =>
+      'The server answered but didn\'t accept your sign-in. Sign out and sign in again under Manage.';
+
+  @override
+  String get providerServerCheckAgain => 'Check again';
+
+  @override
   String providerSignedInAs(String name) {
     return 'Signed in as $name';
   }

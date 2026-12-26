@@ -546,6 +546,13 @@
   "providerTestConnection": "Test connection",
   "providerSignIn": "Sign in",
   "providerConnected": "Connected",
+  "providerServerChecking": "Checking the server…",
+  "providerServerReachable": "The server is answering",
+  "providerServerUnreachable": "Server unreachable",
+  "providerServerUnreachableHint": "Is the server turned on, and can this device reach it?",
+  "providerServerRefused": "Sign-in refused",
+  "providerServerRefusedHint": "The server answered but didn't accept your sign-in. Sign out and sign in again under Manage.",
+  "providerServerCheckAgain": "Check again",
   "providerSignedInAs": "Signed in as {name}",
   "@providerSignedInAs": {
     "placeholders": {

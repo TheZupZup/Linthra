@@ -9,6 +9,7 @@ import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import '../source/disconnect_button.dart';
+import '../source/server_check.dart';
 import 'plex_settings_controller.dart';
 import 'plex_settings_state.dart';
 import 'plex_sync_controller.dart';
@@ -847,7 +848,13 @@ class _ConnectedView extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+            Consumer(
+              builder: (BuildContext context, WidgetRef ref, _) =>
+                  ServerCheckIcon(
+                availability:
+                    ref.watch(serverCheckProvider(CheckedServer.plex)),
+              ),
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -873,6 +880,7 @@ class _ConnectedView extends StatelessWidget {
             ),
           ],
         ),
+        const ServerCheckNotice(server: CheckedServer.plex),
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
