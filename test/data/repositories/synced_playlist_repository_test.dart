@@ -234,51 +234,11 @@ void main() {
       expect(updated.description, 'desc');
     });
 
-    test('clears a playlist description when empty', () async {
-      // Create a playlist.
-      final Playlist created = await repository.createPlaylist('My Music');
-
-      // Give it a description.
-      await repository.renamePlaylist(
-        created.id,
-        'My Music',
-        description: 'My favorite songs',
-      );
-
-      // Clear its description.
-      await repository.renamePlaylist(
-        created.id,
-        'My Music',
-        description: '',
-      );
-
-      // The old description should be gone.
-      final Playlist? updated = await repository.getPlaylistById(created.id);
-
-      expect(updated!.description, isNull);
-    });
-
     test('deletes a playlist', () async {
       final Playlist created = await repository.createPlaylist('Mix');
       await repository.deletePlaylist(created.id);
       expect(await repository.getAllPlaylists(), isEmpty);
       expect(await store.load(), isEmpty);
-    });
-
-    test('adds a track once (no duplicate)', () async {
-      final Playlist created = await repository.createPlaylist('Mix');
-      await repository.addTrack(created.id, 't1');
-      await repository.addTrack(created.id, 't1');
-      final Playlist? updated = await repository.getPlaylistById(created.id);
-      expect(updated!.trackIds, <String>['t1']);
-    });
-
-    test('adds multiple tracks preserving order and skipping dupes', () async {
-      final Playlist created = await repository.createPlaylist('Mix');
-      await repository.addTracks(created.id, <String>['a', 'b']);
-      await repository.addTracks(created.id, <String>['b', 'c']);
-      final Playlist? updated = await repository.getPlaylistById(created.id);
-      expect(updated!.trackIds, <String>['a', 'b', 'c']);
     });
 
     test('removes a track', () async {
@@ -287,79 +247,6 @@ void main() {
       await repository.removeTrack(created.id, 'b');
       final Playlist? updated = await repository.getPlaylistById(created.id);
       expect(updated!.trackIds, <String>['a', 'c']);
-    });
-
-    group('Undo after a remove', () {
-      test('puts the track back where it was, not at the end', () async {
-        final Playlist created = await repository.createPlaylist('Mix');
-        await repository.addTracks(created.id, <String>['a', 'b', 'c']);
-
-        final List<int> positions =
-            await repository.removeTrack(created.id, 'b');
-        expect(positions, <int>[1]);
-        await repository.restoreTrack(created.id, 'b', positions);
-
-        expect(
-          (await repository.getPlaylistById(created.id))!.trackIds,
-          <String>['a', 'b', 'c'],
-        );
-      });
-
-      test('a track already added back is not doubled', () async {
-        final Playlist created = await repository.createPlaylist('Mix');
-        await repository.addTracks(created.id, <String>['a', 'b', 'c']);
-        final List<int> positions =
-            await repository.removeTrack(created.id, 'b');
-        await repository.addTrack(created.id, 'b');
-
-        await repository.restoreTrack(created.id, 'b', positions);
-
-        expect(
-          (await repository.getPlaylistById(created.id))!.trackIds,
-          <String>['a', 'c', 'b'],
-        );
-      });
-
-      test('a position past the end, after other removals, lands last',
-          () async {
-        final Playlist created = await repository.createPlaylist('Mix');
-        await repository.addTracks(created.id, <String>['a', 'b', 'c']);
-        final List<int> positions =
-            await repository.removeTrack(created.id, 'c');
-        await repository.removeTrack(created.id, 'a');
-
-        await repository.restoreTrack(created.id, 'c', positions);
-
-        expect(
-          (await repository.getPlaylistById(created.id))!.trackIds,
-          <String>['b', 'c'],
-        );
-      });
-
-      test('removing a track that is not there reports no positions', () async {
-        final Playlist created = await repository.createPlaylist('Mix');
-        await repository.addTracks(created.id, <String>['a']);
-
-        expect(await repository.removeTrack(created.id, 'z'), isEmpty);
-        expect(await repository.removeTrack('no-such-playlist', 'a'), isEmpty);
-      });
-    });
-
-    test('same-id tracks from different providers are distinct members',
-        () async {
-      // jellyfin:101 and subsonic:101 share the bare id 101; adding the second
-      // is a real add, not a duplicate, and removing one keeps the other.
-      final Playlist created = await repository.createPlaylist('Mix');
-      await repository.addTrack(created.id, 'jellyfin:101');
-      await repository.addTrack(created.id, 'subsonic:101');
-      // Re-adding an existing uri is still a no-op.
-      await repository.addTrack(created.id, 'jellyfin:101');
-      expect((await repository.getPlaylistById(created.id))!.trackIds,
-          <String>['jellyfin:101', 'subsonic:101']);
-
-      await repository.removeTrack(created.id, 'jellyfin:101');
-      expect((await repository.getPlaylistById(created.id))!.trackIds,
-          <String>['subsonic:101']);
     });
 
     test('reorders tracks (ReorderableListView index convention)', () async {
@@ -397,16 +284,6 @@ void main() {
       final Playlist? updated = await repository.getPlaylistById(created.id);
       expect(updated!.syncState, PlaylistSyncState.syncFailed);
       expect(updated.lastSyncError, 'Something went wrong');
-    });
-
-    test('requesting a Jellyfin playlist while offline stays local', () async {
-      // No client/session configured: a jellyfin request falls back to local.
-      final Playlist created = await repository.createPlaylist(
-        'Mix',
-        source: PlaylistSource.jellyfin,
-      );
-      expect(created.source, PlaylistSource.local);
-      expect(created.syncState, PlaylistSyncState.localOnly);
     });
 
     test('refreshFromRemote without a client reports not configured', () async {
@@ -532,60 +409,6 @@ void main() {
         ]);
         expect(await repository.getAllPlaylists(), hasLength(1));
       });
-
-      test('is not sent a second time by the refresh after that', () async {
-        await failedCreate();
-        await repository.refreshFromRemote();
-        await pumpEventQueue();
-        await repository.refreshFromRemote();
-        await pumpEventQueue();
-
-        expect(client.createPlaylistCalls, hasLength(1));
-        expect(await repository.getAllPlaylists(), hasLength(1));
-      });
-
-      test('that landed on the server after all is adopted, not imported again',
-          () async {
-        // The server made it, but its answer never reached the app.
-        final Playlist created = await failedCreate();
-        client.playlists = const <JellyfinPlaylistDto>[
-          JellyfinPlaylistDto(id: 'srv-8', name: 'Server Mix'),
-        ];
-
-        await repository.refreshFromRemote();
-        await pumpEventQueue();
-
-        final List<Playlist> all = await repository.getAllPlaylists();
-        expect(all, hasLength(1));
-        expect(all.single.id, created.id);
-        expect(all.single.remoteId, 'srv-8');
-        expect(all.single.syncState, PlaylistSyncState.synced);
-        expect(client.createPlaylistCalls, isEmpty);
-      });
-
-      test('is not mistaken for a server playlist with other songs', () async {
-        final Playlist created = await failedCreate();
-        client.playlists = const <JellyfinPlaylistDto>[
-          JellyfinPlaylistDto(id: 'srv-8', name: 'Server Mix'),
-        ];
-        client.playlistEntries['srv-8'] = const <JellyfinPlaylistEntry>[
-          JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-        ];
-        client.createdPlaylistId = 'srv-9';
-
-        await repository.refreshFromRemote();
-        await pumpEventQueue();
-
-        final List<Playlist> all = await repository.getAllPlaylists();
-        expect(all.map((Playlist p) => p.remoteId).toSet(), <String?>{
-          'srv-8',
-          'srv-9',
-        });
-        expect(
-          all.singleWhere((Playlist p) => p.id == created.id).remoteId,
-          'srv-9',
-        );
-      });
     });
 
     test('a failed membership push never throws and flags syncFailed',
@@ -603,26 +426,6 @@ void main() {
       expect(updated!.trackIds, contains('jellyfin:jelly-item-1'));
       // …but the sync state is honest about the failure.
       expect(updated.syncState, PlaylistSyncState.syncFailed);
-    });
-
-    test('a later push that lands does not hide an earlier one that failed',
-        () async {
-      // Jellyfin is only told what each edit changed. b reaching the server
-      // says nothing about a, which never did.
-      client.createdPlaylistId = 'srv-3';
-      final Playlist created = await repository.createPlaylist(
-        'Server Mix',
-        source: PlaylistSource.jellyfin,
-      );
-      client.playlistError = JellyfinException.notReachable();
-      await repository.addTrack(created.id, 'jellyfin:a');
-      client.playlistError = null;
-      await repository.addTrack(created.id, 'jellyfin:b');
-
-      final Playlist? updated = await repository.getPlaylistById(created.id);
-      expect(client.addItemCalls.last.itemIds, <String>['b']);
-      expect(updated!.syncState, PlaylistSyncState.syncFailed);
-      expect(updated.lastSyncError, isNotNull);
     });
 
     test('imports remote playlists on refresh', () async {
@@ -659,79 +462,6 @@ void main() {
       client.playlistError = JellyfinException.notReachable();
       final PlaylistSyncResult result = await repository.refreshFromRemote();
       expect(result.didFail, isTrue);
-    });
-
-    test('repeated refresh does not duplicate the imported playlist', () async {
-      client.playlists = const <JellyfinPlaylistDto>[
-        JellyfinPlaylistDto(id: 'srv-1', name: 'Mix'),
-      ];
-      client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
-        JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-      ];
-      await repository.refreshFromRemote();
-      await repository.refreshFromRemote();
-      final List<Playlist> all = await repository.getAllPlaylists();
-      expect(all.where((Playlist p) => p.remoteId == 'srv-1'), hasLength(1));
-    });
-
-    test('a remote rename updates the local synced playlist on refresh',
-        () async {
-      client.playlists = const <JellyfinPlaylistDto>[
-        JellyfinPlaylistDto(id: 'srv-1', name: 'Old Name'),
-      ];
-      client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
-        JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-      ];
-      await repository.refreshFromRemote();
-
-      // The server renames the playlist; the next refresh adopts the new name.
-      client.playlists = const <JellyfinPlaylistDto>[
-        JellyfinPlaylistDto(id: 'srv-1', name: 'New Name'),
-      ];
-      await repository.refreshFromRemote();
-
-      final List<Playlist> all = await repository.getAllPlaylists();
-      expect(all, hasLength(1));
-      expect(all.single.name, 'New Name');
-      expect(all.single.remoteId, 'srv-1');
-    });
-
-    test('a playlist deleted on the server is dropped on the next refresh',
-        () async {
-      client.playlists = const <JellyfinPlaylistDto>[
-        JellyfinPlaylistDto(id: 'srv-1', name: 'Mix'),
-      ];
-      client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
-        JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-      ];
-      await repository.refreshFromRemote();
-      expect(await repository.getAllPlaylists(), hasLength(1));
-
-      // The server no longer reports it - it was deleted there.
-      client.playlists = const <JellyfinPlaylistDto>[];
-      await repository.refreshFromRemote();
-      expect(await repository.getAllPlaylists(), isEmpty);
-    });
-
-    test('refresh keeps a local-only playlist while pruning a deleted remote',
-        () async {
-      final Playlist local = await repository.createPlaylist('Local Mix');
-      client.playlists = const <JellyfinPlaylistDto>[
-        JellyfinPlaylistDto(id: 'srv-1', name: 'Server Mix'),
-      ];
-      client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
-        JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-      ];
-      await repository.refreshFromRemote();
-      expect(await repository.getAllPlaylists(), hasLength(2));
-
-      // The server deletes its playlist; the local-only one must survive.
-      client.playlists = const <JellyfinPlaylistDto>[];
-      await repository.refreshFromRemote();
-      final List<Playlist> all = await repository.getAllPlaylists();
-      expect(all, hasLength(1));
-      expect(all.single.id, local.id);
-      expect(all.single.source, PlaylistSource.local);
     });
 
     // The listing names a playlist, then reading its tracks fails (a timeout,
@@ -822,56 +552,6 @@ void main() {
       expect(result.didFail, isTrue);
     });
 
-    test('an unpushed edit survives a refresh that could not read it',
-        () async {
-      client.createdPlaylistId = 'srv-1';
-      final Playlist created = await repository.createPlaylist(
-        'Mix',
-        source: PlaylistSource.jellyfin,
-      );
-      client.playlistError = JellyfinException.notReachable();
-      await repository.addTrack(created.id, 'jellyfin:a');
-
-      // Back online, but this playlist's tracks still can't be read.
-      client.playlistError = null;
-      client.playlistEntriesErrors['srv-1'] = JellyfinException.notReachable();
-      await repository.refreshFromRemote();
-
-      final Playlist? kept = await repository.getPlaylistById(created.id);
-      expect(kept, isNotNull);
-      expect(kept!.trackIds, <String>['jellyfin:a']);
-      expect(kept.syncState, PlaylistSyncState.syncFailed);
-      expect(kept.lastSyncError, JellyfinException.notReachable().message);
-    });
-
-    test('the next good refresh updates it in place under the same id',
-        () async {
-      client.playlists = const <JellyfinPlaylistDto>[
-        JellyfinPlaylistDto(id: 'srv-1', name: 'Mix'),
-      ];
-      client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
-        JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-      ];
-      await repository.refreshFromRemote();
-      final Playlist mix = (await repository.getAllPlaylists()).single;
-      client.playlistEntriesErrors['srv-1'] = JellyfinException.notReachable();
-      await repository.refreshFromRemote();
-
-      // Readable again, and changed on the server meanwhile.
-      client.playlistEntriesErrors.clear();
-      client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
-        JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-a'),
-        JellyfinPlaylistEntry(itemId: 'c', playlistItemId: 'e-c'),
-      ];
-      final PlaylistSyncResult result = await repository.refreshFromRemote();
-
-      expect(result.didSync, isTrue);
-      final List<Playlist> all = await repository.getAllPlaylists();
-      expect(all, hasLength(1));
-      expect(all.single.id, mix.id);
-      expect(all.single.trackIds, <String>['jellyfin:a', 'jellyfin:c']);
-    });
-
     test('clearRemote drops synced playlists but keeps local-only ones',
         () async {
       final Playlist local = await repository.createPlaylist('Local Mix');
@@ -888,50 +568,6 @@ void main() {
       expect(all, hasLength(1));
       expect(all.single.id, local.id);
       expect(all.single.source, PlaylistSource.local);
-    });
-
-    test('signing out keeps a playlist that never reached the server',
-        () async {
-      // Created while the server couldn't be reached: it exists only here,
-      // so signing out has nothing to drop it in favour of.
-      client.playlistError = JellyfinException.notReachable();
-      final Playlist created = await repository.createPlaylist(
-        'Road Trip',
-        source: PlaylistSource.jellyfin,
-      );
-      await repository.addTracks(
-        created.id,
-        <String>['jellyfin:a', 'jellyfin:b'],
-      );
-      final Playlist? unsynced = await repository.getPlaylistById(created.id);
-      expect(unsynced!.remoteId, isNull);
-      expect(unsynced.syncState, PlaylistSyncState.syncFailed);
-
-      await repository.clearRemote(source: PlaylistSource.jellyfin);
-
-      final Playlist? kept = await repository.getPlaylistById(created.id);
-      expect(kept, isNotNull);
-      expect(kept!.name, 'Road Trip');
-      expect(kept.trackIds, <String>['jellyfin:a', 'jellyfin:b']);
-      // Now a device playlist, honest about where it lives.
-      expect(kept.source, PlaylistSource.local);
-      expect(kept.syncState, PlaylistSyncState.localOnly);
-      expect(kept.lastSyncError, isNull);
-      // And persisted that way.
-      final List<Playlist> stored = await store.load();
-      expect(stored.single.source, PlaylistSource.local);
-    });
-
-    test('signing out still drops what the server has a copy of', () async {
-      client.createdPlaylistId = 'srv-4';
-      await repository.createPlaylist(
-        'Server Mix',
-        source: PlaylistSource.jellyfin,
-      );
-
-      await repository.clearRemote(source: PlaylistSource.jellyfin);
-
-      expect(await repository.getAllPlaylists(), isEmpty);
     });
 
     test('no token is ever stored in playlist metadata', () async {
@@ -970,24 +606,6 @@ void main() {
       );
     }
 
-    test('namespaces a Jellyfin playlist\'s bare item ids (no oracle needed)',
-        () async {
-      await store.save(<Playlist>[
-        const Playlist(
-          id: 'p1',
-          name: 'Server Mix',
-          source: PlaylistSource.jellyfin,
-          remoteId: 'srv-1',
-          trackIds: <String>['101', '202'],
-          syncState: PlaylistSyncState.synced,
-        ),
-      ]);
-      final SyncedPlaylistRepository repository = build();
-
-      final Playlist? migrated = await repository.getPlaylistById('p1');
-      expect(migrated!.trackIds, <String>['jellyfin:101', 'jellyfin:202']);
-    });
-
     test('resolves a local playlist\'s bare remote id against the catalog',
         () async {
       await store.save(<Playlist>[
@@ -1011,43 +629,9 @@ void main() {
       expect(migrated!.trackIds, <String>['/music/song.mp3', 'subsonic:101']);
     });
 
-    test('leaves an ambiguous local bare id untouched (never guesses)',
-        () async {
-      await store.save(<Playlist>[
-        const Playlist(id: 'p1', name: 'Local Mix', trackIds: <String>['101']),
-      ]);
-      // Two providers expose id 101 → the entry can't be safely attributed.
-      final SyncedPlaylistRepository repository = build(
-        catalog: () async => const <Track>[
-          Track(id: '101', title: 'Alpha', uri: 'jellyfin:101'),
-          Track(id: '101', title: 'Beta', uri: 'subsonic:101'),
-        ],
-      );
-
-      final Playlist? migrated = await repository.getPlaylistById('p1');
-      expect(migrated!.trackIds, <String>['101']); // preserved, not mis-keyed
-    });
-
-    test('collapses two entries the re-key makes one', () async {
-      await store.save(<Playlist>[
-        const Playlist(
-          id: 'p1',
-          name: 'Server Mix',
-          source: PlaylistSource.jellyfin,
-          remoteId: 'srv-1',
-          trackIds: <String>['101', 'jellyfin:101', '202'],
-          syncState: PlaylistSyncState.synced,
-        ),
-      ]);
-
-      final Playlist? migrated = await build().getPlaylistById('p1');
-      expect(migrated!.trackIds, <String>['jellyfin:101', 'jellyfin:202']);
-    });
-
     // Navidrome lets a playlist hold a song twice, and a refresh adopts the
-    // list as the server has it (see 'Undo puts back every copy a server
-    // playlist held'). The migration runs on the first load of every launch,
-    // and every Subsonic edit sends the whole ordered list back.
+    // list as the server has it. The migration runs on the first load of every
+    // launch, and every Subsonic edit sends the whole ordered list back.
     test('a restart keeps both copies of a song a server playlist holds twice',
         () async {
       final FakeSubsonicClient client = FakeSubsonicClient()
@@ -1180,37 +764,6 @@ void main() {
       );
     });
 
-    test('Undo puts back every copy a server playlist held', () async {
-      // Navidrome lets a playlist hold a song twice, and a refresh adopts its
-      // list as it is. Removing the song takes every copy.
-      client.playlists = const <SubsonicPlaylistDto>[
-        SubsonicPlaylistDto(id: 'p-1', name: 'Party'),
-      ];
-      client.playlistSongIds = <String, List<String>>{
-        'p-1': <String>['a', 'b', 'c', 'b'],
-      };
-      await repository.refreshFromRemote();
-      final Playlist party = (await repository.getAllPlaylists()).single;
-      expect(party.trackIds, <String>[
-        'subsonic:a',
-        'subsonic:b',
-        'subsonic:c',
-        'subsonic:b',
-      ]);
-
-      final List<int> positions =
-          await repository.removeTrack(party.id, 'subsonic:b');
-      expect(positions, <int>[1, 3]);
-      expect(client.setSongsCalls.last.songIds, <String>['a', 'c']);
-      await repository.restoreTrack(party.id, 'subsonic:b', positions);
-
-      expect(client.setSongsCalls.last.songIds, <String>['a', 'b', 'c', 'b']);
-      expect(
-        (await repository.getPlaylistById(party.id))!.trackIds,
-        <String>['subsonic:a', 'subsonic:b', 'subsonic:c', 'subsonic:b'],
-      );
-    });
-
     test('reordering pushes the new order to the server', () async {
       client.createdPlaylistId = 'p-1';
       final Playlist created = await repository.createPlaylist(
@@ -1329,39 +882,6 @@ void main() {
           <String>['subsonic:c', 'subsonic:a', 'subsonic:b']);
     });
 
-    test('repeated refresh does not duplicate the imported playlist', () async {
-      client.playlists = <SubsonicPlaylistDto>[
-        const SubsonicPlaylistDto(id: 'p-1', name: 'Mix'),
-      ];
-      client.playlistSongIds = <String, List<String>>{
-        'p-1': <String>['a'],
-      };
-      await repository.refreshFromRemote();
-      await repository.refreshFromRemote();
-      final List<Playlist> all = await repository.getAllPlaylists();
-      expect(all.where((Playlist p) => p.remoteId == 'p-1'), hasLength(1));
-    });
-
-    test('a membership push that lands does not hide a failed rename',
-        () async {
-      // The song list is replaced in full, but the name goes separately, so
-      // the list landing says nothing about the name.
-      client.createdPlaylistId = 'p-3';
-      final Playlist created = await repository.createPlaylist(
-        'Old',
-        source: PlaylistSource.subsonic,
-      );
-      client.playlistError = SubsonicException.notReachable();
-      await repository.renamePlaylist(created.id, 'New');
-      client.playlistError = null;
-      await repository.addTrack(created.id, 'subsonic:a');
-
-      final Playlist? updated = await repository.getPlaylistById(created.id);
-      expect(client.setSongsCalls.last.songIds, <String>['a']);
-      expect(updated!.name, 'New');
-      expect(updated.syncState, PlaylistSyncState.syncFailed);
-    });
-
     test('a failed membership push flags syncFailed without throwing',
         () async {
       client.createdPlaylistId = 'p-2';
@@ -1375,23 +895,6 @@ void main() {
       // The local add still stands, but the sync state is honest.
       expect(updated!.trackIds, contains('subsonic:a'));
       expect(updated.syncState, PlaylistSyncState.syncFailed);
-    });
-
-    test('a Subsonic playlist deleted on the server is dropped on refresh',
-        () async {
-      client.playlists = <SubsonicPlaylistDto>[
-        const SubsonicPlaylistDto(id: 'p-1', name: 'Mix'),
-      ];
-      client.playlistSongIds = <String, List<String>>{
-        'p-1': <String>['a'],
-      };
-      await repository.refreshFromRemote();
-      expect(await repository.getAllPlaylists(), hasLength(1));
-
-      client.playlists = <SubsonicPlaylistDto>[];
-      client.playlistSongIds = <String, List<String>>{};
-      await repository.refreshFromRemote();
-      expect(await repository.getAllPlaylists(), isEmpty);
     });
 
     test('a playlist whose songs could not be read is kept, not dropped',
@@ -1474,53 +977,6 @@ void main() {
         );
       }
       expect(result.didFail, isTrue);
-    });
-
-    test('an unpushed edit survives a refresh that could not read it',
-        () async {
-      client.createdPlaylistId = 'p-1';
-      final Playlist created = await repository.createPlaylist(
-        'Mix',
-        source: PlaylistSource.subsonic,
-      );
-      client.playlistError = SubsonicException.notReachable();
-      await repository.addTrack(created.id, 'subsonic:a');
-
-      // Back online, but this playlist's songs still can't be read.
-      client.playlistError = null;
-      client.playlistSongIdsErrors['p-1'] = SubsonicException.notReachable();
-      await repository.refreshFromRemote();
-
-      final Playlist? kept = await repository.getPlaylistById(created.id);
-      expect(kept, isNotNull);
-      expect(kept!.trackIds, <String>['subsonic:a']);
-      expect(kept.syncState, PlaylistSyncState.syncFailed);
-      expect(kept.lastSyncError, SubsonicException.notReachable().message);
-    });
-
-    test('the next good refresh updates it in place under the same id',
-        () async {
-      client.playlists = <SubsonicPlaylistDto>[
-        const SubsonicPlaylistDto(id: 'p-1', name: 'Mix'),
-      ];
-      client.playlistSongIds = <String, List<String>>{
-        'p-1': <String>['a'],
-      };
-      await repository.refreshFromRemote();
-      final Playlist mix = (await repository.getAllPlaylists()).single;
-      client.playlistSongIdsErrors['p-1'] = SubsonicException.notReachable();
-      await repository.refreshFromRemote();
-
-      // Readable again, and changed on the server meanwhile.
-      client.playlistSongIdsErrors.clear();
-      client.playlistSongIds['p-1'] = <String>['a', 'c'];
-      final PlaylistSyncResult result = await repository.refreshFromRemote();
-
-      expect(result.didSync, isTrue);
-      final List<Playlist> all = await repository.getAllPlaylists();
-      expect(all, hasLength(1));
-      expect(all.single.id, mix.id);
-      expect(all.single.trackIds, <String>['subsonic:a', 'subsonic:c']);
     });
   });
 
@@ -1621,102 +1077,6 @@ void main() {
       return refresh;
     }
 
-    Future<List<String>> names() async => <String>[
-          for (final Playlist p in await repository.getAllPlaylists()) p.name,
-        ];
-
-    Future<List<String>> storedNames() async => <String>[
-          for (final Playlist p in await store.load()) p.name,
-        ];
-
-    test('a playlist created during a refresh survives it', () async {
-      await refreshAround(() => repository.createPlaylist('Road trip'));
-
-      expect(
-          await names(), unorderedEquals(<String>['Server Mix', 'Road trip']));
-      expect(
-        await storedNames(),
-        unorderedEquals(<String>['Server Mix', 'Road trip']),
-      );
-    });
-
-    test('a local playlist deleted during a refresh stays deleted', () async {
-      final Playlist doomed = await repository.createPlaylist('Old mix');
-
-      await refreshAround(() => repository.deletePlaylist(doomed.id));
-
-      expect(await repository.getPlaylistById(doomed.id), isNull);
-      expect(await storedNames(), <String>['Server Mix']);
-    });
-
-    test('edits to a local playlist during a refresh survive it', () async {
-      final Playlist mix = await repository.createPlaylist('Mix');
-      await repository.addTracks(mix.id, <String>['a', 'b', 'c']);
-
-      await refreshAround(() async {
-        await repository.addTrack(mix.id, 'd');
-        await repository.renamePlaylist(mix.id, 'Renamed');
-        await repository.reorderTracks(mix.id, 0, 4); // 'a' to the end
-      });
-
-      final Playlist? after = await repository.getPlaylistById(mix.id);
-      expect(after!.name, 'Renamed');
-      expect(after.trackIds, <String>['b', 'c', 'd', 'a']);
-      final Playlist stored =
-          (await store.load()).singleWhere((Playlist p) => p.id == mix.id);
-      expect(stored.name, 'Renamed');
-      expect(stored.trackIds, <String>['b', 'c', 'd', 'a']);
-    });
-
-    test('the server still wins for synced playlists nobody edited', () async {
-      gateway.server = <RemotePlaylistData>[
-        const RemotePlaylistData(
-          remoteId: 'srv-keep',
-          name: 'Keep',
-          trackUris: <String>['subsonic:a'],
-        ),
-        const RemotePlaylistData(
-          remoteId: 'srv-gone',
-          name: 'Gone',
-          trackUris: <String>['subsonic:b'],
-        ),
-      ];
-      await repository.refreshFromRemote();
-      // Changed on the server from another client: renamed + re-membered,
-      // deleted, and created.
-      gateway.server = <RemotePlaylistData>[
-        const RemotePlaylistData(
-          remoteId: 'srv-keep',
-          name: 'Kept',
-          trackUris: <String>['subsonic:a', 'subsonic:c'],
-        ),
-        const RemotePlaylistData(
-          remoteId: 'srv-new',
-          name: 'New',
-          trackUris: <String>['subsonic:d'],
-        ),
-      ];
-
-      await refreshAround(() => repository.createPlaylist('Road trip'));
-
-      for (final List<Playlist> all in <List<Playlist>>[
-        await repository.getAllPlaylists(),
-        await store.load(),
-      ]) {
-        final Playlist kept =
-            all.singleWhere((Playlist p) => p.remoteId == 'srv-keep');
-        expect(kept.name, 'Kept');
-        expect(kept.trackIds, <String>['subsonic:a', 'subsonic:c']);
-        expect(kept.syncState, PlaylistSyncState.synced);
-        expect(all.where((Playlist p) => p.remoteId == 'srv-gone'), isEmpty);
-        expect(
-          all.singleWhere((Playlist p) => p.remoteId == 'srv-new').name,
-          'New',
-        );
-        expect(all.where((Playlist p) => p.name == 'Road trip'), hasLength(1));
-      }
-    });
-
     test('a synced playlist edited during a refresh keeps the edit', () async {
       await repository.refreshFromRemote();
       final Playlist mix = (await repository.getAllPlaylists()).single;
@@ -1735,38 +1095,6 @@ void main() {
         (await repository.getPlaylistById(mix.id))!.trackIds,
         <String>['subsonic:a', 'subsonic:b'],
       );
-    });
-
-    test('a synced playlist deleted during a refresh is not brought back',
-        () async {
-      await repository.refreshFromRemote();
-      final Playlist mix = (await repository.getAllPlaylists()).single;
-
-      await refreshAround(() => repository.deletePlaylist(mix.id));
-
-      expect(gateway.deletedRemoteIds, <String>['srv-1']);
-      expect(await repository.getAllPlaylists(), isEmpty);
-      expect(await store.load(), isEmpty);
-    });
-
-    test('a synced playlist created during a refresh is not dropped', () async {
-      // The held fetch answers from before the create, so it doesn't list it.
-      await refreshAround(
-        () => repository.createPlaylist(
-          'Road trip',
-          source: PlaylistSource.subsonic,
-        ),
-      );
-
-      for (final List<Playlist> all in <List<Playlist>>[
-        await repository.getAllPlaylists(),
-        await store.load(),
-      ]) {
-        final Playlist trip =
-            all.singleWhere((Playlist p) => p.name == 'Road trip');
-        expect(trip.remoteId, 'srv-new-0');
-        expect(trip.syncState, PlaylistSyncState.synced);
-      }
     });
 
     test('signing out during a refresh keeps that provider cleared', () async {

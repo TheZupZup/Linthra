@@ -57,7 +57,7 @@ fn state(s: SongOriginState) -> State {
     }
 }
 
-fn origins(view: SongOriginView) -> Origins {
+pub(crate) fn origins(view: SongOriginView) -> Origins {
     Origins {
         states: [state(view.subsonic), state(view.plex)],
     }

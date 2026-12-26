@@ -96,27 +96,6 @@ void main() {
     expect(emitted, hasLength(1));
   });
 
-  test('a playlist that already lists the new path keeps the earlier entry',
-      () async {
-    await seed(const <Playlist>[
-      Playlist(
-        id: 'new-first',
-        name: 'A',
-        trackIds: <String>[_to, '/music/a.flac', _from],
-      ),
-      Playlist(
-        id: 'old-first',
-        name: 'B',
-        trackIds: <String>[_from, '/music/a.flac', _to],
-      ),
-    ]);
-
-    await move();
-
-    expect(await songsOf('new-first'), <String>[_to, '/music/a.flac']);
-    expect(await songsOf('old-first'), <String>[_to, '/music/a.flac']);
-  });
-
   test('nothing is saved when no playlist holds the moved song', () async {
     await seed(const <Playlist>[
       Playlist(id: 'p', name: 'P', trackIds: <String>['/music/a.flac']),

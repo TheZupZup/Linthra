@@ -1,4 +1,4 @@
-# step, args, before (source state error remoteId owner), after: tab separated, recorded from the Dart repository's rules (see playlist_status_cases_test.dart)
+# step, args, before (source state error remoteId owner), after: tab separated, recorded from the Dart repository's rules (see playlist_status_cases_test.rs)
 new	local -	-	local localOnly - - -
 new	local a	-	local localOnly - - -
 new	jellyfin -	-	local localOnly - - -
