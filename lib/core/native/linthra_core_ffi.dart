@@ -395,12 +395,6 @@ external int linthraScanSettle(
   bool failed,
 );
 
-@Native<Uint8 Function(Uint8, Bool)>(
-  symbol: 'linthra_track_end_action',
-  isLeaf: true,
-)
-external int linthraTrackEndAction(int repeat, bool hasNext);
-
 @Native<
     Int32 Function(
       Pointer<Uint8>,
@@ -521,98 +515,6 @@ external int linthraPlaybackFailureForResolution(int kind);
   isLeaf: true,
 )
 external int linthraPlaybackFailureForInterruption(int kind);
-
-@Native<
-    Uint8 Function(
-      Uint8,
-      Uint32,
-      Bool,
-      Uint8,
-      Uint64,
-      Uint64,
-      Uint64,
-      Uint32,
-      Pointer<Uint64>,
-    )>(symbol: 'linthra_playback_recovery_decide', isLeaf: true)
-external int linthraPlaybackRecoveryDecide(
-  int kind,
-  int failuresBefore,
-  bool retrySpent,
-  int next,
-  int retryDelayMs,
-  int advanceDelayMs,
-  int maxAdvanceDelayMs,
-  int maxConsecutiveFailures,
-  Pointer<Uint64> delayMs,
-);
-
-@Native<Uint8 Function(Bool, Uint8)>(
-  symbol: 'linthra_playback_focus_action',
-  isLeaf: true,
-)
-external int linthraPlaybackFocusAction(bool begin, int interruption);
-
-@Native<
-    Uint16 Function(Uint8, Uint8, Uint8, Pointer<Uint8>, Size,
-        Pointer<Size>)>(symbol: 'linthra_audio_focus_step', isLeaf: true)
-external int linthraAudioFocusStep(
-  int state,
-  int event,
-  int context,
-  Pointer<Uint8> steps,
-  int capacity,
-  Pointer<Size> count,
-);
-
-// Stream recovery (native/linthra_core/src/ffi/stream_recovery.rs). Times are
-// microseconds; a missing last position is the smallest Int64.
-
-@Native<Bool Function(Uint32, Uint32, Bool)>(
-  symbol: 'linthra_reconnect_claim',
-  isLeaf: true,
-)
-external bool linthraReconnectClaim(int spent, int max, bool retryable);
-
-@Native<
-    Uint8 Function(Uint32, Pointer<Int64>, Pointer<Int64>, Int64, Bool,
-        Int64)>(symbol: 'linthra_reconnect_progress', isLeaf: true)
-external int linthraReconnectProgress(
-  int spent,
-  Pointer<Int64> playedUs,
-  Pointer<Int64> lastUs,
-  int positionUs,
-  bool counting,
-  int refillAfterUs,
-);
-
-@Native<Uint8 Function(Uint8, Bool, Bool, Uint8, Int64, Int64)>(
-  symbol: 'linthra_source_end',
-  isLeaf: true,
-)
-external int linthraSourceEnd(
-  int gone,
-  bool engineReportsFailureAsIdle,
-  bool stream,
-  int status,
-  int positionUs,
-  int durationUs,
-);
-
-@Native<Uint8 Function(Uint8, Uint8, Bool)>(
-  symbol: 'linthra_watchdog_arms',
-  isLeaf: true,
-)
-external int linthraWatchdogArms(int reported, int current, bool hasPlayed);
-
-@Native<Uint8 Function(Uint8, Bool, Bool)>(
-  symbol: 'linthra_watchdog_fails',
-  isLeaf: true,
-)
-external int linthraWatchdogFails(
-  int current,
-  bool recoveryUnderway,
-  bool hasTrack,
-);
 
 /// `UnifyResult` on the Rust side (native/linthra_core/src/ffi/track_unifier.rs).
 final class LinthraUnifyResult extends Opaque {}

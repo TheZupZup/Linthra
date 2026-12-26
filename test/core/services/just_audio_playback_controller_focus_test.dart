@@ -69,6 +69,17 @@ AudioInterruptionEvent _begin(AudioInterruptionType type) =>
 AudioInterruptionEvent _end(AudioInterruptionType type) =>
     AudioInterruptionEvent(false, type);
 
+/// The listener's Play, and the engine playing. Its own play call is not
+/// counted, so a test counts what the focus changes did.
+Future<void> _startPlaying(
+  JustAudioPlaybackController controller,
+  _RecordingPlayer player,
+) async {
+  await controller.play();
+  player.transport.clear();
+  controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -85,7 +96,7 @@ void main() {
       final p = player();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.duck));
       await _settle();
@@ -102,7 +113,7 @@ void main() {
       final p = player();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.duck));
       await _settle();
@@ -118,7 +129,7 @@ void main() {
       final p = player();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // Duck, then a bare GAIN arrives (the duck-end was never delivered): the
       // regain itself must still lift the duck.
@@ -139,7 +150,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // The loss outlasts the debounce window, so it really pauses.
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
@@ -160,7 +171,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       controller.onAudioInterruption(_end(AudioInterruptionType.pause));
@@ -176,7 +187,7 @@ void main() {
       final p = _RecordingPlayer();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.unknown));
       await _settle();
@@ -232,7 +243,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // First loss outlasts the debounce and pauses; simulate the engine going
       // paused.
@@ -283,7 +294,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -304,7 +315,7 @@ void main() {
       final p = _RecordingPlayer();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.duck));
       await _settle();
@@ -336,7 +347,7 @@ void main() {
       final p = _RecordingPlayer();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAppForegrounded();
       await _settle();
@@ -359,7 +370,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = Duration.zero;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // Loss → the (zero-debounce) pause is enqueued, then a regain arrives.
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
@@ -381,7 +392,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce(); // pause applied
@@ -398,7 +409,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // Transient loss arms a resume (debounce still pending)…
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
@@ -421,7 +432,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce(); // paused for focus
@@ -446,7 +457,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // First interruption, then recover → resume (play that "never completes").
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
@@ -471,7 +482,7 @@ void main() {
       final p = _RecordingPlayer();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.duck));
       // Several recovery signals in a row must all be safe and converge on full.
@@ -490,7 +501,7 @@ void main() {
       final p = _RecordingPlayer();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.duck));
       controller
@@ -515,7 +526,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
       expect(controller.state.interruptedByTransientFocus, isFalse,
           reason: 'normal playback needs no hold - it is already foreground');
 
@@ -546,7 +557,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -587,7 +598,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -611,7 +622,7 @@ void main() {
       final sub = controller.stateStream
           .listen((s) => held.add(s.interruptedByTransientFocus));
       addTearDown(sub.cancel);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -630,7 +641,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       controller.onAudioInterruption(_end(AudioInterruptionType.pause));
@@ -645,7 +656,7 @@ void main() {
       final p = _RecordingPlayer();
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.unknown));
       await _settle();
@@ -677,7 +688,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -699,7 +710,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -719,7 +730,7 @@ void main() {
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
       controller.focusHoldTimeout = const Duration(milliseconds: 60);
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();
@@ -755,7 +766,7 @@ void main() {
       controller.focusHoldTimeout = const Duration(milliseconds: 300);
       await controller.play();
       await _settle();
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       // The call comes in while the stream is rebuffering.
       controller
@@ -793,7 +804,7 @@ void main() {
       final controller = JustAudioPlaybackController(player: p);
       addTearDown(controller.dispose);
       controller.focusPauseDebounce = _testDebounce;
-      controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+      await _startPlaying(controller, p);
 
       controller.onAudioInterruption(_begin(AudioInterruptionType.pause));
       await _pastDebounce();

@@ -75,6 +75,11 @@ pub mod playback_rules;
 pub mod playback_session;
 #[cfg(test)]
 mod playback_session_cases_test;
+pub mod player_desk;
+#[cfg(test)]
+mod player_desk_run_test;
+#[cfg(test)]
+mod player_desk_test;
 #[cfg(test)]
 mod playlist_add_cases_test;
 pub mod playlist_book;
@@ -127,8 +132,6 @@ pub mod track_availability;
 #[cfg(test)]
 mod track_availability_cases_test;
 pub mod track_end;
-#[cfg(test)]
-mod track_end_cases_test;
 pub mod track_unifier;
 #[cfg(test)]
 mod track_unifier_cases_test;
