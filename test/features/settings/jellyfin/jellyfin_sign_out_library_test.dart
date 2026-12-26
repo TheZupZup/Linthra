@@ -5,9 +5,12 @@
 // again, rather than finding the account already synced.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/album.dart';
+import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/jellyfin_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/download_store.dart';
+import 'package:linthra/core/repositories/secure_storage_exception.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/data/repositories/download_repository_provider.dart';
 import 'package:linthra/data/repositories/in_memory_jellyfin_auto_sync_store.dart';
@@ -103,4 +106,75 @@ void main() {
     expect(
         await library(), unorderedEquals(<String>['jellyfin:a', 'jellyfin:b']));
   });
+
+  test('disconnecting a server whose session could not be read clears it too',
+      () async {
+    final InMemoryMusicLibraryRepository catalog =
+        InMemoryMusicLibraryRepository();
+    await catalog.upsertCatalog(
+      sourceId: 'jellyfin',
+      tracks: const <Track>[
+        Track(id: 'a', title: 'a', uri: 'jellyfin:a'),
+        Track(id: 'b', title: 'b', uri: 'jellyfin:b'),
+      ],
+      albums: const <Album>[],
+      artists: const <Artist>[],
+    );
+    final InMemoryJellyfinAutoSyncStore autoSync =
+        InMemoryJellyfinAutoSyncStore();
+    await autoSync.write('alice');
+    final InMemoryRemoteCatalogOwnerStore owners =
+        InMemoryRemoteCatalogOwnerStore();
+    final _UnreadableStore store = _UnreadableStore();
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        jellyfinSessionStoreProvider.overrideWithValue(store),
+        jellyfinAutoSyncStoreProvider.overrideWithValue(autoSync),
+        remoteCatalogOwnerStoreProvider.overrideWithValue(owners),
+        musicLibraryRepositoryProvider.overrideWithValue(catalog),
+        downloadRepositoryProvider.overrideWithValue(FakeDownloadRepository(
+          alreadyDownloaded: <String>{CachedTrack.cacheKeyFor('jellyfin', 'a')},
+        )),
+      ],
+    );
+    addTearDown(container.dispose);
+    final JellyfinSettingsController settings =
+        container.read(jellyfinSettingsControllerProvider.notifier);
+    await settings.ensureLoaded();
+    expect(container.read(jellyfinSettingsControllerProvider).canDisconnect,
+        isTrue);
+
+    await settings.clear();
+    await pumpEventQueue(times: 100);
+
+    expect(store.cleared, isTrue);
+    expect(container.read(jellyfinSettingsControllerProvider).errorMessage,
+        isNull);
+    expect(
+      <String>[
+        for (final Track t in await catalog.getTracksForSource('jellyfin'))
+          t.uri,
+      ],
+      <String>['jellyfin:a'],
+    );
+    // The downloaded song is still on record as the last account's.
+    expect(await owners.read('jellyfin'), 'alice');
+    expect(await autoSync.read(), isNull);
+  });
+}
+
+/// A keyring that couldn't be read at launch but answers a delete.
+class _UnreadableStore extends InMemoryJellyfinSessionStore {
+  bool cleared = false;
+
+  @override
+  Future<JellyfinSession?> read() => Future<JellyfinSession?>.error(
+        const SecureStorageException(
+          operation: SecureStorageOperation.read,
+          failure: SecureStorageFailure.locked,
+        ),
+      );
+
+  @override
+  Future<void> clear() async => cleared = true;
 }

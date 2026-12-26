@@ -562,6 +562,7 @@
   "providerSyncUnfinishedKept": "Connected - the library sync didn't finish, but your existing music is still available.",
   "providerSyncUnfinished": "Connected, but the library sync didn't finish.",
   "providerRetrySync": "Retry sync",
+  "providerDisconnect": "Disconnect",
   "providerSignOutClear": "Sign out & clear",
   "providerJellyfinVersion": "Jellyfin {version}",
   "@providerJellyfinVersion": {
@@ -1679,6 +1680,7 @@
       }
     }
   },
+  "ctrlConnectionStopped": "Disconnected. You can try again.",
   "ctrlJellyfinSignedOut": "Signed out. Your Jellyfin settings were cleared.",
   "ctrlJellyfinSignedIn": "Signed in as {who}.",
   "@ctrlJellyfinSignedIn": {

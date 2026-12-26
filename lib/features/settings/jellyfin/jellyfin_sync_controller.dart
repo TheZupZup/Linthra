@@ -192,8 +192,13 @@ class JellyfinSyncController extends Notifier<JellyfinSyncState> {
   /// The songs leave in turn with the catalog writes, so a sync still
   /// finishing can't put them back after; the sign-out doesn't wait for that
   /// write. Never throws: the sign-out has happened.
-  Future<void> leaveLibrary(String account) async {
-    await rememberCatalogOwner(account);
+  ///
+  /// [account] is null when the saved session couldn't be read, so nobody
+  /// knows whose the library was: then it's the last one that synced it.
+  Future<void> leaveLibrary(String? account) async {
+    final String? owner = account ??
+        await _readQuietly(ref.read(jellyfinAutoSyncStoreProvider).read);
+    if (owner != null) await rememberCatalogOwner(owner);
     try {
       await ref.read(jellyfinAutoSyncStoreProvider).clear();
     } catch (_) {
@@ -474,11 +479,19 @@ class JellyfinSyncController extends Notifier<JellyfinSyncState> {
       // reported it unreachable. The probe also records a diagnostics breadcrumb.
       final JellyfinSyncFailureReason reason =
           await _classifyFailure(source, error);
+      if (!_isStillCurrent(source)) {
+        state = const JellyfinSyncState();
+        return;
+      }
       state = JellyfinSyncState.error(
         _messageForReason(reason, error),
         reason: reason,
       );
     } catch (_) {
+      if (!_isStillCurrent(source)) {
+        state = const JellyfinSyncState();
+        return;
+      }
       // A non-Jellyfin failure (e.g. the local store): keep it generic and
       // secret-free rather than dumping a raw error.
       state = JellyfinSyncState.error(_l10n.ctrlJellyfinSyncSaveFailed);

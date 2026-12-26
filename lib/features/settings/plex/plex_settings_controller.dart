@@ -54,11 +54,12 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
   PlexSession? _session;
   late final Future<void> _initialLoad;
 
-  /// Monotonic id of the current "Connect with Plex" attempt. Every await in
-  /// the flow re-checks it afterwards, so a cancel / disconnect / newer
-  /// attempt makes the superseded continuation drop its result instead of
-  /// clobbering fresh state - the polling loop can outlive several user
-  /// actions while the user is away in the browser.
+  /// Monotonic id of the current connection attempt: a "Connect with Plex"
+  /// flow, a manual connect or a test. Every await in it re-checks this
+  /// afterwards, so a cancel / disconnect / newer attempt makes the superseded
+  /// continuation drop its result instead of clobbering fresh state - the
+  /// polling loop can outlive several user actions while the user is away in
+  /// the browser.
   int _linkAttempt = 0;
 
   /// The account token granted by the sign-in, held **only** between the PIN
@@ -114,6 +115,9 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
   /// resurrecting a just-cleared session - secure-storage reads can be slow on
   /// real devices, so this race is reachable.
   bool _restoreSuperseded = false;
+
+  /// Whether the keyring may hold a session: true until it is known not to.
+  bool _maybeSaved = true;
 
   /// Set when the startup restore could not read the saved session (a locked,
   /// missing or refusing keyring). The session may well still be at rest, so
@@ -199,6 +203,7 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       return;
     }
     if (saved == null) {
+      _maybeSaved = false;
       return;
     }
     _session = saved;
@@ -239,17 +244,21 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
     required String url,
     required String token,
   }) async {
+    _resetLinkFlow();
+    final int attempt = _linkAttempt;
     state = PlexSettingsState(
       phase: PlexConnectionPhase.testing,
       baseUrl: url,
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (_linkAttempt != attempt) return false;
       final PlexServerIdentity identity =
           await ref.read(plexAuthenticatorProvider).testConnection(
                 rawUrl: url,
                 token: token,
               );
+      if (_linkAttempt != attempt) return false;
       state = PlexSettingsState(
         phase: PlexConnectionPhase.tested,
         baseUrl: url,
@@ -260,6 +269,7 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       );
       return true;
     } catch (error) {
+      if (_linkAttempt != attempt) return false;
       _setFailure(_typed(error), url: url);
       return false;
     }
@@ -276,6 +286,7 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
   }) async {
     // A manual connect supersedes any sign-in flow still polling.
     _resetLinkFlow();
+    final int attempt = _linkAttempt;
     state = PlexSettingsState(
       phase: PlexConnectionPhase.connecting,
       baseUrl: url,
@@ -283,15 +294,18 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
     final PlexSession newSession;
     try {
       await requireLocalNetworkFor(ref, url);
+      if (_linkAttempt != attempt) return false;
       newSession = await ref.read(plexAuthenticatorProvider).signIn(
             rawUrl: url,
             token: token,
           );
     } catch (error) {
+      if (_linkAttempt != attempt) return false;
       _setFailure(_typed(error), url: url);
       return false;
     }
-    return _completeConnect(newSession);
+    if (_linkAttempt != attempt) return false;
+    return _completeConnect(newSession, attempt);
   }
 
   /// [error] as the [PlexException] it reports. Anything else (a response
@@ -535,7 +549,9 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
   /// the in-memory account token and restoring the card to where it was
   /// (the still-live connected session, or the signed-out form).
   void cancelPlexLink() {
-    if (!state.isLinkFlowActive) return;
+    // Connecting to the picked server is part of the flow too: a server that
+    // never answers must not hold the card.
+    if (!state.isLinkFlowActive && !_linkFlowOwnsCard) return;
     _resetLinkFlow();
     _restoreIdleState();
   }
@@ -601,7 +617,7 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       return false;
     }
     if (_linkAttempt != attempt) return false;
-    return _completeConnect(newSession);
+    return _completeConnect(newSession, attempt);
   }
 
   /// Asks for local network access when one of [server]'s addresses is on
@@ -634,7 +650,7 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
   /// on the next sync. A different server starts with a clean (empty)
   /// selection, and any rows the previous server synced are dropped quietly:
   /// their ratingKeys belong to another machine and could never play.
-  Future<bool> _completeConnect(PlexSession newSession) async {
+  Future<bool> _completeConnect(PlexSession newSession, int attempt) async {
     PlexSession? previous = _session;
     if (previous == null && _savedSessionUnread) {
       // The keyring could not be read at launch, which is not the same as
@@ -642,7 +658,6 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       // picked in it, is what this connect is about to replace. Read it now
       // that the keyring answers, so connecting again to the same server
       // keeps them rather than starting over and dropping its synced tracks.
-      final int attempt = _linkAttempt;
       previous = await _readSavedSessionQuietly();
       // A cancel, a disconnect or a newer connect owns the card now.
       if (_linkAttempt != attempt) return false;
@@ -662,13 +677,23 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
           sameServer ? previous.selectedSectionKeys : const <String>[],
     );
     try {
-      await _queueSessionWrite(() async {
+      final bool adopted = await _queueSessionWrite(() async {
+        if (_linkAttempt != attempt) return false;
+        _maybeSaved = true;
         await ref.read(plexSessionStoreProvider).write(stamped);
+        if (_linkAttempt != attempt) {
+          // Cancelled while the keyring was saving it: put back what it held.
+          await _undoSessionWrite(_session ?? previous);
+          return false;
+        }
         _session = stamped;
         _savedSessionUnread = false;
         _connection++;
+        return true;
       });
+      if (!adopted) return false;
     } catch (error) {
+      if (_linkAttempt != attempt) return false;
       // The new connection couldn't be persisted; without that it would
       // silently vanish on restart, so don't adopt it. The sign-in flow's
       // in-memory tokens are released here. A previous session, if any, is
@@ -689,6 +714,8 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       // The old server's ratingKeys are other songs on this one: none of them
       // may stay queued to be asked of it.
       await _removeSongsFromQueue();
+      // Disconnected meanwhile.
+      if (!identical(_session, stamped)) return false;
     }
 
     // The just-connected server becomes the active/default provider for picking
@@ -997,16 +1024,27 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
   /// The clear waits its turn on the session write queue, behind every save
   /// asked for before it, so none of them can write the token back after it
   /// ([_queueSessionWrite]).
-  Future<void> disconnect() async {
+  ///
+  /// The rest of the cleanup stays in that turn, so a connect started straight
+  /// after waits for it instead of having its own library cleared.
+  Future<void> disconnect() {
     _resetLinkFlow();
+    final int attempt = _linkAttempt;
+    _restoreSuperseded = true;
+    if (_session == null) {
+      // Nothing is connected yet: let go of the attempt at once, whatever its
+      // server or the keyring does next.
+      state = PlexSettingsState(statusMessage: _l10n.ctrlConnectionStopped);
+      if (!_maybeSaved) return Future<void>.value();
+    }
+    return _queueSessionWrite(() => _forgetServer(attempt));
+  }
+
+  Future<void> _forgetServer(int attempt) async {
     try {
-      await _queueSessionWrite(() async {
-        await ref.read(plexSessionStoreProvider).clear();
-        _session = null;
-        _savedSessionUnread = false;
-        _connection++;
-      });
+      await ref.read(plexSessionStoreProvider).clear();
     } catch (error) {
+      if (_linkAttempt != attempt) return;
       // The token would stay in the keyring; report it rather than pretending.
       state = state.copyWith(
         errorMessage:
@@ -1015,8 +1053,11 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       );
       return;
     }
+    _session = null;
+    _maybeSaved = false;
+    _savedSessionUnread = false;
+    _connection++;
     _sectionsLoadAttempted = false;
-    _restoreSuperseded = true;
     ref.read(plexPersistedClientIdentifierProvider.notifier).publish(null);
     // Its songs leave the queue with the library: the next server connected
     // may be another one, whose ratingKeys are other songs.
@@ -1031,11 +1072,14 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
       // the token); stale rows are replaced by the next successful sync.
       catalogCleared = false;
     }
-    state = PlexSettingsState(
-      statusMessage: catalogCleared
-          ? _l10n.ctrlPlexDisconnectedAll
-          : _l10n.ctrlPlexDisconnected,
-    );
+    // A new attempt started meanwhile owns the card now.
+    if (_linkAttempt == attempt) {
+      state = PlexSettingsState(
+        statusMessage: catalogCleared
+            ? _l10n.ctrlPlexDisconnectedAll
+            : _l10n.ctrlPlexDisconnected,
+      );
+    }
     // Drop this server's prepared-track records from the durable remote cache
     // index so a disconnected library leaves no footprint. Done after the
     // visible state has already returned to the disconnected card so this
@@ -1057,6 +1101,22 @@ class PlexSettingsController extends Notifier<PlexSettingsState> {
           .syncAfterSelectionChange();
     } catch (_) {
       // Reported through PlexSyncState; nothing to add here.
+    }
+  }
+
+  /// Puts [previous] back in the session store after a connect cancelled while
+  /// it was being saved. Best-effort: a failure leaves the cancelled
+  /// connection saved, to be connected again at the next launch.
+  Future<void> _undoSessionWrite(PlexSession? previous) async {
+    try {
+      final store = ref.read(plexSessionStoreProvider);
+      if (previous == null) {
+        await store.clear();
+      } else {
+        await store.write(previous);
+      }
+    } catch (_) {
+      // Nothing more to try here; Disconnect removes it.
     }
   }
 

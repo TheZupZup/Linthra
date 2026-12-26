@@ -7,6 +7,7 @@ import '../../../app/dimens.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../../../shared/widgets/settings_card_title.dart';
+import '../source/disconnect_button.dart';
 import 'audiobookshelf_settings_controller.dart';
 import 'audiobookshelf_settings_state.dart';
 
@@ -111,8 +112,14 @@ class _AudiobookshelfSettingsSectionState
     }
   }
 
+  /// Lets go of a connection that isn't signed in. The fields stay as typed,
+  /// so trying again is one tap.
+  Future<void> _disconnect() =>
+      ref.read(audiobookshelfSettingsControllerProvider.notifier).clear();
+
   Future<void> _signOut() async {
     await ref.read(audiobookshelfSettingsControllerProvider.notifier).clear();
+    if (!mounted) return;
     _urlController.clear();
     _usernameController.clear();
     _passwordController.clear();
@@ -152,9 +159,7 @@ class _AudiobookshelfSettingsSectionState
                 state: state,
                 onRefreshLibraries:
                     state.isLoadingLibraries ? null : _refreshLibraries,
-                onSignOut: (state.isBusy || state.isLoadingLibraries)
-                    ? null
-                    : _signOut,
+                onSignOut: _signOut,
               )
             else
               _buildForm(state),
@@ -251,6 +256,10 @@ class _AudiobookshelfSettingsSectionState
             ),
           ],
         ),
+        if (state.canDisconnect) ...[
+          const SizedBox(height: AppSpacing.sm),
+          DisconnectButton(onPressed: _disconnect),
+        ],
       ],
     );
   }
@@ -267,7 +276,7 @@ class _ConnectedView extends StatelessWidget {
 
   final AudiobookshelfSettingsState state;
   final VoidCallback? onRefreshLibraries;
-  final VoidCallback? onSignOut;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {

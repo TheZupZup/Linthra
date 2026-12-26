@@ -593,6 +593,31 @@ void main() {
       expect(await app.autoSync.read(), _account('bob'));
     });
 
+    test('signing back in to the same account mid-sync syncs it whole',
+        () async {
+      // Signing out takes out the songs the running walk already saved. Were
+      // that walk to carry on for the new sign-in, it would end with only the
+      // rest of the library, and record it as synced.
+      final SyntheticNavidrome server =
+          SyntheticNavidrome(albums: 1000, stallAtAlbumCall: 500);
+      final _App app = _App(server);
+      await app.signIn();
+      final Future<void> running = app.sync.sync();
+      await server.stalled;
+      expect(await app.subsonicRows(), greaterThan(0));
+
+      await app.signOut();
+      await app.signedOutSongsGone();
+      await app.signIn();
+      server.releaseStall();
+      await running;
+      await app.settled();
+
+      expect(app.state.status, SubsonicSyncStatus.success);
+      _expectSameSet(await app.subsonicUris(), server.urisFor('alice'));
+      expect(await app.autoSync.read(), _account('alice'));
+    });
+
     test(
         'an interrupted sync is resumed on the next launch and clears its '
         'marker', () async {

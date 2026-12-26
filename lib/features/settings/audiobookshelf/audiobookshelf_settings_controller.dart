@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../language/app_language_controller.dart';
 import '../local_network/local_network_providers.dart';
 import '../source/connection_messages.dart';
+import '../source/session_changes.dart';
 import 'audiobookshelf_settings_providers.dart';
 import 'audiobookshelf_settings_state.dart';
 
@@ -49,7 +50,19 @@ class AudiobookshelfSettingsController
   /// keyring and [_session] one at a time, in the order they were asked for.
   /// Without this a renewal saved just after a sign-out cleared the keyring
   /// would put the signed-out account back on disk.
-  Future<void> _sessionChanges = Future<void>.value();
+  final SessionChanges _changes = SessionChanges();
+
+  /// Moves on every connection test, sign-in and [clear]. An attempt that
+  /// finds it moved when its server (or the keyring) finally answers was let
+  /// go of, and drops its result.
+  int _attempt = 0;
+
+  /// Set once a sign-in or a [clear] has decided what the session is, so a
+  /// startup restore still waiting on the keyring can't undo it.
+  bool _restoreSuperseded = false;
+
+  /// Whether the keyring may hold a session: true until it is known not to.
+  bool _maybeSaved = true;
 
   /// The token renewal in flight, and the session it renews. Every request
   /// that finds the access token expired waits on this one rather than
@@ -108,7 +121,8 @@ class AudiobookshelfSettingsController
       // keyring can block this read behind an unlock prompt for as long as the
       // user leaves it there, and a sign-in that already started (or finished)
       // in that time owns the state now.
-      if (_session == null &&
+      if (!_restoreSuperseded &&
+          _session == null &&
           state.phase == AudiobookshelfConnectionPhase.disconnected &&
           state.errorMessage == null) {
         state = AudiobookshelfSettingsState(
@@ -119,7 +133,9 @@ class AudiobookshelfSettingsController
       }
       return;
     }
+    if (_restoreSuperseded) return;
     if (saved == null) {
+      _maybeSaved = false;
       return;
     }
     _session = saved;
@@ -140,6 +156,7 @@ class AudiobookshelfSettingsController
   /// which is exactly what makes it safe to check an address the user just
   /// typed before any password goes near it.
   Future<bool> testConnection(String url) async {
+    final int attempt = ++_attempt;
     state = AudiobookshelfSettingsState(
       phase: AudiobookshelfConnectionPhase.testing,
       baseUrl: url,
@@ -147,10 +164,12 @@ class AudiobookshelfSettingsController
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (attempt != _attempt) return false;
       final AudiobookshelfServerStatus status =
           await ref.read(audiobookshelfAuthenticatorProvider).testConnection(
                 url,
               );
+      if (attempt != _attempt) return false;
       _testedBaseUrl = url;
       _testedStatus = status;
       state = AudiobookshelfSettingsState(
@@ -162,6 +181,7 @@ class AudiobookshelfSettingsController
       );
       return true;
     } catch (error) {
+      if (attempt != _attempt) return false;
       final AudiobookshelfException failure = _typed(error);
       _forgetTestedStatus();
       _setFailure(_failureMessage(failure), kind: failure.kind, url: url);
@@ -178,6 +198,7 @@ class AudiobookshelfSettingsController
     required String username,
     required String password,
   }) async {
+    final int attempt = ++_attempt;
     state = AudiobookshelfSettingsState(
       phase: AudiobookshelfConnectionPhase.signingIn,
       baseUrl: url,
@@ -185,6 +206,7 @@ class AudiobookshelfSettingsController
     );
     try {
       await requireLocalNetworkFor(ref, url);
+      if (attempt != _attempt) return false;
       final AudiobookshelfSession newSession =
           await ref.read(audiobookshelfAuthenticatorProvider).signIn(
                 rawUrl: url,
@@ -193,10 +215,13 @@ class AudiobookshelfSettingsController
                 // Only for the very address the test confirmed, never another.
                 serverStatus: url == _testedBaseUrl ? _testedStatus : null,
               );
-      final bool adopted = await _serially(() async {
+      final bool adopted = await _changes.run(() async {
+        if (attempt != _attempt) return false;
         try {
+          _maybeSaved = true;
           await ref.read(audiobookshelfSessionStoreProvider).write(newSession);
         } catch (error) {
+          if (attempt != _attempt) return false;
           // The new session couldn't reach the keyring. Adopting it anyway
           // would look signed in until the next launch and then silently be
           // gone, so don't: report it and let the user fix the keyring and
@@ -208,14 +233,18 @@ class AudiobookshelfSettingsController
           );
           return false;
         }
+        // Let go of while the keyring was saving it: the clear queued behind
+        // this removes what was just written.
+        if (attempt != _attempt) return false;
         _session = newSession;
+        _restoreSuperseded = true;
         _signIns++;
         _unsaved = null;
         _unsavedWarning = null;
         _refused = null;
         return true;
       });
-      if (!adopted) return false;
+      if (!adopted || attempt != _attempt) return false;
       _forgetTestedStatus();
       state = AudiobookshelfSettingsState(
         phase: AudiobookshelfConnectionPhase.connected,
@@ -230,6 +259,7 @@ class AudiobookshelfSettingsController
       unawaited(refreshLibraries());
       return true;
     } catch (error) {
+      if (attempt != _attempt) return false;
       final AudiobookshelfException failure = _typed(error);
       _setFailure(_failureMessage(failure),
           kind: failure.kind, url: url, username: username);
@@ -364,7 +394,7 @@ class AudiobookshelfSettingsController
       defaultLibraryId: stale.defaultLibraryId,
       serverVersion: stale.serverVersion,
     );
-    return _serially(() async {
+    return _changes.run(() async {
       // A sign-out or another sign-in landed while the server was answering
       // and owns the session now: these tokens belong to nobody.
       if (!identical(_session, stale)) return null;
@@ -396,7 +426,7 @@ class AudiobookshelfSettingsController
     final AudiobookshelfSession? unsaved = _unsaved;
     if (unsaved == null || _retryingSave) return;
     _retryingSave = true;
-    unawaited(_serially(() async {
+    unawaited(_changes.run(() async {
       if (!identical(_session, unsaved) || !identical(_unsaved, unsaved)) {
         return;
       }
@@ -425,14 +455,6 @@ class AudiobookshelfSettingsController
         // request tries again.
       }
     }).whenComplete(() => _retryingSave = false));
-  }
-
-  /// Runs [change] once every session change asked for before it is done.
-  Future<T> _serially<T>(Future<T> Function() change) {
-    final Future<T> result = _sessionChanges.then((_) => change());
-    // A change that fails must not hold up the ones queued after it.
-    _sessionChanges = result.then<void>((_) {}, onError: (Object _) {});
-    return result;
   }
 
   /// Lists the libraries this account can see. A no-op when not connected.
@@ -513,28 +535,49 @@ class AudiobookshelfSettingsController
   }
 
   /// Clears the saved session and resets to the disconnected state.
-  Future<void> clear() => _serially(() async {
-        try {
-          await ref.read(audiobookshelfSessionStoreProvider).clear();
-        } catch (error) {
-          // The tokens would stay in the keyring; report it rather than
-          // pretending the sign-out happened. Nothing else is torn down, so a
-          // retry after unlocking the keyring completes the same sign-out.
-          _setFailure(
-            _l10n.ctrlAbsRemoveFailed(storageRemedyMessage(_l10n, error)),
-          );
-          return;
-        }
-        _session = null;
-        _signIns++;
-        _unsaved = null;
-        _unsavedWarning = null;
-        _refused = null;
-        _forgetTestedStatus();
-        state = AudiobookshelfSettingsState(
-          statusMessage: _l10n.ctrlAbsSignedOut,
-        );
-      });
+  ///
+  /// Also lets go of a test or sign-in still waiting on its server or on the
+  /// keyring: the card is usable again at once, whatever they do next, and
+  /// what they answer later is dropped.
+  Future<void> clear() {
+    final int attempt = ++_attempt;
+    _restoreSuperseded = true;
+    _forgetTestedStatus();
+    if (_session == null) {
+      state = AudiobookshelfSettingsState(
+        statusMessage: _l10n.ctrlConnectionStopped,
+      );
+      if (!_maybeSaved) return Future<void>.value();
+    }
+    return _changes.run(() => _forgetServer(attempt));
+  }
+
+  Future<void> _forgetServer(int attempt) async {
+    try {
+      await ref.read(audiobookshelfSessionStoreProvider).clear();
+    } catch (error) {
+      if (attempt != _attempt) return;
+      // The tokens would stay in the keyring; report it rather than
+      // pretending the sign-out happened. Nothing else is torn down, so a
+      // retry after unlocking the keyring completes the same sign-out.
+      _setFailure(
+        _l10n.ctrlAbsRemoveFailed(storageRemedyMessage(_l10n, error)),
+      );
+      return;
+    }
+    _session = null;
+    _maybeSaved = false;
+    _signIns++;
+    _unsaved = null;
+    _unsavedWarning = null;
+    _refused = null;
+    // A new attempt started meanwhile owns the card now.
+    if (attempt == _attempt) {
+      state = AudiobookshelfSettingsState(
+        statusMessage: _l10n.ctrlAbsSignedOut,
+      );
+    }
+  }
 
   void _forgetTestedStatus() {
     _testedBaseUrl = null;

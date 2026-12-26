@@ -249,6 +249,11 @@ class PlexSettingsState {
 
   bool get isConnected => phase == PlexConnectionPhase.connected;
 
+  /// Whether there is anything to disconnect from: a session, an attempt in
+  /// progress or just tested, or one that failed.
+  bool get canDisconnect =>
+      phase != PlexConnectionPhase.disconnected || errorMessage != null;
+
   /// True while a network action is in flight, so the UI can disable inputs
   /// and show a spinner. [PlexConnectionPhase.linking] is deliberately *not*
   /// busy: it waits on the user (possibly for minutes) and must keep its

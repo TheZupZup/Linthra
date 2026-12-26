@@ -74,6 +74,11 @@ class SubsonicSettingsState {
 
   bool get isConnected => phase == SubsonicConnectionPhase.connected;
 
+  /// Whether there is anything to disconnect from: a session, an attempt in
+  /// progress or just tested, or one that failed.
+  bool get canDisconnect =>
+      phase != SubsonicConnectionPhase.disconnected || errorMessage != null;
+
   /// True while a network action is in flight, so the UI can disable inputs and
   /// show a spinner.
   bool get isBusy =>

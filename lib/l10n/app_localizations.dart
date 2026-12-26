@@ -1883,6 +1883,12 @@ abstract class AppLocalizations {
   /// **'Retry sync'**
   String get providerRetrySync;
 
+  /// No description provided for @providerDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get providerDisconnect;
+
   /// No description provided for @providerSignOutClear.
   ///
   /// In en, this message translates to:
@@ -5170,6 +5176,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connected to {server} (Jellyfin {version}).'**
   String ctrlJellyfinTested(String server, String version);
+
+  /// No description provided for @ctrlConnectionStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected. You can try again.'**
+  String get ctrlConnectionStopped;
 
   /// No description provided for @ctrlJellyfinSignedOut.
   ///
