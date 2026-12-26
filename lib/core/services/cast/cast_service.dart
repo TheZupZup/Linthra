@@ -6,12 +6,9 @@ import '../../models/cast_state.dart';
 /// a [CastState] and drives discovery/connection through this interface, never
 /// touching a cast SDK directly.
 ///
-/// This is the seam a real backend (Google Cast / Chromecast, AirPlay, a remote
-/// Jellyfin "play on device", …) implements later. The shipped default,
-/// [UnavailableCastService], reports [CastAvailability.unavailable] and no-ops
-/// every command, so the UI shows an honest "not yet" state instead of faking a
-/// device. Swapping in a live backend wires casting end to end without changing
-/// the player UI.
+/// `DefaultCastService` is the real one. [UnavailableCastService] stands in
+/// where there is no casting: it reports [CastAvailability.unavailable] and
+/// does nothing, so the UI says so instead of faking a device.
 abstract interface class CastService {
   /// Emits a new [CastState] whenever availability, the discovered devices, or
   /// the connected device changes.
@@ -51,8 +48,8 @@ abstract interface class CastService {
 
   /// Sets the connected receiver's volume to [volume] (clamped to `0.0–1.0`).
   /// Controls the *device* volume, not the phone's media volume. A no-op when
-  /// not connected or the device doesn't support volume control; a failure is
-  /// swallowed (surfaced via [CastState.message]) and never breaks playback.
+  /// not connected or the device doesn't support volume control; the level
+  /// it has is always the one in [CastState.volume].
   Future<void> setVolume(double volume);
 
   /// Nudges the connected receiver's volume up by one step. A no-op when not

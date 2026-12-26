@@ -653,7 +653,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLocalNetworkAsk =>
-      'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up. Music on this device keeps playing either way.';
+      'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up and the cast devices you choose. Music on this device keeps playing either way.';
 
   @override
   String get settingsOpenAndroidSettings => 'Open Android settings';
@@ -2540,17 +2540,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get castTitle => 'Cast';
 
   @override
-  String get castTemporarilyUnavailable => 'Casting is temporarily unavailable';
-
-  @override
   String get castNotAvailableHere => 'Casting isn\'t available here';
 
   @override
   String get castNeedsMobile =>
       'Streaming to Chromecast needs Android or iOS. The control is here; pick a device on a supported platform to cast.';
-
-  @override
-  String get castNoDevices => 'No cast devices';
 
   @override
   String get castSameWifi =>
@@ -2938,10 +2932,63 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device doesn\'t support volume control from Linthra.';
 
   @override
-  String get castTooltipUnavailable => 'Cast (temporarily unavailable)';
+  String get castNotAvailable => 'Cast (not available here)';
 
   @override
-  String get castTooltipComingSoon => 'Cast (coming soon)';
+  String get castNoticeSearchFailed =>
+      'Couldn\'t search for cast devices. Check your Wi-Fi and try again.';
+
+  @override
+  String get castNoticeLocalNetworkOff =>
+      'Linthra needs local network access to find cast devices. Allow it when Android asks, or in Android settings under Permissions > Nearby devices.';
+
+  @override
+  String get castNoticeUnreachable =>
+      'Couldn\'t connect to this device. Make sure it\'s on and on the same Wi-Fi network.';
+
+  @override
+  String get castNoticeNotGenuine =>
+      'This device couldn\'t prove it\'s a genuine Cast device, so nothing was sent to it.';
+
+  @override
+  String get castNoticeChangedDevice =>
+      'This isn\'t the device you cast to before under this name, so nothing was sent to it. If you replaced it, forget the device below and connect again.';
+
+  @override
+  String get castNoticeCannotRemember =>
+      'Linthra couldn\'t check which device this is, so it didn\'t connect. Try again.';
+
+  @override
+  String get castNoticeNoPlayer =>
+      'This device answered but couldn\'t start playing. Try again, or restart the device.';
+
+  @override
+  String get castNoticeConnectionLost =>
+      'The connection to the cast device was lost.';
+
+  @override
+  String get castNoticeStoppedElsewhere =>
+      'Casting was stopped from the device or another app.';
+
+  @override
+  String get castNoticeLocalTrack =>
+      'This track is a file on this device. Only tracks from Jellyfin, Navidrome or Subsonic can be cast for now.';
+
+  @override
+  String get castNoticeSignInNeeded =>
+      'Sign in to this track\'s server again to cast it.';
+
+  @override
+  String get castNoticeTrackUnavailable =>
+      'Couldn\'t get this track from your server.';
+
+  @override
+  String get castNoticeTrackNotPlayed =>
+      'The cast device couldn\'t play this track.';
+
+  @override
+  String get castPrivacy =>
+      'The device gets the music from Linthra, never your server\'s address or sign-in.';
 
   @override
   String playerFailureSkipping(String reason) {

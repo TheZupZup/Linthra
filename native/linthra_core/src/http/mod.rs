@@ -228,22 +228,31 @@ pub fn open(request: &Request) -> Result<Opened, Failure> {
     })
 }
 
+/// The crypto every TLS connection uses.
+pub(crate) fn crypto() -> Arc<rustls::crypto::CryptoProvider> {
+    // rustls 0.23.48 deprecates the ring provider in favor of aws-lc-rs
+    // (post-quantum key exchange). Linthra stays on ring: aws-lc-rs would
+    // need a C toolchain in the Android, Flatpak and F-Droid builds.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    Arc::new(provider)
+}
+
+/// TLS to a server, whose certificate the platform has to trust.
+pub(crate) fn platform_tls() -> TlsConfig {
+    TlsConfig::builder()
+        .provider(TlsProvider::Rustls)
+        .root_certs(RootCerts::PlatformVerifier)
+        .unversioned_rustls_crypto_provider(crypto())
+        .build()
+}
+
 /// The one agent: its connection pool is shared by every request.
 fn agent() -> &'static ureq::Agent {
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
     AGENT.get_or_init(|| {
-        // rustls 0.23.48 deprecates the ring provider in favor of aws-lc-rs
-        // (post-quantum key exchange). Linthra stays on ring: aws-lc-rs would
-        // need a C toolchain in the Android, Flatpak and F-Droid builds.
-        #[allow(deprecated)]
-        let provider = rustls::crypto::ring::default_provider();
-        let tls = TlsConfig::builder()
-            .provider(TlsProvider::Rustls)
-            .root_certs(RootCerts::PlatformVerifier)
-            .unversioned_rustls_crypto_provider(Arc::new(provider))
-            .build();
         ureq::Agent::config_builder()
-            .tls_config(tls)
+            .tls_config(platform_tls())
             // Every status comes back as an answer; the client decides.
             .http_status_as_error(false)
             .max_redirects(MAX_REDIRECTS)

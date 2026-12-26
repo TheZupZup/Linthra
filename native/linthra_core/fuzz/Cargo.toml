@@ -194,3 +194,10 @@ path = "fuzz_targets/catalog_file.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "cast_device"
+path = "fuzz_targets/cast_device.rs"
+test = false
+doc = false
+bench = false

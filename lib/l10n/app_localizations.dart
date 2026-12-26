@@ -1136,7 +1136,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLocalNetworkAsk.
   ///
   /// In en, this message translates to:
-  /// **'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up. Music on this device keeps playing either way.'**
+  /// **'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up and the cast devices you choose. Music on this device keeps playing either way.'**
   String get settingsLocalNetworkAsk;
 
   /// No description provided for @settingsOpenAndroidSettings.
@@ -4361,12 +4361,6 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get castTitle;
 
-  /// No description provided for @castTemporarilyUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Casting is temporarily unavailable'**
-  String get castTemporarilyUnavailable;
-
   /// No description provided for @castNotAvailableHere.
   ///
   /// In en, this message translates to:
@@ -4378,12 +4372,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Streaming to Chromecast needs Android or iOS. The control is here; pick a device on a supported platform to cast.'**
   String get castNeedsMobile;
-
-  /// No description provided for @castNoDevices.
-  ///
-  /// In en, this message translates to:
-  /// **'No cast devices'**
-  String get castNoDevices;
 
   /// No description provided for @castSameWifi.
   ///
@@ -5027,17 +5015,95 @@ abstract class AppLocalizations {
   /// **'This device doesn\'t support volume control from Linthra.'**
   String get castNoVolumeControl;
 
-  /// No description provided for @castTooltipUnavailable.
+  /// No description provided for @castNotAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Cast (temporarily unavailable)'**
-  String get castTooltipUnavailable;
+  /// **'Cast (not available here)'**
+  String get castNotAvailable;
 
-  /// No description provided for @castTooltipComingSoon.
+  /// No description provided for @castNoticeSearchFailed.
   ///
   /// In en, this message translates to:
-  /// **'Cast (coming soon)'**
-  String get castTooltipComingSoon;
+  /// **'Couldn\'t search for cast devices. Check your Wi-Fi and try again.'**
+  String get castNoticeSearchFailed;
+
+  /// No description provided for @castNoticeLocalNetworkOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Linthra needs local network access to find cast devices. Allow it when Android asks, or in Android settings under Permissions > Nearby devices.'**
+  String get castNoticeLocalNetworkOff;
+
+  /// No description provided for @castNoticeUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect to this device. Make sure it\'s on and on the same Wi-Fi network.'**
+  String get castNoticeUnreachable;
+
+  /// No description provided for @castNoticeNotGenuine.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t prove it\'s a genuine Cast device, so nothing was sent to it.'**
+  String get castNoticeNotGenuine;
+
+  /// No description provided for @castNoticeChangedDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t the device you cast to before under this name, so nothing was sent to it. If you replaced it, forget the device below and connect again.'**
+  String get castNoticeChangedDevice;
+
+  /// No description provided for @castNoticeCannotRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Linthra couldn\'t check which device this is, so it didn\'t connect. Try again.'**
+  String get castNoticeCannotRemember;
+
+  /// No description provided for @castNoticeNoPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'This device answered but couldn\'t start playing. Try again, or restart the device.'**
+  String get castNoticeNoPlayer;
+
+  /// No description provided for @castNoticeConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection to the cast device was lost.'**
+  String get castNoticeConnectionLost;
+
+  /// No description provided for @castNoticeStoppedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting was stopped from the device or another app.'**
+  String get castNoticeStoppedElsewhere;
+
+  /// No description provided for @castNoticeLocalTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'This track is a file on this device. Only tracks from Jellyfin, Navidrome or Subsonic can be cast for now.'**
+  String get castNoticeLocalTrack;
+
+  /// No description provided for @castNoticeSignInNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this track\'s server again to cast it.'**
+  String get castNoticeSignInNeeded;
+
+  /// No description provided for @castNoticeTrackUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get this track from your server.'**
+  String get castNoticeTrackUnavailable;
+
+  /// No description provided for @castNoticeTrackNotPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'The cast device couldn\'t play this track.'**
+  String get castNoticeTrackNotPlayed;
+
+  /// No description provided for @castPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The device gets the music from Linthra, never your server\'s address or sign-in.'**
+  String get castPrivacy;
 
   /// No description provided for @playerFailureSkipping.
   ///

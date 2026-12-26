@@ -67,7 +67,7 @@ WATCHED=(
   flutter_secure_storage
   permission_handler
   file_picker
-  cast bonsoir
+  bonsoir
 )
 
 output_dir=""

@@ -59,8 +59,9 @@
          runtime permission, part of the "Nearby devices" group. Linthra asks
          only when the user reaches for a server on their own network (testing
          or signing in to one, or playing from one while the app is open), and
-         only for a server that actually resolves to a local address; a server
-         on the internet never triggers it. Without it, local music and remote
+         only for a server that actually resolves to a local address, or when
+         they open the cast device list; a server on the internet never
+         triggers it. Without it, local music and remote
          servers on the internet keep working. Older Android versions do not
          know the permission and ignore this line. See LocalNetworkPermission
          and docs/development/android-17.md. -->

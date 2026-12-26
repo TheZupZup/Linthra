@@ -128,8 +128,7 @@ published archive (§2).
 | `shared_preferences_platform_interface` | `^2.4.1` | flutter.dev | BSD-3-Clause | The store interface `LinuxSharedPreferencesStore` implements, so a save on Linux replaces the preferences file atomically. Already in the tree transitively (via `shared_preferences`); now declared directly. |
 | `http`                   | `^1.2.0`     | dart.dev            | BSD-3-Clause   | HTTP client for the optional self-hosted sources - Jellyfin and Navidrome/Subsonic (§7). |
 | `flutter_secure_storage` | `^9.2.2`     | (juliansteenbakker) | BSD-3-Clause   | Encrypted store for the Jellyfin/Subsonic session token (§7). |
-| `cast`                   | `^2.1.0`     | (johnvuko)          | MIT            | Pure-Dart Google Cast v2 protocol for real Chromecast - **no** Google Play Services / proprietary Cast SDK. See §5 (Casting). |
-| `bonsoir`                | `^5.1.11`    | (Skyost)            | MIT            | mDNS/Bonjour service discovery used by `cast`; Android side is AOSP `NsdManager`, not GMS. Pinned to 5.x for Dart 3.6 (6.x+ needs Dart ≥3.8). See §5 (Casting). |
+| `bonsoir`                | `^5.1.11`    | (Skyost)            | MIT            | mDNS/Bonjour service discovery, used to find Cast devices; Android side is AOSP `NsdManager`, not GMS. See §5 (Casting). |
 | `url_launcher`           | `^6.3.0`     | flutter.dev         | BSD-3-Clause   | Opens the browser for the "Report a bug" → "Open GitHub issue" action (a prefilled, **unsubmitted** issue the user reviews). AOSP `ACTION_VIEW` intent; **no** GMS. See note below and §7 (Reporting a bug). |
 | `permission_handler`     | `^11.3.1`    | baseflow.com        | MIT            | Runtime permission requests. |
 | `audio_metadata_reader`  | `^1.8.0`     | (ClementBeal)       | MIT            | Reads local audio tags on desktop/Linux (ID3, Vorbis comments, MP4 atoms, APEv2, RIFF INFO). Pure Dart, parses tag structures rather than loading whole files. |
@@ -150,11 +149,9 @@ published archive (§2).
 > there still come from the native SAF walk).
 
 > The `http` and `flutter_secure_storage` entries were added with the Jellyfin
-> source foundation; `cast` and `bonsoir` were added with real Chromecast
-> support (§5, Casting). All four are permissive (MIT / BSD-3-Clause) Dart/Flutter-
-> ecosystem packages. `cast` pulls in one transitive runtime package, `protobuf`
-> (`^3.1.0`, dart.dev, **BSD-3-Clause**), used only to frame cast-channel
-> messages - also free software, no GMS. `url_launcher` was added with the
+> source foundation; `bonsoir` was added with real Chromecast support (§5,
+> Casting). All three are permissive (MIT / BSD-3-Clause) Dart/Flutter-ecosystem
+> packages. `url_launcher` was added with the
 > "Report a bug" flow; it is the official Flutter-team plugin (**BSD-3-Clause**),
 > and on Android it fires a standard AOSP `ACTION_VIEW` intent (no Google Play
 > Services). It is wrapped behind the `ExternalLinkLauncher` interface and is
@@ -387,29 +384,27 @@ SDK, which is the important F-Droid distinction:
   proprietary and not buildable from source. Depending on it would introduce a
   GMS requirement and almost certainly warrant the `NonFreeDep` anti-feature, so
   it was **rejected**.
-- **What is used instead.** The pure-Dart `cast` package speaks the Google Cast
-  **v2 wire protocol** directly: mDNS discovery (via `bonsoir`), a TLS socket to
-  the device, and `protobuf`-framed messages to the device's *Default Media
-  Receiver*. No Google library is linked.
-  - `cast` - **MIT**, pure Dart.
+- **What is used instead.** Linthra's own agent in the Rust core speaks the
+  Google Cast **v2 wire protocol** directly (`native/linthra_core/src/cast/`,
+  see [the cast agent](../design/cast-agent.md)): a TLS socket to the device and
+  protobuf-framed messages to its *Default Media Receiver*, on the crates the
+  core has anyway. No Google library is linked.
+  - Three of Google's root certificates and the revocation list Chromium ships
+    are in `native/linthra_core/src/cast/roots/`, taken out of Chromium and Open
+    Screen sources that are **BSD-3-Clause**. The license is next to them.
   - `bonsoir` (+ `bonsoir_android`, `bonsoir_platform_interface`, …) - **MIT**.
     The Android implementation uses **`android.net.nsd.NsdManager`**, an **AOSP**
     API, not GMS. Its `build.gradle` pulls in only Kotlin stdlib and test-only
-    libraries (no `com.google.android.gms`/`play-services`). Pinned to `5.x`
-    because `6.x`+ require Dart ≥3.8 while the project targets Dart 3.6.
-  - `protobuf` - **BSD-3-Clause** (dart.dev), transitive via `cast`, used only to
-    encode/decode cast-channel frames.
+    libraries (no `com.google.android.gms`/`play-services`).
 - **New permission.** `bonsoir` adds **`CHANGE_WIFI_MULTICAST_STATE`** (declared
   explicitly in `AndroidManifest.xml` for auditability). It is an **AOSP**
   permission allowing receipt of multicast Wi-Fi packets for mDNS discovery; it
   grants no internet or storage access. The cast session itself uses the
   existing `INTERNET` permission to reach the device on the LAN.
-- **No secrets leave the device improperly.** A castable URL (which, for
-  Jellyfin, embeds the access token in its query) is resolved **on demand at
-  cast time**, handed straight to the cast session for the device to fetch, and
-  **never persisted or logged** (`CastMedia.toString()` redacts the query, like
-  `JellyfinSession`). On-device files have no reachable URL and are surfaced as a
-  clear limitation rather than cast.
+- **No secrets leave the phone.** A stream address (which, for Jellyfin, embeds
+  the access token in its query) is resolved **on demand at cast time**, handed
+  to the agent, and **never persisted or logged**. The device gets an address on
+  the phone instead, and the agent passes the music on.
 - **F-Droid verdict.** Casting introduces **no proprietary/GMS dependency and no
   anti-feature**, so it can ship in the F-Droid build. (As always, the mechanical
   transitive walk in §6 should confirm no GMS pull-in; the manual review of
@@ -423,7 +418,7 @@ Mapped to F-Droid's [anti-features](https://f-droid.org/docs/Anti-Features/):
 | -------------------------- | ------ | ----- |
 | Ads                        | None   | No advertising libraries or code. |
 | Tracking / analytics       | None   | No telemetry, analytics, or crash-reporting SDK is present. |
-| Proprietary dependencies   | **None** (transitive walk confirmed) | All 160 resolved lockfile entries are free software (MIT/BSD-2/BSD-3/Apache-2.0/MPL-2.0/Unlicense); no GMS/Firebase/proprietary package present (§2). The Linux media chain is LGPL-2.1-or-later, built from pinned source (§5.1). Native AARs are AndroidX Media3/`media`/`core` (Apache-2.0) and SQLite (public domain) - all open source (§5). Chromecast deliberately avoids the GMS Cast SDK (pure-Dart `cast` + AOSP `NsdManager` via `bonsoir`); see §5 (Casting). |
+| Proprietary dependencies   | **None** (transitive walk confirmed) | All 140 resolved lockfile entries are free software (MIT/BSD-2/BSD-3/Apache-2.0/MPL-2.0/Unlicense); no GMS/Firebase/proprietary package present (§2). The Linux media chain is LGPL-2.1-or-later, built from pinned source (§5.1). Native AARs are AndroidX Media3/`media`/`core` (Apache-2.0) and SQLite (public domain) - all open source (§5). Chromecast deliberately avoids the GMS Cast SDK (Linthra's own Rust client + AOSP `NsdManager` via `bonsoir`); see §5 (Casting). |
 | Non-free network services  | See §7 | Local-first core needs no network; the self-hosted Jellyfin/Navidrome/Subsonic sources are optional and user-configured. |
 
 ## 7. Network use & the optional self-hosted sources

@@ -178,81 +178,51 @@ playback.
 
 ## 4. Cast / Chromecast
 
-**Casting is currently contained** (see [cast.md](../features/cast.md#temporary-containment)),
-so a shipped build has one pass, and it is the one that matters for the security
-maintenance release. Run it on a **real Android device and a real iPhone**, with a
-Chromecast powered on and on the same Wi-Fi:
+Needs a **real Chromecast** on the same Wi-Fi as a real phone: the automated
+tests only have a made-up one. Do the pass before a release that touches
+casting, with an older device (before 2016) as well when there is one, since
+those prove themselves with other certificates.
 
-1. ☐ Start a **Jellyfin** (or Subsonic) track playing.
-2. ☐ Open the cast sheet: it says casting is **temporarily unavailable**, and does
-   *not* claim the platform is unsupported.
-3. ☐ **No device ever appears**, however long the sheet stays open, with a
-   powered-on Chromecast on the same network.
-4. ☐ Nothing can be tapped to connect; there is no retry or "search again".
-5. ☐ Local playback **keeps going untouched** the whole time: no pause, no
-   restart, no jump in position.
-6. ☐ Close and reopen the sheet a few times, background and foreground the app -
-   still no devices, still no interruption.
-7. ☐ The **queue, playback settings, and server sessions are unchanged** after
-   all of the above.
-8. ☐ Local files, downloads, Jellyfin, Navidrome/Subsonic and Plex playback all
-   behave normally.
+The pass, with a queue of a few **Jellyfin** tracks, then again with
+**Navidrome/Subsonic**:
 
-The end-to-end pass below applies **only once casting is restored** by the
-reviewed change that authenticates receivers. Keep it here; do not run it against
-a contained build (it will fail at step 2 by design).
+1. ☐ Start a track, let it play for a minute, and open the cast sheet. The
+   device **appears** (on Android 17, after allowing nearby devices).
+2. ☐ **Connect**. The music goes on **on the device from where the phone was**,
+   and the phone goes quiet: no double sound, no jump to the start.
+3. ☐ A TV or display shows **title, artist, album, cover** and the length. It
+   says "Default Media Receiver"
+   ([expected](../features/cast.md#receiver-app-name--logo-branding)).
+4. ☐ **Pause, play, seek** from the phone. The phone's seek bar follows.
+5. ☐ **Skip** forward and back, also several times fast. The device plays the
+   one it stopped on, and its details change with it.
+6. ☐ Let a track **play to its end**: the next one starts by itself. With repeat
+   one, the same one does.
+7. ☐ **Volume and mute** in the sheet move the device's own, and follow it when
+   it is changed on the device.
+8. ☐ **Screen off for 10 minutes while playing**: the music doesn't stop, not at
+   track changes either. Back in the app, track and position are right.
+9. ☐ **Disconnect**: the phone is at the device's last position, **paused**.
+10. ☐ Connect again: the device is recognised without a question.
+11. ☐ In `adb logcat | grep -iE "api_key|AccessToken|Bearer|[?&](t|s|p)="` and in
+    a diagnostics report, **no token and no authenticated address**.
 
-Run it in this order (a streamed track is required - local files can't cast):
+When something goes wrong:
 
-1. ☐ Start a **Jellyfin** (or Subsonic) track playing on the phone.
-2. ☐ Open the cast sheet, discover, and **connect** to a real Chromecast.
-3. ☐ Audio plays **on the receiver**.
-4. ☐ Phone audio does **not** duplicate (no double sound).
-5. ☐ The receiver (TV/display) shows **title, artist, and album** where the
-   receiver renders them; the seek bar reflects the track **duration**.
-6. ☐ **Artwork** appears for Jellyfin tracks (its cover art is a token-free URL);
-   Subsonic tracks show no artwork by design (see the cast doc) - neither leaks a
-   token.
-7. ☐ Receiver **app branding**: with the *default* media receiver the device
-   shows "Default Media Receiver" / the cast device name, **not** a Linthra
-   name/logo. This is expected - true app branding needs a custom receiver app
-   (see [cast.md](../features/cast.md#receiver-app-name--logo-branding)). Do **not** fail the
-   pass on this.
-8. ☐ **Skip to next** track.
-9. ☐ The receiver's metadata (title/artist/album/artwork/duration) **updates** to
-   the new track, and position resets to 0 (no flash of the old track's
-   progress).
-10. ☐ **Background the app for ~5 minutes** while casting.
-11. ☐ Cast **keeps playing** on the receiver throughout.
-12. ☐ **Reopen** the app.
-13. ☐ Now Playing/mini-player are **still in sync** with the receiver (position,
-    track, casting indicator); no second local stream started.
-14. ☐ Adjust the **Cast volume** slider / mute - it drives the *device* volume and
-    follows the receiver's reported level; a fixed-volume device shows an honest
-    disabled state.
-14b.☐ **Cast-paused battery check**: start a track casting, then pause it. Turn
-    the screen off for ≥ 5 minutes. Verify via *Settings → Battery → Linthra*
-    (or `adb shell dumpsys batterystats`) that Linthra's background CPU use is
-    negligible - confirming the 1 Hz poll stopped when paused (it must not
-    wake the CPU every second while the session is idle).
-15. ☐ **Disconnect** cast.
-16. ☐ Local playback returns **paused** at the receiver's last position (never
-    surprise-starts audio).
-17. ☐ Throughout, **no token / authenticated URL** appears in the UI, in
-    `adb logcat | grep -iE "api_key|AccessToken|Bearer"`, or in a saved
-    diagnostics snapshot.
-
-Additional cast checks:
-
-- ☐ Play / pause / seek route to the receiver while connected.
-- ☑ Cast icon/status is consistent between mini-player, Now Playing, and sheet.
-- ☐ Casting a **local** file shows the friendly "streamed tracks only"
-  limitation, leaving local playback untouched.
-- ☐ Cast failure (Wi-Fi off, receiver gone) shows a friendly, token-free error.
-- ☐ A dropped receiver (power it off mid-stream) returns the phone to a clear,
-  **paused** state - it never restarts unexpectedly.
-- ☐ Reconnecting after a disconnect re-casts the current track once (no duplicate
-  local + cast audio).
+- ☐ **Pull the device's plug** while it plays: within half a minute the phone
+  says so and is at the last position, paused.
+- ☐ **Turn the phone's Wi-Fi off** while casting: same.
+- ☐ **Cast something else** to the device from another app: Linthra lets go and
+  says so. It doesn't fight for the device.
+- ☐ **Stop it by voice** or with the TV remote, then press play in Linthra.
+- ☐ **Pause with the screen off for 10 minutes**, then press play. If the
+  session was lost, the phone says so and plays from there. Battery use in the
+  meantime is negligible.
+- ☐ Open the sheet with a **file on the phone** playing and connect: it says
+  that files on the phone can't be cast, and the phone keeps playing.
+- ☐ **Cancel** while connecting: nothing happens on the device, and the phone
+  keeps playing.
+- ☐ **Forget this device**, then connect again.
 
 ## 5. Android Auto
 

@@ -12,7 +12,7 @@ void main() {
       expect(state.isDiscovering, isFalse);
       expect(state.hasError, isFalse);
       expect(state.devices, isEmpty);
-      expect(state.message, isNull);
+      expect(state.notice, isNull);
       expect(state.isCasting, isFalse);
     });
 
@@ -26,25 +26,25 @@ void main() {
       expect(casting, isNot(equals(idle)));
     });
 
-    test('copyWith keeps the transient message when it is not replaced', () {
+    test('copyWith keeps the notice when it is not replaced', () {
       const connected = CastState(
         availability: CastAvailability.connected,
-        message: 'This track is a local file.',
+        notice: CastNotice.localTrack,
         isCasting: false,
       );
       // A volume/casting update must not silently drop the limitation notice.
       final updated = connected.copyWith(isCasting: true);
-      expect(updated.message, 'This track is a local file.');
+      expect(updated.notice, CastNotice.localTrack);
       expect(updated.isCasting, isTrue);
     });
 
-    test('copyWith can replace the message', () {
+    test('copyWith can replace the notice', () {
       const connected = CastState(
         availability: CastAvailability.connected,
-        message: 'old note',
+        notice: CastNotice.localTrack,
       );
-      final updated = connected.copyWith(message: 'new note');
-      expect(updated.message, 'new note');
+      final updated = connected.copyWith(notice: CastNotice.signInNeeded);
+      expect(updated.notice, CastNotice.signInNeeded);
     });
 
     test('availability helpers map to the right value', () {
@@ -71,35 +71,35 @@ void main() {
       );
     });
 
-    test('an error state carries a friendly message', () {
+    test('an error state says why', () {
       const state = CastState(
         availability: CastAvailability.error,
-        message: 'No cast devices found.',
+        notice: CastNotice.searchFailed,
       );
       expect(state.hasError, isTrue);
-      expect(state.message, 'No cast devices found.');
+      expect(state.notice, CastNotice.searchFailed);
     });
 
-    test('equality compares availability, devices, connected device, message',
+    test('equality compares availability, devices, connected device, notice',
         () {
       const a = CastDevice(id: 'a', name: 'Living Room');
       const s1 = CastState(
         availability: CastAvailability.connected,
         devices: <CastDevice>[a],
         connectedDevice: a,
-        message: 'note',
+        notice: CastNotice.localTrack,
       );
       const s2 = CastState(
         availability: CastAvailability.connected,
         devices: <CastDevice>[a],
         connectedDevice: a,
-        message: 'note',
+        notice: CastNotice.localTrack,
       );
       const different = CastState(
         availability: CastAvailability.connected,
         devices: <CastDevice>[a],
         connectedDevice: a,
-        message: 'other note',
+        notice: CastNotice.signInNeeded,
       );
 
       expect(s1, equals(s2));

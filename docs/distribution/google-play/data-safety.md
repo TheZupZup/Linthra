@@ -100,12 +100,14 @@ Notes for the form:
 
 ## Casting / Google dependencies - implications
 
-- Casting uses a **pure-Dart Cast v2 protocol** implementation (`cast`) with
-  **mDNS** discovery (`bonsoir`, via AOSP `NsdManager`). It does **not** use
+- Casting uses Linthra's **own Cast v2 client** (in the Rust core) with **mDNS**
+  discovery (`bonsoir`, via AOSP `NsdManager`). It does **not** use
   Google Play Services or the proprietary Google Cast SDK, so casting introduces
   **no Google data-collection SDK**.
 - Cast traffic goes to a device on the user's **local network** that the user
-  selects - not through any Linthra or Google cloud service.
+  selects - not through any Linthra or Google cloud service. The device gets the
+  music from the phone, never the server's address or login. It does get the
+  title, artist, album and cover, which it shows.
 - The `AndroidManifest.xml` entry `com.google.android.gms.car.application` is a
   **metadata declaration** that lets Android Auto recognize Linthra as a media
   app (it points at `automotive_app_desc.xml`). It does **not** link the GMS
@@ -119,7 +121,7 @@ For verifying "no analytics / no ads" at submission time, the shipped runtime
 dependencies (from `pubspec.yaml`) are: `flutter_riverpod`, `go_router`, `path`,
 `path_provider`, `just_audio`, `audio_service`,
 `file_picker`, `shared_preferences`, `http`, `permission_handler`,
-`flutter_secure_storage`, `cast`, `bonsoir`, `url_launcher`. **None** is an ads,
+`flutter_secure_storage`, `bonsoir`, `url_launcher`. **None** is an ads,
 analytics, telemetry, or crash-reporting SDK. Two are worth a one-line note for
 reviewers:
 

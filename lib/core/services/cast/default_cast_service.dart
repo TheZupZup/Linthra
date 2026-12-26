@@ -6,127 +6,99 @@ import '../../models/cast_state.dart';
 import '../../models/cast_volume.dart';
 import '../../models/playback_state.dart';
 import '../../models/track.dart';
-import 'cast_media_relay.dart';
+import 'cast_discovery.dart';
 import 'cast_media_resolver.dart';
-import 'cast_receiver_trust.dart';
+import 'cast_receiver_pinning.dart';
 import 'cast_service.dart';
 import 'cast_transport.dart';
 
-/// The real [CastService]: it owns cast *state*, the playback *handoff*, and the
-/// receiver's reported playback status, delegating only the network-touching
-/// plumbing (discovery, the cast session, transport commands) to a
-/// [CastTransport]. That split is deliberate - every decision this class makes
-/// is unit-tested with a fake transport, while the one untestable adapter
-/// ([ChromecastCastTransport]) stays thin.
+/// The real [CastService]: finds devices, opens a session with the one that was
+/// picked, and keeps it playing the phone's current track.
 ///
-/// Handoff model:
-///  - On connect, and whenever the playing track changes while connected, it
-///    resolves the current track to a reachable URL *at that moment* via
-///    [CastMediaResolver] and asks the receiver to play it. On success it marks
-///    [CastState.isCasting] true; the `ActivePlaybackController` watches that to
-///    silence the local engine so audio isn't heard twice.
-///  - A track with no castable URL (an on-device file) is reported as a clear,
-///    non-fatal limitation in [CastState.message] with [CastState.isCasting]
-///    false, so local playback is left untouched.
-///  - While casting it forwards the receiver's media status out on
-///    [playbackStream] (position / play-state / duration) and routes
-///    play/pause/seek/refresh to the session.
+/// How a session works is the agent's business ([CastTransport], in the Rust
+/// core): it checks that the device is a genuine one before telling it
+/// anything, and gives it an address on this phone in place of a server's.
+/// What is decided here is what to play:
 ///
-/// It no longer pauses or resumes the local engine itself: that decision belongs
-/// to the [ActivePlaybackController], which reacts to [CastState.isCasting]. In
-/// particular it never auto-starts local playback when a session ends - the
-/// device returns to a paused, in-sync state instead of surprise-playing.
+///  - on connecting, the current track, from where the phone was, playing or
+///    paused as the phone was;
+///  - from then on, each new current track, resolved at that moment through
+///    [CastMediaResolver].
 ///
-/// Security: the resolved URL, which carries the server credential, never
-/// reaches the receiver. It is handed to the [CastMediaRelay], which keeps it on
-/// the phone and gives the receiver a per-item address on the relay instead.
-/// The relay starts with the session and stops with it; if it cannot start,
-/// the session is refused with a clear message, and the original URL is never
-/// sent as a fallback. The URL is never logged, never written to [CastState] or
-/// [CastPlaybackStatus], and never persisted.
+/// [CastState.isCasting] turns true once the device has taken a track, which
+/// is when the `ActivePlaybackController` silences the phone. Until then, and
+/// when a track can't be cast, the phone's own playback is left alone.
+///
+/// Every wait can be overtaken: by a disconnect, another device, the next
+/// track. Whatever comes back late finds [_connection] or [_handoff] changed
+/// and does nothing.
 class DefaultCastService implements CastService {
   DefaultCastService({
+    required CastDiscovery discovery,
     required CastTransport transport,
     required CastMediaResolver mediaResolver,
-    required CastMediaRelay mediaRelay,
-    required Track? Function() currentTrack,
-    required Stream<Track?> trackChanges,
-    Duration discoveryTimeout = const Duration(seconds: 5),
-    Duration connectTimeout = const Duration(seconds: 12),
-    Duration relayKeepAlive = const Duration(minutes: 5),
-  })  : _transport = transport,
+    required CastReceiverPinStore pins,
+    required PlaybackState Function() phone,
+    required Stream<PlaybackState> phoneChanges,
+    Future<bool> Function()? mayUseNetwork,
+    Duration searchTime = const Duration(seconds: 15),
+  })  : _discovery = discovery,
+        _transport = transport,
         _mediaResolver = mediaResolver,
-        _mediaRelay = mediaRelay,
-        _currentTrack = currentTrack,
-        _trackChanges = trackChanges,
-        _discoveryTimeout = discoveryTimeout,
-        _connectTimeout = connectTimeout,
-        _relayKeepAliveInterval = relayKeepAlive;
-
-  static const String localFileLimitation =
-      'This track is a local file. Casting plays streamed (Jellyfin/Subsonic) '
-      "tracks only - a receiver can't reach files on this device.";
-
-  static const String volumeCommandFailed =
-      "Couldn't change the cast volume. Playback is unaffected.";
+        _pins = pins,
+        _phone = phone,
+        _phoneChanges = phoneChanges,
+        _mayUseNetwork = mayUseNetwork,
+        _searchTime = searchTime;
 
   /// How far one volume nudge moves the device level (10%).
   static const double _volumeStep = 0.1;
 
+  final CastDiscovery _discovery;
   final CastTransport _transport;
   final CastMediaResolver _mediaResolver;
-  final CastMediaRelay _mediaRelay;
-  final Track? Function() _currentTrack;
-  final Stream<Track?> _trackChanges;
-  final Duration _discoveryTimeout;
-  final Duration _connectTimeout;
+  final CastReceiverPinStore _pins;
 
-  /// How often a connected session asks the receiver for its status. A paused
-  /// receiver sends nothing on its own and fetches nothing, so without this the
-  /// relay's idle shutdown would revoke the item mid-pause and a resume that
-  /// needs another range would fail. Only the receiver's *reply* keeps the relay
-  /// awake (through the status listener), so a receiver that died without the
-  /// session noticing stops renewing it and the idle shutdown still fires. Must
-  /// stay well under the relay's own idle timeout.
-  final Duration _relayKeepAliveInterval;
+  /// The phone's own playback, which owns the queue whatever is playing it.
+  final PlaybackState Function() _phone;
+  final Stream<PlaybackState> _phoneChanges;
+
+  /// Asks for access to the local network where the system wants that asked.
+  final Future<bool> Function()? _mayUseNetwork;
+  final Duration _searchTime;
 
   final StreamController<CastState> _states =
       StreamController<CastState>.broadcast();
   final StreamController<CastPlaybackStatus> _playback =
       StreamController<CastPlaybackStatus>.broadcast();
 
-  // A real backend is present, so the starting point is idle (ready, nothing
-  // discovered yet) rather than unavailable.
   CastState _state = const CastState(availability: CastAvailability.idle);
   CastPlaybackStatus _playbackStatus = CastPlaybackStatus.idle;
 
-  CastSessionHandle? _handle;
-  StreamSubscription<bool>? _readySub;
-  StreamSubscription<CastPlaybackStatus>? _statusSub;
-  StreamSubscription<CastVolume>? _volumeSub;
-  StreamSubscription<Track?>? _trackSub;
-  Timer? _relayKeepAlive;
-  bool _discovering = false;
+  /// Goes up whenever a search starts or ends.
+  int _searching = 0;
+  StreamSubscription<List<CastReceiver>>? _search;
+  Timer? _searchEnd;
 
-  /// Bumped by every [connect], [disconnect] and [dispose]. A connection
-  /// attempt that finds it changed after an `await` has been superseded: it
-  /// closes its own handle and leaves the relay and the state to whoever
-  /// replaced it, so a slow first attempt cannot tear down a newer session.
-  int _connectAttempt = 0;
+  /// Where each listed device answers, by id.
+  Map<String, CastReceiver> _receivers = <String, CastReceiver>{};
 
-  /// The connected receiver's last-reported volume, kept so every connected
-  /// state build carries it (it belongs to the device and persists across track
-  /// changes within a session). Null until the receiver reports one.
+  /// Goes up with every [connect], [disconnect] and [dispose].
+  int _connection = 0;
+  CastSession? _session;
+  StreamSubscription<CastEvent>? _eventsSub;
+  StreamSubscription<PlaybackState>? _phoneSub;
   CastVolume? _volume;
 
-  /// The provider-namespaced [Track.uri] of the track currently loaded on the
-  /// receiver, so a re-emission of the *same* track (a duplicate stream event, a
-  /// metadata refresh) is a no-op instead of a needless re-resolve + reload -
-  /// which would restart playback on the receiver and re-mint a stream URL. Keyed
-  /// by uri (not the bare id) so switching to another provider's copy that shares
-  /// a server-side id (`jellyfin:101` → `subsonic:101`) still reloads the
-  /// receiver. Cleared whenever the session ends or nothing castable is loaded.
-  String? _castingTrackUri;
+  /// The track being handed over, or on the device. Compared by uri: another
+  /// provider's copy of the same song is another track.
+  String? _trackUri;
+
+  /// Goes up with every handoff, and names it to the agent.
+  int _handoff = 0;
+
+  /// How the current track is to start, until the device has taken it.
+  _Start? _start;
 
   @override
   CastState get state => _state;
@@ -151,341 +123,380 @@ class DefaultCastService implements CastService {
     if (!_playback.isClosed) _playback.add(next);
   }
 
-  /// Builds a `connected` state for [device] that always carries the current
-  /// device [_volume], so a track change or volume update never drops the
-  /// receiver's known level. [message] is transient (not preserved by the next
-  /// build) and defaults to none.
-  CastState _connected(
-    CastDevice device, {
-    String? message,
-    bool isCasting = false,
+  void _emitConnected({
+    CastDevice? device,
+    CastNotice? notice,
+    required bool isCasting,
   }) {
-    final CastVolume? v = _volume;
-    return CastState(
+    _emit(CastState(
       availability: CastAvailability.connected,
       devices: _state.devices,
-      connectedDevice: device,
-      message: message,
+      connectedDevice: device ?? _state.connectedDevice,
+      notice: notice,
       isCasting: isCasting,
-      volume: v?.level,
-      muted: v?.muted ?? false,
-      supportsVolumeControl: v?.controllable ?? false,
-    );
+      volume: _volume?.level,
+      muted: _volume?.muted ?? false,
+      supportsVolumeControl: _volume?.controllable ?? false,
+    ));
   }
+
+  // Finding devices.
 
   @override
   Future<void> startDiscovery() async {
-    // Never interrupt an in-progress connection or an established session, and
-    // never run two scans at once.
-    if (_state.isConnecting || _state.isConnected || _discovering) return;
-    _discovering = true;
-    _emit(const CastState(availability: CastAvailability.discovering));
-    try {
-      final List<CastDevice> devices = await _transport.discover(
-        _discoveryTimeout,
-      );
-      _discovering = false;
-      // A connection may have started while we scanned; don't clobber it.
-      if (_state.isConnecting || _state.isConnected) return;
-      _emit(CastState(
-        availability: CastAvailability.idle,
-        devices: devices,
-      ));
-    } catch (_) {
-      _discovering = false;
-      if (_state.isConnecting || _state.isConnected) return;
+    if (_state.isConnecting || _state.isConnected || _state.isDiscovering) {
+      return;
+    }
+    final int searching = ++_searching;
+    // Why the last session ended is still worth reading while this searches.
+    final CastNotice? notice = switch (_state.notice) {
+      CastNotice.searchFailed || CastNotice.localNetworkOff => null,
+      final CastNotice? other => other,
+    };
+    _emit(CastState(
+      availability: CastAvailability.discovering,
+      notice: notice,
+    ));
+    if (!await _isNetworkAllowed()) {
+      if (searching != _searching) return;
       _emit(const CastState(
         availability: CastAvailability.error,
-        message: "Couldn't search for cast devices. Check your Wi-Fi and try "
-            'again.',
+        notice: CastNotice.localNetworkOff,
       ));
+      return;
     }
+    if (searching != _searching) return;
+    _search = _discovery.search().listen(
+      (List<CastReceiver> found) {
+        _receivers = <String, CastReceiver>{
+          for (final CastReceiver receiver in found)
+            receiver.device.id: receiver,
+        };
+        _emit(CastState(
+          availability: CastAvailability.discovering,
+          devices: <CastDevice>[
+            for (final CastReceiver receiver in found) receiver.device,
+          ],
+          notice: notice,
+        ));
+      },
+      onError: (Object _) {
+        _endSearch();
+        if (!_state.isDiscovering) return;
+        _emit(CastState(
+          availability: CastAvailability.error,
+          devices: _state.devices,
+          notice: CastNotice.searchFailed,
+        ));
+      },
+    );
+    _searchEnd = Timer(_searchTime, stopDiscovery);
   }
 
   @override
   Future<void> stopDiscovery() async {
-    // The scan is time-boxed by the transport and stops itself; there is no
-    // partial result to cancel. Settle a still-spinning UI back to idle.
+    _endSearch();
     if (_state.isDiscovering) {
-      _emit(const CastState(availability: CastAvailability.idle));
+      _emit(CastState(
+        availability: CastAvailability.idle,
+        devices: _state.devices,
+        notice: _state.notice,
+      ));
     }
   }
 
+  Future<bool> _isNetworkAllowed() async {
+    try {
+      return await _mayUseNetwork?.call() ?? true;
+    } catch (_) {
+      return true; // Can't tell: the search will.
+    }
+  }
+
+  void _endSearch() {
+    _searching++;
+    _searchEnd?.cancel();
+    _searchEnd = null;
+    final StreamSubscription<List<CastReceiver>>? search = _search;
+    _search = null;
+    unawaited(search?.cancel().then<void>((_) {}, onError: (Object _) {}));
+  }
+
+  // The session.
+
   @override
   Future<void> connect(CastDevice device) async {
-    final int attempt = ++_connectAttempt;
-    bool superseded() => attempt != _connectAttempt;
-
-    // Tear down any prior session first so we never leak one.
-    await _teardownSession();
-    if (superseded()) return;
+    final int connection = ++_connection;
+    _endSearch();
+    _dropSession();
     _emit(CastState(
       availability: CastAvailability.connecting,
       devices: _state.devices,
       connectedDevice: device,
     ));
+    _emitPlayback(CastPlaybackStatus.idle);
 
-    // The relay comes up before anything talks to the receiver: if it cannot,
-    // casting is off for this session and the receiver is never contacted.
+    final CastReceiver? receiver = _receivers[device.id];
+    if (receiver == null) return _fail(CastNotice.unreachable);
+
+    final String? known;
     try {
-      await _mediaRelay.start();
+      known = await _pins.pinFor(device.id);
     } catch (_) {
-      if (superseded()) return;
-      _emit(CastState(
-        availability: CastAvailability.error,
-        devices: _state.devices,
-        message: CastMediaRelayException.unavailableMessage,
-      ));
+      // "Can't tell" isn't "never used": this could be another device.
+      if (connection == _connection) _fail(CastNotice.cannotRemember);
       return;
     }
-    // The user may have moved on while the relay started: an abandoned device
-    // is never contacted. The relay now belongs to whoever replaced us.
-    if (superseded()) return;
+    if (connection != _connection) return;
 
-    final CastSessionHandle handle;
     try {
-      handle = await _transport.connect(device);
-    } on CastReceiverTrustException catch (error) {
-      if (superseded()) return;
-      await _stopRelay();
-      // Stopping the relay awaits; a newer attempt may have started meanwhile.
-      if (superseded()) return;
-      // A receiver that could not prove who it is failed for a reason worth
-      // saying: "couldn't connect" would read as a flaky network and invite the
-      // user to try again. The message is secret-free by contract.
-      _emit(CastState(
-        availability: CastAvailability.error,
-        devices: _state.devices,
-        message: error.message,
-      ));
-      return;
+      final CastSession session = _transport.open(receiver, known: known);
+      _session = session;
+      _eventsSub = session.events.listen(
+        (CastEvent event) => _onEvent(connection, device, known, event),
+        onError: (Object _) => _onEnded(CastEnd.lost),
+        onDone: () => _onEnded(CastEnd.lost),
+      );
     } catch (_) {
-      if (superseded()) return;
-      await _stopRelay();
-      if (superseded()) return;
-      _emit(CastState(
-        availability: CastAvailability.error,
-        devices: _state.devices,
-        message: "Couldn't connect to ${device.name}.",
-      ));
-      return;
+      _fail(CastNotice.unreachable);
     }
-    if (superseded()) {
-      await _safeClose(handle);
-      return;
-    }
-
-    final bool ready = await handle.readyStream
-        .firstWhere((bool r) => r, orElse: () => false)
-        .timeout(_connectTimeout, onTimeout: () => false);
-    if (!ready || superseded()) {
-      await _safeClose(handle);
-      if (superseded()) return;
-      await _stopRelay();
-      if (superseded()) return;
-      _emit(CastState(
-        availability: CastAvailability.error,
-        devices: _state.devices,
-        message: "Couldn't connect to ${device.name}.",
-      ));
-      return;
-    }
-
-    _handle = handle;
-    // Keep the relay up through a long pause, but only on proof the receiver is
-    // still there: the status request's reply is what touches the relay.
-    _relayKeepAlive = Timer.periodic(_relayKeepAliveInterval, (_) {
-      final CastSessionHandle? live = _handle;
-      if (live == null) return;
-      unawaited(
-          live.requestStatus().then<void>((_) {}, onError: (Object _) {}));
-    });
-    // Watch for the receiver dropping the session so we can recover locally.
-    _readySub = handle.readyStream.listen(
-      (bool r) {
-        if (!r) _onSessionLost();
-      },
-      onDone: _onSessionLost,
-      cancelOnError: false,
-    );
-    // Mirror the receiver's media status out for the unified playback state.
-    _statusSub = handle.statusStream.listen(
-      (CastPlaybackStatus status) {
-        // The receiver is plainly still in use; keep the relay up.
-        _mediaRelay.touch();
-        _emitPlayback(status);
-      },
-      onError: (_) {},
-      cancelOnError: false,
-    );
-    // Follow the receiver's device volume so the sheet can show and track it.
-    _volumeSub = handle.volumeStream.listen(
-      _onVolume,
-      onError: (_) {},
-      cancelOnError: false,
-    );
-    // Cast the current track now, and re-cast whenever it changes.
-    _trackSub = _trackChanges.listen((Track? track) => _handOff(device, track));
-    await _handOff(device, _currentTrack());
   }
 
-  /// Resolves [track] to castable media and hands it to the receiver. On success
-  /// it marks [CastState.isCasting] true so the engine can be silenced. A
-  /// non-castable (on-device) track is surfaced as a clear limitation without
-  /// claiming a handoff.
-  Future<void> _handOff(CastDevice device, Track? track) async {
-    final CastSessionHandle? handle = _handle;
-    if (handle == null) return; // disconnected mid-flight
+  void _onEvent(
+    int connection,
+    CastDevice device,
+    String? known,
+    CastEvent event,
+  ) {
+    switch (event) {
+      case CastReady(:final String fingerprint):
+        unawaited(_onReady(connection, device, known, fingerprint));
+      case CastVolumeChanged(:final CastVolume volume):
+        _volume = volume;
+        if (_state.isConnected) {
+          _emitConnected(notice: _state.notice, isCasting: _state.isCasting);
+        }
+      case CastPlaybackChanged(:final CastPlaybackStatus status):
+        // Until the device took the current track, it is still talking about
+        // the one before.
+        if (_state.isCasting && _start == null) _emitPlayback(status);
+      case CastAccepted(:final int id):
+        if (id == _handoff) _onAccepted();
+      case CastRejected(:final int id):
+        if (id != _handoff) return;
+        // One that was playing already goes on from there on the phone.
+        _notPlaying(CastNotice.trackNotPlayed, keepPosition: _start == null);
+      case CastEnded(:final CastEnd end):
+        _onEnded(end);
+    }
+  }
 
+  void _onAccepted() {
+    final _Start? start = _start;
+    _start = null;
+    if (start != null) {
+      _emitPlayback(CastPlaybackStatus(
+        status: PlaybackStatus.loading,
+        position: start.position,
+      ));
+    }
+    _emitConnected(isCasting: true);
+  }
+
+  Future<void> _onReady(
+    int connection,
+    CastDevice device,
+    String? known,
+    String fingerprint,
+  ) async {
+    if (known == null && !await _remember(device.id, fingerprint)) {
+      if (connection == _connection) _fail(CastNotice.cannotRemember);
+      return;
+    }
+    if (connection != _connection || _session == null) return;
+    _emitConnected(device: device, isCasting: false);
+    _phoneSub = _phoneChanges.listen(_follow);
+    _follow(_phone());
+  }
+
+  /// Notes what device this is, for next time. False when that can't be relied
+  /// on: then the next device to answer to this name would be trusted blindly.
+  Future<bool> _remember(String deviceId, String fingerprint) async {
+    try {
+      await _pins.remember(deviceId, fingerprint);
+      final String? stored = await _pins.pinFor(deviceId);
+      return stored != null &&
+          normalizeCastFingerprint(stored) ==
+              normalizeCastFingerprint(fingerprint);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _onEnded(CastEnd end) {
+    if (_session == null) return;
+    _fail(
+      switch (end) {
+        CastEnd.left => null,
+        CastEnd.unreachable => CastNotice.unreachable,
+        CastEnd.notGenuine => CastNotice.notGenuine,
+        CastEnd.changed => CastNotice.changedDevice,
+        CastEnd.noPlayer => CastNotice.noPlayer,
+        CastEnd.lost => _state.isConnected
+            ? CastNotice.connectionLost
+            : CastNotice.unreachable,
+        CastEnd.takenOver => CastNotice.stoppedElsewhere,
+      },
+    );
+  }
+
+  /// The session is over, or never came to be.
+  void _fail(CastNotice? notice) {
+    _connection++;
+    _dropSession();
+    // The state goes first: the ActivePlaybackController takes the position to
+    // go on from out of the playback status it last had.
+    _emit(CastState(
+      availability:
+          notice == null ? CastAvailability.idle : CastAvailability.error,
+      devices: _state.devices,
+      notice: notice,
+    ));
+    _emitPlayback(CastPlaybackStatus.idle);
+  }
+
+  void _dropSession() {
+    unawaited(_phoneSub?.cancel());
+    _phoneSub = null;
+    unawaited(_eventsSub?.cancel());
+    _eventsSub = null;
+    _session?.leave();
+    _session = null;
+    _volume = null;
+    _trackUri = null;
+    _start = null;
+    _handoff++;
+  }
+
+  @override
+  Future<void> disconnect() async => _fail(null);
+
+  // What to play.
+
+  /// Keeps the device on the phone's current track.
+  void _follow(PlaybackState phone) {
+    final Track? track = phone.currentTrack;
     if (track == null) {
-      _castingTrackUri = null;
-      _emitPlayback(CastPlaybackStatus.idle);
-      _emit(_connected(device));
+      if (_trackUri == null) return;
+      _trackUri = null;
+      _handoff++;
+      _notPlaying(null);
+      return;
+    }
+    if (track.uri != _trackUri) {
+      _trackUri = track.uri;
+      unawaited(_handOver(track, phone));
+      return;
+    }
+    // On its way to the device while the phone still plays: a pause on the
+    // phone has to hold on the device too.
+    final _Start? start = _start;
+    if (start == null || _state.isCasting) return;
+    final bool paused = !_isPlaying(phone);
+    if (paused != start.paused) _setPaused(paused);
+  }
+
+  Future<void> _handOver(Track track, PlaybackState phone) async {
+    final CastSession? session = _session;
+    if (session == null) return;
+    final int handoff = ++_handoff;
+    if (!_mediaResolver.canCast(track)) {
+      _notPlaying(CastNotice.localTrack);
       return;
     }
 
-    // Already streaming this exact track on the receiver: a duplicate emission
-    // (or a metadata-only change carrying the same track) must not reload - that
-    // would restart receiver playback and re-resolve the stream URL for nothing.
-    // Compare by uri so a different provider's same-id copy still reloads.
-    if (_state.isCasting && _castingTrackUri == track.uri) return;
-
-    if (!_mediaResolver.canCast(track)) {
-      _castingTrackUri = null;
-      _emitPlayback(CastPlaybackStatus.idle);
-      _emit(_connected(device, message: localFileLimitation));
-      return;
+    // Taking over from the phone goes on where it was; a new track while the
+    // device is playing starts from its beginning.
+    final _Start start = _state.isCasting
+        ? _Start(position: Duration.zero, paused: false)
+        : _Start(
+            position: phone.status == PlaybackStatus.completed
+                ? Duration.zero
+                : phone.position,
+            paused: !_isPlaying(phone),
+          );
+    _start = start;
+    if (_state.isCasting) {
+      session.pause();
+      _emitPlayback(const CastPlaybackStatus(status: PlaybackStatus.loading));
     }
 
     final CastMedia media;
     try {
       media = await _mediaResolver.resolve(track);
-    } on CastMediaException catch (error) {
-      _castingTrackUri = null;
-      _emitPlayback(CastPlaybackStatus.idle);
-      _emit(_connected(device, message: error.message));
-      return;
-    } catch (_) {
-      _castingTrackUri = null;
-      _emitPlayback(CastPlaybackStatus.idle);
-      _emit(_connected(device, message: "Couldn't cast this track."));
-      return;
-    }
-
-    // A disconnect may have landed while resolving; don't load onto a dead
-    // session.
-    if (_handle != handle) return;
-
-    // Swap the server URL for a relay address. The relay may have shut itself
-    // down after a long idle spell, so bring it back first. If it cannot come
-    // back, the session ends: there is no path that sends [media] as is.
-    final CastMedia relayed;
-    try {
-      if (!_mediaRelay.isRunning) await _mediaRelay.start();
-      if (_handle != handle) return;
-      relayed = _mediaRelay.publish(media);
-    } catch (_) {
-      // Only this session's handoff may end this session. If the user already
-      // disconnected or moved to another receiver, the failure is stale.
-      if (_handle != handle) return;
-      final int attempt = _connectAttempt;
-      await _teardownSession();
-      // A new connection may have begun while tearing down; leave its state.
-      if (attempt != _connectAttempt) return;
-      _emit(CastState(
-        availability: CastAvailability.error,
-        devices: _state.devices,
-        message: CastMediaRelayException.unavailableMessage,
-      ));
+    } catch (error) {
+      if (handoff != _handoff) return;
+      _notPlaying(
+        error is CastMediaException &&
+                error.kind == CastMediaErrorKind.notSignedIn
+            ? CastNotice.signInNeeded
+            : CastNotice.trackUnavailable,
+      );
       return;
     }
-
-    try {
-      await handle.loadMedia(relayed);
-    } on CastReceiverTrustException catch (error) {
-      // The new item never reached the receiver: drop its token, keep the one
-      // still playing.
-      if (_handle == handle) _mediaRelay.revoke(relayed);
-      // The handoff refused because trust in this receiver ended. Same reason
-      // as above to say so plainly rather than blame playback.
-      _castingTrackUri = null;
-      _emitPlayback(CastPlaybackStatus.idle);
-      _emit(_connected(device, message: error.message));
-      return;
-    } catch (_) {
-      if (_handle == handle) _mediaRelay.revoke(relayed);
-      _castingTrackUri = null;
-      _emitPlayback(CastPlaybackStatus.idle);
-      _emit(_connected(device,
-          message: "Couldn't start playback on ${device.name}."));
-      return;
-    }
-    // The previous item's token is left alone here on purpose: the LOAD was
-    // sent, not accepted. The relay retires it when the receiver first asks
-    // for the new item.
-    // Remember what is now loaded so a duplicate emission of the same track is a
-    // no-op (see the guard above).
-    _castingTrackUri = track.uri;
-
-    // Playing on the receiver now. Marking isCasting true is the signal the
-    // ActivePlaybackController uses to silence the local engine. Report a fresh
-    // loading status (position and duration reset to zero) for the just-loaded
-    // media: the receiver starts every LOAD at the beginning, so carrying the
-    // previous track's position/duration forward would make the phone briefly
-    // show the new track at the old track's progress - a visible desync on
-    // next/previous and on repeat-advance while casting - until the receiver's
-    // first MEDIA_STATUS for the new media arrives.
-    _emitPlayback(const CastPlaybackStatus(status: PlaybackStatus.loading));
-    _emit(_connected(device, isCasting: true));
+    if (handoff != _handoff) return;
+    start.sent = true;
+    session.load(
+      handoff,
+      media,
+      position: start.position,
+      paused: start.paused,
+    );
+    if (!_state.isCasting) _emitConnected(isCasting: false);
   }
 
-  /// Folds a fresh receiver [volume] into the connected state, keeping the
-  /// current notice and casting flag. Ignored when not connected (a stray
-  /// update after disconnect must not resurrect a connected state).
-  void _onVolume(CastVolume volume) {
-    _volume = volume;
-    final CastDevice? device = _state.connectedDevice;
-    if (device == null || !_state.isConnected) return;
-    _emit(_connected(
-      device,
-      message: _state.message,
-      isCasting: _state.isCasting,
-    ));
+  /// The current track isn't playing on the device, for this reason. Playback
+  /// goes back to the phone; the session stays for the next track.
+  void _notPlaying(CastNotice? notice, {bool keepPosition = false}) {
+    _start = null;
+    _session?.clear();
+    // The ActivePlaybackController takes the position the phone goes on from
+    // out of the last playback status. That of another track is no use to it.
+    if (!keepPosition) _emitPlayback(CastPlaybackStatus.idle);
+    _emitConnected(notice: notice, isCasting: false);
+    if (keepPosition) _emitPlayback(CastPlaybackStatus.idle);
   }
 
-  @override
-  Future<void> disconnect() async {
-    _connectAttempt++;
-    await _teardownSession();
-    _emit(CastState(
-      availability: CastAvailability.idle,
-      devices: _state.devices,
-    ));
+  static bool _isPlaying(PlaybackState phone) =>
+      phone.isPlaying || (phone.isBusy && phone.playWhenReady);
+
+  void _setPaused(bool paused) {
+    final _Start? start = _start;
+    start?.paused = paused;
+    if (start != null && !start.sent) return;
+    paused ? _session?.pause() : _session?.play();
   }
 
-  @override
-  Future<void> play() async => _handle?.play();
+  // The user's controls.
 
   @override
-  Future<void> pause() async => _handle?.pause();
+  Future<void> play() async => _setPaused(false);
 
   @override
-  Future<void> seek(Duration position) async => _handle?.seek(position);
+  Future<void> pause() async => _setPaused(true);
+
+  @override
+  Future<void> seek(Duration position) async {
+    final _Start? start = _start;
+    start?.position = position;
+    if (start != null && !start.sent) return;
+    _session?.seek(position);
+  }
 
   @override
   Future<void> setVolume(double volume) async {
-    final CastSessionHandle? handle = _handle;
-    // Only act on a live, volume-capable session; otherwise a safe no-op.
-    if (handle == null || !_state.supportsVolumeControl) return;
-    final double level = volume.clamp(0.0, 1.0);
-    try {
-      await handle.setVolume(level);
-      // The receiver confirms with a status push that updates [_volume]; no
-      // optimistic write is needed.
-    } catch (_) {
-      // A failed volume command must never break playback - surface a calm
-      // notice and leave the session/handoff untouched.
-      _emitVolumeError();
+    if (_state.supportsVolumeControl) {
+      _session?.setVolume(volume.clamp(0.0, 1.0));
     }
   }
 
@@ -495,101 +506,34 @@ class DefaultCastService implements CastService {
   @override
   Future<void> volumeDown() => _nudgeVolume(-_volumeStep);
 
-  Future<void> _nudgeVolume(double delta) {
-    final double base = _volume?.level ?? 0.0;
-    return setVolume(base + delta);
-  }
+  Future<void> _nudgeVolume(double delta) =>
+      setVolume((_volume?.level ?? 0.0) + delta);
 
   @override
   Future<void> setMuted(bool muted) async {
-    final CastSessionHandle? handle = _handle;
-    if (handle == null || !_state.supportsVolumeControl) return;
-    try {
-      await handle.setMuted(muted);
-    } catch (_) {
-      _emitVolumeError();
-    }
-  }
-
-  /// Surfaces a friendly volume-command failure as a transient notice, without
-  /// touching playback or the handoff. A no-op when not connected.
-  void _emitVolumeError() {
-    final CastDevice? device = _state.connectedDevice;
-    if (device == null || !_state.isConnected) return;
-    _emit(_connected(
-      device,
-      message: volumeCommandFailed,
-      isCasting: _state.isCasting,
-    ));
+    if (_state.supportsVolumeControl) _session?.setMuted(muted);
   }
 
   @override
-  Future<void> refresh() async => _handle?.requestStatus();
-
-  /// The receiver ended the session on its own (closed, network drop). Reflect
-  /// that we're no longer connected; the [ActivePlaybackController] reacts to
-  /// the dropped [CastState.isCasting] and returns to a paused local state
-  /// (never surprise-starting playback).
-  void _onSessionLost() {
-    if (_handle == null) return;
-    unawaited(_teardownSession().then((_) {
-      _emit(CastState(
-        availability: CastAvailability.idle,
-        devices: _state.devices,
-      ));
-    }));
-  }
-
-  /// Cancels the session listeners, closes the handle, and resets the reported
-  /// playback status to idle.
-  Future<void> _teardownSession() async {
-    _relayKeepAlive?.cancel();
-    _relayKeepAlive = null;
-    await _readySub?.cancel();
-    _readySub = null;
-    await _statusSub?.cancel();
-    _statusSub = null;
-    await _volumeSub?.cancel();
-    _volumeSub = null;
-    await _trackSub?.cancel();
-    _trackSub = null;
-    // The device volume belongs to the session; forget it so the next connect
-    // starts from "unknown" rather than a stale level.
-    _volume = null;
-    // Forget what was loaded so a reconnect re-casts the current track from
-    // scratch rather than treating it as a duplicate of the last session.
-    _castingTrackUri = null;
-    final CastSessionHandle? handle = _handle;
-    _handle = null;
-    // Revoke the relay first: closing the session has no time bound, and the
-    // item must stop being reachable the moment the session is over, not once
-    // the receiver has finished saying goodbye.
-    await _stopRelay();
-    if (handle != null) await _safeClose(handle);
-    _emitPlayback(CastPlaybackStatus.idle);
-  }
-
-  Future<void> _stopRelay() async {
-    try {
-      await _mediaRelay.stop();
-    } catch (_) {
-      // Stopping is best-effort; a failure here must not break recovery.
-    }
-  }
-
-  Future<void> _safeClose(CastSessionHandle handle) async {
-    try {
-      await handle.close();
-    } catch (_) {
-      // Closing is best-effort; a failure here must not break recovery.
-    }
-  }
+  Future<void> refresh() async => _session?.refresh();
 
   @override
   Future<void> dispose() async {
-    _connectAttempt++;
-    await _teardownSession();
+    _connection++;
+    _endSearch();
+    _dropSession();
     await _states.close();
     await _playback.close();
   }
+}
+
+/// How a track on its way to the device is to start.
+class _Start {
+  _Start({required this.position, required this.paused});
+
+  Duration position;
+  bool paused;
+
+  /// Handed to the agent, which takes changes from there.
+  bool sent = false;
 }

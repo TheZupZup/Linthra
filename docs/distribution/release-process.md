@@ -753,7 +753,7 @@ Set to an existing Release tag:
   validated `release_tag`, and is the only job in the workflow with
   `contents: write`. It never rebuilds: it downloads the artifact, re-derives
   the expected name, re-checks the downloaded copy against the manifest at the
-  tag, verifies the Cast containment in it, uploads it with
+  tag, checks what it casts with, uploads it with
   `gh release upload --clobber`, and records its SHA-256 in the job summary.
 
 Every other trigger of this workflow - fork PRs included - stays
@@ -809,11 +809,10 @@ to a host copy.
 ### Verification and the published record
 
 The bundle goes through the same artifact verification as every other release
-asset. `scripts/verify_release_containment.py` reads `.flatpak` files directly
+asset. `scripts/verify_release_cast.py` reads `.flatpak` files directly
 (it unpacks the bundle with the extractor in `scripts/flatpak_bundle.py`), so:
 
-- the packaging job verifies the containment in the bundle **before** the
-  upload - the Release is already public by then;
+- the packaging job checks the bundle **before** the upload - the Release is already public by then;
 - `publish-stable-release.yml` requires `Linthra-<tag>-x86_64.flatpak` among
   the Release's assets, downloads every published asset back, and verifies them
   together, writing each one's SHA-256 into the job summary. The bundle's digest
@@ -898,7 +897,7 @@ consume our signed artifacts:
 | Release APK/AAB build | **Manual** (`workflow_dispatch`) **and automatic on `v*` tags** (`android-release-build.yml`). |
 | Preparing the version-bump PR (pubspec, in-app mirror, Fastlane changelog, F-Droid `CurrentVersion`, AppStream `<release>`) | **Manual** (`workflow_dispatch`, `prepare-release-bump.yml`); opens a draft PR but never tags, builds, or publishes. The same edits are reproducible locally with `scripts/prepare_release_bump.py`. |
 | Verifying the tag matches `pubspec.yaml` (versionName/versionCode) | **Automatic** on a `v*` tag build (`scripts/release_preflight.sh`, encoding-checked against `tool/version_from_tag.dart`); fails fast on a mismatch and the workflow summary explicitly says "Version mismatch: release was not built." so it is not confused with an APK build failure. The same script is intended to be run locally before tagging (§3 step 9). Both manual and tag builds take the version from `pubspec.yaml`. |
-| Verifying the shipped artifacts carry the Cast containment | **Automatic**: on every release build (`android-release-build.yml`, `linux-desktop-build.yml` and `flatpak-build.yml`, before each artifact is uploaded) and again on the published assets during a stable publication (`publish-stable-release.yml`, which records every SHA-256 in the job summary). Local twin: `python3 scripts/verify_release_containment.py dist/*.apk dist/*.aab`. See [release-artifact-verification.md](release-artifact-verification.md). |
+| Verifying what the shipped artifacts cast with | **Automatic**: on every release build (`android-release-build.yml`, `linux-desktop-build.yml` and `flatpak-build.yml`, before each artifact is uploaded) and again on the published assets during a stable publication (`publish-stable-release.yml`, which records every SHA-256 in the job summary). Local twin: `python3 scripts/verify_release_cast.py dist/*.apk dist/*.aab`. See [release-artifact-verification.md](release-artifact-verification.md). |
 | Attaching APK/AAB to a Release | **Automatic** on a `v*` tag build. Alpha/beta/rc tags attach (debug- or release-signed) to a **pre-release**; stable tags attach **release-signed** assets to an existing Release only. There is no separate sponsor APK: the universal APK and the AAB carry the supporter palette. |
 | Linux `.tar.gz` build + attach to a Release | **Automatic**, via `workflow_dispatch` (`linux-desktop-build.yml` `release_tag` input, job `package-linux-release`) - see §4a. `publish-stable-release.yml` dispatches it for every stable release; `android-release-build.yml`'s `attach-release` job dispatches it for a directly-pushed alpha/beta/rc tag. Not wired to `push: tags` or `release: published` - a `GITHUB_TOKEN`-authored tag push/Release doesn't reliably start either. |
 | Linux `.flatpak` bundle build + attach to a Release | **Automatic** for stable releases, via `workflow_dispatch` (`flatpak-build.yml` `release_tag` input, job `package-flatpak-release`) - see §4b. `publish-stable-release.yml` dispatches it and waits for it. A directly-pushed alpha/beta/rc tag does not get one automatically. |
@@ -1010,7 +1009,7 @@ See [F-Droid readiness checklist](f-droid/readiness.md) for the broader F-Droid 
 - [docs/distribution/release-signing.md](release-signing.md) - signing keys, CI secrets,
   rotation.
 - [docs/distribution/release-artifact-verification.md](release-artifact-verification.md) -
-  checking a published artifact actually carries the Cast security containment,
+  checking that a published artifact casts through the agent,
   and the recorded digests per release.
 - [docs/distribution/f-droid/readiness.md](f-droid/readiness.md) - F-Droid submission checklist.
 - [docs/distribution/f-droid/build-recipe.md](f-droid/build-recipe.md) - F-Droid build recipe.

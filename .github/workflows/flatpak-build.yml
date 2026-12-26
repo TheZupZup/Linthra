@@ -45,7 +45,7 @@ on:
       - 'scripts/flatpak_updates_smoke.sh'
       - 'scripts/make_flatpak_smoke_manifest.py'
       - 'scripts/regenerate_flatpak_sources.sh'
-      - 'scripts/verify_release_containment.py'
+      - 'scripts/verify_release_cast.py'
       - 'test/tooling/check_flatpak_sources_test.py'
       - 'test/tooling/check_linux_runner_test.py'
       - 'test/tooling/check_linux_runner_quoted_permissions_test.py'
@@ -88,7 +88,7 @@ on:
       - 'scripts/flatpak_updates_smoke.sh'
       - 'scripts/make_flatpak_smoke_manifest.py'
       - 'scripts/regenerate_flatpak_sources.sh'
-      - 'scripts/verify_release_containment.py'
+      - 'scripts/verify_release_cast.py'
       - 'test/tooling/check_flatpak_sources_test.py'
       - 'test/tooling/check_linux_runner_test.py'
       - 'test/tooling/check_linux_runner_quoted_permissions_test.py'
@@ -530,7 +530,7 @@ jobs:
     steps:
       # The released tag, for the two things that must come from the tree the
       # bundle was built from: the manifest the bundle is checked against, and
-      # the Cast containment message the verifier looks for.
+      # what the verifier looks for in it.
       - name: Checkout the released tag
         uses: actions/checkout@v7
         with:
@@ -608,29 +608,29 @@ jobs:
             --arch x86_64 \
             --manifest flatpak/io.github.thezupzup.linthra.yml
 
-      # Casting is withheld from shipped builds while a reported security issue
-      # is resolved (lib/core/services/cast/cast_containment.dart). The Android
-      # and Linux release builds make this same check on their artifacts before
-      # uploading them; this is the Flatpak's, and it runs *before* the upload
-      # for the same reason: the Release is already public, so an artifact that
-      # fails must never become downloadable from it. Fails closed; see the
-      # script's docstring for what it can and cannot see.
-      - name: Verify the bundle carries the Cast containment
+      # Reads back what the bundle casts with, as the Android and Linux release
+      # builds do. It runs *before* the upload for the same reason: the Release
+      # is already public, so an artifact that fails must never become
+      # downloadable from it. Fails closed; see the script's docstring for what
+      # it can and cannot see.
+      - name: Verify what the bundle casts with
         env:
           BUNDLE_NAME: ${{ needs.build-flatpak.outputs.bundle_name }}
         run: |
           set -euo pipefail
 
-          source_file="lib/core/services/cast/cast_containment.dart"
-
-          if [ ! -f "$source_file" ] || ! grep -q 'static const String userMessage' "$source_file"; then
-            echo "::warning::This tag predates the Cast containment, so its bundle carries nothing to check. See docs/distribution/release-artifact-verification.md."
+          # A tag from before v0.2.6 has nothing to check. Every other one is,
+          # with this workflow's own script against that tag's tree, so an old
+          # tag is never a way to attach an unverified asset.
+          if [ ! -f lib/core/services/cast/agent_cast_transport.dart ] &&
+            [ ! -f lib/core/services/cast/cast_containment.dart ]; then
+            echo "::warning::This tag is from before v0.2.6, so its bundle carries nothing to check. See docs/distribution/release-artifact-verification.md."
             exit 0
           fi
 
-          python3 .release-tooling/scripts/verify_release_containment.py \
-            --containment-source "$source_file" \
-            --json "$RUNNER_TEMP/flatpak-containment.json" \
+          python3 .release-tooling/scripts/verify_release_cast.py \
+            --tree . \
+            --json "$RUNNER_TEMP/flatpak-record.json" \
             "bundle/$BUNDLE_NAME"
 
       - name: Attach the bundle to the GitHub Release
@@ -661,7 +661,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          record="$RUNNER_TEMP/flatpak-containment.json"
+          record="$RUNNER_TEMP/flatpak-record.json"
           {
             echo "### Flatpak bundle attached to $RELEASE_TAG"
             echo

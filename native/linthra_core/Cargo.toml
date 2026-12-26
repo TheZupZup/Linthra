@@ -45,6 +45,10 @@ ring = "0.17"
 # engine, whatever its system has or lacks.
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
 
+[target.'cfg(unix)'.dependencies]
+# shutdown(2), for the Cast relay to stop listening (src/cast/relay.rs).
+libc = "0.2"
+
 [target.'cfg(target_os = "android")'.dependencies]
 # The JNI handles rustls-platform-verifier needs to reach Android's trust
 # manager; the same version it uses.

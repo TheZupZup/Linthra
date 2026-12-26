@@ -395,7 +395,7 @@ void main() {
 
       // Default cast backend is unavailable, so the (honest) cast glyph shows.
       expect(find.byIcon(Icons.cast), findsOneWidget);
-      expect(find.byTooltip('Cast (coming soon)'), findsOneWidget);
+      expect(find.byTooltip('Cast (not available here)'), findsOneWidget);
     });
 
     testWidgets('cast button opens an honest unavailable sheet',

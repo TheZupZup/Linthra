@@ -1,23 +1,16 @@
 # Design
 
-Designs for work that is not shipped yet. Each page says what would have to
-be true, and how it would be built, before the feature lands. What already
-ships is described in [features](../features/README.md).
+How the parts that need explaining were designed, and designs for work that is
+not shipped yet. What already ships is described in
+[features](../features/README.md).
 
-## Bringing casting back
-
-Casting is switched off in shipped builds while a reported security issue is
-resolved (see [Cast](../features/cast.md)). These pages are the plan for
-turning it back on safely.
+## Shipped
 
 | Document | What it covers |
 | --- | --- |
-| [Receiver trust](cast-receiver-trust.md) | What has to be true before casting comes back |
-| [Hardened design](cast-hardened.md) | How casting could work again |
-| [Media access](cast-media-access.md) | What a cast handoff lets the receiving device fetch, and nothing more |
-| [Cast client](cast-client.md) | The Cast client built into the repository |
+| [Cast agent](cast-agent.md) | How casting works without a Chromecast seeing your server or login, and how a device is checked |
 
-## Servers
+## Not shipped yet
 
 | Document | What it covers |
 | --- | --- |

@@ -43,10 +43,11 @@ access and no Flutter or Android toolchain.
 | No committed keys, tokens or private data, and no real server URLs or home paths in diagnostics fixtures | Every pull request | `./scripts/check_secrets.sh` | [Development](docs/development/setup.md#privacy-guardrails) |
 | Every Flatpak sandbox permission has a written reason, and nothing broader than listed is granted | Every pull request | `python3 scripts/check_flatpak_permissions.py` | [flatpak-permissions.md](docs/audits/flatpak-permissions.md) |
 | New network-capable code, and changes to Android permissions or the network security config, need an owner's review | Every pull request | `python3 scripts/check_pr_security_surface.py --base <sha> --head <sha> --report out.md` | [pr-security-guard.md](docs/audits/pr-security-guard.md) |
-| Release APKs, AABs, the Linux tarball and the Flatpak bundle are checked after they are built, and their SHA-256 is recorded | Every release | `python3 scripts/verify_release_containment.py <downloaded release files>` | [release-artifact-verification.md](docs/distribution/release-artifact-verification.md) |
+| Release APKs, AABs, the Linux tarball and the Flatpak bundle are checked after they are built, and their SHA-256 is recorded | Every release | `python3 scripts/verify_release_cast.py <downloaded release files>` | [release-artifact-verification.md](docs/distribution/release-artifact-verification.md) |
 
-The last row checks the built artifacts for the Cast security containment, not
-for privacy as such. It is listed because it is the one check that already reads
+The last row checks that the built artifacts cast through the
+[cast agent](docs/design/cast-agent.md), which keeps your server's address and
+login away from the Chromecast. It is also the one check that already reads
 the binary users install, and the planned APK privacy report builds on it.
 
 ## Checked by hand
@@ -67,10 +68,11 @@ automated, so they are only as current as that review.
   plays the URLs it is given.
 - **The native libraries have no networking.** `native/` (Rust and C++)
   declares no network crates or libraries and makes no network calls.
-- **Casting sends nothing.** Casting is switched off in shipped builds (see
-  [cast.md](docs/features/cast.md)), so there is no Cast discovery or Cast traffic at
-  all. The release artifact check above confirms the Cast code is absent from
-  the compiled app.
+- **A Chromecast gets no server address and no login.** Only when you pick one,
+  and only once it proved to be genuine, it gets an address on your phone for
+  the music and the cover, with the title, artist and album it shows. See
+  [cast.md](docs/features/cast.md). The agent's tests check everything a device
+  receives for the login and the server's address. (Reviewed 2026-12-26.)
 - **Links are links.** The project, privacy policy, sponsor and bug report links
   open in your browser when tapped, and the support address opens a draft in
   your mail app. Nothing is submitted or sent for you.

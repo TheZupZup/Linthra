@@ -1,6 +1,6 @@
 # Linthra Privacy Policy
 
-Last updated: 2026-10-18
+Last updated: 2026-12-26
 
 Linthra is an open-source Android music player focused on local music and user-controlled self-hosted music libraries.
 
@@ -46,6 +46,12 @@ Apart from the servers you configure, Linthra contacts three outside services, a
 - **Plex sign-in (plex.tv).** If you choose "Connect with Plex", Linthra talks to plex.tv, Plex's account service, to create a sign-in code, wait for you to approve it on the Plex page that opens in your browser, and then list the servers and Plex Home users on your account. Nothing contacts plex.tv at startup or in the background. Signing in with a server address and token instead does not use plex.tv at all.
 - **GitHub Sponsors check (builds with GitHub sign-in only).** The universal release APK (the one attached to GitHub Releases) and the Google Play bundle can unlock a supporter color palette. If you choose "Connect GitHub", Linthra uses GitHub's device sign-in (github.com) and then asks GitHub's API (api.github.com) whether your account sponsors the project. Once you have signed in, that check runs again each time the app starts, until you disconnect. The F-Droid, Flatpak and per-architecture APK builds do not include GitHub sign-in and never contact GitHub on their own; neither does any build until you choose to connect.
 - **LRCLIB lyrics (lrclib.net), off by default.** If you turn on "Find synced lyrics online" (Settings, Music & playback, Lyrics), Linthra asks LRCLIB, a free community lyrics database, for the lyrics of a song that has none of its own (no `.lrc` file beside it and none from its server). It does so on its own while the lyrics view is open, once per song as songs change; it never looks up your library in bulk. The request carries the song's title, artist, album and length, and a User-Agent naming Linthra and its version. Like any web request it also reveals your IP address to LRCLIB. Nothing else is sent: no account, server address, file path or device identifier. Answers, including "no lyrics found", are kept in the app's cache folder so a song is not asked about again for a while, and "Clear saved lyrics" deletes them. LRCLIB is not run by Linthra and publishes no privacy policy or retention terms, so what it logs is unknown. Turning the switch off stops all requests.
+
+## Casting
+
+Linthra looks for Cast devices on your network only while you have the cast sheet open. The device you pick gets the title, artist, album, length and cover of what is playing, which it shows, and an address on your phone where it gets the music from. It never gets your server's address, your account or your login: Linthra passes the music on. The device runs Google's software, and Linthra does not know what that reports to Google. Casting itself does not go through any Linthra or Google server.
+
+## Links
 
 Links in the app, such as the project page, the privacy policy or the prefilled bug report, open in your browser when you tap them. Linthra does not fetch them itself.
 

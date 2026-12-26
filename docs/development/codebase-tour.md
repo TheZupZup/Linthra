@@ -126,30 +126,26 @@ Cast lives in two places: the seam in `lib/core/services/cast/` and the UI in
 `lib/features/player/cast/`. As with playback, the UI only touches an
 interface - `CastService` (`cast_service.dart`) - and renders a `CastState`.
 
-- **`DefaultCastService`** (`default_cast_service.dart`) owns discovery,
-  session lifecycle, and the hand-off when the playing track changes.
-- **`ChromecastCastTransport`** (`chromecast_cast_transport.dart`) is the thin
-  layer that actually speaks the Cast protocol (mDNS discovery, the TLS
-  session). It's pure Dart - no Google Play Services.
-- **`CastMediaResolver`** turns a track into a castable media item.
+- **`DefaultCastService`** (`default_cast_service.dart`) decides what plays: the
+  hand-off when connecting, when the track changes, and back to the phone.
+- **The cast agent** (`native/linthra_core/src/cast/`, reached through
+  `AgentCastTransport`) is the only code that talks to a device. It checks that
+  the device is genuine and serves it the music, so the server's address and
+  the login never leave the phone.
+- **`CastDiscovery`** finds devices (mDNS through `bonsoir`).
+- **`CastMediaResolver`** turns a track into its stream and cover address.
   `RoutingCastMediaResolver` dispatches to `jellyfin_cast_media_resolver.dart`
-  or `subsonic_cast_media_resolver.dart`. `CastLoadMessage` builds the Cast v2
-  `LOAD` payload.
+  or `subsonic_cast_media_resolver.dart`.
 - On platforms without Cast, `UnavailableCastService` is bound instead, so the
   rest of the app doesn't special-case it.
 
-**What's sent to the receiver:** the authenticated stream URL plus display
-metadata (title, artist, album, and - for Jellyfin - a token-free artwork URL).
-That's it. The receiver never sees your queue, your other tracks, or app state.
-
-**Token rules (read this before touching Cast).** The stream URL carries the
-credential, and it is minted on demand at cast time and lives *only* on the
-`CastMedia` object handed to the transport. It is never written to `CastState`,
-never logged, never persisted. `CastMedia.toString()` deliberately redacts the
-URL down to `scheme://host/path` so it's safe to interpolate into a log line.
-Subsonic cover-art URLs embed the credential, so Subsonic artwork is
-intentionally *omitted* from the cast payload rather than leaked. Full picture:
-[cast.md](../features/cast.md).
+**Token rules (read this before touching Cast).** The stream address carries the
+credential. It is made on demand at cast time, lives only on the `CastMedia`
+handed to the agent, and is never logged, stored or put in `CastState`.
+`CastMedia.toString()` leaves it out. The device gets an address on the phone
+instead, for covers too. Never add a way around the agent: a test keeps the
+Cast protocol out of `lib/`. Full picture: [cast.md](../features/cast.md) and
+[cast-agent.md](../design/cast-agent.md).
 
 ## Providers (where your music comes from)
 

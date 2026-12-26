@@ -1,0 +1,82 @@
+//! Casting to a Chromecast, or anything else that speaks Google Cast, without
+//! telling it (or Google) who the user is.
+//!
+//! [agent] is the whole of it: it connects to a receiver, makes it prove it is
+//! a genuine Cast device ([device_auth]), starts Google's stock player on it,
+//! and hands that player addresses on this device instead of the music
+//! server's ([relay]). No Google library or Play Services is involved.
+//!
+//! docs/features/cast.md says what a receiver does and doesn't learn;
+//! docs/design/cast-agent.md how it is checked.
+
+pub mod agent;
+#[cfg(test)]
+mod agent_test;
+mod certificate;
+mod der;
+mod device_auth;
+#[cfg(test)]
+mod device_auth_test;
+mod proto;
+mod relay;
+mod revocation;
+pub mod session;
+#[cfg(test)]
+mod session_test;
+#[cfg(test)]
+mod testing;
+mod wire;
+
+/// Everything a device can send, for `fuzz/fuzz_targets/cast_device.rs`. Built
+/// only when `cargo fuzz` builds the crate (`--cfg fuzzing`).
+#[cfg(fuzzing)]
+pub mod fuzz {
+    use super::certificate::Certificate;
+    use super::device_auth::{self, GOOGLE};
+    use super::revocation::{Revoked, SHIPPED_AT};
+    use super::session::{Command, Item, Session};
+
+    /// `data` as each thing a stranger gets read before it has proved
+    /// anything: its certificate, its proof, its list of revoked devices and
+    /// its first bytes.
+    pub fn stranger(data: &[u8]) {
+        let _ = Certificate::parse(data);
+        let _ = Revoked::read(data, GOOGLE.revocation, SHIPPED_AT);
+        let peer = GOOGLE.devices[0];
+        if let Ok(certificate) = Certificate::parse(peer) {
+            let now = certificate.not_after - 1;
+            let _ = device_auth::verify(data, &[7; 16], peer, &GOOGLE, now);
+        }
+        let mut session = Session::new(&GOOGLE, peer.to_vec(), [7; 16], None, 0);
+        session.received(data, 1);
+        while session.next_event().is_some() {}
+    }
+
+    /// Each line of `text` as one message from a device that proved itself,
+    /// with something to do in between.
+    pub fn genuine(text: &str) {
+        let mut session = Session::proven(&GOOGLE);
+        for (at, line) in text.lines().enumerate() {
+            let now = at as u64 * 700;
+            session.hear(line, now);
+            let item = Item {
+                id: at as u64,
+                url: "http://phone.test/1".into(),
+                ..Item::default()
+            };
+            let command = match at % 7 {
+                0 => Command::Load(item),
+                1 => Command::Pause,
+                2 => Command::Seek(now),
+                3 => Command::Play,
+                4 => Command::Load(item),
+                5 => Command::Refresh,
+                _ => Command::Clear,
+            };
+            session.command(command, now);
+            session.tick(session.deadline());
+            let _ = session.take_output();
+            while session.next_event().is_some() {}
+        }
+    }
+}
