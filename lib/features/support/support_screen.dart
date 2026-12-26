@@ -7,6 +7,7 @@ import '../../core/models/github_device_authorization.dart';
 import '../../core/models/github_sponsor_status.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_context.dart';
+import '../../shared/widgets/settings_card_title.dart';
 import 'github_sponsor_controller.dart';
 import 'github_sponsor_unlock_dialog.dart';
 import 'support_action.dart';
@@ -83,7 +84,7 @@ class _IntroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     return Card(
       child: Padding(
@@ -91,23 +92,8 @@ class _IntroCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  Icons.favorite_outline,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    context.l10n.supportFree,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.favorite_outline, title: context.l10n.supportFree),
             const SizedBox(height: AppSpacing.sm),
             Text(
               context.l10n.supportOptional,
@@ -165,7 +151,7 @@ class _SupportUse extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -238,12 +224,12 @@ class _SupportActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     switch (action.kind) {
       case SupportActionKind.externalLink:
         return ListTile(
-          leading: Icon(action.icon, color: theme.colorScheme.primary),
+          leading: Icon(action.icon),
           title: Text(supportActionTitle(context.l10n, action)),
           subtitle: Text(supportActionDescription(context.l10n, action)),
           trailing: Icon(Icons.open_in_new, size: 18, color: muted),
@@ -270,7 +256,7 @@ class _CoreFeaturesNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

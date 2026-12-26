@@ -7,6 +7,7 @@ import '../../../core/diagnostics/playback_failure_report.dart';
 import '../../../core/models/playback_failure.dart';
 import '../../../core/models/track.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
 import '../playback_failure_details_providers.dart';
 import 'playback_error_notice.dart';
 
@@ -139,6 +140,7 @@ class _PlaybackFailureDetailsSheetState
           Text(details.nextStep, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.lg),
           FilledButton.tonalIcon(
+            style: neutralButtonStyle(context),
             key: PlaybackFailureDetailsSheet.copyKey,
             onPressed: _copying ? null : _copy,
             icon: Icon(outcome == _CopyOutcome.copied

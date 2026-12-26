@@ -12,6 +12,7 @@ import '../../shared/layout/adaptive_layout.dart';
 import '../../shared/scroll/horizontal_wheel_scroll.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
+import '../../shared/widgets/neutral_button_style.dart';
 import 'audiobooks_library_controller.dart';
 import 'audiobooks_library_state.dart';
 
@@ -209,6 +210,7 @@ class _ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             FilledButton.tonalIcon(
+              style: neutralButtonStyle(context),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_outlined),
               label: Text(context.l10n.providerTryAgain),

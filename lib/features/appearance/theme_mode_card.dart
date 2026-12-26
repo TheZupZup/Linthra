@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/dimens.dart';
 import '../../core/models/theme_mode_preference.dart';
 import '../../l10n/l10n_context.dart';
+import '../../shared/widgets/settings_card_title.dart';
 import 'appearance_labels.dart';
 import 'theme_mode_controller.dart';
 
@@ -24,23 +25,9 @@ class ThemeModeCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  Icons.contrast_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    context.l10n.appearanceCardTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.contrast_outlined,
+                title: context.l10n.appearanceCardTitle),
             const SizedBox(height: AppSpacing.sm),
             Text(
               selected == ThemeModePreference.system

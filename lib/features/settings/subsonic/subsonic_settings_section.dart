@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/dimens.dart';
 import '../../../core/sources/music_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/remote_library_refresher.dart';
 import 'subsonic_settings_controller.dart';
 import 'subsonic_settings_state.dart';
@@ -135,19 +137,14 @@ class _SubsonicSettingsSectionState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.dns_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.providerSubsonicName,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.dns_outlined,
+                title: context.l10n.providerSubsonicName),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.providerSubsonicIntro(passwordNote),
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -365,7 +362,7 @@ class _ConnectedView extends StatelessWidget {
                     Text(
                       context.l10n.providerSignedInLegacy,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   if (state.baseUrl != null)
@@ -374,8 +371,7 @@ class _ConnectedView extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   if (state.serverVersion != null &&
@@ -383,8 +379,7 @@ class _ConnectedView extends StatelessWidget {
                     Text(
                       '${state.productLabel} ${state.serverVersion}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -394,6 +389,7 @@ class _ConnectedView extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         FilledButton.tonalIcon(
+          style: neutralButtonStyle(context),
           onPressed: onSync,
           icon: syncState.isSyncing
               ? const SizedBox.square(
@@ -450,7 +446,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color color =
-        isError ? theme.colorScheme.error : theme.colorScheme.primary;
+        isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

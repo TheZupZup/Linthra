@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
 import '../source/provider_summary_cards.dart';
 import 'audiobookshelf_settings_controller.dart';
 import 'audiobookshelf_settings_section.dart';
@@ -69,14 +70,14 @@ class AudiobookshelfProviderCard extends ConsumerWidget {
               // than to the Settings hub. It sits here only until Audiobooks
               // gets its own navigation destination, its own change agreed
               // on the tracking issue.
-              FilledButton(
+              FilledButton.tonal(
+                style: neutralButtonStyle(context),
                 onPressed: () => context.push(AppRoutes.audiobooks),
                 child: Text(context.l10n.providerBrowse),
               ),
             ]
           : <Widget>[
-              FilledButton(
-                  onPressed: manage, child: Text(context.l10n.providerConnect)),
+              ProviderConnectButton(onPressed: manage),
             ],
     );
   }

@@ -118,7 +118,10 @@ class _Header extends StatelessWidget {
 
     return Row(
       children: <Widget>[
-        Icon(Icons.color_lens_outlined, color: theme.colorScheme.primary),
+        Icon(
+          Icons.color_lens_outlined,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
@@ -344,7 +347,7 @@ class _LockExplanation extends StatelessWidget {
         Icon(
           Icons.lock_outline,
           size: 20,
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+          color: theme.colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(

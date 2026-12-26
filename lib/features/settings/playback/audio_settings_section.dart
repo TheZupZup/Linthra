@@ -5,6 +5,7 @@ import '../../../app/dimens.dart';
 import '../../../core/models/audio_output_device.dart';
 import '../../../data/repositories/audio_output_device_service_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'audio_output_controller.dart';
 import 'normalize_volume_controller.dart';
 
@@ -49,7 +50,7 @@ class _AudioSettingsSectionState extends ConsumerState<AudioSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final bool canRoute =
         ref.watch(audioOutputDeviceServiceProvider).isSupported;
 
@@ -64,16 +65,9 @@ class _AudioSettingsSectionState extends ConsumerState<AudioSettingsSection> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.speaker_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  context.l10n.settingsAudio,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.speaker_outlined,
+                title: context.l10n.settingsAudio),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.settingsNormalizeIntro,
@@ -99,7 +93,7 @@ class _OutputSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     final AsyncValue<AudioOutputSettingsState> async =
         ref.watch(audioOutputControllerProvider);
     final AudioOutputSettingsState state =
@@ -157,7 +151,7 @@ class _OutputSettings extends ConsumerWidget {
           _Note(
             icon: Icons.info_outline,
             text: context.l10n.settingsAudioSavedMissing,
-            color: theme.colorScheme.tertiary,
+            color: muted,
           ),
         ],
         if (state.selectionFailed) ...<Widget>[
@@ -220,7 +214,7 @@ class _OutputPicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     if (state.devices.isEmpty) {
       return Text(

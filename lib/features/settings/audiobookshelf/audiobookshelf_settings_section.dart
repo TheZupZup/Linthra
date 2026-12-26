@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/dimens.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import 'audiobookshelf_settings_controller.dart';
 import 'audiobookshelf_settings_state.dart';
 
@@ -134,20 +136,14 @@ class _AudiobookshelfSettingsSectionState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.headphones_outlined,
-                    color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.providerAbsName,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.headphones_outlined,
+                title: context.l10n.providerAbsName),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.providerAbsIntro,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -276,7 +272,7 @@ class _ConnectedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -318,6 +314,7 @@ class _ConnectedView extends StatelessWidget {
         _LibrariesView(state: state),
         const SizedBox(height: AppSpacing.sm),
         FilledButton.tonalIcon(
+          style: neutralButtonStyle(context),
           onPressed: onRefreshLibraries,
           icon: state.isLoadingLibraries
               ? const SizedBox.square(
@@ -352,7 +349,7 @@ class _LibrariesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     if (state.libraries.isEmpty) {
       return Text(
@@ -426,7 +423,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color color =
-        isError ? theme.colorScheme.error : theme.colorScheme.primary;
+        isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

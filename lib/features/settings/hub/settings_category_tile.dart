@@ -10,6 +10,7 @@ class SettingsCategoryTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.iconColor,
   });
 
   final IconData icon;
@@ -17,23 +18,17 @@ class SettingsCategoryTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Null for the quiet colour every list row's icon has.
+  final Color? iconColor;
+
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-        ),
-        child: Icon(icon, color: colors.primary),
-      ),
+      leading: Icon(icon, color: iconColor),
       title: Text(title),
       subtitle: Text(
         subtitle,

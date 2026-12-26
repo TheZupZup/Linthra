@@ -5,6 +5,7 @@ import '../../../app/dimens.dart';
 import '../../../core/sources/local/folder_location.dart';
 import '../../../core/sources/local/local_scan_report.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/neutral_button_style.dart';
 import '../../library/local_scan_report_provider.dart';
 import '../../library/selected_folder_controller.dart';
 import '../jellyfin/jellyfin_settings_controller.dart';
@@ -96,7 +97,7 @@ class ProviderSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
 
     return Card(
       // The card's text already merges into its tap target, so it announces as
@@ -119,7 +120,7 @@ class ProviderSummaryCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    _LeadingIcon(icon: icon),
+                    Icon(icon, color: muted),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
@@ -176,28 +177,8 @@ class ProviderSummaryCard extends StatelessWidget {
   }
 }
 
-/// The rounded, tinted glyph at the start of a card.
-class _LeadingIcon extends StatelessWidget {
-  const _LeadingIcon({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-      ),
-      child: Icon(icon, color: theme.colorScheme.primary),
-    );
-  }
-}
-
-/// A small status dot plus its label, coloured by [tone].
+/// A small status dot plus its label. Only the dot takes [tone]'s colour,
+/// unless something is wrong.
 class _StatusLine extends StatelessWidget {
   const _StatusLine({required this.label, required this.tone});
 
@@ -207,25 +188,28 @@ class _StatusLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color color = switch (tone) {
-      ProviderStatusTone.positive => theme.colorScheme.primary,
-      ProviderStatusTone.neutral =>
-        theme.colorScheme.onSurface.withValues(alpha: 0.6),
-      ProviderStatusTone.error => theme.colorScheme.error,
+    final ColorScheme colors = theme.colorScheme;
+    final (Color dot, Color text) = switch (tone) {
+      ProviderStatusTone.positive => (colors.primary, colors.onSurface),
+      ProviderStatusTone.neutral => (
+          colors.onSurfaceVariant,
+          colors.onSurfaceVariant,
+        ),
+      ProviderStatusTone.error => (colors.error, colors.error),
     };
     return Row(
       children: <Widget>[
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
         ),
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(
             label,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: color,
+              color: text,
               fontWeight: FontWeight.w600,
             ),
             maxLines: 1,
@@ -286,6 +270,25 @@ class _ActionRow extends StatelessWidget {
   }
 }
 
+/// The "Connect" button common to every card that has no server yet.
+///
+/// Neutral, because these cards come in a row and none of them is the page's
+/// main action.
+class ProviderConnectButton extends StatelessWidget {
+  const ProviderConnectButton({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.tonal(
+      style: neutralButtonStyle(context),
+      onPressed: onPressed,
+      child: Text(context.l10n.providerConnect),
+    );
+  }
+}
+
 /// The trailing "Manage" button common to every connected card.
 class _ManageButton extends StatelessWidget {
   const _ManageButton({required this.onPressed});
@@ -320,6 +323,7 @@ class _BusyTonalButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FilledButton.tonalIcon(
+      style: neutralButtonStyle(context),
       onPressed: onPressed,
       icon: busy
           ? const SizedBox.square(
@@ -424,8 +428,7 @@ class JellyfinProviderCard extends ConsumerWidget {
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[
-              FilledButton(
-                  onPressed: manage, child: Text(context.l10n.providerConnect)),
+              ProviderConnectButton(onPressed: manage),
             ],
     );
   }
@@ -491,8 +494,7 @@ class SubsonicProviderCard extends ConsumerWidget {
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[
-              FilledButton(
-                  onPressed: manage, child: Text(context.l10n.providerConnect)),
+              ProviderConnectButton(onPressed: manage),
             ],
     );
   }
@@ -561,8 +563,7 @@ class PlexProviderCard extends ConsumerWidget {
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[
-              FilledButton(
-                  onPressed: manage, child: Text(context.l10n.providerConnect)),
+              ProviderConnectButton(onPressed: manage),
             ],
     );
   }
@@ -648,7 +649,8 @@ class LocalMusicProviderCard extends ConsumerWidget {
               _ManageButton(onPressed: manage),
             ]
           : <Widget>[
-              FilledButton.icon(
+              FilledButton.tonalIcon(
+                style: neutralButtonStyle(context),
                 onPressed: action.busy ? null : controller.pickFolder,
                 icon: const Icon(Icons.create_new_folder_outlined),
                 label: Text(context.l10n.providerSelectFolder),

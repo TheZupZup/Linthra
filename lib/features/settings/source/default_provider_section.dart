@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/dimens.dart';
 import '../../../core/sources/music_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/selected_folder_controller.dart';
 import '../../library/source_preference_controller.dart';
 import '../jellyfin/jellyfin_settings_controller.dart';
@@ -55,7 +56,7 @@ class DefaultProviderSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     if (!isOffered(ref)) return const SizedBox.shrink();
     final String? selected = ref.watch(defaultProviderControllerProvider);
     final Set<String> connected = ref.watch(connectedMusicSourceIdsProvider);
@@ -105,15 +106,9 @@ class DefaultProviderSettingsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.library_music_outlined,
-                    color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Text(context.l10n.providerDefaultSource,
-                    style: theme.textTheme.titleMedium),
-              ],
-            ),
+            SettingsCardTitle(
+                icon: Icons.library_music_outlined,
+                title: context.l10n.providerDefaultSource),
             const SizedBox(height: AppSpacing.xs),
             Text(
               context.l10n.providerDefaultSourceHint,
