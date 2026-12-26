@@ -33,6 +33,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:linthra/core/models/playback_source.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/native/linthra_bridge.dart';
 import 'package:linthra/core/services/linux_playback_controller.dart';
 import 'package:linthra/core/sources/local/cue_track_uri.dart';
 
@@ -91,6 +92,8 @@ Future<void> main() async {
   JustAudioMediaKit.mpvProperties = <String, String>{'ao': config.audioOutput};
 
   WidgetsFlutterBinding.ensureInitialized();
+  // The player decides in the Rust core, which main() starts in the app.
+  await LinthraBridgeLoader.ensureReady();
 
   final Directory directory =
       await Directory.systemTemp.createTemp('linthra_linux_audio_smoke_');
