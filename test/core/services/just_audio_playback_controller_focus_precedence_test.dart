@@ -315,16 +315,7 @@ void main() {
       await tester.pump();
       expect(
         setup.player.volumes.last,
-        closeTo(
-          JustAudioPlaybackController.engineVolumeFor(
-            _a,
-            normalizeVolume: false,
-            volume: 0.5,
-            muted: false,
-            ducked: true,
-          ),
-          1e-9,
-        ),
+        closeTo(0.5 * 0.3, 1e-9),
         reason: 'the duck attenuates the chosen level',
       );
 

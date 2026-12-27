@@ -30,6 +30,7 @@ import 'api/mpris.dart';
 import 'api/offline_files.dart';
 import 'api/play_reports.dart';
 import 'api/playback_policy.dart';
+import 'api/player_desk.dart';
 import 'api/playlist_book.dart';
 import 'api/playlists.dart';
 import 'api/plex.dart';
@@ -85,6 +86,9 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_OfflineDraftPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraftPtr;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_PlayerDeskPtr =>
+      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDeskPtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_PlaylistBookPtr => wire
@@ -167,6 +171,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  PlayerDesk
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          dynamic raw);
+
+  @protected
   PlaylistBook
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           dynamic raw);
@@ -232,6 +241,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  PlayerDesk
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          dynamic raw);
+
+  @protected
   PlaylistBook
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           dynamic raw);
@@ -292,6 +306,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  PlayerDesk
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          dynamic raw);
+
+  @protected
   QuickSearchIndex
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerQuickSearchIndex(
           dynamic raw);
@@ -349,6 +368,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineDraft
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
+          dynamic raw);
+
+  @protected
+  PlayerDesk
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
           dynamic raw);
 
   @protected
@@ -546,6 +570,24 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   OfflineFaults dco_decode_box_autoadd_offline_faults(dynamic raw);
+
+  @protected
+  PdAim dco_decode_box_autoadd_pd_aim(dynamic raw);
+
+  @protected
+  PdDue dco_decode_box_autoadd_pd_due(dynamic raw);
+
+  @protected
+  PdMoment dco_decode_box_autoadd_pd_moment(dynamic raw);
+
+  @protected
+  PdPolicy dco_decode_box_autoadd_pd_policy(dynamic raw);
+
+  @protected
+  PdRecovery dco_decode_box_autoadd_pd_recovery(dynamic raw);
+
+  @protected
+  PdView dco_decode_box_autoadd_pd_view(dynamic raw);
 
   @protected
   PlChanged dco_decode_box_autoadd_pl_changed(dynamic raw);
@@ -919,6 +961,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<PageTrackInput> dco_decode_list_page_track_input(dynamic raw);
 
   @protected
+  List<PdStep> dco_decode_list_pd_step(dynamic raw);
+
+  @protected
   List<PlAsk> dco_decode_list_pl_ask(dynamic raw);
 
   @protected
@@ -965,6 +1010,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<Positions> dco_decode_list_positions(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_i_32_loose(dynamic raw);
 
   @protected
   Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
@@ -1240,6 +1288,21 @@ abstract class LinthraBridgeApiImplPlatform
   OfflineFaults? dco_decode_opt_box_autoadd_offline_faults(dynamic raw);
 
   @protected
+  PdAim? dco_decode_opt_box_autoadd_pd_aim(dynamic raw);
+
+  @protected
+  PdDue? dco_decode_opt_box_autoadd_pd_due(dynamic raw);
+
+  @protected
+  PdPolicy? dco_decode_opt_box_autoadd_pd_policy(dynamic raw);
+
+  @protected
+  PdRecovery? dco_decode_opt_box_autoadd_pd_recovery(dynamic raw);
+
+  @protected
+  PdView? dco_decode_opt_box_autoadd_pd_view(dynamic raw);
+
+  @protected
   PlChanged? dco_decode_opt_box_autoadd_pl_changed(dynamic raw);
 
   @protected
@@ -1307,6 +1370,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<LyricsLine>? dco_decode_opt_list_lyrics_line(dynamic raw);
 
   @protected
+  List<PdStep>? dco_decode_opt_list_pd_step(dynamic raw);
+
+  @protected
   List<PlNext>? dco_decode_opt_list_pl_next(dynamic raw);
 
   @protected
@@ -1338,6 +1404,51 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PageTrackInput dco_decode_page_track_input(dynamic raw);
+
+  @protected
+  PdAim dco_decode_pd_aim(dynamic raw);
+
+  @protected
+  PdDue dco_decode_pd_due(dynamic raw);
+
+  @protected
+  PdFailure dco_decode_pd_failure(dynamic raw);
+
+  @protected
+  PdFailureKind dco_decode_pd_failure_kind(dynamic raw);
+
+  @protected
+  PdMoment dco_decode_pd_moment(dynamic raw);
+
+  @protected
+  PdOffers dco_decode_pd_offers(dynamic raw);
+
+  @protected
+  PdPolicy dco_decode_pd_policy(dynamic raw);
+
+  @protected
+  PdProcessing dco_decode_pd_processing(dynamic raw);
+
+  @protected
+  PdRecovery dco_decode_pd_recovery(dynamic raw);
+
+  @protected
+  PdRepeat dco_decode_pd_repeat(dynamic raw);
+
+  @protected
+  PdStatus dco_decode_pd_status(dynamic raw);
+
+  @protected
+  PdStep dco_decode_pd_step(dynamic raw);
+
+  @protected
+  PdStepKind dco_decode_pd_step_kind(dynamic raw);
+
+  @protected
+  PdView dco_decode_pd_view(dynamic raw);
+
+  @protected
+  PdWake dco_decode_pd_wake(dynamic raw);
 
   @protected
   PlAddPlan dco_decode_pl_add_plan(dynamic raw);
@@ -1715,6 +1826,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  PlayerDesk
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          SseDeserializer deserializer);
+
+  @protected
   PlaylistBook
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           SseDeserializer deserializer);
@@ -1780,6 +1896,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  PlayerDesk
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          SseDeserializer deserializer);
+
+  @protected
   PlaylistBook
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           SseDeserializer deserializer);
@@ -1840,6 +1961,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  PlayerDesk
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          SseDeserializer deserializer);
+
+  @protected
   QuickSearchIndex
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerQuickSearchIndex(
           SseDeserializer deserializer);
@@ -1897,6 +2023,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineDraft
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
+          SseDeserializer deserializer);
+
+  @protected
+  PlayerDesk
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
           SseDeserializer deserializer);
 
   @protected
@@ -2108,6 +2239,24 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   OfflineFaults sse_decode_box_autoadd_offline_faults(
       SseDeserializer deserializer);
+
+  @protected
+  PdAim sse_decode_box_autoadd_pd_aim(SseDeserializer deserializer);
+
+  @protected
+  PdDue sse_decode_box_autoadd_pd_due(SseDeserializer deserializer);
+
+  @protected
+  PdMoment sse_decode_box_autoadd_pd_moment(SseDeserializer deserializer);
+
+  @protected
+  PdPolicy sse_decode_box_autoadd_pd_policy(SseDeserializer deserializer);
+
+  @protected
+  PdRecovery sse_decode_box_autoadd_pd_recovery(SseDeserializer deserializer);
+
+  @protected
+  PdView sse_decode_box_autoadd_pd_view(SseDeserializer deserializer);
 
   @protected
   PlChanged sse_decode_box_autoadd_pl_changed(SseDeserializer deserializer);
@@ -2518,6 +2667,9 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<PdStep> sse_decode_list_pd_step(SseDeserializer deserializer);
+
+  @protected
   List<PlAsk> sse_decode_list_pl_ask(SseDeserializer deserializer);
 
   @protected
@@ -2572,6 +2724,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<Positions> sse_decode_list_positions(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_i_32_loose(SseDeserializer deserializer);
 
   @protected
   Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
@@ -2887,6 +3042,22 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  PdAim? sse_decode_opt_box_autoadd_pd_aim(SseDeserializer deserializer);
+
+  @protected
+  PdDue? sse_decode_opt_box_autoadd_pd_due(SseDeserializer deserializer);
+
+  @protected
+  PdPolicy? sse_decode_opt_box_autoadd_pd_policy(SseDeserializer deserializer);
+
+  @protected
+  PdRecovery? sse_decode_opt_box_autoadd_pd_recovery(
+      SseDeserializer deserializer);
+
+  @protected
+  PdView? sse_decode_opt_box_autoadd_pd_view(SseDeserializer deserializer);
+
+  @protected
   PlChanged? sse_decode_opt_box_autoadd_pl_changed(
       SseDeserializer deserializer);
 
@@ -2966,6 +3137,9 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<PdStep>? sse_decode_opt_list_pd_step(SseDeserializer deserializer);
+
+  @protected
   List<PlNext>? sse_decode_opt_list_pl_next(SseDeserializer deserializer);
 
   @protected
@@ -3005,6 +3179,51 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PageTrackInput sse_decode_page_track_input(SseDeserializer deserializer);
+
+  @protected
+  PdAim sse_decode_pd_aim(SseDeserializer deserializer);
+
+  @protected
+  PdDue sse_decode_pd_due(SseDeserializer deserializer);
+
+  @protected
+  PdFailure sse_decode_pd_failure(SseDeserializer deserializer);
+
+  @protected
+  PdFailureKind sse_decode_pd_failure_kind(SseDeserializer deserializer);
+
+  @protected
+  PdMoment sse_decode_pd_moment(SseDeserializer deserializer);
+
+  @protected
+  PdOffers sse_decode_pd_offers(SseDeserializer deserializer);
+
+  @protected
+  PdPolicy sse_decode_pd_policy(SseDeserializer deserializer);
+
+  @protected
+  PdProcessing sse_decode_pd_processing(SseDeserializer deserializer);
+
+  @protected
+  PdRecovery sse_decode_pd_recovery(SseDeserializer deserializer);
+
+  @protected
+  PdRepeat sse_decode_pd_repeat(SseDeserializer deserializer);
+
+  @protected
+  PdStatus sse_decode_pd_status(SseDeserializer deserializer);
+
+  @protected
+  PdStep sse_decode_pd_step(SseDeserializer deserializer);
+
+  @protected
+  PdStepKind sse_decode_pd_step_kind(SseDeserializer deserializer);
+
+  @protected
+  PdView sse_decode_pd_view(SseDeserializer deserializer);
+
+  @protected
+  PdWake sse_decode_pd_wake(SseDeserializer deserializer);
 
   @protected
   PlAddPlan sse_decode_pl_add_plan(SseDeserializer deserializer);
@@ -3400,6 +3619,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          PlayerDesk self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           PlaylistBook self, SseSerializer serializer);
 
@@ -3465,6 +3689,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          PlayerDesk self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlaylistBook(
           PlaylistBook self, SseSerializer serializer);
 
@@ -3525,6 +3754,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          PlayerDesk self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerQuickSearchIndex(
           QuickSearchIndex self, SseSerializer serializer);
 
@@ -3582,6 +3816,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft(
           OfflineDraft self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+          PlayerDesk self, SseSerializer serializer);
 
   @protected
   void
@@ -3807,6 +4046,27 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_offline_faults(
       OfflineFaults self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pd_aim(PdAim self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pd_due(PdDue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pd_moment(
+      PdMoment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pd_policy(
+      PdPolicy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pd_recovery(
+      PdRecovery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pd_view(PdView self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_pl_changed(
@@ -4251,6 +4511,9 @@ abstract class LinthraBridgeApiImplPlatform
       List<PageTrackInput> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_pd_step(List<PdStep> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_pl_ask(List<PlAsk> self, SseSerializer serializer);
 
   @protected
@@ -4307,6 +4570,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_positions(
       List<Positions> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_i_32_loose(
+      List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_i_32_strict(
@@ -4644,6 +4911,24 @@ abstract class LinthraBridgeApiImplPlatform
       OfflineFaults? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_pd_aim(PdAim? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_pd_due(PdDue? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_pd_policy(
+      PdPolicy? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_pd_recovery(
+      PdRecovery? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_pd_view(
+      PdView? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_pl_changed(
       PlChanged? self, SseSerializer serializer);
 
@@ -4724,6 +5009,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<LyricsLine>? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_pd_step(
+      List<PdStep>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_pl_next(
       List<PlNext>? self, SseSerializer serializer);
 
@@ -4766,6 +5055,51 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_page_track_input(
       PageTrackInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_aim(PdAim self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_due(PdDue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_failure(PdFailure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_failure_kind(PdFailureKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_moment(PdMoment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_offers(PdOffers self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_policy(PdPolicy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_processing(PdProcessing self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_recovery(PdRecovery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_repeat(PdRepeat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_status(PdStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_step(PdStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_step_kind(PdStepKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_view(PdView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_wake(PdWake self, SseSerializer serializer);
 
   @protected
   void sse_encode_pl_add_plan(PlAddPlan self, SseSerializer serializer);
@@ -5440,6 +5774,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraft =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOfflineDraftPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDeskPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDeskPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDeskPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDeskPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

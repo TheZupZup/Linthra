@@ -2,9 +2,7 @@
 //! reconnect budget, whether a source that went away ended or was lost, and
 //! when the buffering watchdog is armed and what its firing means.
 //!
-//! The same rules as `lib/core/services/stream_recovery_rules.dart`, which is
-//! the fallback; `test/core/services/stream_recovery_rules_test.dart` compares
-//! the two. Times are microseconds, as Dart's `Duration` counts them.
+//! Times are microseconds, as Dart's `Duration` counts them.
 
 /// `PlaybackStatus`, in Dart's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,24 +16,6 @@ pub enum Status {
     Paused = 5,
     Completed = 6,
     Error = 7,
-}
-
-impl Status {
-    pub fn from_code(code: u8) -> Option<Self> {
-        use Status::*;
-        [
-            Idle,
-            Loading,
-            Buffering,
-            Reconnecting,
-            Playing,
-            Paused,
-            Completed,
-            Error,
-        ]
-        .get(usize::from(code))
-        .copied()
-    }
 }
 
 /// The quick reconnect a dropped stream gets: one per track, given back once
