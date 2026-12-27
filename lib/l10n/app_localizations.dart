@@ -1136,7 +1136,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLocalNetworkAsk.
   ///
   /// In en, this message translates to:
-  /// **'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up and the cast devices you choose. Music on this device keeps playing either way.'**
+  /// **'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up. Music on this device keeps playing either way.'**
   String get settingsLocalNetworkAsk;
 
   /// No description provided for @settingsOpenAndroidSettings.
@@ -4361,6 +4361,12 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get castTitle;
 
+  /// No description provided for @castTemporarilyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting is temporarily unavailable'**
+  String get castTemporarilyUnavailable;
+
   /// No description provided for @castNotAvailableHere.
   ///
   /// In en, this message translates to:
@@ -5014,6 +5020,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device doesn\'t support volume control from Linthra.'**
   String get castNoVolumeControl;
+
+  /// No description provided for @castTooltipUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast (temporarily unavailable)'**
+  String get castTooltipUnavailable;
 
   /// No description provided for @castNotAvailable.
   ///

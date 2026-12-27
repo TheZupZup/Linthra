@@ -244,7 +244,8 @@ whether those stops are *understandable* with the screen reader on.
   by pointer, that is a fail of the keyboard pass, not of Orca.
 - GNOME and KDE both run Orca; they do not have to sound identical. What
   has to match is that every named control above is reachable and named.
-- Casting isn't available on Linux - the sheet saying so must be named.
+- Cast is contained on shipped builds - the sheet saying so must be named,
+  and must not start listing devices.
 - Tokens, passwords, authenticated stream URLs and local file paths must
   not be spoken. Server addresses and usernames on connection forms are
   shown on purpose.

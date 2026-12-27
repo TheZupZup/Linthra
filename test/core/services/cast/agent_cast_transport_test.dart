@@ -1,42 +1,44 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:linthra/core/models/cast_media.dart';
-import 'package:linthra/core/models/cast_state.dart';
-import 'package:linthra/core/services/cast/agent_cast_transport.dart';
-import 'package:linthra/core/services/cast/cast_discovery.dart';
-import 'package:linthra/core/services/cast/cast_transport.dart';
+import 'package:linthra/core/native/api/cast.dart';
 
-/// Through the real Rust agent, as far as that goes without a Cast device. A
-/// whole session is played against a made-up one in
+/// The Rust agent through its bridge, as far as that goes without a Cast
+/// device. A whole session is played against a made-up one in
 /// native/linthra_core/src/cast/agent_test.rs.
+///
+/// The app's own way to it, AgentCastTransport, refuses while casting is
+/// contained: see cast_containment_test.dart.
 void main() {
-  CastSession open(String host) => const AgentCastTransport().open(
-        CastReceiver(
-          device: const CastDevice(id: 'd', name: 'D'),
-          host: host,
-          port: 8009,
-        ),
-      );
-
   test('an address that is not on this network is refused', () async {
     for (final String host in <String>['127.0.0.1', '8.8.8.8', 'name.local']) {
-      final List<CastEvent> events = await open(host).events.toList();
+      final List<CastReport> reports =
+          await CastAgent().open(host: host, port: 8009).toList();
 
-      expect(events, hasLength(1), reason: host);
-      expect((events.single as CastEnded).end, CastEnd.unreachable);
+      expect(reports, hasLength(1), reason: host);
+      expect(reports.single.kind, CastReportKind.ended, reason: host);
+      expect(reports.single.end, CastEnd.unreachable, reason: host);
     }
   });
 
   test('nothing said to a session that is over does anything', () async {
-    final CastSession session = open('127.0.0.1');
-    await session.events.drain<void>();
+    final CastAgent agent = CastAgent();
+    await agent.open(host: '127.0.0.1', port: 8009).drain<void>();
 
-    session
-      ..load(1, CastMedia(url: Uri.parse('http://s/x'), contentType: 'audio/x'))
+    agent
+      ..load(
+        track: const CastTrack(
+          id: 1,
+          url: 'http://s/x',
+          contentType: 'audio/x',
+          title: 'T',
+          positionMs: 0,
+          paused: false,
+        ),
+      )
       ..play()
       ..pause()
-      ..seek(const Duration(seconds: 1))
-      ..setVolume(0.5)
-      ..setMuted(true)
+      ..seek(positionMs: 1000)
+      ..setVolume(level: 0.5)
+      ..setMuted(muted: true)
       ..refresh()
       ..clear()
       ..leave()

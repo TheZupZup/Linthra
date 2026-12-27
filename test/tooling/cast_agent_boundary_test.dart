@@ -17,6 +17,23 @@ void main() {
     expect(speaking, isEmpty);
   });
 
+  test('only the transport, which the containment guards, starts the agent',
+      () {
+    final List<String> starting = <String>[
+      for (final FileSystemEntity entity
+          in Directory('lib').listSync(recursive: true))
+        if (entity is File &&
+            entity.path.endsWith('.dart') &&
+            !entity.path.startsWith('lib/core/native/'))
+          if (entity.readAsStringSync().contains('CastAgent(')) entity.path,
+    ];
+
+    expect(
+      starting,
+      <String>['lib/core/services/cast/agent_cast_transport.dart'],
+    );
+  });
+
   test('no package brings another Cast client', () {
     final RegExp client = RegExp(r'^  (\w*(chrome)?cast\w*):', multiLine: true);
     for (final String file in <String>['pubspec.yaml', 'pubspec.lock']) {

@@ -2,34 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/lifecycle/async_disposal_registry.dart';
 import '../../../core/models/cast_state.dart';
-import '../../../core/platform/host_platform.dart';
-import '../../../core/services/cast/agent_cast_transport.dart';
-import '../../../core/services/cast/bonsoir_cast_discovery.dart';
-import '../../../core/services/cast/cast_discovery.dart';
+import '../../../core/services/cast/cast_containment.dart';
 import '../../../core/services/cast/cast_media_resolver.dart';
 import '../../../core/services/cast/cast_receiver_pinning.dart';
 import '../../../core/services/cast/cast_service.dart';
-import '../../../core/services/cast/cast_transport.dart';
-import '../../../core/services/cast/default_cast_service.dart';
 import '../../../core/services/cast/routing_cast_media_resolver.dart';
 import '../../../core/services/cast/unavailable_cast_service.dart';
-import '../../../core/services/local_network/local_network_permission.dart';
-import '../../../core/services/local_playback_controller.dart';
 import '../../../core/sources/jellyfin/jellyfin_cast_media_resolver.dart';
 import '../../../core/sources/subsonic/subsonic_cast_media_resolver.dart';
 import '../../../data/repositories/cast_receiver_pin_store_provider.dart';
-import '../../../data/repositories/host_platform_provider.dart';
 import '../../settings/jellyfin/jellyfin_settings_controller.dart';
-import '../../settings/local_network/local_network_providers.dart';
 import '../../settings/subsonic/subsonic_settings_controller.dart';
-import '../player_providers.dart';
 
 /// The single [CastService] the app drives casting through.
 ///
 /// Defaults to [UnavailableCastService] so tests (and any platform without a
 /// cast backend) keep an honest, inert cast button. A service test that needs
 /// live behaviour overrides this provider with its own fake; production applies
-/// [productionCastServiceOverride].
+/// [containedCastServiceOverride].
 final castServiceProvider = Provider<CastService>((ref) {
   final service = UnavailableCastService();
   ref.onDisposeAsync(service.dispose);
@@ -44,6 +34,10 @@ final castStateProvider = StreamProvider<CastState>((ref) {
 
 /// Resolves the current track into what the Cast agent needs, at cast time.
 /// On-device files report [CastMediaResolver.canCast] false.
+///
+/// Unused by production while [CastContainment.isActive]: nothing resolves a
+/// stream when no session can be opened. It stays wired and tested because
+/// restoring Cast builds on it.
 final castMediaResolverProvider = Provider<CastMediaResolver>((ref) {
   return RoutingCastMediaResolver(<CastMediaResolver>[
     JellyfinCastMediaResolver(() => ref.read(jellyfinMusicSourceProvider)),
@@ -54,42 +48,23 @@ final castMediaResolverProvider = Provider<CastMediaResolver>((ref) {
   ]);
 });
 
-/// Finds the Cast devices on the network. A provider of its own so a test can
-/// drive the production [castServiceProvider] without one.
-final castDiscoveryProvider =
-    Provider<CastDiscovery>((ref) => const BonsoirCastDiscovery());
-
-/// Opens the sessions with them.
-final castTransportProvider =
-    Provider<CastTransport>((ref) => const AgentCastTransport());
-
-/// Production binding: casting on Android and iOS, where devices can be found
-/// without anything to install. Elsewhere the button says it isn't available.
-final productionCastServiceOverride = castServiceProvider.overrideWith((ref) {
-  final HostPlatform host = ref.watch(hostPlatformProvider);
-  final CastService service;
-  if (host == HostPlatform.android || host == HostPlatform.ios) {
-    final LocalPlaybackController phone =
-        ref.read(localPlaybackControllerProvider);
-    service = DefaultCastService(
-      discovery: ref.read(castDiscoveryProvider),
-      transport: ref.read(castTransportProvider),
-      mediaResolver: ref.read(castMediaResolverProvider),
-      pins: ref.read(castReceiverPinStoreProvider),
-      phone: () => phone.state,
-      phoneChanges: phone.stateStream,
-      // Searching follows the user opening the cast sheet, so this is a place
-      // to ask.
-      mayUseNetwork: () async {
-        final LocalNetworkPermissionStatus status =
-            await ref.read(localNetworkAccessProvider).request();
-        return status.allowsLocalNetwork ||
-            status == LocalNetworkPermissionStatus.unknown;
-      },
-    );
-  } else {
-    service = UnavailableCastService();
-  }
+/// Production binding: the security containment ([CastContainment]).
+///
+/// Every platform gets [UnavailableCastService], so shipped builds construct no
+/// cast transport and open no receiver socket. This *is* the production path:
+/// there is no branch here that builds a live backend, and no flag that selects
+/// one, because a second production path is exactly what containment cannot
+/// have. The cast button and device sheet are unchanged; they read the message
+/// and say casting is temporarily off.
+///
+/// Restoring casting is a separate reviewed change, tracked in
+/// [#575](https://github.com/TheZupZup/Linthra/issues/575). Until then the
+/// search, the transport and the media handoff refuse independently of this provider, so
+/// reverting this alone still cannot reach a receiver.
+final containedCastServiceOverride = castServiceProvider.overrideWith((ref) {
+  final service = UnavailableCastService(
+    message: CastContainment.isActive ? CastContainment.userMessage : null,
+  );
   ref.onDisposeAsync(service.dispose);
   return service;
 });

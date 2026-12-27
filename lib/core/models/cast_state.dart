@@ -97,6 +97,7 @@ class CastState {
     this.availability = CastAvailability.unavailable,
     this.devices = const <CastDevice>[],
     this.connectedDevice,
+    this.message,
     this.notice,
     this.isCasting = false,
     this.volume,
@@ -116,6 +117,10 @@ class CastState {
   /// ([CastAvailability.connecting] / [CastAvailability.connected]); null
   /// otherwise.
   final CastDevice? connectedDevice;
+
+  /// Why casting is off in this build although the platform could cast (the
+  /// security containment), or null. Only with [CastAvailability.unavailable].
+  final String? message;
 
   /// What the sheet should tell the user: why it went wrong
   /// ([CastAvailability.error]), why the last session ended, or, while
@@ -174,6 +179,7 @@ class CastState {
       availability: availability ?? this.availability,
       devices: devices ?? this.devices,
       connectedDevice: connectedDevice ?? this.connectedDevice,
+      message: message,
       notice: notice ?? this.notice,
       isCasting: isCasting ?? this.isCasting,
       volume: volume ?? this.volume,
@@ -190,6 +196,7 @@ class CastState {
           other.availability == availability &&
           listEquals(other.devices, devices) &&
           other.connectedDevice == connectedDevice &&
+          other.message == message &&
           other.notice == notice &&
           other.isCasting == isCasting &&
           other.volume == volume &&
@@ -201,6 +208,7 @@ class CastState {
         availability,
         Object.hashAll(devices),
         connectedDevice,
+        message,
         notice,
         isCasting,
         volume,

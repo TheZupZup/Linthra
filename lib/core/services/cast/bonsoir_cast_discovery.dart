@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:bonsoir/bonsoir.dart';
 
 import '../../models/cast_state.dart';
+import 'cast_containment.dart';
 import 'cast_discovery.dart';
 
 /// [CastDiscovery] over mDNS, through the platform's own service (Android's
 /// NsdManager, Bonjour on iOS). No Google Play Services involved.
+///
+/// While [CastContainment] is active it searches for nothing.
 class BonsoirCastDiscovery implements CastDiscovery {
   const BonsoirCastDiscovery();
 
@@ -14,6 +17,9 @@ class BonsoirCastDiscovery implements CastDiscovery {
 
   @override
   Stream<List<CastReceiver>> search() {
+    if (CastContainment.isActive) {
+      throw CastContainmentError('receiver discovery');
+    }
     final Map<String, CastReceiver> found = <String, CastReceiver>{};
     final BonsoirDiscovery discovery =
         BonsoirDiscovery(type: _type, printLogs: false);

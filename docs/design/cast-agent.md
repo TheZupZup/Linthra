@@ -29,7 +29,7 @@ the device anything else, and when the agent can't listen there is no casting.
 | | |
 | --- | --- |
 | The server's address, account, login or tokens | Never |
-| Which server software it is | Not told. Response headers other than the type, length, range, `ETag` and `Last-Modified` are dropped |
+| Which server software it is | Not told. The device gets the type, the length and the range, and no other response header |
 | The phone's address on the home network | Yes, it downloads from it |
 | Title, artist, album, length and cover of what is playing | Yes, it shows them |
 | The queue, the library, other tracks | No |
@@ -74,7 +74,10 @@ and the agent checks (`device_auth.rs`, `certificate.rs`):
 - the signature fits the device certificate's key (RSA of at least 2048 bits,
   SHA-256, or SHA-1 for old devices);
 - the device certificate leads to one of the two Google roots below, through
-  certificates that may issue others, and may itself be used for this;
+  certificates that may issue others, and may itself be used for this. The path
+  is checked by `rustls-webpki`, the library rustls uses for HTTPS. Only what it
+  doesn't know is ours: SHA-1 signatures of old devices, key usage, and which
+  day an old certificate is judged on;
 - neither it nor its issuers were revoked. The device sends a list, which
   counts when Google signed it and it is current. The list Chromium ships is
   always checked as well, so sending none hides nothing.
@@ -111,17 +114,25 @@ can't be read or written, the device is refused.
 `relay.rs`, a small HTTP server that only runs during a session.
 
 - It listens on the phone's end of the connection to the device, so not on
-  mobile data or a VPN.
+  mobile data or a VPN, and answers only the device it is connected to.
 - Addresses hold 256 random bits. One works from the moment its track is
   offered until the device has moved on to the next one, and no longer than
-  the session.
-- `GET` and `HEAD` only, single byte ranges only, 16 connections at most.
+  the session. Taking one back also ends the downloads that use it, on the
+  device's side and on the server's.
+- `GET` and `HEAD` only, single byte ranges only, 16 connections at most. A
+  request has 10 seconds to arrive in full. A download is let go once the device
+  has taken nothing for 5 minutes. It is that long because devices read ahead
+  and then leave a download alone.
 - It is plain HTTP, because a Chromecast refuses a certificate the phone made
   itself. Somebody who can listen in on the home network can hear the music
   and copy a token that dies with the session. They can't get the login.
-- Redirects are followed only on the same host and never from HTTPS to HTTP.
-- A login page, an error document or compressed content is not passed on, and
-  an error says nothing about what the server answered.
+- Redirects are followed only on the same server: same host and port, or from
+  HTTP to HTTPS on the same host. Never from HTTPS to HTTP.
+- Only audio and pictures of known types are passed on, and never something
+  that starts like a page, a document or a playlist, whatever the server calls
+  it. The type and length are written anew, no header of the server's is
+  copied, and a part has to be the part that was asked for. Anything else is an
+  error that says nothing about what the server answered.
 
 ## The app's side
 
@@ -133,8 +144,11 @@ at the device's last position, when the session ends.
 `CastDiscovery` (mDNS through `bonsoir`) finds devices, `CastTransport` is the
 door to the agent. Both are replaced in tests.
 
-Casting is on in Android (and iOS) builds. Linux says it isn't available: it
-has no way to find devices there yet that works without installing something.
+**Casting is off in every shipped build.** `CastContainment` keeps the agent
+from being started, see
+[Temporary containment](../features/cast.md#temporary-containment). Switching it on
+for Android and iOS is a change of its own. Linux has no way to find devices yet
+that works without installing something.
 
 ## Limits
 
@@ -149,7 +163,8 @@ has no way to find devices there yet that works without installing something.
 
 `device_auth_test.rs` makes its own roots and devices and breaks one thing at a
 time, down to every byte of a device certificate. `session_test.rs` plays the
-device's side of the conversation in any order. `agent_test.rs` runs the whole
+device's side of the conversation in any order. `relay_test.rs` puts stuck, slow and unwanted receivers on the relay, and servers
+that answer the wrong thing. `agent_test.rs` runs the whole
 agent against a made-up Chromecast and music server on real sockets, and checks
 that neither the login nor the server's address is in anything the device
 receives.

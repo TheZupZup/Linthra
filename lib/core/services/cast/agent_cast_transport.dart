@@ -4,6 +4,7 @@ import '../../models/cast_volume.dart';
 import '../../models/playback_state.dart';
 import '../../native/api/cast.dart';
 import '../../native/linthra_bridge.dart';
+import 'cast_containment.dart';
 import 'cast_discovery.dart';
 import 'cast_transport.dart';
 
@@ -14,11 +15,16 @@ import 'cast_transport.dart';
 /// It takes a track with its real address and login, and gives the device an
 /// address on this phone instead; no code on this side can send the device
 /// anything else.
+///
+/// While [CastContainment] is active it opens nothing, whoever asks.
 class AgentCastTransport implements CastTransport {
   const AgentCastTransport();
 
   @override
   CastSession open(CastReceiver receiver, {String? known}) {
+    if (CastContainment.isActive) {
+      throw CastContainmentError('connecting to a receiver');
+    }
     LinthraBridgeLoader.requireUp();
     return _AgentSession(receiver, known);
   }
@@ -69,6 +75,9 @@ class _AgentSession implements CastSession {
     Duration position = Duration.zero,
     bool paused = false,
   }) {
+    if (CastContainment.isActive) {
+      throw CastContainmentError('a media handoff');
+    }
     _agent.load(
       track: CastTrack(
         id: id,

@@ -664,7 +664,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsLocalNetworkAsk =>
-      'L’un de vos serveurs est sur votre réseau local. Android doit d’abord obtenir votre accord pour que Linthra puisse le joindre. Linthra ne s’en sert que pour parler aux serveurs que vous avez configurés et aux appareils de diffusion que vous choisissez. La musique de cet appareil continue de jouer dans tous les cas.';
+      'L’un de vos serveurs est sur votre réseau local. Android doit d’abord obtenir votre accord pour que Linthra puisse le joindre. Linthra ne s’en sert que pour parler aux serveurs que vous avez configurés. La musique de cet appareil continue de jouer dans tous les cas.';
 
   @override
   String get settingsOpenAndroidSettings => 'Ouvrir les paramètres Android';
@@ -2576,6 +2576,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get castTitle => 'Diffuser';
 
   @override
+  String get castTemporarilyUnavailable =>
+      'La diffusion est temporairement indisponible';
+
+  @override
   String get castNotAvailableHere => 'La diffusion n’est pas disponible ici';
 
   @override
@@ -2972,6 +2976,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get castNoVolumeControl =>
       'Cet appareil ne permet pas de régler le volume depuis Linthra.';
+
+  @override
+  String get castTooltipUnavailable => 'Diffuser (temporairement indisponible)';
 
   @override
   String get castNotAvailable => 'Diffuser (non disponible ici)';

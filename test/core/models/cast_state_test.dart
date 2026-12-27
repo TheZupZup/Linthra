@@ -12,6 +12,7 @@ void main() {
       expect(state.isDiscovering, isFalse);
       expect(state.hasError, isFalse);
       expect(state.devices, isEmpty);
+      expect(state.message, isNull);
       expect(state.notice, isNull);
       expect(state.isCasting, isFalse);
     });

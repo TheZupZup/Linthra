@@ -102,12 +102,17 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!state.isAvailable) {
+      // With a reason of its own (the security containment), the platform copy
+      // would be untrue.
+      final String? reason = state.message;
       return SingleChildScrollView(
         padding: _pad,
         child: EmptyState(
           icon: Icons.cast,
-          title: context.l10n.castNotAvailableHere,
-          message: context.l10n.castNeedsMobile,
+          title: reason == null
+              ? context.l10n.castNotAvailableHere
+              : context.l10n.castTemporarilyUnavailable,
+          message: reason ?? context.l10n.castNeedsMobile,
         ),
       );
     }

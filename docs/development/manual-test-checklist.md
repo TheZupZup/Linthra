@@ -178,10 +178,35 @@ playback.
 
 ## 4. Cast / Chromecast
 
-Needs a **real Chromecast** on the same Wi-Fi as a real phone: the automated
-tests only have a made-up one. Do the pass before a release that touches
-casting, with an older device (before 2016) as well when there is one, since
-those prove themselves with other certificates.
+**Casting is currently contained** (see [cast.md](../features/cast.md#temporary-containment)),
+so a shipped build has one pass, and it is the one that matters for the security
+maintenance release. Run it on a **real Android device and a real iPhone**, with a
+Chromecast powered on and on the same Wi-Fi:
+
+1. ☐ Start a **Jellyfin** (or Subsonic) track playing.
+2. ☐ Open the cast sheet: it says casting is **temporarily unavailable**, and does
+   *not* claim the platform is unsupported.
+3. ☐ **No device ever appears**, however long the sheet stays open, with a
+   powered-on Chromecast on the same network.
+4. ☐ Nothing can be tapped to connect; there is no retry or "search again".
+5. ☐ Local playback **keeps going untouched** the whole time: no pause, no
+   restart, no jump in position.
+6. ☐ Close and reopen the sheet a few times, background and foreground the app -
+   still no devices, still no interruption.
+7. ☐ The **queue, playback settings, and server sessions are unchanged** after
+   all of the above.
+8. ☐ Local files, downloads, Jellyfin, Navidrome/Subsonic and Plex playback all
+   behave normally.
+
+### Before casting is switched on
+
+These need a build with casting on, so they belong to the change that restores
+it. Don't run them against a contained build.
+
+They need a **real Chromecast** on the same Wi-Fi as a real phone: the automated
+tests only have a made-up one. Do the pass with a current device, with an older
+one (before 2016, which proves itself with other certificates), and with an
+Android TV or a TV with Cast built in.
 
 The pass, with a queue of a few **Jellyfin** tracks, then again with
 **Navidrome/Subsonic**:
@@ -223,6 +248,20 @@ When something goes wrong:
 - ☐ **Cancel** while connecting: nothing happens on the device, and the phone
   keeps playing.
 - ☐ **Forget this device**, then connect again.
+
+What only real devices can answer:
+
+- ☐ A **speaker group** and a **stereo pair** play. The phone serves the music
+  only to the address it is connected to, so this shows whether another member
+  asks for it.
+- ☐ A device with **both Ethernet and Wi-Fi** plays.
+- ☐ **Pause for more than 5 minutes** with the screen on, then play: the music
+  goes on. The phone lets go of a download nobody reads for that long, and the
+  device has to ask for the rest.
+- ☐ **Seek to near the end** of a long FLAC, and back.
+- ☐ A track the server **converts** while it streams plays, and covers of every
+  server show up.
+- ☐ With the server behind a **reverse proxy** and HTTPS, both play.
 
 ## 5. Android Auto
 

@@ -142,6 +142,8 @@
       "builds": "all",
       "paths": [
         "android/app/src/main/kotlin/org/rustls/platformverifier/CertificateVerifier.kt",
+        "lib/core/services/cast/cast_containment.dart",
+        "lib/features/player/cast/cast_providers.dart",
         "linux/packaging/io.github.thezupzup.linthra.metainfo.xml",
         "native/linthra_core/src/lrclib.rs",
         "third_party/just_audio/android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java",
