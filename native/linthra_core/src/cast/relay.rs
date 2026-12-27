@@ -9,14 +9,19 @@
 //!
 //! A token stands for one track or one cover and works until the agent takes
 //! it back, which it does when the receiver has moved on and at the latest
-//! when the session ends: [Relay::drop] closes everything at once.
+//! when the session ends. Taking it back also cuts what is being downloaded
+//! with it, at both ends. Only the receiver's own address is served at all.
+//!
+//! What a server answers is not passed on as it is. The receiver gets a few
+//! headers written here from what they say, and a body that has to be music
+//! or a picture.
 
 use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ring::rand::{SecureRandom, SystemRandom};
 
@@ -26,15 +31,29 @@ use crate::http;
 /// keeps anything else on the network from using the device up.
 const MAX_CONNECTIONS: usize = 16;
 const MAX_REQUEST: u64 = 8 * 1024;
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long the music server may take to start answering.
 const HEAD_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long it may then go quiet. Time the receiver isn't reading, because it
 /// is paused say, doesn't count.
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
+const LIMITS: Limits = Limits {
+    request: Duration::from_secs(10),
+    send: Duration::from_secs(5 * 60),
+};
 const MAX_REDIRECTS: usize = 3;
 const CHUNK: usize = 64 * 1024;
+
+/// How long the receiver may keep a connection waiting.
+#[derive(Clone, Copy)]
+struct Limits {
+    /// For a whole request to arrive.
+    request: Duration,
+    /// Without taking any of an answer. A receiver reads ahead and then leaves
+    /// a download alone for minutes, so this is long. One that comes back
+    /// later, after a long pause, asks again for the part it misses.
+    send: Duration,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -49,15 +68,26 @@ struct Published {
     /// The real address, login and all. Never leaves this file.
     upstream: String,
     content_type: String,
+    /// Its own, so that taking this back can cut its requests and no others.
+    agent: ureq::Agent,
+}
+
+/// A connection from the receiver, and the item it downloads once known.
+struct Connection {
+    socket: TcpStream,
+    item: Option<u64>,
 }
 
 struct Shared {
     listener: TcpListener,
+    /// The only address that is served.
+    receiver: Ipv4Addr,
+    limits: Limits,
+    /// Where both are locked, this comes before `connections`.
     published: Mutex<HashMap<String, Arc<Published>>>,
-    connections: Mutex<HashMap<u64, TcpStream>>,
+    connections: Mutex<HashMap<u64, Connection>>,
     next_connection: AtomicU64,
     closed: AtomicBool,
-    agent: ureq::Agent,
 }
 
 pub struct Relay {
@@ -71,22 +101,49 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|broken| broken.into_inner())
 }
 
+impl Shared {
+    /// Takes back what was published for other items than `keep` says, and
+    /// ends the downloads of it.
+    fn retain(&self, keep: impl Fn(u64) -> bool) {
+        // Held until the end: [serve] looks a token up and says what it
+        // downloads under this same lock, so none gets past.
+        let mut published = lock(&self.published);
+        published.retain(|_, published| {
+            let kept = keep(published.item);
+            if !kept {
+                published.agent.clone().shutdown();
+            }
+            kept
+        });
+        for connection in lock(&self.connections).values() {
+            if connection.item.is_some_and(|item| !keep(item)) {
+                let _ = connection.socket.shutdown(Shutdown::Both);
+            }
+        }
+    }
+}
+
 impl Relay {
     /// Listens on `address`, which is this device's end of its connection to
     /// the receiver: the one address that receiver can surely reach, and not
-    /// mobile data or a VPN.
-    pub fn start(address: Ipv4Addr) -> io::Result<Self> {
+    /// mobile data or a VPN. Only `receiver` gets an answer there.
+    pub fn start(address: Ipv4Addr, receiver: Ipv4Addr) -> io::Result<Self> {
+        Self::start_with(address, receiver, LIMITS)
+    }
+
+    fn start_with(address: Ipv4Addr, receiver: Ipv4Addr, limits: Limits) -> io::Result<Self> {
         let listener = TcpListener::bind(SocketAddrV4::new(address, 0))?;
         let SocketAddr::V4(address) = listener.local_addr()? else {
             return Err(io::ErrorKind::AddrNotAvailable.into());
         };
         let shared = Arc::new(Shared {
             listener,
+            receiver,
+            limits,
             published: Mutex::default(),
             connections: Mutex::default(),
             next_connection: AtomicU64::new(0),
             closed: AtomicBool::new(false),
-            agent: agent(),
         });
         let accepting = Arc::clone(&shared);
         std::thread::Builder::new()
@@ -113,30 +170,30 @@ impl Relay {
             kind,
             upstream,
             content_type,
+            agent: agent(),
         };
         lock(&self.shared.published).insert(token, Arc::new(published));
         Some(url)
     }
 
-    /// Takes back everything published for `item`.
+    /// Takes back everything published for `item`, downloads included.
     pub fn withdraw(&self, item: u64) {
-        lock(&self.shared.published).retain(|_, published| published.item != item);
+        self.shared.retain(|other| other != item);
     }
 
-    /// Takes back everything but `item`.
+    /// Takes back everything but `item`, downloads included.
     pub fn keep_only(&self, item: u64) {
-        lock(&self.shared.published).retain(|_, published| published.item == item);
+        self.shared.retain(|other| other == item);
     }
 }
 
 impl Drop for Relay {
     fn drop(&mut self) {
         self.shared.closed.store(true, Ordering::SeqCst);
-        lock(&self.shared.published).clear();
+        self.shared.retain(|_| false);
         for connection in lock(&self.shared.connections).values() {
-            let _ = connection.shutdown(Shutdown::Both);
+            let _ = connection.socket.shutdown(Shutdown::Both);
         }
-        self.shared.agent.clone().shutdown();
         // Wakes the listener, which then sees it is closed. Both ways: a
         // device that lost its Wi-Fi can't connect to itself there any more.
         stop_listening(&self.shared.listener);
@@ -169,16 +226,20 @@ fn agent() -> ureq::Agent {
 }
 
 fn accept(shared: &Arc<Shared>) {
-    for connection in shared.listener.incoming() {
+    loop {
+        let connection = shared.listener.accept();
         if shared.closed.load(Ordering::SeqCst) {
             return;
         }
-        let Ok(connection) = connection else {
+        let Ok((connection, from)) = connection else {
             // Out of file descriptors, most likely: let some go first.
             std::thread::sleep(Duration::from_millis(100));
             continue;
         };
-        let Ok(handle) = connection.try_clone() else {
+        if from.ip() != shared.receiver {
+            continue;
+        }
+        let Ok(socket) = connection.try_clone() else {
             continue;
         };
         let id = shared.next_connection.fetch_add(1, Ordering::Relaxed);
@@ -192,7 +253,7 @@ fn accept(shared: &Arc<Shared>) {
             if connections.len() >= MAX_CONNECTIONS {
                 continue;
             }
-            connections.insert(id, handle);
+            connections.insert(id, Connection { socket, item: None });
         }
         let open = Open {
             id,
@@ -203,7 +264,7 @@ fn accept(shared: &Arc<Shared>) {
             .spawn(move || {
                 // An error here is a receiver that hung up, or a server that
                 // did; either way the connection just ends.
-                let _ = serve(&connection, &open.shared);
+                let _ = serve(&connection, &open);
                 let _ = connection.shutdown(Shutdown::Both);
             });
     }
@@ -213,6 +274,18 @@ fn accept(shared: &Arc<Shared>) {
 struct Open {
     id: u64,
     shared: Arc<Shared>,
+}
+
+impl Open {
+    /// What `token` stands for, this connection from now on being a download
+    /// of it.
+    fn claim(&self, token: &str) -> Option<Arc<Published>> {
+        let all = lock(&self.shared.published);
+        let published = all.get(token)?;
+        let mut connections = lock(&self.shared.connections);
+        connections.get_mut(&self.id)?.item = Some(published.item);
+        Some(Arc::clone(published))
+    }
 }
 
 impl Drop for Open {
@@ -228,10 +301,27 @@ struct Request {
     chunked_ok: bool,
 }
 
+/// Reads until a moment, however slowly the bytes come in.
+struct Until<'a> {
+    socket: &'a TcpStream,
+    end: Instant,
+}
+
+impl Read for Until<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let left = self.end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.socket.set_read_timeout(Some(left))?;
+        self.socket.read(buffer)
+    }
+}
+
 /// Reads a request, or answers the status that refuses it.
-fn read_request(connection: &TcpStream) -> io::Result<Result<Request, &'static str>> {
-    connection.set_read_timeout(Some(REQUEST_TIMEOUT))?;
-    let mut lines = BufReader::new(connection.take(MAX_REQUEST));
+fn read_request(socket: &TcpStream, within: Duration) -> io::Result<Result<Request, &'static str>> {
+    let end = Instant::now() + within;
+    let mut lines = BufReader::new(Until { socket, end }.take(MAX_REQUEST));
     let mut line = |out: &mut String| -> io::Result<()> {
         out.clear();
         lines.read_line(out)?;
@@ -290,18 +380,22 @@ fn is_byte_range(value: &str) -> bool {
         .is_some_and(|(from, to)| digits(from) && digits(to) && !(from.is_empty() && to.is_empty()))
 }
 
-fn serve(connection: &TcpStream, shared: &Shared) -> io::Result<()> {
-    let request = match read_request(connection)? {
+fn serve(connection: &TcpStream, open: &Open) -> io::Result<()> {
+    let shared = &open.shared;
+    connection.set_write_timeout(Some(shared.limits.send))?;
+    let request = match read_request(connection, shared.limits.request)? {
         Ok(request) => request,
         Err(status) => return refuse(connection, status),
     };
-    let Some(published) = lock(&shared.published).get(&request.token).cloned() else {
+    let Some(published) = open.claim(&request.token) else {
         return refuse(connection, "404 Not Found");
     };
-    let Some(answer) = fetch(&shared.agent, &published, &request) else {
-        return refuse(connection, "502 Bad Gateway");
-    };
-    pass_on(connection, &published, &request, answer)
+    let answer = fetch(&published, &request)
+        .and_then(|answer| Passed::read(published.kind, &request, answer));
+    match answer {
+        Some(answer) => pass_on(connection, &published, &request, answer),
+        None => refuse(connection, "502 Bad Gateway"),
+    }
 }
 
 /// An answer with nothing in it: the receiver learns that it can't have this,
@@ -321,13 +415,13 @@ fn header<'a>(answer: &'a Answer, name: &str) -> Option<&'a str> {
 
 /// Asks the server for what was published. None when there is no answer that
 /// can be passed on.
-fn fetch(agent: &ureq::Agent, published: &Published, request: &Request) -> Option<Answer> {
+fn fetch(published: &Published, request: &Request) -> Option<Answer> {
     let mut url = published.upstream.clone();
     for _ in 0..=MAX_REDIRECTS {
         let mut call = if request.head_only {
-            agent.head(&url)
+            published.agent.head(&url)
         } else {
-            agent.get(&url)
+            published.agent.get(&url)
         }
         .header("accept-encoding", "identity");
         if let Some(range) = &request.range {
@@ -335,15 +429,17 @@ fn fetch(agent: &ureq::Agent, published: &Published, request: &Request) -> Optio
         }
         let answer = call.call().ok()?;
         if !answer.status().is_redirection() {
-            return is_usable(published.kind, &answer).then_some(answer);
+            return Some(answer);
         }
         url = redirected(&url, header(&answer, "location")?)?;
     }
     None
 }
 
-/// Where `location` leads from `url`, when that is the same host and doesn't
-/// give up TLS.
+/// Where `location` leads from `url`, when that is the same server: the same
+/// scheme, host and port, or the TLS side of the same host. Anything else
+/// could be some other machine or program the phone can reach, and what it
+/// answers would go to the receiver.
 fn redirected(url: &str, location: &str) -> Option<String> {
     let from: ureq::http::Uri = url.parse().ok()?;
     let (scheme, authority) = (from.scheme_str()?, from.authority()?);
@@ -362,33 +458,131 @@ fn redirected(url: &str, location: &str) -> Option<String> {
     };
     let to: ureq::http::Uri = target.parse().ok()?;
     let same_host = from.host()?.eq_ignore_ascii_case(to.host()?);
-    let as_safe = to.scheme() == from.scheme() || to.scheme_str() == Some("https");
-    (same_host && as_safe).then_some(target)
+    let same_port = port_of(&from) == port_of(&to);
+    let same_server = match (scheme, to.scheme_str()?) {
+        ("http", "https") => true,
+        (from, to) => from == to && same_port,
+    };
+    (same_host && same_server).then_some(target)
 }
 
-/// Whether an answer is what was asked for. A login page, or a server's
-/// "wrong password" with status 200, is not.
-fn is_usable(kind: Kind, answer: &Answer) -> bool {
-    match answer.status().as_u16() {
-        416 => return true,
-        200 | 206 => {}
-        _ => return false,
+fn port_of(url: &ureq::http::Uri) -> Option<u16> {
+    url.port_u16().or(match url.scheme_str()? {
+        "http" => Some(80),
+        "https" => Some(443),
+        _ => None,
+    })
+}
+
+/// The bytes from a `Content-Range`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Part {
+    from: u64,
+    to: u64,
+    of: Option<u64>,
+}
+
+impl Part {
+    fn read(value: &str) -> Option<Self> {
+        let (part, of) = value.trim().strip_prefix("bytes ")?.split_once('/')?;
+        let (from, to) = part.split_once('-')?;
+        let part = Part {
+            from: from.parse().ok()?,
+            to: to.parse().ok()?,
+            of: match of {
+                "*" => None,
+                of => Some(of.parse().ok()?),
+            },
+        };
+        let size = part.of.unwrap_or(u64::MAX);
+        (part.from <= part.to && part.to < size).then_some(part)
     }
-    if !matches!(header(answer, "content-encoding"), None | Some("identity")) {
-        return false;
+
+    /// Whether this is what `range` asks for. A server may give less of it,
+    /// not something else.
+    fn answers(&self, range: &str) -> bool {
+        let Some((from, to)) = range.strip_prefix("bytes=").and_then(|r| r.split_once('-')) else {
+            return false;
+        };
+        match (from.parse::<u64>(), to.parse::<u64>()) {
+            (Ok(from), Ok(to)) => self.from == from && self.to <= to,
+            (Ok(from), Err(_)) => self.from == from,
+            // The last so many bytes.
+            (Err(_), _) => self.of.is_none_or(|of| self.to + 1 == of),
+        }
     }
-    let content_type = header(answer, "content-type").map(media_type);
-    match (kind, content_type) {
-        (_, None) => true,
-        (Kind::Cover, Some(content_type)) => {
-            content_type.starts_with("image/") || content_type == "application/octet-stream"
+}
+
+/// A server's answer, down to what the receiver gets of it.
+enum Passed {
+    /// The range asked for is past the end, of this many bytes.
+    PastTheEnd(Option<u64>),
+    Body {
+        part: Option<Part>,
+        length: Option<u64>,
+        /// None when the server didn't say anything specific.
+        content_type: Option<String>,
+        ranges: bool,
+        /// The beginning, already read to see what it is.
+        start: Vec<u8>,
+        rest: Box<dyn Read>,
+    },
+}
+
+impl Passed {
+    /// None for anything but what was asked for: an error, a login page, a
+    /// server's "wrong password" with status 200, a list of other addresses.
+    fn read(kind: Kind, request: &Request, answer: Answer) -> Option<Self> {
+        let status = answer.status().as_u16();
+        let content_range = header(&answer, "content-range");
+        let part = match (status, &request.range) {
+            (200, _) => None,
+            (206, Some(range)) => {
+                Some(Part::read(content_range?).filter(|part| part.answers(range))?)
+            }
+            (416, Some(_)) => {
+                let size = content_range.and_then(|range| range.strip_prefix("bytes */"));
+                return Some(Passed::PastTheEnd(size.and_then(|n| n.parse().ok())));
+            }
+            _ => return None,
+        };
+        if !matches!(header(&answer, "content-encoding"), None | Some("identity")) {
+            return None;
         }
-        (Kind::Audio, Some(content_type)) => {
-            let is_document = content_type.starts_with("text/")
-                || content_type.ends_with("json")
-                || content_type.ends_with("xml");
-            !is_document
+        let content_type = match header(&answer, "content-type").map(media_type).as_deref() {
+            None | Some("application/octet-stream" | "binary/octet-stream") => None,
+            Some(named) => Some(is_wanted(kind, named).then(|| named.to_owned())?),
+        };
+        let length = match header(&answer, "content-length") {
+            None => None,
+            Some(length) => Some(length.parse::<u64>().ok()?),
+        };
+        if let (Some(part), Some(length)) = (part, length) {
+            if part.to - part.from + 1 != length {
+                return None;
+            }
         }
+        let ranges = part.is_some() || header(&answer, "accept-ranges") == Some("bytes");
+        let mut rest = answer
+            .into_body()
+            .into_with_config()
+            .limit(u64::MAX)
+            .reader();
+        let mut start = Vec::new();
+        if !request.head_only && part.is_none_or(|part| part.from == 0) {
+            start = beginning(&mut rest).ok()?;
+            if is_document(&start) {
+                return None;
+            }
+        }
+        Some(Passed::Body {
+            part,
+            length,
+            content_type,
+            ranges,
+            start,
+            rest: Box::new(rest),
+        })
     }
 }
 
@@ -398,69 +592,121 @@ fn media_type(content_type: &str) -> String {
     essence.trim().to_ascii_lowercase()
 }
 
+/// Whether a type is one of music, or of pictures. SVG is a document, and a
+/// playlist only says where else to go.
+fn is_wanted(kind: Kind, media_type: &str) -> bool {
+    match kind {
+        Kind::Cover => matches!(
+            media_type,
+            "image/jpeg"
+                | "image/jpg"
+                | "image/png"
+                | "image/webp"
+                | "image/gif"
+                | "image/bmp"
+                | "image/avif"
+        ),
+        Kind::Audio => match media_type.split_once('/') {
+            Some(("audio", name)) => !name.contains("mpegurl") && !name.contains("scpls"),
+            Some(("video", name)) => matches!(name, "mp4" | "webm" | "ogg" | "x-matroska"),
+            Some(("application", name)) => {
+                matches!(name, "ogg" | "x-ogg" | "mp4" | "flac" | "x-flac")
+            }
+            _ => false,
+        },
+    }
+}
+
+/// The first bytes of a body, enough to tell a document by.
+fn beginning(body: &mut impl Read) -> io::Result<Vec<u8>> {
+    let mut start = vec![0; CHUNK];
+    let mut filled = 0;
+    while filled < start.len() {
+        let read = body.read(&mut start[filled..])?;
+        filled += read;
+        if read == 0 || !text_of(&start[..filled]).is_empty() {
+            break;
+        }
+    }
+    start.truncate(filled);
+    Ok(start)
+}
+
+/// `bytes` from the first one that isn't a byte order mark or white space.
+fn text_of(bytes: &[u8]) -> &[u8] {
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    bytes.trim_ascii_start()
+}
+
+/// Whether a body is HTML, XML, JSON or a playlist, whatever its type says.
+/// No music or picture begins like one.
+fn is_document(start: &[u8]) -> bool {
+    let text = text_of(start);
+    matches!(text.first(), Some(b'<' | b'{' | b'[')) || text.starts_with(b"#EXT")
+}
+
 fn pass_on(
     mut connection: &TcpStream,
     published: &Published,
     request: &Request,
-    answer: Answer,
+    answer: Passed,
 ) -> io::Result<()> {
-    let status = answer.status().as_u16();
-    let mut head = match status {
-        206 => "HTTP/1.1 206 Partial Content\r\n".to_owned(),
-        416 => "HTTP/1.1 416 Range Not Satisfiable\r\n".to_owned(),
-        _ => "HTTP/1.1 200 OK\r\n".to_owned(),
-    };
+    let mut head = String::new();
     let mut add = |name: &str, value: &str| head += &format!("{name}: {value}\r\n");
     add("Connection", "close");
     add("Cache-Control", "no-store");
-    if let Some(range) = header(&answer, "content-range") {
-        add("Content-Range", range);
-    }
-    if status == 416 {
-        // Its body can quote the request, login included.
-        add("Content-Length", "0");
-        head += "\r\n";
-        return connection.write_all(head.as_bytes());
-    }
-    let content_type = header(&answer, "content-type").unwrap_or(&published.content_type);
+    let (part, length, content_type, ranges, start, mut rest) = match answer {
+        Passed::PastTheEnd(size) => {
+            if let Some(size) = size {
+                add("Content-Range", &format!("bytes */{size}"));
+            }
+            add("Content-Length", "0");
+            let status = "HTTP/1.1 416 Range Not Satisfiable\r\n";
+            return connection.write_all(format!("{status}{head}\r\n").as_bytes());
+        }
+        Passed::Body {
+            part,
+            length,
+            content_type,
+            ranges,
+            start,
+            rest,
+        } => (part, length, content_type, ranges, start, rest),
+    };
+    let status = match part {
+        Some(Part { from, to, of }) => {
+            let of = of.map_or("*".to_owned(), |of| of.to_string());
+            add("Content-Range", &format!("bytes {from}-{to}/{of}"));
+            "206 Partial Content"
+        }
+        None => "200 OK",
+    };
+    let content_type = content_type.as_ref().unwrap_or(&published.content_type);
     // The handoff's own type is Linthra's; keep it to one header all the same.
     if !content_type.contains(['\r', '\n']) {
         add("Content-Type", content_type);
     }
-    match header(&answer, "accept-ranges") {
-        Some(accepts) => add("Accept-Ranges", accepts),
-        // It just served one.
-        None if status == 206 => add("Accept-Ranges", "bytes"),
-        None => {}
+    if ranges {
+        add("Accept-Ranges", "bytes");
     }
-    for name in ["ETag", "Last-Modified"] {
-        if let Some(value) = header(&answer, name) {
-            add(name, value);
-        }
-    }
-    let length = header(&answer, "content-length").map(str::to_owned);
     let chunked = length.is_none() && request.chunked_ok && !request.head_only;
-    if let Some(length) = &length {
-        add("Content-Length", length);
+    if let Some(length) = length {
+        add("Content-Length", &length.to_string());
     } else if chunked {
         add("Transfer-Encoding", "chunked");
     }
-    head += "\r\n";
-    connection.write_all(head.as_bytes())?;
+    connection.write_all(format!("HTTP/1.1 {status}\r\n{head}\r\n").as_bytes())?;
     if request.head_only {
         return Ok(());
     }
 
-    let mut body = answer
-        .into_body()
-        .into_with_config()
-        .limit(u64::MAX)
-        .reader();
-    let mut buffer = vec![0; CHUNK];
+    let mut buffer = start;
+    let mut read = buffer.len();
+    buffer.resize(CHUNK, 0);
+    if read == 0 {
+        read = rest.read(&mut buffer)?;
+    }
     loop {
-        // An error leaves the body short of its announced length, or without
-        // its last chunk: the receiver can tell it isn't the end.
-        let read = body.read(&mut buffer)?;
         if chunked {
             write!(connection, "{read:x}\r\n")?;
         }
@@ -471,5 +717,12 @@ fn pass_on(
         if read == 0 {
             return Ok(());
         }
+        // An error leaves the body short of its announced length, or without
+        // its last chunk: the receiver can tell it isn't the end.
+        read = rest.read(&mut buffer)?;
     }
 }
+
+#[cfg(test)]
+#[path = "relay_test.rs"]
+mod tests;

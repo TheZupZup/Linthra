@@ -106,14 +106,6 @@ impl<'a> Reader<'a> {
         Ok(Reader::new(self.expect(tag::SEQUENCE)?.content))
     }
 
-    pub fn boolean(&mut self) -> Result<bool> {
-        match self.expect(tag::BOOLEAN)?.content {
-            [0x00] => Ok(false),
-            [0xff] => Ok(true),
-            _ => Err(Malformed),
-        }
-    }
-
     /// A non-negative INTEGER that fits 64 bits, or None for a larger one.
     pub fn unsigned(&mut self) -> Result<Option<u64>> {
         unsigned(self.expect(tag::INTEGER)?.content)

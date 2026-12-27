@@ -194,18 +194,20 @@ fn a_device_nobody_vouches_for_is_refused() {
 fn a_device_cannot_vouch_for_another() {
     // A genuine device's key signs a certificate for a made-up one.
     let peer = peer();
-    let proof = Proof {
-        device: device().signed(&OTHER_DEVICE, &DEVICE),
-        intermediates: vec![
-            device().signed(&DEVICE, &MAKER),
-            issuer().signed(&MAKER, &ROOT),
-        ],
-        ..Proof::by(&OTHER_DEVICE, &NONCE, &peer)
+    let vouched_by = |paper: Paper| {
+        Proof {
+            device: device().signed(&OTHER_DEVICE, &DEVICE),
+            intermediates: vec![
+                paper.signed(&DEVICE, &MAKER),
+                issuer().signed(&MAKER, &ROOT),
+            ],
+            ..Proof::by(&OTHER_DEVICE, &NONCE, &peer)
+        }
+        .verify(&NONCE, &peer, now())
     };
-    assert_eq!(
-        proof.verify(&NONCE, &peer, now()),
-        untrusted(Untrusted::NotAllowed)
-    );
+    assert!(matches!(vouched_by(device()), Err(Refused::Certificate(_))));
+    // It is what the device's certificate allows that stops it, nothing else.
+    assert!(vouched_by(issuer()).is_ok());
 }
 
 /// The verdict on a device whose own and whose maker's papers are these.
@@ -270,7 +272,8 @@ fn certificates_only_do_what_they_are_for() {
         with(|p| p.usage = Some(0x80)),
         with(|p| p.unknown = Some(true)),
     ] {
-        assert_eq!(papers(&own, &bad, now()), not_allowed);
+        // No issuer it could come from, then.
+        assert!(papers(&own, &bad, now()).is_err());
     }
     assert_eq!(
         papers(&own, &with(|p| p.path_length = Some(0)), now()),
@@ -296,7 +299,7 @@ fn an_issuer_may_forbid_issuers_below_it() {
         .verify(&NONCE, &peer, now())
     };
     assert!(check(1).is_ok());
-    assert_eq!(check(0), untrusted(Untrusted::NotAllowed));
+    assert!(matches!(check(0), Err(Refused::Certificate(_))));
 }
 
 #[test]

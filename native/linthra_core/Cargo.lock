@@ -624,6 +624,7 @@ dependencies = [
  "rusqlite",
  "rustls",
  "rustls-platform-verifier",
+ "rustls-webpki",
  "ureq",
 ]
 

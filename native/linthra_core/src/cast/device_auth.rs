@@ -8,7 +8,7 @@
 
 use ring::rand::{SecureRandom, SystemRandom};
 
-use super::certificate::{self, Certificate, Digest, Untrusted};
+use super::certificate::{self, Certificate, Digest, Purpose, Untrusted};
 use super::proto::{self, Malformed, Writer};
 use super::revocation::{self, Revoked};
 
@@ -149,8 +149,14 @@ pub fn verify(
         return Err(Refused::WrongNonce);
     }
 
-    let path = certificate::path(answer.device, &answer.intermediates, roots.devices, now)
-        .map_err(Refused::Certificate)?;
+    let path = certificate::path(
+        answer.device,
+        &answer.intermediates,
+        roots.devices,
+        Purpose::Device,
+        now,
+    )
+    .map_err(Refused::Certificate)?;
     let device = &path[0];
     if !certificate::may_speak_for_a_device(device) {
         return Err(Refused::Certificate(Untrusted::NotAllowed));

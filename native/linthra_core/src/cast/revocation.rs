@@ -7,7 +7,7 @@
 
 use ring::digest;
 
-use super::certificate::{self, Certificate, Digest};
+use super::certificate::{self, Certificate, Digest, Purpose};
 use super::proto::{self, Malformed};
 
 /// Chromium's bundled list, from August 2023. Its dates are not checked: a
@@ -48,7 +48,7 @@ impl Revoked {
                 continue; // A version from the future: look for one we know.
             };
             let trusted = dates.contains(&now)
-                && certificate::path(signer, &[], &[root], now).is_ok_and(|path| {
+                && certificate::path(signer, &[], &[root], Purpose::List, now).is_ok_and(|path| {
                     path[0]
                         .key()
                         .is_some_and(|key| key.verifies(Digest::Sha256, signed, signature))

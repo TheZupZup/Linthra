@@ -189,7 +189,7 @@ fn run(
 
     // Listening before the receiver is told anything: without a relay there
     // is nothing to offer it.
-    let relay = Relay::start(*here.ip()).map_err(|_| Over::NoRelay)?;
+    let relay = Relay::start(*here.ip(), *address.ip()).map_err(|_| Over::NoRelay)?;
     let mut line = Line {
         tls: ClientConnection::new(
             Arc::new(tls_config()),

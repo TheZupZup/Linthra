@@ -225,7 +225,7 @@ impl Paper {
             extensions.extend(extension(&[0x55, 0x1d, 0x25], false, &usage));
         }
         if let Some(critical) = self.unknown {
-            extensions.extend(extension(&[0x55, 0x1d, 0x1e], critical, &[0x30, 0]));
+            extensions.extend(extension(&[0x55, 0x1d, 0x24], critical, &[0x30, 0]));
         }
         let algorithm = |id: &[u8]| tlv(0x30, &[&oid(id)[..], &[5, 0]].concat());
         let tbs = tlv(

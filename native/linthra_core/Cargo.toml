@@ -32,6 +32,9 @@ flutter_rust_bridge = "=2.11.1"
 # private CA the user installed must keep working.
 ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# Proves the certificate of a Cast device (src/cast/certificate.rs). The one
+# rustls itself checks certificates with, so nothing new in the build.
+webpki = { package = "rustls-webpki", version = "0.103", default-features = false, features = ["ring", "std"] }
 # Pinned exactly: the Android side runs the Kotlin component vendored from
 # this very release (android/app/src/main/java/org/rustls/platformverifier/).
 rustls-platform-verifier = "=0.7.1"
