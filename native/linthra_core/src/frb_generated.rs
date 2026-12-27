@@ -33,6 +33,7 @@ use crate::api::library::*;
 use crate::api::media_browser::*;
 use crate::api::mpris::*;
 use crate::api::offline_files::*;
+use crate::api::player_desk::*;
 use crate::api::playlist_book::*;
 use crate::api::plex::*;
 use crate::api::reachability::*;
@@ -49,7 +50,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -488616620;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 533165564;
 
 // Section: executor
 
@@ -4955,6 +4956,3659 @@ fn wire__crate__api__offline_files__OfflineDraft_publish_impl(
                     })(),
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_aim_landed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_aim_landed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::aim_landed(
+                        &mut *api_that_guard,
+                        api_generation,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_allow_skip_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_allow_skip",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_allowed = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::allow_skip(
+                        &mut *api_that_guard,
+                        api_allowed,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_cancel_skip_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_cancel_skip",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::cancel_skip(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_copy_failed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_copy_failed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::copy_failed(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_copy_starts_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_copy_starts",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            let api_copy = <i32>::sse_decode(&mut deserializer);
+            let api_stream = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::copy_starts(
+                        &mut *api_that_guard,
+                        api_generation,
+                        api_copy,
+                        api_stream,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_counting_down_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_counting_down",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::counting_down(&*api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_ducked_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_ducked",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::ducked(
+                    &*api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_duration_known_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_duration_known",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_duration_us = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::duration_known(
+                        &mut *api_that_guard,
+                        api_duration_us,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_engine_fails_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_engine_fails",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::engine_fails(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_engine_reports_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_engine_reports",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_processing =
+                <crate::api::player_desk::PdProcessing>::sse_decode(&mut deserializer);
+            let api_playing = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::engine_reports(
+                        &mut *api_that_guard,
+                        api_processing,
+                        api_playing,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_engine_stopped_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_engine_stopped",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::engine_stopped(&mut *api_that_guard);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_engine_unusable_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_engine_unusable",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::engine_unusable(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_foregrounded_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_foregrounded",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::foregrounded(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_hand_over_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_hand_over",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::hand_over(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_hand_over_again_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_hand_over_again",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            let api_attempt = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::hand_over_again(
+                        &mut *api_that_guard,
+                        api_generation,
+                        api_attempt,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_hold_timer_fires_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_hold_timer_fires",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::hold_timer_fires(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_interrupted_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_interrupted",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_begin = <bool>::sse_decode(&mut deserializer);
+            let api_interruption = <u8>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::interrupted(
+                        &mut *api_that_guard,
+                        api_begin,
+                        api_interruption,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_is_latest_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_is_latest",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_attempt = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::is_latest(&*api_that_guard, api_attempt),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_level_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_level",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_gain = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::level(
+                    &*api_that_guard,
+                    api_gain,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_load_ends_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_load_ends",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            let api_started = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::load_ends(
+                        &mut *api_that_guard,
+                        api_generation,
+                        api_started,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_load_failed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_load_failed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::player_desk::PdFailureKind>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::load_failed(
+                        &mut *api_that_guard,
+                        api_generation,
+                        api_kind,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_moment_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_moment",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::moment(
+                    &*api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_new_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_new",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_idle_is_failure = <bool>::sse_decode(&mut deserializer);
+            let api_silent_at_paused_end = <bool>::sse_decode(&mut deserializer);
+            let api_listener_recoveries = <i64>::sse_decode(&mut deserializer);
+            let api_policy =
+                <Option<crate::api::player_desk::PdPolicy>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::new(
+                    api_idle_is_failure,
+                    api_silent_at_paused_end,
+                    api_listener_recoveries,
+                    api_policy,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_next_aim_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_next_aim",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::next_aim(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_offers_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_offers",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_track = <i32>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::player_desk::PdFailureKind>::sse_decode(&mut deserializer);
+            let api_other_copies = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::offers(
+                    &*api_that_guard,
+                    api_track,
+                    api_kind,
+                    api_other_copies,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_open_failed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_open_failed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::open_failed(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_opened_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_opened",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_attempt = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::opened(&mut *api_that_guard, api_attempt);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_owns_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_owns",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::owns(
+                    &*api_that_guard,
+                    api_generation,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_pause_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_pause",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::pause(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_pause_timer_fires_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_pause_timer_fires",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::pause_timer_fires(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_play_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_play",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::play(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_play_again_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_play_again",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::play_again(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_play_current_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_play_current",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::play_current(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_position_shows_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_position_shows",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_position_us = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::position_shows(
+                        &mut *api_that_guard,
+                        api_position_us,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_position_ticks_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_position_ticks",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_position_us = <i64>::sse_decode(&mut deserializer);
+            let api_refill_after_us = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::position_ticks(
+                        &mut *api_that_guard,
+                        api_position_us,
+                        api_refill_after_us,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_queue_edited_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_queue_edited",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::queue_edited(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_queue_holds_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_queue_holds",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_tracks = <Vec<i32>>::sse_decode(&mut deserializer);
+            let api_at = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::queue_holds(
+                        &mut *api_that_guard,
+                        api_tracks,
+                        api_at,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_queue_is_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_queue_is",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_current = <Option<i32>>::sse_decode(&mut deserializer);
+            let api_has_next = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::queue_is(
+                        &mut *api_that_guard,
+                        api_current,
+                        api_has_next,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_reconnect_due_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_reconnect_due",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_token = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::reconnect_due(
+                        &mut *api_that_guard,
+                        api_token,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_recovery_due_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_recovery_due",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::recovery_due(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_recovery_ends_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_recovery_ends",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_token = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::recovery_ends(
+                        &mut *api_that_guard,
+                        api_token,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_replay_landed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_replay_landed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_source = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::replay_landed(
+                        &mut *api_that_guard,
+                        api_source,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_restate_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_restate",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::restate(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_resumes_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_resumes",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::resumes(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_retry_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_retry",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::retry(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_seek_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_seek",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_to_us = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::seek(
+                    &mut *api_that_guard,
+                    api_to_us,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_seek_landed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_seek_landed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::seek_landed(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_set_muted_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_set_muted",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_muted = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::set_muted(&mut *api_that_guard, api_muted),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_set_repeat_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_set_repeat",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_repeat = <crate::api::player_desk::PdRepeat>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::set_repeat(
+                        &mut *api_that_guard,
+                        api_repeat,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_set_volume_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_set_volume",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_volume = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::set_volume(
+                        &mut *api_that_guard,
+                        api_volume,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_shut_down_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_shut_down",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::shut_down(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_skip_allowed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_skip_allowed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::skip_allowed(&*api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_skip_past_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_skip_past",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_failed = <i32>::sse_decode(&mut deserializer);
+            let api_moment = <crate::api::player_desk::PdMoment>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::skip_past(
+                        &mut *api_that_guard,
+                        api_failed,
+                        api_moment,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_sleep_recovery_begins_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_sleep_recovery_begins",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::sleep_recovery_begins(
+                        &mut *api_that_guard,
+                    ),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_sleep_recovery_due_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_sleep_recovery_due",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::sleep_recovery_due(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_sleep_recovery_ends_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_sleep_recovery_ends",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::sleep_recovery_ends(&mut *api_that_guard);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_stalled_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_stalled",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::stalled(
+                    &*api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_start_begins_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_start_begins",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::start_begins(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_start_ends_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_start_ends",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <i64>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            let api_failed = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::player_desk::PlayerDesk::start_ends(
+                        &mut *api_that_guard,
+                        api_id,
+                        api_generation,
+                        api_failed,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_start_failed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_start_failed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::start_failed(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_start_settles_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_start_settles",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_generation = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::start_settles(
+                        &mut *api_that_guard,
+                        api_generation,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_stop_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_stop",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::stop(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_stopped_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_stopped",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_removed = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::stopped(
+                    &mut *api_that_guard,
+                    api_removed,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_stream_fails_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_stream_fails",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_retryable = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::stream_fails(
+                        &mut *api_that_guard,
+                        api_retryable,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_stream_lost_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_stream_lost",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_track = <i32>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::player_desk::PdFailureKind>::sse_decode(&mut deserializer);
+            let api_others = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::stream_lost(
+                        &mut *api_that_guard,
+                        api_track,
+                        api_kind,
+                        api_others,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_stream_recovery_ends_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_stream_recovery_ends",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_token = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::stream_recovery_ends(
+                        &mut *api_that_guard,
+                        api_token,
+                    ),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_suspend_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_suspend",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::suspend(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_suspended_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_suspended",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::suspended(&*api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_take_back_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_take_back",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_at_us = <i64>::sse_decode(&mut deserializer);
+            let api_play = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::take_back(
+                        &mut *api_that_guard,
+                        api_at_us,
+                        api_play,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_try_another_source_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_try_another_source",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            let api_other_copies = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::try_another_source(
+                        &mut *api_that_guard,
+                        api_other_copies,
+                    ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_unplugged_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_unplugged",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(
+                    crate::api::player_desk::PlayerDesk::unplugged(&mut *api_that_guard),
+                )?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_waiting_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_waiting",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::waiting(
+                    &*api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__player_desk__PlayerDesk_wakes_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "PlayerDesk_wakes",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, true,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref_mut()),
+                        _ => unreachable!(),
+                    }
+                }
+                let mut api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::wakes(
+                    &mut *api_that_guard,
+                ))?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -13583,6 +17237,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlaylistBook>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -13692,6 +17349,16 @@ impl SseDecode for OfflineDraft {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for PlayerDesk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -13851,6 +17518,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -15717,6 +19394,18 @@ impl SseDecode for Vec<crate::api::library::PageTrackInput> {
     }
 }
 
+impl SseDecode for Vec<crate::api::player_desk::PdStep> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::player_desk::PdStep>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::playlist_book::PlAsk> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17149,6 +20838,65 @@ impl SseDecode for Option<crate::api::offline_files::OfflineFaults> {
     }
 }
 
+impl SseDecode for Option<crate::api::player_desk::PdAim> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::player_desk::PdAim>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::player_desk::PdDue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::player_desk::PdDue>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::player_desk::PdPolicy> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::player_desk::PdPolicy>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::player_desk::PdRecovery> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::player_desk::PdRecovery>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::player_desk::PdView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::player_desk::PdView>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::playlist_book::PlChanged> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17404,6 +21152,19 @@ impl SseDecode for Option<Vec<crate::api::lyrics::LyricsLine>> {
     }
 }
 
+impl SseDecode for Option<Vec<crate::api::player_desk::PdStep>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<crate::api::player_desk::PdStep>>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<Vec<crate::api::playlist_book::PlNext>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17550,6 +21311,268 @@ impl SseDecode for crate::api::library::PageTrackInput {
             album_artist_lower: var_albumArtistLower,
             disc: var_disc,
             track: var_track,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdAim {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_positionUs = <i64>::sse_decode(deserializer);
+        return crate::api::player_desk::PdAim {
+            position_us: var_positionUs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdDue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_token = <i64>::sse_decode(deserializer);
+        let mut var_steps = <Vec<crate::api::player_desk::PdStep>>::sse_decode(deserializer);
+        return crate::api::player_desk::PdDue {
+            token: var_token,
+            steps: var_steps,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::player_desk::PdFailure::Given,
+            1 => crate::api::player_desk::PdFailure::Pending,
+            2 => crate::api::player_desk::PdFailure::Held,
+            _ => unreachable!("Invalid variant for PdFailure: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdFailureKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::player_desk::PdFailureKind::TemporarySource,
+            1 => crate::api::player_desk::PdFailureKind::LocalFileUnavailable,
+            2 => crate::api::player_desk::PdFailureKind::SourceSignInRequired,
+            3 => crate::api::player_desk::PdFailureKind::UnplayableMedia,
+            4 => crate::api::player_desk::PdFailureKind::PlaybackEngineUnavailable,
+            _ => unreachable!("Invalid variant for PdFailureKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdMoment {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_generation = <i64>::sse_decode(deserializer);
+        let mut var_holds = <i64>::sse_decode(deserializer);
+        return crate::api::player_desk::PdMoment {
+            generation: var_generation,
+            holds: var_holds,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdOffers {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_retry = <bool>::sse_decode(deserializer);
+        let mut var_anotherSource = <bool>::sse_decode(deserializer);
+        let mut var_skip = <bool>::sse_decode(deserializer);
+        let mut var_autoSkip = <bool>::sse_decode(deserializer);
+        return crate::api::player_desk::PdOffers {
+            retry: var_retry,
+            another_source: var_anotherSource,
+            skip: var_skip,
+            auto_skip: var_autoSkip,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdPolicy {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_retryDelayMs = <i64>::sse_decode(deserializer);
+        let mut var_advanceDelayMs = <i64>::sse_decode(deserializer);
+        let mut var_maxAdvanceDelayMs = <i64>::sse_decode(deserializer);
+        let mut var_maxConsecutiveFailures = <i64>::sse_decode(deserializer);
+        return crate::api::player_desk::PdPolicy {
+            retry_delay_ms: var_retryDelayMs,
+            advance_delay_ms: var_advanceDelayMs,
+            max_advance_delay_ms: var_maxAdvanceDelayMs,
+            max_consecutive_failures: var_maxConsecutiveFailures,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdProcessing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::player_desk::PdProcessing::Idle,
+            1 => crate::api::player_desk::PdProcessing::Loading,
+            2 => crate::api::player_desk::PdProcessing::Buffering,
+            3 => crate::api::player_desk::PdProcessing::Ready,
+            4 => crate::api::player_desk::PdProcessing::Completed,
+            _ => unreachable!("Invalid variant for PdProcessing: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdRecovery {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_token = <i64>::sse_decode(deserializer);
+        let mut var_reconnects = <bool>::sse_decode(deserializer);
+        let mut var_steps = <Vec<crate::api::player_desk::PdStep>>::sse_decode(deserializer);
+        return crate::api::player_desk::PdRecovery {
+            token: var_token,
+            reconnects: var_reconnects,
+            steps: var_steps,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdRepeat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::player_desk::PdRepeat::Off,
+            1 => crate::api::player_desk::PdRepeat::All,
+            2 => crate::api::player_desk::PdRepeat::One,
+            _ => unreachable!("Invalid variant for PdRepeat: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::player_desk::PdStatus::Idle,
+            1 => crate::api::player_desk::PdStatus::Loading,
+            2 => crate::api::player_desk::PdStatus::Buffering,
+            3 => crate::api::player_desk::PdStatus::Reconnecting,
+            4 => crate::api::player_desk::PdStatus::Playing,
+            5 => crate::api::player_desk::PdStatus::Paused,
+            6 => crate::api::player_desk::PdStatus::Completed,
+            7 => crate::api::player_desk::PdStatus::Error,
+            _ => unreachable!("Invalid variant for PdStatus: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::player_desk::PdStepKind>::sse_decode(deserializer);
+        let mut var_view = <Option<crate::api::player_desk::PdView>>::sse_decode(deserializer);
+        let mut var_text = <Option<String>>::sse_decode(deserializer);
+        let mut var_failure = <crate::api::player_desk::PdFailure>::sse_decode(deserializer);
+        let mut var_number = <i64>::sse_decode(deserializer);
+        let mut var_generation = <i64>::sse_decode(deserializer);
+        let mut var_flag = <bool>::sse_decode(deserializer);
+        return crate::api::player_desk::PdStep {
+            kind: var_kind,
+            view: var_view,
+            text: var_text,
+            failure: var_failure,
+            number: var_number,
+            generation: var_generation,
+            flag: var_flag,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdStepKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::player_desk::PdStepKind::ShowSame,
+            1 => crate::api::player_desk::PdStepKind::ShowEdited,
+            2 => crate::api::player_desk::PdStepKind::ShowCopy,
+            3 => crate::api::player_desk::PdStepKind::ShowFresh,
+            4 => crate::api::player_desk::PdStepKind::ShowStopped,
+            5 => crate::api::player_desk::PdStepKind::ShowWaiting,
+            6 => crate::api::player_desk::PdStepKind::ShowFailed,
+            7 => crate::api::player_desk::PdStepKind::NoteFocus,
+            8 => crate::api::player_desk::PdStepKind::NoteRecovery,
+            9 => crate::api::player_desk::PdStepKind::NoteError,
+            10 => crate::api::player_desk::PdStepKind::NoteLifecycle,
+            11 => crate::api::player_desk::PdStepKind::ForgetTick,
+            12 => crate::api::player_desk::PdStepKind::ArmWatchdog,
+            13 => crate::api::player_desk::PdStepKind::CancelWatchdog,
+            14 => crate::api::player_desk::PdStepKind::StartWait,
+            15 => crate::api::player_desk::PdStepKind::CancelWait,
+            16 => crate::api::player_desk::PdStepKind::KeepFailure,
+            17 => crate::api::player_desk::PdStepKind::StartPauseTimer,
+            18 => crate::api::player_desk::PdStepKind::CancelPauseTimer,
+            19 => crate::api::player_desk::PdStepKind::StartHoldTimer,
+            20 => crate::api::player_desk::PdStepKind::CancelHoldTimer,
+            21 => crate::api::player_desk::PdStepKind::SupersedeFocus,
+            22 => crate::api::player_desk::PdStepKind::QueuePause,
+            23 => crate::api::player_desk::PdStepKind::QueueResume,
+            24 => crate::api::player_desk::PdStepKind::QueueVolume,
+            25 => crate::api::player_desk::PdStepKind::Open,
+            26 => crate::api::player_desk::PdStepKind::MoveTo,
+            27 => crate::api::player_desk::PdStepKind::TakeCopy,
+            28 => crate::api::player_desk::PdStepKind::EnginePlay,
+            29 => crate::api::player_desk::PdStepKind::EnginePause,
+            30 => crate::api::player_desk::PdStepKind::EngineSeek,
+            31 => crate::api::player_desk::PdStepKind::Replay,
+            32 => crate::api::player_desk::PdStepKind::Finished,
+            33 => crate::api::player_desk::PdStepKind::Next,
+            34 => crate::api::player_desk::PdStepKind::Restart,
+            35 => crate::api::player_desk::PdStepKind::SourceLost,
+            36 => crate::api::player_desk::PdStepKind::FailStart,
+            37 => crate::api::player_desk::PdStepKind::ReadError,
+            _ => unreachable!("Invalid variant for PdStepKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_status = <crate::api::player_desk::PdStatus>::sse_decode(deserializer);
+        let mut var_positionUs = <i64>::sse_decode(deserializer);
+        let mut var_durationUs = <i64>::sse_decode(deserializer);
+        let mut var_held = <bool>::sse_decode(deserializer);
+        let mut var_playWhenReady = <bool>::sse_decode(deserializer);
+        let mut var_countingDown = <bool>::sse_decode(deserializer);
+        let mut var_volume = <f64>::sse_decode(deserializer);
+        let mut var_muted = <bool>::sse_decode(deserializer);
+        let mut var_watchSleep = <bool>::sse_decode(deserializer);
+        return crate::api::player_desk::PdView {
+            status: var_status,
+            position_us: var_positionUs,
+            duration_us: var_durationUs,
+            held: var_held,
+            play_when_ready: var_playWhenReady,
+            counting_down: var_countingDown,
+            volume: var_volume,
+            muted: var_muted,
+            watch_sleep: var_watchSleep,
+        };
+    }
+}
+
+impl SseDecode for crate::api::player_desk::PdWake {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_reloads = <bool>::sse_decode(deserializer);
+        let mut var_steps = <Vec<crate::api::player_desk::PdStep>>::sse_decode(deserializer);
+        return crate::api::player_desk::PdWake {
+            reloads: var_reloads,
+            steps: var_steps,
         };
     }
 }
@@ -19384,59 +23407,59 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        171 => wire__crate__api__core__bridge_abi_version_impl(port, ptr, rust_vec_len, data_len),
-        172 => wire__crate__api__core__bridge_count_impl(port, ptr, rust_vec_len, data_len),
-        173 => wire__crate__api__lrclib__clear_lrclib_cache_impl(port, ptr, rust_vec_len, data_len),
-        174 => wire__crate__api__offline_files__create_offline_draft_impl(
+        244 => wire__crate__api__core__bridge_abi_version_impl(port, ptr, rust_vec_len, data_len),
+        245 => wire__crate__api__core__bridge_count_impl(port, ptr, rust_vec_len, data_len),
+        246 => wire__crate__api__lrclib__clear_lrclib_cache_impl(port, ptr, rust_vec_len, data_len),
+        247 => wire__crate__api__offline_files__create_offline_draft_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        175 => wire__crate__api__scan__cut_by_sheets_impl(port, ptr, rust_vec_len, data_len),
-        176 => wire__crate__api__offline_files__delete_offline_file_impl(
+        248 => wire__crate__api__scan__cut_by_sheets_impl(port, ptr, rust_vec_len, data_len),
+        249 => wire__crate__api__offline_files__delete_offline_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        179 => {
+        252 => {
             wire__crate__api__lrclib__dismiss_lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len)
         }
-        186 => wire__crate__api__http__http_fetch_impl(port, ptr, rust_vec_len, data_len),
-        187 => wire__crate__api__scan__is_file_gone_impl(port, ptr, rust_vec_len, data_len),
-        197 => {
+        259 => wire__crate__api__http__http_fetch_impl(port, ptr, rust_vec_len, data_len),
+        260 => wire__crate__api__scan__is_file_gone_impl(port, ptr, rust_vec_len, data_len),
+        270 => {
             wire__crate__api__caches__list_artwork_covers_impl(port, ptr, rust_vec_len, data_len)
         }
-        214 => wire__crate__api__lrclib__lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len),
-        234 => wire__crate__api__offline_files__offline_file_path_impl(
+        287 => wire__crate__api__lrclib__lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len),
+        307 => wire__crate__api__offline_files__offline_file_path_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        235 => wire__crate__api__offline_files__offline_file_size_impl(
+        308 => wire__crate__api__offline_files__offline_file_size_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        271 => wire__crate__api__plex__read_plex_container_in_background_impl(
+        344 => wire__crate__api__plex__read_plex_container_in_background_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        282 => wire__crate__api__offline_files__remove_abandoned_offline_files_impl(
+        355 => wire__crate__api__offline_files__remove_abandoned_offline_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        307 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
-        308 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
-        315 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
-        316 => {
+        380 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
+        381 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
+        388 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
+        389 => {
             wire__crate__api__caches__write_artwork_cover_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -19767,472 +23790,687 @@ fn pde_ffi_dispatcher_sync_impl(
         96 => {
             wire__crate__api__offline_files__OfflineDraft_length_impl(ptr, rust_vec_len, data_len)
         }
-        98 => wire__crate__api__playlist_book__PlaylistBook_add_impl(ptr, rust_vec_len, data_len),
+        98 => {
+            wire__crate__api__player_desk__PlayerDesk_aim_landed_impl(ptr, rust_vec_len, data_len)
+        }
         99 => {
-            wire__crate__api__playlist_book__PlaylistBook_answered_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_allow_skip_impl(ptr, rust_vec_len, data_len)
         }
-        100 => wire__crate__api__playlist_book__PlaylistBook_asks_impl(ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__playlist_book__PlaylistBook_awaits_create_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
+        100 => {
+            wire__crate__api__player_desk__PlayerDesk_cancel_skip_impl(ptr, rust_vec_len, data_len)
+        }
+        101 => {
+            wire__crate__api__player_desk__PlayerDesk_copy_failed_impl(ptr, rust_vec_len, data_len)
+        }
         102 => {
-            wire__crate__api__playlist_book__PlaylistBook_clear_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_copy_starts_impl(ptr, rust_vec_len, data_len)
         }
-        103 => {
-            wire__crate__api__playlist_book__PlaylistBook_commit_impl(ptr, rust_vec_len, data_len)
+        103 => wire__crate__api__player_desk__PlayerDesk_counting_down_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        104 => wire__crate__api__player_desk__PlayerDesk_ducked_impl(ptr, rust_vec_len, data_len),
+        105 => wire__crate__api__player_desk__PlayerDesk_duration_known_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        106 => {
+            wire__crate__api__player_desk__PlayerDesk_engine_fails_impl(ptr, rust_vec_len, data_len)
         }
-        104 => {
-            wire__crate__api__playlist_book__PlaylistBook_create_impl(ptr, rust_vec_len, data_len)
-        }
-        105 => wire__crate__api__playlist_book__PlaylistBook_create_answered_impl(
+        107 => wire__crate__api__player_desk__PlayerDesk_engine_reports_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        106 => wire__crate__api__playlist_book__PlaylistBook_create_ended_impl(
+        108 => wire__crate__api__player_desk__PlayerDesk_engine_stopped_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => wire__crate__api__playlist_book__PlaylistBook_create_orphaned_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        108 => wire__crate__api__playlist_book__PlaylistBook_create_queued_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        109 => wire__crate__api__playlist_book__PlaylistBook_create_sent_impl(
+        109 => wire__crate__api__player_desk__PlayerDesk_engine_unusable_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
         110 => {
-            wire__crate__api__playlist_book__PlaylistBook_delete_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_foregrounded_impl(ptr, rust_vec_len, data_len)
         }
-        111 => wire__crate__api__playlist_book__PlaylistBook_delete_sent_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        112 => wire__crate__api__playlist_book__PlaylistBook_delete_settled_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        113 => {
-            wire__crate__api__playlist_book__PlaylistBook_discard_impl(ptr, rust_vec_len, data_len)
+        111 => {
+            wire__crate__api__player_desk__PlayerDesk_hand_over_impl(ptr, rust_vec_len, data_len)
         }
-        114 => wire__crate__api__playlist_book__PlaylistBook_holds_songs_impl(
+        112 => wire__crate__api__player_desk__PlayerDesk_hand_over_again_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        115 => wire__crate__api__playlist_book__PlaylistBook_load_impl(ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__playlist_book__PlaylistBook_mark_impl(ptr, rust_vec_len, data_len),
+        113 => wire__crate__api__player_desk__PlayerDesk_hold_timer_fires_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        114 => {
+            wire__crate__api__player_desk__PlayerDesk_interrupted_impl(ptr, rust_vec_len, data_len)
+        }
+        115 => {
+            wire__crate__api__player_desk__PlayerDesk_is_latest_impl(ptr, rust_vec_len, data_len)
+        }
+        116 => wire__crate__api__player_desk__PlayerDesk_level_impl(ptr, rust_vec_len, data_len),
         117 => {
-            wire__crate__api__playlist_book__PlaylistBook_merge_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_load_ends_impl(ptr, rust_vec_len, data_len)
         }
         118 => {
-            wire__crate__api__playlist_book__PlaylistBook_merged_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_load_failed_impl(ptr, rust_vec_len, data_len)
         }
-        119 => {
-            wire__crate__api__playlist_book__PlaylistBook_migrate_impl(ptr, rust_vec_len, data_len)
+        119 => wire__crate__api__player_desk__PlayerDesk_moment_impl(ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__player_desk__PlayerDesk_new_impl(ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__player_desk__PlayerDesk_next_aim_impl(ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__player_desk__PlayerDesk_offers_impl(ptr, rust_vec_len, data_len),
+        123 => {
+            wire__crate__api__player_desk__PlayerDesk_open_failed_impl(ptr, rust_vec_len, data_len)
         }
-        120 => wire__crate__api__playlist_book__PlaylistBook_new_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__playlist_book__PlaylistBook_push_answered_impl(
+        124 => wire__crate__api__player_desk__PlayerDesk_opened_impl(ptr, rust_vec_len, data_len),
+        125 => wire__crate__api__player_desk__PlayerDesk_owns_impl(ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__player_desk__PlayerDesk_pause_impl(ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__player_desk__PlayerDesk_pause_timer_fires_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        122 => wire__crate__api__playlist_book__PlaylistBook_push_ended_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        123 => wire__crate__api__playlist_book__PlaylistBook_push_queued_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        124 => {
-            wire__crate__api__playlist_book__PlaylistBook_queues_impl(ptr, rust_vec_len, data_len)
-        }
-        125 => {
-            wire__crate__api__playlist_book__PlaylistBook_reassign_impl(ptr, rust_vec_len, data_len)
-        }
-        126 => {
-            wire__crate__api__playlist_book__PlaylistBook_refresh_impl(ptr, rust_vec_len, data_len)
-        }
-        127 => wire__crate__api__playlist_book__PlaylistBook_refresh_ended_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        128 => {
-            wire__crate__api__playlist_book__PlaylistBook_remove_impl(ptr, rust_vec_len, data_len)
-        }
+        128 => wire__crate__api__player_desk__PlayerDesk_play_impl(ptr, rust_vec_len, data_len),
         129 => {
-            wire__crate__api__playlist_book__PlaylistBook_rename_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_play_again_impl(ptr, rust_vec_len, data_len)
         }
         130 => {
-            wire__crate__api__playlist_book__PlaylistBook_reorder_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_play_current_impl(ptr, rust_vec_len, data_len)
         }
-        131 => {
-            wire__crate__api__playlist_book__PlaylistBook_restore_impl(ptr, rust_vec_len, data_len)
-        }
-        132 => {
-            wire__crate__api__playlist_book__PlaylistBook_retry_impl(ptr, rust_vec_len, data_len)
-        }
-        133 => wire__crate__api__playlist_book__PlaylistBook_retry_marked_impl(
+        131 => wire__crate__api__player_desk__PlayerDesk_position_shows_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
+        132 => wire__crate__api__player_desk__PlayerDesk_position_ticks_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        133 => {
+            wire__crate__api__player_desk__PlayerDesk_queue_edited_impl(ptr, rust_vec_len, data_len)
+        }
         134 => {
-            wire__crate__api__playlist_book__PlaylistBook_sends_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_queue_holds_impl(ptr, rust_vec_len, data_len)
         }
-        135 => wire__crate__api__playlist_book__PlaylistBook_signed_out_impl(
+        135 => wire__crate__api__player_desk__PlayerDesk_queue_is_impl(ptr, rust_vec_len, data_len),
+        136 => wire__crate__api__player_desk__PlayerDesk_reconnect_due_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__plex__PlexAddressProbe_failed_impl(ptr, rust_vec_len, data_len),
-        137 => wire__crate__api__plex__PlexAddressProbe_head_start_over_impl(
+        137 => {
+            wire__crate__api__player_desk__PlayerDesk_recovery_due_impl(ptr, rust_vec_len, data_len)
+        }
+        138 => wire__crate__api__player_desk__PlayerDesk_recovery_ends_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        138 => wire__crate__api__plex__PlexAddressProbe_new_impl(ptr, rust_vec_len, data_len),
-        139 => wire__crate__api__plex__PlexAddressProbe_start_impl(ptr, rust_vec_len, data_len),
-        140 => wire__crate__api__plex__PlexListing_new_impl(ptr, rust_vec_len, data_len),
-        141 => wire__crate__api__plex__PlexListing_page_read_impl(ptr, rust_vec_len, data_len),
-        142 => wire__crate__api__plex__PlexListing_start_impl(ptr, rust_vec_len, data_len),
-        143 => wire__crate__api__plex__PlexPinPoll_answered_impl(ptr, rust_vec_len, data_len),
-        144 => wire__crate__api__plex__PlexPinPoll_failed_impl(ptr, rust_vec_len, data_len),
-        145 => wire__crate__api__plex__PlexPinPoll_new_impl(ptr, rust_vec_len, data_len),
-        146 => wire__crate__api__plex__PlexPinPoll_poll_again_impl(ptr, rust_vec_len, data_len),
-        147 => wire__crate__api__library__QuickSearchIndex_build_impl(ptr, rust_vec_len, data_len),
-        148 => wire__crate__api__library__QuickSearchIndex_rank_impl(ptr, rust_vec_len, data_len),
+        139 => wire__crate__api__player_desk__PlayerDesk_replay_landed_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        140 => wire__crate__api__player_desk__PlayerDesk_restate_impl(ptr, rust_vec_len, data_len),
+        141 => wire__crate__api__player_desk__PlayerDesk_resumes_impl(ptr, rust_vec_len, data_len),
+        142 => wire__crate__api__player_desk__PlayerDesk_retry_impl(ptr, rust_vec_len, data_len),
+        143 => wire__crate__api__player_desk__PlayerDesk_seek_impl(ptr, rust_vec_len, data_len),
+        144 => {
+            wire__crate__api__player_desk__PlayerDesk_seek_landed_impl(ptr, rust_vec_len, data_len)
+        }
+        145 => {
+            wire__crate__api__player_desk__PlayerDesk_set_muted_impl(ptr, rust_vec_len, data_len)
+        }
+        146 => {
+            wire__crate__api__player_desk__PlayerDesk_set_repeat_impl(ptr, rust_vec_len, data_len)
+        }
+        147 => {
+            wire__crate__api__player_desk__PlayerDesk_set_volume_impl(ptr, rust_vec_len, data_len)
+        }
+        148 => {
+            wire__crate__api__player_desk__PlayerDesk_shut_down_impl(ptr, rust_vec_len, data_len)
+        }
         149 => {
-            wire__crate__api__reachability__ReachabilityLedger_new_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_skip_allowed_impl(ptr, rust_vec_len, data_len)
         }
-        150 => wire__crate__api__reachability__ReachabilityLedger_settle_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        151 => wire__crate__api__reachability__ReachabilityLedger_start_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        152 => wire__crate__api__reachability__ReachabilityMemory_clear_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        153 => wire__crate__api__reachability__ReachabilityMemory_forget_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        154 => {
-            wire__crate__api__reachability__ReachabilityMemory_new_impl(ptr, rust_vec_len, data_len)
+        150 => {
+            wire__crate__api__player_desk__PlayerDesk_skip_past_impl(ptr, rust_vec_len, data_len)
         }
-        155 => wire__crate__api__reachability__ReachabilityMemory_record_impl(
+        151 => wire__crate__api__player_desk__PlayerDesk_sleep_recovery_begins_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        156 => wire__crate__api__reachability__ReachabilityMemory_status_of_impl(
+        152 => wire__crate__api__player_desk__PlayerDesk_sleep_recovery_due_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
+        153 => wire__crate__api__player_desk__PlayerDesk_sleep_recovery_ends_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        154 => wire__crate__api__player_desk__PlayerDesk_stalled_impl(ptr, rust_vec_len, data_len),
+        155 => {
+            wire__crate__api__player_desk__PlayerDesk_start_begins_impl(ptr, rust_vec_len, data_len)
+        }
+        156 => {
+            wire__crate__api__player_desk__PlayerDesk_start_ends_impl(ptr, rust_vec_len, data_len)
+        }
         157 => {
-            wire__crate__api__subsonic__SubsonicWalk_album_read_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__player_desk__PlayerDesk_start_failed_impl(ptr, rust_vec_len, data_len)
         }
-        158 => wire__crate__api__subsonic__SubsonicWalk_batch_delivered_impl(
+        158 => wire__crate__api__player_desk__PlayerDesk_start_settles_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        159 => wire__crate__api__subsonic__SubsonicWalk_failed_impl(ptr, rust_vec_len, data_len),
-        160 => wire__crate__api__subsonic__SubsonicWalk_new_impl(ptr, rust_vec_len, data_len),
-        161 => wire__crate__api__subsonic__SubsonicWalk_page_read_impl(ptr, rust_vec_len, data_len),
-        162 => wire__crate__api__subsonic__SubsonicWalk_pinged_impl(ptr, rust_vec_len, data_len),
-        163 => wire__crate__api__subsonic__SubsonicWalk_start_impl(ptr, rust_vec_len, data_len),
-        164 => wire__crate__api__library__album_page_tracks_impl(ptr, rust_vec_len, data_len),
-        165 => wire__crate__api__library__artist_page_tracks_impl(ptr, rust_vec_len, data_len),
-        166 => wire__crate__api__caches__artwork_looks_like_image_impl(ptr, rust_vec_len, data_len),
-        167 => wire__crate__api__audiobookshelf__audiobookshelf_has_more_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        168 => wire__crate__api__audiobookshelf__audiobookshelf_library_items_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        169 => {
-            wire__crate__api__audiobookshelf__audiobookshelf_paths_impl(ptr, rust_vec_len, data_len)
+        159 => wire__crate__api__player_desk__PlayerDesk_stop_impl(ptr, rust_vec_len, data_len),
+        160 => wire__crate__api__player_desk__PlayerDesk_stopped_impl(ptr, rust_vec_len, data_len),
+        161 => {
+            wire__crate__api__player_desk__PlayerDesk_stream_fails_impl(ptr, rust_vec_len, data_len)
         }
-        170 => wire__crate__api__audiobookshelf__audiobookshelf_status_impl(
+        162 => {
+            wire__crate__api__player_desk__PlayerDesk_stream_lost_impl(ptr, rust_vec_len, data_len)
+        }
+        163 => wire__crate__api__player_desk__PlayerDesk_stream_recovery_ends_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        177 => wire__crate__api__diagnostics__describe_diagnostics_server_impl(
+        164 => wire__crate__api__player_desk__PlayerDesk_suspend_impl(ptr, rust_vec_len, data_len),
+        165 => {
+            wire__crate__api__player_desk__PlayerDesk_suspended_impl(ptr, rust_vec_len, data_len)
+        }
+        166 => {
+            wire__crate__api__player_desk__PlayerDesk_take_back_impl(ptr, rust_vec_len, data_len)
+        }
+        167 => wire__crate__api__player_desk__PlayerDesk_try_another_source_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        178 => wire__crate__api__diagnostics__diagnostics_report_impl(ptr, rust_vec_len, data_len),
-        180 => wire__crate__api__download_ledger__download_gate_impl(ptr, rust_vec_len, data_len),
-        181 => wire__crate__api__scan__folder_kind_impl(ptr, rust_vec_len, data_len),
-        182 => wire__crate__api__diagnostics__format_cache_bytes_impl(ptr, rust_vec_len, data_len),
+        168 => {
+            wire__crate__api__player_desk__PlayerDesk_unplugged_impl(ptr, rust_vec_len, data_len)
+        }
+        169 => wire__crate__api__player_desk__PlayerDesk_waiting_impl(ptr, rust_vec_len, data_len),
+        170 => wire__crate__api__player_desk__PlayerDesk_wakes_impl(ptr, rust_vec_len, data_len),
+        171 => wire__crate__api__playlist_book__PlaylistBook_add_impl(ptr, rust_vec_len, data_len),
+        172 => {
+            wire__crate__api__playlist_book__PlaylistBook_answered_impl(ptr, rust_vec_len, data_len)
+        }
+        173 => wire__crate__api__playlist_book__PlaylistBook_asks_impl(ptr, rust_vec_len, data_len),
+        174 => wire__crate__api__playlist_book__PlaylistBook_awaits_create_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        175 => {
+            wire__crate__api__playlist_book__PlaylistBook_clear_impl(ptr, rust_vec_len, data_len)
+        }
+        176 => {
+            wire__crate__api__playlist_book__PlaylistBook_commit_impl(ptr, rust_vec_len, data_len)
+        }
+        177 => {
+            wire__crate__api__playlist_book__PlaylistBook_create_impl(ptr, rust_vec_len, data_len)
+        }
+        178 => wire__crate__api__playlist_book__PlaylistBook_create_answered_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        179 => wire__crate__api__playlist_book__PlaylistBook_create_ended_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        180 => wire__crate__api__playlist_book__PlaylistBook_create_orphaned_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        181 => wire__crate__api__playlist_book__PlaylistBook_create_queued_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        182 => wire__crate__api__playlist_book__PlaylistBook_create_sent_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
         183 => {
-            wire__crate__api__play_reports__history_memory_fresh_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__playlist_book__PlaylistBook_delete_impl(ptr, rust_vec_len, data_len)
         }
-        184 => wire__crate__api__playback_policy__history_record_keeps_impl(
+        184 => wire__crate__api__playlist_book__PlaylistBook_delete_sent_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        185 => wire__crate__api__play_reports__history_step_impl(ptr, rust_vec_len, data_len),
-        188 => wire__crate__api__media__is_media_document_impl(ptr, rust_vec_len, data_len),
-        189 => wire__crate__api__jellyfin__jellyfin_auth_header_impl(ptr, rust_vec_len, data_len),
+        185 => wire__crate__api__playlist_book__PlaylistBook_delete_settled_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        186 => {
+            wire__crate__api__playlist_book__PlaylistBook_discard_impl(ptr, rust_vec_len, data_len)
+        }
+        187 => wire__crate__api__playlist_book__PlaylistBook_holds_songs_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        188 => wire__crate__api__playlist_book__PlaylistBook_load_impl(ptr, rust_vec_len, data_len),
+        189 => wire__crate__api__playlist_book__PlaylistBook_mark_impl(ptr, rust_vec_len, data_len),
         190 => {
-            wire__crate__api__jellyfin__jellyfin_server_support_impl(ptr, rust_vec_len, data_len)
+            wire__crate__api__playlist_book__PlaylistBook_merge_impl(ptr, rust_vec_len, data_len)
         }
-        191 => wire__crate__api__jellyfin__jellyfin_url_impl(ptr, rust_vec_len, data_len),
-        192 => wire__crate__api__jellyfin__judge_jellyfin_status_impl(ptr, rust_vec_len, data_len),
-        193 => wire__crate__api__jellyfin__judge_jellyfin_stream_impl(ptr, rust_vec_len, data_len),
-        194 => wire__crate__api__subsonic__judge_subsonic_stream_impl(ptr, rust_vec_len, data_len),
-        195 => wire__crate__api__library__library_filter_impl(ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__library__library_track_ids_impl(ptr, rust_vec_len, data_len),
-        198 => wire__crate__api__local_network__local_network_any_local_impl(
+        191 => {
+            wire__crate__api__playlist_book__PlaylistBook_merged_impl(ptr, rust_vec_len, data_len)
+        }
+        192 => {
+            wire__crate__api__playlist_book__PlaylistBook_migrate_impl(ptr, rust_vec_len, data_len)
+        }
+        193 => wire__crate__api__playlist_book__PlaylistBook_new_impl(ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__playlist_book__PlaylistBook_push_answered_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        199 => wire__crate__api__local_network__local_network_classify_impl(
+        195 => wire__crate__api__playlist_book__PlaylistBook_push_ended_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        200 => wire__crate__api__local_network__local_network_is_vpn_interface_impl(
+        196 => wire__crate__api__playlist_book__PlaylistBook_push_queued_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        197 => {
+            wire__crate__api__playlist_book__PlaylistBook_queues_impl(ptr, rust_vec_len, data_len)
+        }
+        198 => {
+            wire__crate__api__playlist_book__PlaylistBook_reassign_impl(ptr, rust_vec_len, data_len)
+        }
+        199 => {
+            wire__crate__api__playlist_book__PlaylistBook_refresh_impl(ptr, rust_vec_len, data_len)
+        }
+        200 => wire__crate__api__playlist_book__PlaylistBook_refresh_ended_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
         201 => {
+            wire__crate__api__playlist_book__PlaylistBook_remove_impl(ptr, rust_vec_len, data_len)
+        }
+        202 => {
+            wire__crate__api__playlist_book__PlaylistBook_rename_impl(ptr, rust_vec_len, data_len)
+        }
+        203 => {
+            wire__crate__api__playlist_book__PlaylistBook_reorder_impl(ptr, rust_vec_len, data_len)
+        }
+        204 => {
+            wire__crate__api__playlist_book__PlaylistBook_restore_impl(ptr, rust_vec_len, data_len)
+        }
+        205 => {
+            wire__crate__api__playlist_book__PlaylistBook_retry_impl(ptr, rust_vec_len, data_len)
+        }
+        206 => wire__crate__api__playlist_book__PlaylistBook_retry_marked_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        207 => {
+            wire__crate__api__playlist_book__PlaylistBook_sends_impl(ptr, rust_vec_len, data_len)
+        }
+        208 => wire__crate__api__playlist_book__PlaylistBook_signed_out_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        209 => wire__crate__api__plex__PlexAddressProbe_failed_impl(ptr, rust_vec_len, data_len),
+        210 => wire__crate__api__plex__PlexAddressProbe_head_start_over_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        211 => wire__crate__api__plex__PlexAddressProbe_new_impl(ptr, rust_vec_len, data_len),
+        212 => wire__crate__api__plex__PlexAddressProbe_start_impl(ptr, rust_vec_len, data_len),
+        213 => wire__crate__api__plex__PlexListing_new_impl(ptr, rust_vec_len, data_len),
+        214 => wire__crate__api__plex__PlexListing_page_read_impl(ptr, rust_vec_len, data_len),
+        215 => wire__crate__api__plex__PlexListing_start_impl(ptr, rust_vec_len, data_len),
+        216 => wire__crate__api__plex__PlexPinPoll_answered_impl(ptr, rust_vec_len, data_len),
+        217 => wire__crate__api__plex__PlexPinPoll_failed_impl(ptr, rust_vec_len, data_len),
+        218 => wire__crate__api__plex__PlexPinPoll_new_impl(ptr, rust_vec_len, data_len),
+        219 => wire__crate__api__plex__PlexPinPoll_poll_again_impl(ptr, rust_vec_len, data_len),
+        220 => wire__crate__api__library__QuickSearchIndex_build_impl(ptr, rust_vec_len, data_len),
+        221 => wire__crate__api__library__QuickSearchIndex_rank_impl(ptr, rust_vec_len, data_len),
+        222 => {
+            wire__crate__api__reachability__ReachabilityLedger_new_impl(ptr, rust_vec_len, data_len)
+        }
+        223 => wire__crate__api__reachability__ReachabilityLedger_settle_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        224 => wire__crate__api__reachability__ReachabilityLedger_start_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        225 => wire__crate__api__reachability__ReachabilityMemory_clear_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        226 => wire__crate__api__reachability__ReachabilityMemory_forget_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        227 => {
+            wire__crate__api__reachability__ReachabilityMemory_new_impl(ptr, rust_vec_len, data_len)
+        }
+        228 => wire__crate__api__reachability__ReachabilityMemory_record_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        229 => wire__crate__api__reachability__ReachabilityMemory_status_of_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        230 => {
+            wire__crate__api__subsonic__SubsonicWalk_album_read_impl(ptr, rust_vec_len, data_len)
+        }
+        231 => wire__crate__api__subsonic__SubsonicWalk_batch_delivered_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        232 => wire__crate__api__subsonic__SubsonicWalk_failed_impl(ptr, rust_vec_len, data_len),
+        233 => wire__crate__api__subsonic__SubsonicWalk_new_impl(ptr, rust_vec_len, data_len),
+        234 => wire__crate__api__subsonic__SubsonicWalk_page_read_impl(ptr, rust_vec_len, data_len),
+        235 => wire__crate__api__subsonic__SubsonicWalk_pinged_impl(ptr, rust_vec_len, data_len),
+        236 => wire__crate__api__subsonic__SubsonicWalk_start_impl(ptr, rust_vec_len, data_len),
+        237 => wire__crate__api__library__album_page_tracks_impl(ptr, rust_vec_len, data_len),
+        238 => wire__crate__api__library__artist_page_tracks_impl(ptr, rust_vec_len, data_len),
+        239 => wire__crate__api__caches__artwork_looks_like_image_impl(ptr, rust_vec_len, data_len),
+        240 => wire__crate__api__audiobookshelf__audiobookshelf_has_more_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        241 => wire__crate__api__audiobookshelf__audiobookshelf_library_items_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        242 => {
+            wire__crate__api__audiobookshelf__audiobookshelf_paths_impl(ptr, rust_vec_len, data_len)
+        }
+        243 => wire__crate__api__audiobookshelf__audiobookshelf_status_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        250 => wire__crate__api__diagnostics__describe_diagnostics_server_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        251 => wire__crate__api__diagnostics__diagnostics_report_impl(ptr, rust_vec_len, data_len),
+        253 => wire__crate__api__download_ledger__download_gate_impl(ptr, rust_vec_len, data_len),
+        254 => wire__crate__api__scan__folder_kind_impl(ptr, rust_vec_len, data_len),
+        255 => wire__crate__api__diagnostics__format_cache_bytes_impl(ptr, rust_vec_len, data_len),
+        256 => {
+            wire__crate__api__play_reports__history_memory_fresh_impl(ptr, rust_vec_len, data_len)
+        }
+        257 => wire__crate__api__playback_policy__history_record_keeps_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        258 => wire__crate__api__play_reports__history_step_impl(ptr, rust_vec_len, data_len),
+        261 => wire__crate__api__media__is_media_document_impl(ptr, rust_vec_len, data_len),
+        262 => wire__crate__api__jellyfin__jellyfin_auth_header_impl(ptr, rust_vec_len, data_len),
+        263 => {
+            wire__crate__api__jellyfin__jellyfin_server_support_impl(ptr, rust_vec_len, data_len)
+        }
+        264 => wire__crate__api__jellyfin__jellyfin_url_impl(ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__jellyfin__judge_jellyfin_status_impl(ptr, rust_vec_len, data_len),
+        266 => wire__crate__api__jellyfin__judge_jellyfin_stream_impl(ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__subsonic__judge_subsonic_stream_impl(ptr, rust_vec_len, data_len),
+        268 => wire__crate__api__library__library_filter_impl(ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__library__library_track_ids_impl(ptr, rust_vec_len, data_len),
+        271 => wire__crate__api__local_network__local_network_any_local_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        272 => wire__crate__api__local_network__local_network_classify_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        273 => wire__crate__api__local_network__local_network_is_vpn_interface_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        274 => {
             wire__crate__api__scan__local_root_asks_holds_nothing_impl(ptr, rust_vec_len, data_len)
         }
-        202 => wire__crate__api__scan__local_root_canonicalize_impl(ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__scan__local_root_classify_errno_impl(ptr, rust_vec_len, data_len),
-        204 => wire__crate__api__scan__local_root_is_covered_by_impl(ptr, rust_vec_len, data_len),
-        205 => wire__crate__api__scan__local_root_owner_of_impl(ptr, rust_vec_len, data_len),
-        206 => wire__crate__api__scan__local_root_probe_step_impl(ptr, rust_vec_len, data_len),
-        207 => wire__crate__api__scan__local_root_settled_impl(ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__scan__local_roots_normalize_impl(ptr, rust_vec_len, data_len),
-        209 => wire__crate__api__scan__local_roots_should_poll_impl(ptr, rust_vec_len, data_len),
-        210 => wire__crate__api__scan__local_roots_sync_plan_impl(ptr, rust_vec_len, data_len),
-        211 => wire__crate__api__scan__local_scan_moved_away_impl(ptr, rust_vec_len, data_len),
-        212 => wire__crate__api__scan__local_tracks_removed_with_impl(ptr, rust_vec_len, data_len),
-        213 => wire__crate__api__lrclib__lrclib_base_url_impl(ptr, rust_vec_len, data_len),
-        215 => {
+        275 => wire__crate__api__scan__local_root_canonicalize_impl(ptr, rust_vec_len, data_len),
+        276 => wire__crate__api__scan__local_root_classify_errno_impl(ptr, rust_vec_len, data_len),
+        277 => wire__crate__api__scan__local_root_is_covered_by_impl(ptr, rust_vec_len, data_len),
+        278 => wire__crate__api__scan__local_root_owner_of_impl(ptr, rust_vec_len, data_len),
+        279 => wire__crate__api__scan__local_root_probe_step_impl(ptr, rust_vec_len, data_len),
+        280 => wire__crate__api__scan__local_root_settled_impl(ptr, rust_vec_len, data_len),
+        281 => wire__crate__api__scan__local_roots_normalize_impl(ptr, rust_vec_len, data_len),
+        282 => wire__crate__api__scan__local_roots_should_poll_impl(ptr, rust_vec_len, data_len),
+        283 => wire__crate__api__scan__local_roots_sync_plan_impl(ptr, rust_vec_len, data_len),
+        284 => wire__crate__api__scan__local_scan_moved_away_impl(ptr, rust_vec_len, data_len),
+        285 => wire__crate__api__scan__local_tracks_removed_with_impl(ptr, rust_vec_len, data_len),
+        286 => wire__crate__api__lrclib__lrclib_base_url_impl(ptr, rust_vec_len, data_len),
+        288 => {
             wire__crate__api__media_browser__media_browse_page_row_impl(ptr, rust_vec_len, data_len)
         }
-        216 => wire__crate__api__media_browser__media_browse_plan_impl(ptr, rust_vec_len, data_len),
-        217 => {
+        289 => wire__crate__api__media_browser__media_browse_plan_impl(ptr, rust_vec_len, data_len),
+        290 => {
             wire__crate__api__media_browser__media_browse_window_impl(ptr, rust_vec_len, data_len)
         }
-        218 => wire__crate__api__media_browser__media_build_id_impl(ptr, rust_vec_len, data_len),
-        219 => wire__crate__api__media_browser__media_classify_id_impl(ptr, rust_vec_len, data_len),
-        220 => {
+        291 => wire__crate__api__media_browser__media_build_id_impl(ptr, rust_vec_len, data_len),
+        292 => wire__crate__api__media_browser__media_classify_id_impl(ptr, rust_vec_len, data_len),
+        293 => {
             wire__crate__api__media_browser__media_id_browse_page_impl(ptr, rust_vec_len, data_len)
         }
-        221 => wire__crate__api__media_browser__media_id_leaf_impl(ptr, rust_vec_len, data_len),
-        222 => {
+        294 => wire__crate__api__media_browser__media_id_leaf_impl(ptr, rust_vec_len, data_len),
+        295 => {
             wire__crate__api__media_browser__media_id_listed_track_impl(ptr, rust_vec_len, data_len)
         }
-        223 => {
+        296 => {
             wire__crate__api__media_browser__media_id_queue_row_impl(ptr, rust_vec_len, data_len)
         }
-        224 => wire__crate__api__media_browser__media_publish_id_impl(ptr, rust_vec_len, data_len),
-        225 => wire__crate__api__media_browser__media_resolve_track_position_impl(
+        297 => wire__crate__api__media_browser__media_publish_id_impl(ptr, rust_vec_len, data_len),
+        298 => wire__crate__api__media_browser__media_resolve_track_position_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        226 => wire__crate__api__scan__merge_local_scan_impl(ptr, rust_vec_len, data_len),
-        227 => wire__crate__api__mpris__mpris_bus_names_impl(ptr, rust_vec_len, data_len),
-        228 => wire__crate__api__mpris__mpris_call_impl(ptr, rust_vec_len, data_len),
-        229 => wire__crate__api__mpris__mpris_set_property_impl(ptr, rust_vec_len, data_len),
-        230 => wire__crate__api__library__names_fold_alike_impl(ptr, rust_vec_len, data_len),
-        231 => wire__crate__api__download_ledger__offline_copy_belongs_impl(
+        299 => wire__crate__api__scan__merge_local_scan_impl(ptr, rust_vec_len, data_len),
+        300 => wire__crate__api__mpris__mpris_bus_names_impl(ptr, rust_vec_len, data_len),
+        301 => wire__crate__api__mpris__mpris_call_impl(ptr, rust_vec_len, data_len),
+        302 => wire__crate__api__mpris__mpris_set_property_impl(ptr, rust_vec_len, data_len),
+        303 => wire__crate__api__library__names_fold_alike_impl(ptr, rust_vec_len, data_len),
+        304 => wire__crate__api__download_ledger__offline_copy_belongs_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        232 => wire__crate__api__offline_files__offline_file_name_impl(ptr, rust_vec_len, data_len),
-        233 => wire__crate__api__offline_files__offline_file_name_valid_impl(
+        305 => wire__crate__api__offline_files__offline_file_name_impl(ptr, rust_vec_len, data_len),
+        306 => wire__crate__api__offline_files__offline_file_name_valid_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        236 => {
+        309 => {
             wire__crate__api__offline_files__open_offline_drafts_impl(ptr, rust_vec_len, data_len)
         }
-        237 => wire__crate__api__jellyfin__parse_jellyfin_version_impl(ptr, rust_vec_len, data_len),
-        238 => wire__crate__api__lyrics__parse_lrc_lyrics_impl(ptr, rust_vec_len, data_len),
-        239 => wire__crate__api__lyrics__parse_plain_lyrics_impl(ptr, rust_vec_len, data_len),
-        240 => wire__crate__api__caches__plan_artwork_trim_impl(ptr, rust_vec_len, data_len),
-        241 => wire__crate__api__playlists__playlist_accepts_impl(ptr, rust_vec_len, data_len),
-        242 => wire__crate__api__playlists__playlist_add_plan_impl(ptr, rust_vec_len, data_len),
-        243 => {
+        310 => wire__crate__api__jellyfin__parse_jellyfin_version_impl(ptr, rust_vec_len, data_len),
+        311 => wire__crate__api__lyrics__parse_lrc_lyrics_impl(ptr, rust_vec_len, data_len),
+        312 => wire__crate__api__lyrics__parse_plain_lyrics_impl(ptr, rust_vec_len, data_len),
+        313 => wire__crate__api__caches__plan_artwork_trim_impl(ptr, rust_vec_len, data_len),
+        314 => wire__crate__api__playlists__playlist_accepts_impl(ptr, rust_vec_len, data_len),
+        315 => wire__crate__api__playlists__playlist_add_plan_impl(ptr, rust_vec_len, data_len),
+        316 => {
             wire__crate__api__playlists__playlist_index_of_shown_impl(ptr, rust_vec_len, data_len)
         }
-        244 => wire__crate__api__playlists__playlist_with_move_impl(ptr, rust_vec_len, data_len),
-        245 => wire__crate__api__plex__plex_cover_art_impl(ptr, rust_vec_len, data_len),
-        246 => wire__crate__api__plex__plex_download_query_impl(ptr, rust_vec_len, data_len),
-        247 => wire__crate__api__plex__plex_metadata_path_impl(ptr, rust_vec_len, data_len),
-        248 => wire__crate__api__plex__plex_provides_server_impl(ptr, rust_vec_len, data_len),
-        249 => wire__crate__api__plex__plex_redact_token_impl(ptr, rust_vec_len, data_len),
-        250 => wire__crate__api__plex__plex_section_items_impl(ptr, rust_vec_len, data_len),
-        251 => wire__crate__api__plex__plex_server_order_impl(ptr, rust_vec_len, data_len),
-        252 => wire__crate__api__plex__plex_status_impl(ptr, rust_vec_len, data_len),
-        253 => wire__crate__api__plex__plex_timeline_query_impl(ptr, rust_vec_len, data_len),
-        254 => wire__crate__api__plex__plex_tv_auth_app_impl(ptr, rust_vec_len, data_len),
-        255 => wire__crate__api__plex__plex_tv_switch_user_impl(ptr, rust_vec_len, data_len),
-        256 => wire__crate__api__plex__plex_with_token_impl(ptr, rust_vec_len, data_len),
-        257 => wire__crate__api__reachability__reachability_fails_fast_impl(
+        317 => wire__crate__api__playlists__playlist_with_move_impl(ptr, rust_vec_len, data_len),
+        318 => wire__crate__api__plex__plex_cover_art_impl(ptr, rust_vec_len, data_len),
+        319 => wire__crate__api__plex__plex_download_query_impl(ptr, rust_vec_len, data_len),
+        320 => wire__crate__api__plex__plex_metadata_path_impl(ptr, rust_vec_len, data_len),
+        321 => wire__crate__api__plex__plex_provides_server_impl(ptr, rust_vec_len, data_len),
+        322 => wire__crate__api__plex__plex_redact_token_impl(ptr, rust_vec_len, data_len),
+        323 => wire__crate__api__plex__plex_section_items_impl(ptr, rust_vec_len, data_len),
+        324 => wire__crate__api__plex__plex_server_order_impl(ptr, rust_vec_len, data_len),
+        325 => wire__crate__api__plex__plex_status_impl(ptr, rust_vec_len, data_len),
+        326 => wire__crate__api__plex__plex_timeline_query_impl(ptr, rust_vec_len, data_len),
+        327 => wire__crate__api__plex__plex_tv_auth_app_impl(ptr, rust_vec_len, data_len),
+        328 => wire__crate__api__plex__plex_tv_switch_user_impl(ptr, rust_vec_len, data_len),
+        329 => wire__crate__api__plex__plex_with_token_impl(ptr, rust_vec_len, data_len),
+        330 => wire__crate__api__reachability__reachability_fails_fast_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        258 => {
+        331 => {
             wire__crate__api__reachability__reachability_for_error_impl(ptr, rust_vec_len, data_len)
         }
-        259 => wire__crate__api__reachability__reachability_retries_quickly_impl(
+        332 => wire__crate__api__reachability__reachability_retries_quickly_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        260 => {
+        333 => {
             wire__crate__api__audiobookshelf__read_audiobookshelf_impl(ptr, rust_vec_len, data_len)
         }
-        261 => wire__crate__api__downloads__read_download_records_impl(ptr, rust_vec_len, data_len),
-        262 => wire__crate__api__store_documents__read_favorites_document_impl(
+        334 => wire__crate__api__downloads__read_download_records_impl(ptr, rust_vec_len, data_len),
+        335 => wire__crate__api__store_documents__read_favorites_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        263 => wire__crate__api__jellyfin__read_jellyfin_impl(ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__jellyfin__read_jellyfin_message_impl(ptr, rust_vec_len, data_len),
-        265 => wire__crate__api__store_documents__read_library_added_document_impl(
+        336 => wire__crate__api__jellyfin__read_jellyfin_impl(ptr, rust_vec_len, data_len),
+        337 => wire__crate__api__jellyfin__read_jellyfin_message_impl(ptr, rust_vec_len, data_len),
+        338 => wire__crate__api__store_documents__read_library_added_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        266 => wire__crate__api__store_documents__read_pending_moves_document_impl(
+        339 => wire__crate__api__store_documents__read_pending_moves_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        267 => wire__crate__api__store_documents__read_play_history_document_impl(
+        340 => wire__crate__api__store_documents__read_play_history_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        268 => wire__crate__api__store_documents__read_playlists_document_impl(
+        341 => wire__crate__api__store_documents__read_playlists_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        269 => wire__crate__api__plex__read_plex_impl(ptr, rust_vec_len, data_len),
-        270 => wire__crate__api__plex__read_plex_container_impl(ptr, rust_vec_len, data_len),
-        272 => wire__crate__api__plex__read_plex_lyrics_impl(ptr, rust_vec_len, data_len),
-        273 => wire__crate__api__caches__read_remote_cache_index_impl(ptr, rust_vec_len, data_len),
-        274 => wire__crate__api__session__read_session_impl(ptr, rust_vec_len, data_len),
-        275 => wire__crate__api__session__read_session_track_impl(ptr, rust_vec_len, data_len),
-        276 => {
+        342 => wire__crate__api__plex__read_plex_impl(ptr, rust_vec_len, data_len),
+        343 => wire__crate__api__plex__read_plex_container_impl(ptr, rust_vec_len, data_len),
+        345 => wire__crate__api__plex__read_plex_lyrics_impl(ptr, rust_vec_len, data_len),
+        346 => wire__crate__api__caches__read_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        347 => wire__crate__api__session__read_session_impl(ptr, rust_vec_len, data_len),
+        348 => wire__crate__api__session__read_session_track_impl(ptr, rust_vec_len, data_len),
+        349 => {
             wire__crate__api__sponsor__read_sponsor_device_code_impl(ptr, rust_vec_len, data_len)
         }
-        277 => wire__crate__api__sponsor__read_sponsor_poll_impl(ptr, rust_vec_len, data_len),
-        278 => {
+        350 => wire__crate__api__sponsor__read_sponsor_poll_impl(ptr, rust_vec_len, data_len),
+        351 => {
             wire__crate__api__sponsor__read_sponsor_verification_impl(ptr, rust_vec_len, data_len)
         }
-        279 => wire__crate__api__subsonic__read_subsonic_impl(ptr, rust_vec_len, data_len),
-        280 => {
+        352 => wire__crate__api__subsonic__read_subsonic_impl(ptr, rust_vec_len, data_len),
+        353 => {
             wire__crate__api__diagnostics__redact_diagnostics_path_impl(ptr, rust_vec_len, data_len)
         }
-        281 => wire__crate__api__caches__remote_cache_key_source_impl(ptr, rust_vec_len, data_len),
-        283 => {
+        354 => wire__crate__api__caches__remote_cache_key_source_impl(ptr, rust_vec_len, data_len),
+        356 => {
             wire__crate__api__playback_policy__replay_gain_volume_impl(ptr, rust_vec_len, data_len)
         }
-        284 => wire__crate__api__play_reports__report_dispose_impl(ptr, rust_vec_len, data_len),
-        285 => {
+        357 => wire__crate__api__play_reports__report_dispose_impl(ptr, rust_vec_len, data_len),
+        358 => {
             wire__crate__api__play_reports__report_memory_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        286 => wire__crate__api__play_reports__report_step_impl(ptr, rust_vec_len, data_len),
-        287 => wire__crate__api__play_reports__scrobble_may_send_impl(ptr, rust_vec_len, data_len),
-        288 => wire__crate__api__play_reports__scrobble_note_impl(ptr, rust_vec_len, data_len),
-        289 => {
+        359 => wire__crate__api__play_reports__report_step_impl(ptr, rust_vec_len, data_len),
+        360 => wire__crate__api__play_reports__scrobble_may_send_impl(ptr, rust_vec_len, data_len),
+        361 => wire__crate__api__play_reports__scrobble_note_impl(ptr, rust_vec_len, data_len),
+        362 => {
             wire__crate__api__play_reports__scrobble_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        290 => {
+        363 => {
             wire__crate__api__play_reports__scrobble_played_enough_impl(ptr, rust_vec_len, data_len)
         }
-        291 => wire__crate__api__play_reports__scrobble_settle_impl(ptr, rust_vec_len, data_len),
-        292 => {
+        364 => wire__crate__api__play_reports__scrobble_settle_impl(ptr, rust_vec_len, data_len),
+        365 => {
             wire__crate__api__play_reports__scrobble_track_changed_impl(ptr, rust_vec_len, data_len)
         }
-        293 => wire__crate__api__session__session_artwork_is_persistable_impl(
+        366 => wire__crate__api__session__session_artwork_is_persistable_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        294 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
-        295 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
-        296 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
-        297 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
-        298 => wire__crate__api__song_origins__song_history_key_to_record_impl(
+        367 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
+        368 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
+        369 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
+        370 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
+        371 => wire__crate__api__song_origins__song_history_key_to_record_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        299 => {
+        372 => {
             wire__crate__api__song_origins__song_origins_settle_impl(ptr, rust_vec_len, data_len)
         }
-        300 => {
+        373 => {
             wire__crate__api__song_origins__song_origins_to_record_impl(ptr, rust_vec_len, data_len)
         }
-        301 => {
+        374 => {
             wire__crate__api__song_origins__song_origins_unsettled_impl(ptr, rust_vec_len, data_len)
         }
-        302 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
-        303 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
-        304 => {
+        375 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
+        376 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
+        377 => {
             wire__crate__api__song_origins__song_refs_here_from_impl(ptr, rust_vec_len, data_len)
         }
-        305 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
-        306 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
-        309 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
-        310 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
-        311 => {
+        378 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
+        379 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
+        382 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
+        383 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
+        384 => {
             wire__crate__api__play_reports__timeline_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        312 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
-        313 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
-        314 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        385 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
+        386 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
+        387 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -20360,6 +24598,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<OfflineDraft>> for OfflineDraft {
     fn into_into_dart(self) -> FrbWrapper<OfflineDraft> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<PlayerDesk> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<PlayerDesk> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<PlayerDesk>> for PlayerDesk {
+    fn into_into_dart(self) -> FrbWrapper<PlayerDesk> {
         self.into()
     }
 }
@@ -22987,6 +27240,384 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::library::PageTrackInput>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdAim {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.position_us.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdAim
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdAim>
+    for crate::api::player_desk::PdAim
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdAim {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdDue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.token.into_into_dart().into_dart(),
+            self.steps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdDue
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdDue>
+    for crate::api::player_desk::PdDue
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdDue {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdFailure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Given => 0.into_dart(),
+            Self::Pending => 1.into_dart(),
+            Self::Held => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdFailure
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdFailure>
+    for crate::api::player_desk::PdFailure
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdFailure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdFailureKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::TemporarySource => 0.into_dart(),
+            Self::LocalFileUnavailable => 1.into_dart(),
+            Self::SourceSignInRequired => 2.into_dart(),
+            Self::UnplayableMedia => 3.into_dart(),
+            Self::PlaybackEngineUnavailable => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdFailureKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdFailureKind>
+    for crate::api::player_desk::PdFailureKind
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdFailureKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdMoment {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.generation.into_into_dart().into_dart(),
+            self.holds.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdMoment
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdMoment>
+    for crate::api::player_desk::PdMoment
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdMoment {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdOffers {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.retry.into_into_dart().into_dart(),
+            self.another_source.into_into_dart().into_dart(),
+            self.skip.into_into_dart().into_dart(),
+            self.auto_skip.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdOffers
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdOffers>
+    for crate::api::player_desk::PdOffers
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdOffers {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdPolicy {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.retry_delay_ms.into_into_dart().into_dart(),
+            self.advance_delay_ms.into_into_dart().into_dart(),
+            self.max_advance_delay_ms.into_into_dart().into_dart(),
+            self.max_consecutive_failures.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdPolicy
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdPolicy>
+    for crate::api::player_desk::PdPolicy
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdPolicy {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdProcessing {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Idle => 0.into_dart(),
+            Self::Loading => 1.into_dart(),
+            Self::Buffering => 2.into_dart(),
+            Self::Ready => 3.into_dart(),
+            Self::Completed => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdProcessing
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdProcessing>
+    for crate::api::player_desk::PdProcessing
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdProcessing {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdRecovery {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.token.into_into_dart().into_dart(),
+            self.reconnects.into_into_dart().into_dart(),
+            self.steps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdRecovery
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdRecovery>
+    for crate::api::player_desk::PdRecovery
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdRecovery {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdRepeat {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Off => 0.into_dart(),
+            Self::All => 1.into_dart(),
+            Self::One => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdRepeat
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdRepeat>
+    for crate::api::player_desk::PdRepeat
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdRepeat {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdStatus {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Idle => 0.into_dart(),
+            Self::Loading => 1.into_dart(),
+            Self::Buffering => 2.into_dart(),
+            Self::Reconnecting => 3.into_dart(),
+            Self::Playing => 4.into_dart(),
+            Self::Paused => 5.into_dart(),
+            Self::Completed => 6.into_dart(),
+            Self::Error => 7.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdStatus
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdStatus>
+    for crate::api::player_desk::PdStatus
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdStep {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.view.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+            self.failure.into_into_dart().into_dart(),
+            self.number.into_into_dart().into_dart(),
+            self.generation.into_into_dart().into_dart(),
+            self.flag.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdStep
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdStep>
+    for crate::api::player_desk::PdStep
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdStep {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdStepKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::ShowSame => 0.into_dart(),
+            Self::ShowEdited => 1.into_dart(),
+            Self::ShowCopy => 2.into_dart(),
+            Self::ShowFresh => 3.into_dart(),
+            Self::ShowStopped => 4.into_dart(),
+            Self::ShowWaiting => 5.into_dart(),
+            Self::ShowFailed => 6.into_dart(),
+            Self::NoteFocus => 7.into_dart(),
+            Self::NoteRecovery => 8.into_dart(),
+            Self::NoteError => 9.into_dart(),
+            Self::NoteLifecycle => 10.into_dart(),
+            Self::ForgetTick => 11.into_dart(),
+            Self::ArmWatchdog => 12.into_dart(),
+            Self::CancelWatchdog => 13.into_dart(),
+            Self::StartWait => 14.into_dart(),
+            Self::CancelWait => 15.into_dart(),
+            Self::KeepFailure => 16.into_dart(),
+            Self::StartPauseTimer => 17.into_dart(),
+            Self::CancelPauseTimer => 18.into_dart(),
+            Self::StartHoldTimer => 19.into_dart(),
+            Self::CancelHoldTimer => 20.into_dart(),
+            Self::SupersedeFocus => 21.into_dart(),
+            Self::QueuePause => 22.into_dart(),
+            Self::QueueResume => 23.into_dart(),
+            Self::QueueVolume => 24.into_dart(),
+            Self::Open => 25.into_dart(),
+            Self::MoveTo => 26.into_dart(),
+            Self::TakeCopy => 27.into_dart(),
+            Self::EnginePlay => 28.into_dart(),
+            Self::EnginePause => 29.into_dart(),
+            Self::EngineSeek => 30.into_dart(),
+            Self::Replay => 31.into_dart(),
+            Self::Finished => 32.into_dart(),
+            Self::Next => 33.into_dart(),
+            Self::Restart => 34.into_dart(),
+            Self::SourceLost => 35.into_dart(),
+            Self::FailStart => 36.into_dart(),
+            Self::ReadError => 37.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdStepKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdStepKind>
+    for crate::api::player_desk::PdStepKind
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdStepKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.status.into_into_dart().into_dart(),
+            self.position_us.into_into_dart().into_dart(),
+            self.duration_us.into_into_dart().into_dart(),
+            self.held.into_into_dart().into_dart(),
+            self.play_when_ready.into_into_dart().into_dart(),
+            self.counting_down.into_into_dart().into_dart(),
+            self.volume.into_into_dart().into_dart(),
+            self.muted.into_into_dart().into_dart(),
+            self.watch_sleep.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdView>
+    for crate::api::player_desk::PdView
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::player_desk::PdWake {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.reloads.into_into_dart().into_dart(),
+            self.steps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::player_desk::PdWake
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::player_desk::PdWake>
+    for crate::api::player_desk::PdWake
+{
+    fn into_into_dart(self) -> crate::api::player_desk::PdWake {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::playlists::PlAddPlan {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -25464,6 +30095,13 @@ impl SseEncode for OfflineDraft {
     }
 }
 
+impl SseEncode for PlayerDesk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for PlaylistBook {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -25601,6 +30239,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -27067,6 +31716,16 @@ impl SseEncode for Vec<crate::api::library::PageTrackInput> {
     }
 }
 
+impl SseEncode for Vec<crate::api::player_desk::PdStep> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::player_desk::PdStep>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::playlist_book::PlAsk> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -28172,6 +32831,56 @@ impl SseEncode for Option<crate::api::offline_files::OfflineFaults> {
     }
 }
 
+impl SseEncode for Option<crate::api::player_desk::PdAim> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::player_desk::PdAim>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::player_desk::PdDue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::player_desk::PdDue>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::player_desk::PdPolicy> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::player_desk::PdPolicy>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::player_desk::PdRecovery> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::player_desk::PdRecovery>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::player_desk::PdView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::player_desk::PdView>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::playlist_book::PlChanged> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -28382,6 +33091,16 @@ impl SseEncode for Option<Vec<crate::api::lyrics::LyricsLine>> {
     }
 }
 
+impl SseEncode for Option<Vec<crate::api::player_desk::PdStep>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<crate::api::player_desk::PdStep>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<Vec<crate::api::playlist_book::PlNext>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -28493,6 +33212,240 @@ impl SseEncode for crate::api::library::PageTrackInput {
         <String>::sse_encode(self.album_artist_lower, serializer);
         <Option<i64>>::sse_encode(self.disc, serializer);
         <Option<i64>>::sse_encode(self.track, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdAim {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.position_us, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdDue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.token, serializer);
+        <Vec<crate::api::player_desk::PdStep>>::sse_encode(self.steps, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::player_desk::PdFailure::Given => 0,
+                crate::api::player_desk::PdFailure::Pending => 1,
+                crate::api::player_desk::PdFailure::Held => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdFailureKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::player_desk::PdFailureKind::TemporarySource => 0,
+                crate::api::player_desk::PdFailureKind::LocalFileUnavailable => 1,
+                crate::api::player_desk::PdFailureKind::SourceSignInRequired => 2,
+                crate::api::player_desk::PdFailureKind::UnplayableMedia => 3,
+                crate::api::player_desk::PdFailureKind::PlaybackEngineUnavailable => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdMoment {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.generation, serializer);
+        <i64>::sse_encode(self.holds, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdOffers {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.retry, serializer);
+        <bool>::sse_encode(self.another_source, serializer);
+        <bool>::sse_encode(self.skip, serializer);
+        <bool>::sse_encode(self.auto_skip, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdPolicy {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.retry_delay_ms, serializer);
+        <i64>::sse_encode(self.advance_delay_ms, serializer);
+        <i64>::sse_encode(self.max_advance_delay_ms, serializer);
+        <i64>::sse_encode(self.max_consecutive_failures, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdProcessing {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::player_desk::PdProcessing::Idle => 0,
+                crate::api::player_desk::PdProcessing::Loading => 1,
+                crate::api::player_desk::PdProcessing::Buffering => 2,
+                crate::api::player_desk::PdProcessing::Ready => 3,
+                crate::api::player_desk::PdProcessing::Completed => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdRecovery {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.token, serializer);
+        <bool>::sse_encode(self.reconnects, serializer);
+        <Vec<crate::api::player_desk::PdStep>>::sse_encode(self.steps, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdRepeat {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::player_desk::PdRepeat::Off => 0,
+                crate::api::player_desk::PdRepeat::All => 1,
+                crate::api::player_desk::PdRepeat::One => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::player_desk::PdStatus::Idle => 0,
+                crate::api::player_desk::PdStatus::Loading => 1,
+                crate::api::player_desk::PdStatus::Buffering => 2,
+                crate::api::player_desk::PdStatus::Reconnecting => 3,
+                crate::api::player_desk::PdStatus::Playing => 4,
+                crate::api::player_desk::PdStatus::Paused => 5,
+                crate::api::player_desk::PdStatus::Completed => 6,
+                crate::api::player_desk::PdStatus::Error => 7,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::player_desk::PdStepKind>::sse_encode(self.kind, serializer);
+        <Option<crate::api::player_desk::PdView>>::sse_encode(self.view, serializer);
+        <Option<String>>::sse_encode(self.text, serializer);
+        <crate::api::player_desk::PdFailure>::sse_encode(self.failure, serializer);
+        <i64>::sse_encode(self.number, serializer);
+        <i64>::sse_encode(self.generation, serializer);
+        <bool>::sse_encode(self.flag, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdStepKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::player_desk::PdStepKind::ShowSame => 0,
+                crate::api::player_desk::PdStepKind::ShowEdited => 1,
+                crate::api::player_desk::PdStepKind::ShowCopy => 2,
+                crate::api::player_desk::PdStepKind::ShowFresh => 3,
+                crate::api::player_desk::PdStepKind::ShowStopped => 4,
+                crate::api::player_desk::PdStepKind::ShowWaiting => 5,
+                crate::api::player_desk::PdStepKind::ShowFailed => 6,
+                crate::api::player_desk::PdStepKind::NoteFocus => 7,
+                crate::api::player_desk::PdStepKind::NoteRecovery => 8,
+                crate::api::player_desk::PdStepKind::NoteError => 9,
+                crate::api::player_desk::PdStepKind::NoteLifecycle => 10,
+                crate::api::player_desk::PdStepKind::ForgetTick => 11,
+                crate::api::player_desk::PdStepKind::ArmWatchdog => 12,
+                crate::api::player_desk::PdStepKind::CancelWatchdog => 13,
+                crate::api::player_desk::PdStepKind::StartWait => 14,
+                crate::api::player_desk::PdStepKind::CancelWait => 15,
+                crate::api::player_desk::PdStepKind::KeepFailure => 16,
+                crate::api::player_desk::PdStepKind::StartPauseTimer => 17,
+                crate::api::player_desk::PdStepKind::CancelPauseTimer => 18,
+                crate::api::player_desk::PdStepKind::StartHoldTimer => 19,
+                crate::api::player_desk::PdStepKind::CancelHoldTimer => 20,
+                crate::api::player_desk::PdStepKind::SupersedeFocus => 21,
+                crate::api::player_desk::PdStepKind::QueuePause => 22,
+                crate::api::player_desk::PdStepKind::QueueResume => 23,
+                crate::api::player_desk::PdStepKind::QueueVolume => 24,
+                crate::api::player_desk::PdStepKind::Open => 25,
+                crate::api::player_desk::PdStepKind::MoveTo => 26,
+                crate::api::player_desk::PdStepKind::TakeCopy => 27,
+                crate::api::player_desk::PdStepKind::EnginePlay => 28,
+                crate::api::player_desk::PdStepKind::EnginePause => 29,
+                crate::api::player_desk::PdStepKind::EngineSeek => 30,
+                crate::api::player_desk::PdStepKind::Replay => 31,
+                crate::api::player_desk::PdStepKind::Finished => 32,
+                crate::api::player_desk::PdStepKind::Next => 33,
+                crate::api::player_desk::PdStepKind::Restart => 34,
+                crate::api::player_desk::PdStepKind::SourceLost => 35,
+                crate::api::player_desk::PdStepKind::FailStart => 36,
+                crate::api::player_desk::PdStepKind::ReadError => 37,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::player_desk::PdStatus>::sse_encode(self.status, serializer);
+        <i64>::sse_encode(self.position_us, serializer);
+        <i64>::sse_encode(self.duration_us, serializer);
+        <bool>::sse_encode(self.held, serializer);
+        <bool>::sse_encode(self.play_when_ready, serializer);
+        <bool>::sse_encode(self.counting_down, serializer);
+        <f64>::sse_encode(self.volume, serializer);
+        <bool>::sse_encode(self.muted, serializer);
+        <bool>::sse_encode(self.watch_sleep, serializer);
+    }
+}
+
+impl SseEncode for crate::api::player_desk::PdWake {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.reloads, serializer);
+        <Vec<crate::api::player_desk::PdStep>>::sse_encode(self.steps, serializer);
     }
 }
 
@@ -29849,6 +34802,7 @@ mod io {
     use crate::api::media_browser::*;
     use crate::api::mpris::*;
     use crate::api::offline_files::*;
+    use crate::api::player_desk::*;
     use crate::api::playlist_book::*;
     use crate::api::plex::*;
     use crate::api::reachability::*;
@@ -29973,6 +34927,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlayerDesk(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlayerDesk>>::decrement_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]

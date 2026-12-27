@@ -81,15 +81,8 @@ void main() {
     controller.setVolume(0.5);
     await _settle();
 
-    final double expected = JustAudioPlaybackController.engineVolumeFor(
-      null,
-      normalizeVolume: false,
-      volume: 0.5,
-      muted: false,
-      ducked: true,
-    );
     expect(controller.isDuckedForTesting, isTrue);
-    expect(player.volumes.last, closeTo(expected, 1e-9),
+    expect(player.volumes.last, closeTo(0.5 * 0.3, 1e-9),
         reason: 'engine pushed ${player.volumes}: the duck queued the ducked '
             'full level and applied it after the slider moved');
   });

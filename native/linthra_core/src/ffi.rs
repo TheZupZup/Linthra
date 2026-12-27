@@ -30,7 +30,6 @@ use std::ptr;
 
 use crate::{LibraryIndex, TrackRecord};
 
-pub mod audio_focus;
 pub mod cue_sheet;
 pub mod documents;
 pub mod hash;
@@ -46,14 +45,12 @@ pub mod scan_listing;
 pub mod scan_plan;
 pub mod search_rank;
 pub mod song_sort;
-pub mod stream_recovery;
 pub mod tags;
 pub mod track_availability;
-pub mod track_end;
 pub mod track_unifier;
 
 /// Version of this C ABI. Dart checks it before calling anything else.
-pub const ABI_VERSION: u32 = 28;
+pub const ABI_VERSION: u32 = 29;
 
 /// The call did what it was asked.
 pub const STATUS_OK: i32 = 0;
@@ -739,7 +736,7 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked >= 98, "only {checked} entry points found");
+        assert!(checked >= 89, "only {checked} entry points found");
     }
 
     /// The other half of the boundary: flutter_rust_bridge's calls. Each one
@@ -795,7 +792,6 @@ mod tests {
         // fail_safe, so Dart never needs rules of its own.
         let computing = [
             "linthra_index_builder_add",
-            "linthra_audio_focus_step",
             "linthra_cue_decode",
             "linthra_cue_parse",
             "linthra_document_plan",
@@ -809,21 +805,13 @@ mod tests {
             "linthra_playback_classify_error",
             "linthra_playback_failure_for_resolution",
             "linthra_playback_failure_for_interruption",
-            "linthra_playback_focus_action",
-            "linthra_playback_recovery_decide",
             "linthra_queue_move",
             "linthra_queue_edit",
             "linthra_scan_plan",
             "linthra_scan_settle",
             "linthra_search_rank",
             "linthra_song_sort",
-            "linthra_reconnect_claim",
-            "linthra_reconnect_progress",
-            "linthra_source_end",
-            "linthra_watchdog_arms",
-            "linthra_watchdog_fails",
             "linthra_track_availability",
-            "linthra_track_end_action",
             "linthra_is_current_track",
             "linthra_unify_tracks",
         ];

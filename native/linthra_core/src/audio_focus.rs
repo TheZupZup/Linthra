@@ -5,9 +5,7 @@
 //! Pure: [step] takes the state and one event and returns the next state and
 //! the commands the player carries out, in order (timers, a queued pause or
 //! resume, the engine volume). The player owns the timers and the engine;
-//! this decides. The same machine is kept in Dart
-//! (`lib/core/services/audio_focus_machine.dart`) as the fallback, and both
-//! replay the scenarios in `test/fixtures/audio_focus_cases.txt`.
+//! this decides.
 //!
 //! The state is four facts:
 //!  - `resume_armed`: a transient loss interrupted playback the regain is to
@@ -20,7 +18,7 @@
 
 use crate::playback_rules::FocusAction;
 
-/// The machine's state, as bits: see the module docs.
+/// The machine's state: see the module docs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FocusState {
     pub resume_armed: bool,
@@ -30,22 +28,6 @@ pub struct FocusState {
 }
 
 impl FocusState {
-    pub fn from_bits(bits: u8) -> Self {
-        Self {
-            resume_armed: bits & 1 != 0,
-            pause_pending: bits & 2 != 0,
-            ducked: bits & 4 != 0,
-            held: bits & 8 != 0,
-        }
-    }
-
-    pub fn bits(self) -> u8 {
-        u8::from(self.resume_armed)
-            | u8::from(self.pause_pending) << 1
-            | u8::from(self.ducked) << 2
-            | u8::from(self.held) << 3
-    }
-
     /// Whether a transient loss holds playback paused for the regain to
     /// resume: armed, and past the debounce. A load landing meanwhile waits.
     pub fn held_for_transient_focus(self) -> bool {
@@ -61,16 +43,6 @@ pub struct FocusContext {
     pub loading_to_play: bool,
     /// An automatic retry or move is scheduled or loading.
     pub recovery_underway: bool,
-}
-
-impl FocusContext {
-    pub fn from_bits(bits: u8) -> Self {
-        Self {
-            playing: bits & 1 != 0,
-            loading_to_play: bits & 2 != 0,
-            recovery_underway: bits & 4 != 0,
-        }
-    }
 }
 
 /// One thing that happened to the player.
@@ -98,33 +70,6 @@ pub enum FocusEvent {
     EnginePlaying,
     /// Playback ended in an error.
     Error,
-}
-
-impl FocusEvent {
-    /// Event codes: 0-4 an interruption by its `AudioFocusAction` code, then
-    /// 5 on in the order above.
-    pub fn from_code(code: u8) -> Option<Self> {
-        use FocusAction::*;
-        use FocusEvent::*;
-        Some(match code {
-            0 => Interruption(PauseTransient),
-            1 => Interruption(PausePermanent),
-            2 => Interruption(Resume),
-            3 => Interruption(Duck),
-            4 => Interruption(Unduck),
-            5 => PauseDebounceFired,
-            6 => HoldExpired,
-            7 => BecomingNoisy,
-            8 => AppForegrounded,
-            9 => Play,
-            10 => Pause,
-            11 => Stop,
-            12 => Suspend,
-            13 => EnginePlaying,
-            14 => Error,
-            _ => return None,
-        })
-    }
 }
 
 /// What the player is to do, in order.
@@ -431,12 +376,5 @@ mod tests {
             [CancelPauseTimer, CancelHoldTimer, EmitState, Diagnostic]
         );
         assert_eq!(s, FocusState::default());
-    }
-
-    #[test]
-    fn state_bits_round_trip() {
-        for bits in 0..16 {
-            assert_eq!(FocusState::from_bits(bits).bits(), bits);
-        }
     }
 }
