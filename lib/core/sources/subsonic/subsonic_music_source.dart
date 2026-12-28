@@ -339,7 +339,12 @@ class SubsonicMusicSource
   /// null until then, and 0 when it answers with anything but audio (the
   /// original then gets to say what is wrong, if anything is).
   Future<int?> _convertedBytes(Uri url) async {
-    final SubsonicStreamProbe probe = await _client.peekStream(url);
+    final SubsonicStreamProbe probe;
+    try {
+      probe = await _client.peekStream(url);
+    } on SubsonicException {
+      return 0;
+    }
     final rust.SubsonicStreamVerdict verdict = rust.judgeSubsonicStream(
       status: probe.statusCode,
       contentType: probe.contentType,

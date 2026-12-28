@@ -327,6 +327,10 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ **Skip Plex tracks quickly** - stable.
 - ☐ Play a **Subsonic/Navidrome** track, then skip - fast start.
 - ☐ **Skip Subsonic/Navidrome tracks quickly** - stable.
+- ☐ On Navidrome, set **Streaming quality** to **Data Saver** and play a FLAC: it
+  starts, seeks forward and back, and rolls into the next song.
+- ☐ The same on **Automatic** over a slow mobile connection, with a few seconds
+  in airplane mode halfway: it picks up where it was.
 - ☐ Play a **local file** and skip between local tracks - unaffected; local
   playback never uses the remote cache.
 - ☐ Background / app-switch during remote playback, then return - playback

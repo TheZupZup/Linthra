@@ -208,7 +208,7 @@ fn a_blip_a_seek_and_a_pause_are_not_stops() {
     // Waiting while paused: nobody is hearing it.
     for s in 1..=5 {
         planner.engine(
-            playing(pick.stream, 120_000 + s * 1_000, 126_000),
+            playing(pick.stream, 120_000 + s * 1_000, 126_000 + s * 1_000),
             now + s * 1_000,
         );
     }
@@ -594,4 +594,50 @@ fn nothing_the_player_says_breaks_it() {
 
 fn some_length(dice: &mut Dice) -> i64 {
     (dice.roll() * 400_000.0) as i64 - 1_000
+}
+
+#[test]
+fn a_read_held_up_halfway_is_not_taken_for_a_fast_link() {
+    // As timed on a 1,000 kbps link that lost a packet at 979 ms: all that
+    // waited behind it came in at once.
+    let mut points: Vec<(i64, u64)> = (0..79).map(|i| (30 + i * 12, 1_448 * i as u64)).collect();
+    points.extend((0..=43).map(|i| (1_512 + i * 12, 113_000 + 2_840 * i as u64)));
+    let mut planner = Planner::new(Quality::Automatic);
+    planner.measured(&points);
+    let link = planner.link_kbps().unwrap();
+    assert!((800.0..1_050.0).contains(&link), "{link}");
+}
+
+#[test]
+fn a_link_that_slows_down_takes_back_what_was_prepared() {
+    let mut planner = on_link(Quality::Automatic, 2_000.0);
+    let first = planner.pick(FLAC, 0);
+    assert_eq!(max(first), None);
+    let round = planner.round();
+    planner.measured(&steady(1_900.0));
+    assert_eq!(planner.round(), round, "it still fits");
+    planner.measured(&steady(200.0));
+    assert_eq!(planner.round(), round + 1);
+    planner.measured(&steady(200.0));
+    assert_eq!(planner.round(), round + 1, "said once");
+    assert_eq!(max(planner.pick(FLAC, 1_000)), Some(128));
+}
+
+#[test]
+fn nothing_is_asked_for_again_when_nothing_smaller_exists() {
+    let mut planner = on_link(Quality::Automatic, 30.0);
+    assert_eq!(max(planner.pick(FLAC, 0)), Some(32));
+    let round = planner.round();
+    planner.measured(&steady(20.0));
+    assert_eq!(planner.round(), round);
+}
+
+#[test]
+fn a_device_that_slept_was_not_on_a_slow_link() {
+    let mut planner = on_link(Quality::Automatic, 2_000.0);
+    let pick = planner.pick(FLAC, 0);
+    planner.engine(playing(pick.stream, 0, 1_000), 0);
+    planner.engine(playing(pick.stream, 500, 3_000), 60 * MIN);
+    planner.engine(playing(pick.stream, 1_000, 4_000), 60 * MIN + 1_000);
+    assert_eq!(planner.link_kbps(), Some(2_000.0));
 }

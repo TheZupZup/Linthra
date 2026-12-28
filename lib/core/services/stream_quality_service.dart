@@ -123,28 +123,31 @@ class StreamQualityService {
     Duration duration,
     Future<int?> Function() ask,
   ) async {
-    int waited = 0;
+    final int asked = _nowMs();
+    int? bytes;
     while (true) {
-      final int? bytes = await ask();
-      if (bytes != null) {
-        _planner.settled(done: bytes > 0);
-        if (bytes <= 0) return false;
-        _planner.sized(
-          stream: pick.stream,
-          bytes: bytes,
-          durationMs: duration.inMilliseconds,
-        );
-        return true;
-      }
-      final int? wait = _planner.settleWait(waitedMs: waited);
-      if (wait == null) {
-        _planner.settled(done: false);
-        return false;
-      }
+      // The answers take their share of the time too, all the more from a
+      // distant server, and one that never comes must not hold the song.
+      final int? wait = _planner.settleWait(waitedMs: _nowMs() - asked);
+      if (wait == null) break;
+      bytes = await ask().timeout(_answerTime, onTimeout: () => 0);
+      if (bytes != null) break;
       await Future<void>.delayed(Duration(milliseconds: wait));
-      waited += wait;
     }
+    final bool done = bytes != null && bytes > 0;
+    _planner.settled(done: done);
+    if (done) {
+      _planner.sized(
+        stream: pick.stream,
+        bytes: bytes,
+        durationMs: duration.inMilliseconds,
+      );
+    }
+    return done;
   }
+
+  /// The longest one answer about a conversion is waited for.
+  static const Duration _answerTime = Duration(seconds: 6);
 
   /// The original is opened after all for [pick].
   void fellBack(

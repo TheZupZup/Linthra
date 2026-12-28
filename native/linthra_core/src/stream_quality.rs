@@ -366,8 +366,9 @@ impl Planner {
             playing.played = 0;
         }
 
-        // A buffer that shrank was thrown away: a seek, or another source.
-        if report.buffered_ms < playing.buffered {
+        // A buffer that shrank was thrown away: a seek, or another source. And
+        // a long silence is a lost connection or a device that slept.
+        if report.buffered_ms < playing.buffered || passed > WINDOW_MS {
             playing.fill = None;
         }
         let kbps = self.kbps_of_stream(report.stream);
@@ -440,6 +441,15 @@ impl Planner {
             Some(link) if kbps < link => link * 0.3 + kbps * 0.7,
             Some(link) => link * 0.6 + kbps * 0.4,
         });
+        // What is prepared for later was picked for a faster link.
+        let last = self
+            .last
+            .filter(|p| p.max_kbps != Some(STEPS[0]))
+            .and_then(|p| self.kbps_of_stream(p.stream));
+        if last.is_some_and(|k| Some(k) > self.link) {
+            self.last = None;
+            self.round += 1;
+        }
     }
 }
 
@@ -517,7 +527,9 @@ fn speed(points: &[(i64, u64)]) -> Option<f64> {
     }
     let whole = between(first, last)?;
     let middle = first.0 + (last.0 - first.0) / 2;
-    let half = points.iter().copied().find(|p| p.0 >= middle)?;
+    // From before the middle, not after: where the read was held up there (a
+    // lost packet), what comes next is all that waited behind it.
+    let half = points.iter().copied().rfind(|p| p.0 <= middle)?;
     // Too short a stretch to say anything by itself.
     let late = (last.0 - half.0 >= 300)
         .then(|| between(half, last))
