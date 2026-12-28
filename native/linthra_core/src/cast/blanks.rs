@@ -351,12 +351,7 @@ fn ogg(file: &mut File, start: u64, mut blanks: Blanks) -> Result<Blanks, Gone> 
         let Some(page) = file.bytes(at, length)?.map(<[u8]>::to_vec) else {
             return Ok(blanks);
         };
-        if packet == 1 || lacing.iter().filter(|&&n| n < 255).count() > 1 {
-            if pages.is_empty() {
-                first = at;
-            }
-            starts.push(pages.len());
-        }
+        let (in_comments, known) = (packet == 1, parts.len());
         let mut from = pages.len() + 27 + count;
         for size in lacing {
             let size = usize::from(size);
@@ -368,7 +363,12 @@ fn ogg(file: &mut File, start: u64, mut blanks: Blanks) -> Result<Blanks, Gone> 
                 packet += 1;
             }
         }
-        if !starts.is_empty() {
+        // They can begin right behind the first packet, on its page.
+        if in_comments || parts.len() > known {
+            if pages.is_empty() {
+                first = at;
+            }
+            starts.push(pages.len());
             pages.extend_from_slice(&page);
         }
         at += length as u64;

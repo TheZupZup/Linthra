@@ -111,24 +111,48 @@ fn who_bought_a_song_is_blanked() {
     assert!(holds(&after, "needed") && holds(&after, "esds"));
 }
 
+/// One page, with the packets cut as `lacing` says.
+fn ogg_page(lacing: &[u8], body: &[u8]) -> Vec<u8> {
+    let mut page = [
+        b"OggS".as_slice(),
+        &[0; 22],
+        &[lacing.len() as u8],
+        lacing,
+        body,
+    ]
+    .concat();
+    let sum = checksum(&page).to_le_bytes();
+    page[22..26].copy_from_slice(&sum);
+    page
+}
+
 /// A stream of one packet each, `255 * 255` bytes to a page at most.
 fn ogg_of(packets: &[Vec<u8>]) -> Vec<u8> {
     let mut out = Vec::new();
     for packet in packets {
-        let mut lacing = vec![255u8; packet.len() / 255];
+        let mut lacing = vec![255; packet.len() / 255];
         lacing.push((packet.len() % 255) as u8);
-        let mut rest = &packet[..];
+        let mut rest = packet.as_slice();
         for lacing in lacing.chunks(255) {
             let size = lacing.iter().map(|&n| usize::from(n)).sum();
-            let mut page = [b"OggS".as_slice(), &[0; 22], &[lacing.len() as u8], lacing].concat();
-            page.extend(&rest[..size]);
+            out.extend(ogg_page(lacing, &rest[..size]));
             rest = &rest[size..];
-            let sum = checksum(&page).to_le_bytes();
-            page[22..26].copy_from_slice(&sum);
-            out.extend(page);
         }
     }
     out
+}
+
+/// Every page of `file` has the checksum it should.
+fn assert_whole(file: &[u8]) {
+    let mut at = 0;
+    while at < file.len() {
+        let count = usize::from(file[at + 26]);
+        let lacing = &file[at + 27..][..count];
+        let body: usize = lacing.iter().map(|&n| usize::from(n)).sum();
+        let page = &file[at..][..27 + count + body];
+        assert!(page == ogg_page(lacing, &page[27 + count..]));
+        at += page.len();
+    }
 }
 
 #[test]
@@ -138,20 +162,24 @@ fn comments_over_many_pages_keep_them_whole() {
     let after = blanked(&file);
     assert!(!holds(&after, "alice"));
     assert_eq!(after[after.len() - 3000..], file[file.len() - 3000..]);
+    assert_whole(&after);
+}
 
-    let mut at = 0;
-    while at < after.len() {
-        let count = usize::from(after[at + 26]);
-        let body: usize = after[at + 27..][..count]
-            .iter()
-            .map(|&n| usize::from(n))
-            .sum();
-        let mut page = after[at..at + 27 + count + body].to_vec();
-        let sum = page[22..26].to_vec();
-        page[22..26].fill(0);
-        assert_eq!(sum, checksum(&page).to_le_bytes());
-        at += page.len();
-    }
+#[test]
+fn comments_behind_the_first_packet_can_run_over_its_page() {
+    let comments = [b"OpusTags".to_vec(), b"alice".repeat(200)].concat();
+    let (here, there) = comments.split_at(510);
+    let file = [
+        ogg_page(&[8, 255, 255], &[b"OpusHead", here].concat()),
+        ogg_page(&[255, 243], there),
+        ogg_page(&[200], &[7; 200]),
+    ]
+    .concat();
+    let after = blanked(&file);
+    assert!(!holds(&after, "alice"));
+    assert!(holds(&after, "OpusHead"));
+    assert_eq!(after[after.len() - 200..], [7; 200]);
+    assert_whole(&after);
 }
 
 #[test]
