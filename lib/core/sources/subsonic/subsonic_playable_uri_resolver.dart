@@ -2,6 +2,7 @@ import '../../models/playback_failure.dart';
 import '../../models/playback_source.dart';
 import '../../models/track.dart';
 import '../../services/playable_uri_resolver.dart';
+import '../../services/stream_quality_service.dart';
 import 'subsonic_exception.dart';
 import 'subsonic_stream_source.dart';
 import 'subsonic_track_mapper.dart';
@@ -20,10 +21,13 @@ import 'subsonic_track_mapper.dart';
 /// is reflected without rebuilding the controller; the resolver depends only on
 /// the narrow [SubsonicStreamSource], never on Riverpod or HTTP.
 class SubsonicPlayableUriResolver implements PlayableUriResolver {
-  const SubsonicPlayableUriResolver(this._source);
+  const SubsonicPlayableUriResolver(this._source, {this.quality});
 
   /// Supplies the current signed-in source, or `null` when not connected.
   final SubsonicStreamSource? Function() _source;
+
+  /// Picks how much data each song may take. Null always plays the original.
+  final StreamQualityService? quality;
 
   @override
   bool handles(Track track) =>
@@ -40,24 +44,39 @@ class SubsonicPlayableUriResolver implements PlayableUriResolver {
       );
     }
 
-    final Uri? uri;
+    final AdaptiveStream? stream;
     try {
-      uri = await sessionCheckedWhileMinting(
+      stream = await sessionCheckedWhileMinting(
         source.verifyReachable,
-        () => source.resolvePlayableUri(track),
+        () => _mint(source, track),
       );
     } on SubsonicException catch (error) {
       throw _mapFailure(error);
     }
 
-    if (uri == null) {
+    if (stream == null) {
       throw const PlaybackResolutionException(
         "Couldn't stream this track.",
         reason: PlaybackFailureReason.cantStream,
         kind: PlaybackResolutionErrorKind.streamUnavailable,
       );
     }
-    return ResolvedPlayable(uri, PlaybackSource.streamingDirect);
+    return ResolvedPlayable(
+      stream.uri,
+      PlaybackSource.streamingDirect,
+      stream: stream.stream,
+      provisional: stream.provisional,
+    );
+  }
+
+  Future<AdaptiveStream?> _mint(
+      SubsonicStreamSource source, Track track) async {
+    final StreamQualityService? quality = this.quality;
+    if (quality != null && source is AdaptiveStreamSource) {
+      return (source as AdaptiveStreamSource).resolveStream(track, quality);
+    }
+    final Uri? uri = await source.resolvePlayableUri(track);
+    return uri == null ? null : AdaptiveStream(uri);
   }
 
   /// Maps a Subsonic failure to a friendly, secret-free playback error. Branches

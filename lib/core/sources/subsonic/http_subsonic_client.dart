@@ -203,17 +203,85 @@ class HttpSubsonicClient implements SubsonicClient {
     // The engine opens the same URL right after and follows redirects on its
     // own, so a legacy password URL this probe sees redirected is refused here,
     // before the engine ever gets it.
-    final http.StreamedResponse response = await _send(
-      () => _client.send(
-        http.Request('GET', url)
-          ..followRedirects = _mayFollowRedirects(url)
-          ..headers.addAll(const <String, String>{
-            'Accept': '*/*',
-            'Range': 'bytes=0-1',
-          }),
-      ),
-    );
+    final http.StreamedResponse response =
+        await _openStream('GET', url, range: 'bytes=0-1');
     await _release(response);
+    return _probeOf(url, response);
+  }
+
+  @override
+  Future<SubsonicStreamProbe> peekStream(Uri url) async {
+    final http.StreamedResponse response = await _openStream('HEAD', url);
+    await _release(response);
+    return _probeOf(url, response);
+  }
+
+  /// How much [measureStream] reads, and for how long once it has begun.
+  static const int _measureBytes = 256 * 1024;
+  static const Duration _measureTime = Duration(seconds: 2);
+
+  @override
+  Future<SubsonicStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    final Stopwatch watch = Stopwatch()..start();
+    final http.StreamedResponse response = await _openStream(
+      'GET',
+      url,
+      range: 'bytes=0-${_measureBytes - 1}',
+    );
+    int bytes = 0;
+    final Completer<void> done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    final StreamSubscription<List<int>> body = response.stream.listen(
+      (List<int> chunk) {
+        if (done.isCompleted) return;
+        bytes += chunk.length;
+        onProgress(watch.elapsedMilliseconds, bytes);
+        if (bytes >= _measureBytes) finish();
+      },
+      // What came in before a drop was timed all the same.
+      onError: (Object _) => finish(),
+      onDone: finish,
+    );
+    final Timer enough = Timer(_measureTime, finish);
+    await done.future;
+    enough.cancel();
+    try {
+      await body.cancel();
+    } on Exception {
+      // Already closed or failed.
+    }
+    return _probeOf(url, response);
+  }
+
+  /// Sends the request a stream [url] is looked at with, as far as its
+  /// headers.
+  Future<http.StreamedResponse> _openStream(
+    String method,
+    Uri url, {
+    String? range,
+  }) =>
+      _send(
+        () => _client.send(
+          http.Request(method, url)
+            ..followRedirects = _mayFollowRedirects(url)
+            ..headers.addAll(<String, String>{
+              'Accept': '*/*',
+              if (range != null) 'Range': range,
+            }),
+        ),
+      );
+
+  /// What [response] says about the stream at [url].
+  Future<SubsonicStreamProbe> _probeOf(
+    Uri url,
+    http.StreamedResponse response,
+  ) async {
     usableOrThrow(await readSubsonicAnswer(
       const <int>[],
       SubsonicRead.envelope,
@@ -224,7 +292,20 @@ class HttpSubsonicClient implements SubsonicClient {
     return SubsonicStreamProbe(
       statusCode: response.statusCode,
       contentType: response.headers['content-type'],
+      totalBytes: _totalBytes(response),
     );
+  }
+
+  static int? _totalBytes(http.StreamedResponse response) {
+    if (response.statusCode == 206) {
+      // `bytes 0-1/26239747`
+      final String? range = response.headers['content-range'];
+      return range == null ? null : int.tryParse(range.split('/').last);
+    }
+    // `none` is what a server says of a stream it is still converting, some
+    // with a guess for its length.
+    final bool any = response.headers['accept-ranges']?.trim() == 'bytes';
+    return any ? int.tryParse(response.headers['content-length'] ?? '') : null;
   }
 
   /// Lets go of [response]'s body without reading it. A transport error while

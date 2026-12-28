@@ -47,10 +47,19 @@ class SubsonicServerInfo {
 /// HTTP status and content type are carried - never the URL or the token woven
 /// into it. Mirrors `JellyfinStreamProbe`.
 class SubsonicStreamProbe {
-  const SubsonicStreamProbe({required this.statusCode, this.contentType});
+  const SubsonicStreamProbe({
+    required this.statusCode,
+    this.contentType,
+    this.totalBytes,
+  });
 
   final int statusCode;
   final String? contentType;
+
+  /// How large the whole stream is, when the server can send any part of it.
+  /// Null for one it is still converting: that has no size yet, and can't be
+  /// sought in.
+  final int? totalBytes;
 }
 
 /// An artist from `getArtists` (the ID3 browsing endpoint).

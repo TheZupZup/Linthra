@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/lifecycle/async_disposal_registry.dart';
 import '../core/models/desktop_close_behavior.dart';
 import '../core/models/plex_session.dart';
+import '../core/models/streaming_quality.dart';
 import '../core/models/subsonic_session.dart';
 import '../core/services/artwork_disk_cache.dart';
 import '../core/services/artwork_server.dart';
@@ -39,6 +40,7 @@ import '../features/settings/jellyfin/jellyfin_settings_controller.dart';
 import '../features/settings/local_network/local_network_providers.dart';
 import '../features/settings/playback/audio_output_controller.dart';
 import '../features/settings/playback/normalize_volume_controller.dart';
+import '../features/settings/playback/streaming_quality_controller.dart';
 import '../features/settings/plex/plex_settings_controller.dart';
 import '../features/settings/subsonic/subsonic_settings_controller.dart';
 import '../features/settings/subsonic/subsonic_sync_controller.dart';
@@ -362,6 +364,21 @@ Future<ApplicationHandle> bootstrapApplication(
           container
               .read(localPlaybackControllerProvider)
               .setVolumeNormalizationEnabled(next.valueOrNull ?? false);
+        },
+        fireImmediately: true,
+      ),
+    );
+
+    // The streaming quality too. The original plays until it is known, which is
+    // before a restored queue asks its server for anything: the preferences
+    // are in memory by now.
+    handle.ownSubscription(
+      container.listen<AsyncValue<StreamingQuality>>(
+        streamingQualityControllerProvider,
+        (_, AsyncValue<StreamingQuality> next) {
+          final StreamingQuality? quality = next.valueOrNull;
+          if (quality == null) return;
+          container.read(streamQualityServiceProvider).setQuality(quality);
         },
         fireImmediately: true,
       ),

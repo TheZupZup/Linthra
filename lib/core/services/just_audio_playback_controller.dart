@@ -24,6 +24,7 @@ import 'playback_failure_classifier.dart';
 import 'playback_recovery_policy.dart';
 import 'stability_diagnostics.dart';
 import 'stream_interruption.dart';
+import 'stream_quality_service.dart';
 
 /// Notified when a track finishes playing (reaches its natural end), so play
 /// history can be recorded. Carries only the catalog [Track] - never a resolved
@@ -93,6 +94,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     SystemSleepWatcher? sleepWatcher,
     PlaybackRecoveryPolicy? automaticRecovery,
     LocalFilePresence localFilePresence = const IoLocalFilePresence(),
+    void Function(StreamEngineReport report)? onStreamReport,
   })  : _player = player ?? _defaultPlayer(),
         _resolver = resolver,
         _candidates = candidates,
@@ -102,6 +104,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         _sleepWatcher = sleepWatcher,
         _automaticRecovery = automaticRecovery,
         _localFilePresence = localFilePresence,
+        _onStreamReport = onStreamReport,
         // Own audio focus only for the engine we created. An injected player
         // (tests, or a future custom engine) keeps whatever interruption
         // handling its owner configured, so unit tests never touch the
@@ -224,6 +227,14 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// The URI last handed to the engine, kept only so [_localReadFailure] can
   /// look at an on-device file again. Never logged or shown.
   Uri? _engineUri;
+
+  /// Told how the stream in the engine is doing, whenever that changes. Null
+  /// when nobody asked.
+  final void Function(StreamEngineReport report)? _onStreamReport;
+
+  /// The `ResolvedPlayable.stream` last handed to the engine, once it has
+  /// opened. 0 for anything that isn't a stream to report on.
+  int _engineStream = 0;
 
   /// Whether this controller owns audio-focus handling for its engine (true only
   /// for the default engine it created; an injected player is left to its owner).
@@ -465,7 +476,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     // here as a stream error. Recover gracefully rather than dying silently.
     _subscriptions.add(
       _player.playbackEventStream.listen(
-        (PlaybackEvent event) => _noteBuffered(event.bufferedPosition),
+        (PlaybackEvent event) {
+          _noteBuffered(event.bufferedPosition);
+          _reportStream(event);
+        },
         onError: _onEngineError,
       ),
     );
@@ -872,6 +886,20 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   }
 
   // --- What the engine reports ----------------------------------------------
+
+  /// Passes on how far the stream in the engine has got and is buffered.
+  void _reportStream(PlaybackEvent event) {
+    final void Function(StreamEngineReport report)? report = _onStreamReport;
+    if (report == null || _engineStream == 0) return;
+    report(StreamEngineReport(
+      stream: _engineStream,
+      position: _player.position,
+      buffered: event.bufferedPosition,
+      duration: _state.duration,
+      playing: _player.playing,
+      waiting: event.processingState == ProcessingState.buffering,
+    ));
+  }
 
   /// Hands one raw engine [PlayerState] to the core, which says what it means
   /// for the track shown (see `engine_reports` there: a load's own idle, a
@@ -1660,7 +1688,9 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       // resolver guarantees this is never a bare `jellyfin:`/`subsonic:` scheme
       // - that is turned into an authenticated stream URL before it gets here.
       _engineUri = resolved.uri;
+      _engineStream = 0;
       attempt = await _handOver(resolved.uri, generation, candidate);
+      if (_desk.owns(generation: generation)) _engineStream = resolved.stream;
     } catch (error) {
       unawaited(_run(_desk.openFailed(generation: generation)));
       // Resolved (and, for streams, probed) OK but the engine couldn't open

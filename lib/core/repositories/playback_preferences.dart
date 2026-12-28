@@ -1,3 +1,5 @@
+import '../models/streaming_quality.dart';
+
 /// The user's playback preferences.
 ///
 /// Kept behind an interface (like [DownloadPreferences]) so the playback layer
@@ -14,6 +16,8 @@
 ///    for a track is spent, playback moves on to the next playable track after
 ///    a visible countdown instead of stopping. Unset until the listener
 ///    chooses, and unset behaves as off.
+///  - "Streaming quality": how much data a streamed song may take. Unset until
+///    it is decided for this install (see `StreamingQualityController`).
 ///  - "Show audio quality": whether Now Playing shows what the engine reports
 ///    about the stream it is decoding (codec, sample rate, bitrate). Off by
 ///    default.
@@ -52,4 +56,10 @@ abstract interface class PlaybackPreferences {
   Future<bool> showAudioQuality();
 
   Future<void> setShowAudioQuality(bool value);
+
+  /// How much data a streamed song may take, or null when nothing usable is
+  /// stored.
+  Future<StreamingQuality?> streamingQuality();
+
+  Future<void> setStreamingQuality(StreamingQuality value);
 }

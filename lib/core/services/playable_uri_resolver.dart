@@ -11,10 +11,23 @@ import '../models/track.dart';
 /// one). The resolver that actually produces the URI is the one that knows, so
 /// it reports both together.
 class ResolvedPlayable {
-  const ResolvedPlayable(this.uri, this.source);
+  const ResolvedPlayable(
+    this.uri,
+    this.source, {
+    this.stream = 0,
+    this.provisional = false,
+  });
 
   final Uri uri;
   final PlaybackSource source;
+
+  /// What the player's reports about this stream are filed under (see
+  /// `StreamQualityService`). 0 when nobody asked for any.
+  final int stream;
+
+  /// Whether asking again later may well give a better answer, so this one is
+  /// for playing now and not for keeping.
+  final bool provisional;
 }
 
 /// Why resolving a [Track] to a playable URI failed.

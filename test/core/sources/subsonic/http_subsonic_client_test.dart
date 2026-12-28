@@ -403,6 +403,118 @@ void main() {
     });
   });
 
+  group('the size of a stream', () {
+    Future<int?> sizeOf(int status, Map<String, String> headers) async {
+      final client = _client(MockClient.streaming(
+        (http.BaseRequest _, http.ByteStream __) async => http.StreamedResponse(
+          const Stream<List<int>>.empty(),
+          status,
+          headers: <String, String>{'content-type': 'audio/ogg', ...headers},
+        ),
+      ));
+      return (await client.peekStream(Uri.parse('$_base/rest/stream')))
+          .totalBytes;
+    }
+
+    test('comes from the range of a partial answer', () async {
+      expect(
+          await sizeOf(206, {'content-range': 'bytes 0-1/26239747'}), 26239747);
+      expect(await sizeOf(206, {'content-range': 'bytes 0-1/*'}), isNull);
+      expect(await sizeOf(206, {}), isNull);
+    });
+
+    test('comes from the length when any part can be asked for', () async {
+      expect(
+        await sizeOf(
+            200, {'accept-ranges': 'bytes', 'content-length': '1373425'}),
+        1373425,
+      );
+    });
+
+    test('is unknown for a song still being converted', () async {
+      expect(await sizeOf(200, {'accept-ranges': 'none'}), isNull);
+      // Some servers send a guess.
+      expect(
+        await sizeOf(200, {'accept-ranges': 'none', 'content-length': '99'}),
+        isNull,
+      );
+      expect(await sizeOf(200, {'content-length': '99'}), isNull);
+    });
+  });
+
+  test('peekStream asks for the headers only', () async {
+    http.BaseRequest? asked;
+    final client = _client(MockClient.streaming(
+      (http.BaseRequest request, http.ByteStream _) async {
+        asked = request;
+        return http.StreamedResponse(const Stream<List<int>>.empty(), 200,
+            headers: const <String, String>{'content-type': 'audio/ogg'});
+      },
+    ));
+    await client.peekStream(Uri.parse('$_base/rest/stream'));
+    expect(asked!.method, 'HEAD');
+  });
+
+  group('measureStream', () {
+    Future<(List<(int, int)>, bool)> measure(
+      void Function(StreamController<List<int>> body) serve,
+    ) async {
+      final StreamController<List<int>> body = StreamController<List<int>>();
+      bool released = false;
+      body.onCancel = () => released = true;
+      final client = _client(MockClient.streaming(
+        (http.BaseRequest request, http.ByteStream _) async {
+          expect(request.headers['Range'], 'bytes=0-262143');
+          serve(body);
+          return http.StreamedResponse(body.stream, 206,
+              headers: const <String, String>{
+                'content-type': 'audio/flac',
+                'content-range': 'bytes 0-262143/9000000',
+              });
+        },
+      ));
+      final List<(int, int)> progress = <(int, int)>[];
+      final probe = await client.measureStream(
+        Uri.parse('$_base/rest/stream'),
+        (int atMs, int bytes) => progress.add((atMs, bytes)),
+      );
+      expect(probe.totalBytes, 9000000);
+      return (progress, released);
+    }
+
+    test('stops at 256 KB of a server that ignores Range', () async {
+      final (List<(int, int)> progress, bool released) =
+          await measure((StreamController<List<int>> body) {
+        for (int i = 0; i < 100; i++) {
+          body.add(List<int>.filled(16 * 1024, 0));
+        }
+      });
+      expect(progress.last.$2, 256 * 1024);
+      expect(released, isTrue);
+    });
+
+    test('stops after two seconds of a slow one', () async {
+      final Stopwatch watch = Stopwatch()..start();
+      final (List<(int, int)> progress, bool released) = await measure(
+          (StreamController<List<int>> body) =>
+              body.add(List<int>.filled(1024, 0)));
+      expect(progress.last.$2, 1024);
+      expect(released, isTrue);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+    });
+
+    test('keeps what came in before a drop', () async {
+      final (List<(int, int)> progress, _) =
+          await measure((StreamController<List<int>> body) {
+        body
+          ..add(List<int>.filled(2048, 0))
+          ..addError(const SocketException('reset'));
+        unawaited(body.close());
+      });
+      expect(progress.last.$2, 2048);
+    });
+  });
+
   group('fetchLyrics', () {
     // Builds a getLyricsBySongId envelope from one structured-lyrics set.
     http.Response structured(Map<String, dynamic> set) {
