@@ -57,6 +57,8 @@ abstract class DownloadLedger implements RustOpaqueInterface {
   DownloadFinished finish(
       {required PlatformInt64 ticket, List<Uint16List>? heldWith});
 
+  bool isCanceled({required PlatformInt64 ticket});
+
   bool isCurrent({required PlatformInt64 ticket});
 
   void keepOnDevice({required OfflineCopy copy});

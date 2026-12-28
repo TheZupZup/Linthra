@@ -16,6 +16,7 @@ import 'api/catalog.dart';
 import 'api/core.dart';
 import 'api/diagnostics.dart';
 import 'api/download_ledger.dart';
+import 'api/download_resume.dart';
 import 'api/downloads.dart';
 import 'api/favorites.dart';
 import 'api/http.dart';
@@ -579,10 +580,16 @@ abstract class LinthraBridgeApiImplPlatform
   DiagnosticsData dco_decode_box_autoadd_diagnostics_data(dynamic raw);
 
   @protected
+  DownloadHead dco_decode_box_autoadd_download_head(dynamic raw);
+
+  @protected
   DownloadRow dco_decode_box_autoadd_download_row(dynamic raw);
 
   @protected
   DownloadSession dco_decode_box_autoadd_download_session(dynamic raw);
+
+  @protected
+  DownloadTry dco_decode_box_autoadd_download_try(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
@@ -806,6 +813,9 @@ abstract class LinthraBridgeApiImplPlatform
   DownloadGate dco_decode_download_gate(dynamic raw);
 
   @protected
+  DownloadHead dco_decode_download_head(dynamic raw);
+
+  @protected
   DownloadNeed dco_decode_download_need(dynamic raw);
 
   @protected
@@ -821,6 +831,9 @@ abstract class LinthraBridgeApiImplPlatform
   DownloadRecords dco_decode_download_records(dynamic raw);
 
   @protected
+  DownloadRest dco_decode_download_rest(dynamic raw);
+
+  @protected
   DownloadRoomStep dco_decode_download_room_step(dynamic raw);
 
   @protected
@@ -828,6 +841,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadSession dco_decode_download_session(dynamic raw);
+
+  @protected
+  DownloadTry dco_decode_download_try(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -1360,6 +1376,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadRow? dco_decode_opt_box_autoadd_download_row(dynamic raw);
+
+  @protected
+  DownloadTry? dco_decode_opt_box_autoadd_download_try(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -2406,11 +2425,18 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  DownloadHead sse_decode_box_autoadd_download_head(
+      SseDeserializer deserializer);
+
+  @protected
   DownloadRow sse_decode_box_autoadd_download_row(SseDeserializer deserializer);
 
   @protected
   DownloadSession sse_decode_box_autoadd_download_session(
       SseDeserializer deserializer);
+
+  @protected
+  DownloadTry sse_decode_box_autoadd_download_try(SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
@@ -2656,6 +2682,9 @@ abstract class LinthraBridgeApiImplPlatform
   DownloadGate sse_decode_download_gate(SseDeserializer deserializer);
 
   @protected
+  DownloadHead sse_decode_download_head(SseDeserializer deserializer);
+
+  @protected
   DownloadNeed sse_decode_download_need(SseDeserializer deserializer);
 
   @protected
@@ -2671,6 +2700,9 @@ abstract class LinthraBridgeApiImplPlatform
   DownloadRecords sse_decode_download_records(SseDeserializer deserializer);
 
   @protected
+  DownloadRest sse_decode_download_rest(SseDeserializer deserializer);
+
+  @protected
   DownloadRoomStep sse_decode_download_room_step(SseDeserializer deserializer);
 
   @protected
@@ -2678,6 +2710,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadSession sse_decode_download_session(SseDeserializer deserializer);
+
+  @protected
+  DownloadTry sse_decode_download_try(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -3271,6 +3306,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadRow? sse_decode_opt_box_autoadd_download_row(
+      SseDeserializer deserializer);
+
+  @protected
+  DownloadTry? sse_decode_opt_box_autoadd_download_try(
       SseDeserializer deserializer);
 
   @protected
@@ -4380,12 +4419,20 @@ abstract class LinthraBridgeApiImplPlatform
       DiagnosticsData self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_download_head(
+      DownloadHead self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_download_row(
       DownloadRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_download_session(
       DownloadSession self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_download_try(
+      DownloadTry self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
@@ -4654,6 +4701,9 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_download_gate(DownloadGate self, SseSerializer serializer);
 
   @protected
+  void sse_encode_download_head(DownloadHead self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_need(DownloadNeed self, SseSerializer serializer);
 
   @protected
@@ -4673,6 +4723,9 @@ abstract class LinthraBridgeApiImplPlatform
       DownloadRecords self, SseSerializer serializer);
 
   @protected
+  void sse_encode_download_rest(DownloadRest self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_room_step(
       DownloadRoomStep self, SseSerializer serializer);
 
@@ -4682,6 +4735,9 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_download_session(
       DownloadSession self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_try(DownloadTry self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -5321,6 +5377,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_download_row(
       DownloadRow? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_download_try(
+      DownloadTry? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);

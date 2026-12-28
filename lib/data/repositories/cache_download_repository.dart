@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../core/models/download_progress.dart';
 import '../../core/models/track.dart';
 import '../../core/native/api/download_ledger.dart' as rust;
+import '../../core/native/api/download_resume.dart' as rust;
 import '../../core/repositories/download_preferences.dart';
 import '../../core/repositories/download_repository.dart';
 import '../../core/repositories/download_store.dart';
@@ -172,6 +175,13 @@ class CacheDownloadRepository
   /// the request returns, so a second request for the track answers the same.
   final Map<int, Completer<DownloadRequestOutcome>> _admitted =
       <int, Completer<DownloadRequestOutcome>>{};
+
+  /// The downloads and pre-caches that were cut off and wait to go on, by
+  /// ticket.
+  final Map<int, Completer<void>> _interrupted = <int, Completer<void>>{};
+
+  @visibleForTesting
+  bool get isWaitingToGoOn => _interrupted.isNotEmpty;
 
   /// Live byte progress for in-flight downloads, surfaced via [progressStream].
   final Map<String, DownloadProgress> _progress = <String, DownloadProgress>{};
@@ -351,6 +361,7 @@ class CacheDownloadRepository
     _tell();
     final int ticket = begun.ticket;
     if (begun.joined) {
+      _goOn(ticket);
       // Answered as the request running was: held for Wi-Fi or a connection,
       // or started. Asked in the same turn, that is still being decided.
       return _admitted[ticket]!.future;
@@ -398,6 +409,7 @@ class CacheDownloadRepository
 
   @override
   Future<void> retryHeldDownloads() async {
+    _goOnAll();
     if (_disposed || _held.isEmpty) return;
     final Map<String, Track> held = Map<String, Track>.of(_held);
     _held.clear();
@@ -612,6 +624,9 @@ class CacheDownloadRepository
   /// Stands aside when [slot] says so, which pauses the body and with it the
   /// server. [_Abandoned] then too, once [worthWaiting] says no.
   ///
+  /// One that is cut off goes on where it was (see [_reconnect]), when its
+  /// source can ask for the rest.
+  ///
   /// The draft is gone when this throws; otherwise the caller publishes or
   /// discards it.
   Future<_Downloaded> _download(
@@ -642,7 +657,7 @@ class CacheDownloadRepository
       if (!stillWanted()) throw const _Abandoned();
     }
 
-    final RemoteTrackData data;
+    RemoteTrackData data;
     try {
       data = await _downloader.fetch(track, onProgress: progress);
     } on Object {
@@ -651,43 +666,138 @@ class CacheDownloadRepository
       if (tooBig) throw const _TooBig();
       rethrow;
     }
-    final Stream<List<int>> body = data.body;
-    final int? total = data.length;
+    final _Tries tries = _Tries();
     bool reading = false;
     OfflineFileDraft? draft;
     try {
-      // Refused on the announced size before any of the body is read.
-      progress(0, total);
-      checkWanted();
-      draft = await _files.createDraft(_fileBaseName(track, ticket));
-      int received = 0;
-      reading = true;
-      await for (final List<int> chunk in body) {
-        received += chunk.length;
+      while (true) {
+        final int? total = data.length;
+        int received = data.start;
+        // Refused on the announced size before any of the body is read.
         progress(received, total);
         checkWanted();
-        await draft.add(chunk);
-        final Future<void>? turn = slot.next();
-        if (turn != null) {
-          await turn;
-          checkWanted();
-          if (!_passes(worthWaiting)) throw const _Abandoned();
+        // The whole file again: what there was of it is no use.
+        if (received != draft?.length) {
+          await draft?.discard();
+          draft = null;
+        }
+        draft ??= await _files.createDraft(_fileBaseName(track, ticket));
+        reading = true;
+        try {
+          await for (final List<int> chunk in data.body.handleError(
+            (Object error) => throw _CutOff(error),
+          )) {
+            received += chunk.length;
+            progress(received, total);
+            checkWanted();
+            await draft.add(chunk);
+            final Future<void>? turn = slot.next();
+            if (turn != null) {
+              await turn;
+              checkWanted();
+              if (!_passes(worthWaiting)) throw const _Abandoned();
+            }
+          }
+          // A body that ends cleanly short of the size the server announced
+          // was cut off on the way, and is not the whole file.
+          if (total != null && received < total) {
+            throw _CutOff(
+              StateError('The download ended before all of it arrived.'),
+            );
+          }
+          return _Downloaded(draft, data.fileExtension);
+        } on _CutOff catch (cut) {
+          final Future<RemoteTrackData> Function(int from)? rest = data.rest;
+          if (rest == null) throw cut.error;
+          data = await _reconnect(
+            ticket,
+            slot,
+            tries..gained(received - data.start),
+            cut.error,
+            () => rest(received),
+            checkWorth: () {
+              checkWanted();
+              if (_disposed || !_passes(worthWaiting)) {
+                throw const _Abandoned();
+              }
+            },
+          );
+          reading = false;
+          // One that starts over counts from there.
+          if (data.start == 0) shown = -1;
         }
       }
-      // A body that ends cleanly short of the size the server announced was
-      // cut off on the way, and is not the whole file.
-      if (total != null && received < total) {
-        throw StateError('The download ended before all of it arrived.');
-      }
-      return _Downloaded(draft, data.fileExtension);
     } on Object {
       // A body never listened to is cancelled, so its connection is closed
       // rather than left open; leaving the loop above cancels one being read.
-      if (!reading) await body.listen(null).cancel();
+      if (!reading) await data.body.listen(null).cancel();
       await draft?.discard();
       rethrow;
     }
   }
+
+  /// Asks for the rest of a file that was cut off with [error], a few times
+  /// over a minute or two. What is on disk stays meanwhile, and so does the
+  /// slot: the downloads behind it would meet the same connection.
+  ///
+  /// Without a connection it may use, it shows "queued" and waits for one
+  /// instead, where the platform reports them.
+  Future<RemoteTrackData> _reconnect(
+    int ticket,
+    TransferSlot slot,
+    _Tries tries,
+    Object error,
+    Future<RemoteTrackData> Function() rest, {
+    required void Function() checkWorth,
+  }) async {
+    while (true) {
+      final rust.DownloadTry? next = tries.next();
+      if (next == null) throw error;
+      await _interruption(ticket, Duration(milliseconds: next.waitMs));
+      checkWorth();
+      // Playback goes first here too.
+      for (Future<void>? turn = slot.next(); turn != null; turn = slot.next()) {
+        await turn;
+        checkWorth();
+      }
+      if (await _networkDecision() != rust.DownloadGate.allowed) {
+        if (_networkSubscription == null) continue;
+        checkWorth();
+        _ledger.queued(ticket: ticket);
+        _tell();
+        await _interruption(ticket, null);
+        checkWorth();
+        tries.startOver();
+        continue;
+      }
+      checkWorth();
+      try {
+        final RemoteTrackData data = await rest();
+        _ledger.downloading(ticket: ticket);
+        _tell();
+        return data;
+      } on DownloadRefused {
+        rethrow;
+      } on Object {
+        // Not back yet.
+      }
+    }
+  }
+
+  /// Waits for [wait], or for good, unless something happens that may let
+  /// [ticket] go on: another connection or policy, or a request for it. Ends
+  /// too when it was removed.
+  Future<void> _interruption(int ticket, Duration? wait) async {
+    if (_disposed) return;
+    final Completer<void> over = _interrupted[ticket] = Completer<void>();
+    final Timer? timer = wait == null ? null : Timer(wait, () => _goOn(ticket));
+    await over.future;
+    timer?.cancel();
+  }
+
+  void _goOn(int ticket) => _interrupted.remove(ticket)?.complete();
+
+  void _goOnAll() => _interrupted.keys.toList().forEach(_goOn);
 
   /// Writes a freshly fetched remote track's bytes, evicting first to stay under
   /// the limit. A user download ([preloaded] `false`) takes on the `downloaded`
@@ -1049,6 +1159,7 @@ class CacheDownloadRepository
   Future<void> dispose() async {
     _disposed = true;
     _held.clear();
+    _goOnAll();
     // Cancelling a platform event stream waits on the native side to
     // acknowledge, which must never hold up shutdown, so it isn't awaited.
     unawaited(_networkSubscription?.cancel().catchError((Object _) {}));
@@ -1189,6 +1300,10 @@ class CacheDownloadRepository
     }
     _take(changes.inUse, _inUse);
     _take(changes.aside, _aside);
+    // One removed or cleared while it waited to go on has to notice.
+    for (final int ticket in _interrupted.keys.toList()) {
+      if (_ledger.isCanceled(ticket: ticket)) _goOn(ticket);
+    }
   }
 
   static void _take(
@@ -1355,6 +1470,33 @@ class _TooBig implements Exception {
 /// [CacheDownloadRepository._download]).
 class _Abandoned implements Exception {
   const _Abandoned();
+}
+
+/// The body ended with [error] before all of the file was there.
+class _CutOff implements Exception {
+  const _CutOff(this.error);
+
+  final Object error;
+}
+
+/// How often a download that was cut off has been tried again in a row, and
+/// how much the last try brought.
+class _Tries {
+  int _tries = 0;
+  int _gained = 0;
+
+  void gained(int bytes) => _gained = bytes;
+
+  void startOver() => _tries = 0;
+
+  /// The next one, or null when there have been enough.
+  rust.DownloadTry? next() {
+    final rust.DownloadTry? next =
+        rust.nextDownloadTry(tries: _tries, gained: _gained);
+    _gained = 0;
+    if (next != null) _tries = next.tries;
+    return next;
+  }
 }
 
 /// A fetched track waiting in its draft to be committed.
