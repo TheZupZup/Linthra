@@ -613,7 +613,7 @@ network, twice). The workable approach, in order:
   truncated response or a weird container yields path-derived metadata, counted
   in the scan report.
 - **Cost control**: tag reads run after the walk completes, at low concurrency,
-  resumable, and they write progressively through `IncrementalCatalogWriter` so a
+  resumable, and they write progressively through `ReconcilingCatalogWriter` so a
   3000-track library fills in visibly instead of after one monolithic pass. A
   track whose ETag and mtime are unchanged since the last scan is skipped
   outright.
@@ -876,7 +876,7 @@ A 20,000-file share on a sleepy two-bay NAS over Wi-Fi is the realistic worst
 case, and it is the case that decides whether this provider is usable.
 
 - **Progressive writes.** The scan writes in chunks through the existing
-  `IncrementalCatalogWriter` capability and refreshes after the first chunk, so
+  `ReconcilingCatalogWriter` capability and refreshes after the first chunk, so
   the library fills as it goes rather than appearing after ten minutes.
 - **Off-isolate XML parsing.** A `207` body for a large directory is the heaviest
   synchronous step, so parsing above a size threshold runs on a background

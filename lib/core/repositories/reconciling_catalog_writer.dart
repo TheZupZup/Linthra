@@ -3,8 +3,7 @@ import '../models/track.dart';
 /// Optional capability a [MusicLibraryRepository] may also implement so a long
 /// remote sync can **reconcile** a source's slice instead of replacing it.
 ///
-/// A replacement (`upsertCatalog`, `beginCatalogReplacement`) removes the old
-/// slice as part of the write, so it is only safe when the whole new catalog is
+/// A replacement (`upsertCatalog`) removes the old slice as part of the write, so it is only safe when the whole new catalog is
 /// in hand. A big remote library (a Navidrome server with ~80k
 /// tracks) takes thousands of requests to enumerate, and a sync that must hold
 /// everything until the end loses all of it when Android freezes or kills the
@@ -20,9 +19,8 @@ import '../models/track.dart';
 /// Both steps are idempotent, so re-running an interrupted sync from the start
 /// is always safe.
 ///
-/// Kept as a separate capability, like [IncrementalCatalogWriter], so fakes and
-/// repositories that only do whole-catalog writes stay source-compatible. A
-/// caller checks `repo is ReconcilingCatalogWriter` and falls back otherwise.
+/// Kept as a separate capability so fakes and repositories that only do
+/// whole-catalog writes stay source-compatible.
 abstract interface class ReconcilingCatalogWriter {
   /// Inserts [tracks] into [sourceId]'s slice, replacing any existing row with
   /// the same [Track.uri]. Never deletes a row. An empty [tracks] is a no-op.

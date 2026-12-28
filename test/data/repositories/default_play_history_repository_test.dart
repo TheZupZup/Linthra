@@ -55,40 +55,6 @@ void main() {
           DateTime(2024, 1, 1, 10));
     });
 
-    test('recently played reflects completion order, most-recent first',
-        () async {
-      DateTime clock = DateTime(2024, 1, 1, 0);
-      DateTime tick() {
-        clock = clock.add(const Duration(minutes: 1));
-        return clock;
-      }
-
-      final DefaultPlayHistoryRepository repository = build(now: tick);
-
-      await repository.recordCompletion(_t('a'));
-      await repository.recordCompletion(_t('b'));
-      await repository.recordCompletion(_t('c'));
-      expect(repository.current.recentlyPlayedKeys,
-          <String>['jellyfin:c', 'jellyfin:b', 'jellyfin:a']);
-
-      // Replaying 'a' moves it back to the front.
-      await repository.recordCompletion(_t('a'));
-      expect(repository.current.recentlyPlayedKeys,
-          <String>['jellyfin:a', 'jellyfin:c', 'jellyfin:b']);
-    });
-
-    test('most played orders by count', () async {
-      final DefaultPlayHistoryRepository repository = build();
-      await repository.recordCompletion(_t('a'));
-      await repository.recordCompletion(_t('b'));
-      await repository.recordCompletion(_t('b'));
-      await repository.recordCompletion(_t('b'));
-      await repository.recordCompletion(_t('c'));
-      await repository.recordCompletion(_t('c'));
-      expect(repository.current.mostPlayedKeys,
-          <String>['jellyfin:b', 'jellyfin:c', 'jellyfin:a']);
-    });
-
     test('historyStream emits the initial history then every change', () async {
       final DefaultPlayHistoryRepository repository = build();
       final List<int> counts = <int>[];

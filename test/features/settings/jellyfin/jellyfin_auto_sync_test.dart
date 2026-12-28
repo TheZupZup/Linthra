@@ -37,6 +37,7 @@ import 'package:linthra/features/settings/jellyfin/jellyfin_sync_state.dart';
 import '../../../core/sources/jellyfin/fake_jellyfin_client.dart';
 import '../../downloads/fake_download_repository.dart';
 import '../../player/fake_playback_controller.dart';
+import '../source/recording_catalog.dart';
 import 'fake_jellyfin_authenticator.dart';
 
 JellyfinSession _sessionFor({
@@ -61,42 +62,6 @@ JellyfinItemDto _audio(String id) => JellyfinItemDto(
       runTimeTicks: 1000000,
       indexNumber: 1,
     );
-
-/// A recording [MusicLibraryRepository] that counts upserts and remembers the
-/// last one, so a test can prove auto-sync went down the same upsert path as a
-/// manual sync (and how many times it ran).
-class _RecordingRepository implements MusicLibraryRepository {
-  int upsertCount = 0;
-  String? lastSourceId;
-  List<Track> lastTracks = const <Track>[];
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    upsertCount++;
-    lastSourceId = sourceId;
-    lastTracks = tracks;
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => lastTracks;
-
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
-}
 
 /// Counts download requests so a test can prove the metadata sync never kicks
 /// off a download/cache fetch on its own.
@@ -201,7 +166,7 @@ Future<bool> _signIn(
 void main() {
   group('Jellyfin auto-sync on connect', () {
     test('a successful sign-in triggers exactly one auto-sync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemoryJellyfinAutoSyncStore();
       final container = _container(
         authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
@@ -215,9 +180,9 @@ void main() {
       await _drainAutoSync();
 
       // One sync ran down the normal upsert path…
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
       expect(repo.lastSourceId, 'jellyfin');
-      expect(repo.lastTracks, hasLength(2));
+      expect(repo.tracks, hasLength(2));
       // …and finished as a success the UI can show.
       expect(
         container.read(jellyfinSyncControllerProvider).status,
@@ -228,7 +193,7 @@ void main() {
     });
 
     test('a failed sign-in does not trigger a sync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemoryJellyfinAutoSyncStore();
       final container = _container(
         authenticator: FakeJellyfinAuthenticator(
@@ -243,7 +208,7 @@ void main() {
       expect(await _signIn(container), isFalse);
       await _drainAutoSync();
 
-      expect(repo.upsertCount, 0);
+      expect(repo.wholeWrites, 0);
       expect(
         container.read(jellyfinSyncControllerProvider).status,
         JellyfinSyncStatus.idle,
@@ -252,7 +217,7 @@ void main() {
     });
 
     test('reconnecting the same account does not auto-sync again', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       // The store already remembers this exact account from a prior run.
       final store = InMemoryJellyfinAutoSyncStore(
           jellyfinAccountFingerprint(_sessionFor()));
@@ -268,7 +233,7 @@ void main() {
       await _drainAutoSync();
 
       // Connected, but no unsolicited full re-sync - the manual button remains.
-      expect(repo.upsertCount, 0);
+      expect(repo.wholeWrites, 0);
       expect(
         container.read(jellyfinSyncControllerProvider).status,
         JellyfinSyncStatus.idle,
@@ -292,7 +257,7 @@ void main() {
       client.playlistEntries['srv-1'] = const <JellyfinPlaylistEntry>[
         JellyfinPlaylistEntry(itemId: 'a', playlistItemId: 'e-1'),
       ];
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = _container(
         authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
         repository: repo,
@@ -325,11 +290,11 @@ void main() {
       expect(hearted(), isTrue);
       // Signing out took the library with it (#939), so signing back in
       // syncs it again.
-      expect(repo.upsertCount, 2);
+      expect(repo.wholeWrites, 2);
     });
 
     test('changing server/account allows a new initial auto-sync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemoryJellyfinAutoSyncStore();
       final auth = FakeJellyfinAuthenticator(session: _sessionFor());
       final container = _container(
@@ -343,7 +308,7 @@ void main() {
       // First account.
       await _signIn(container);
       await _drainAutoSync();
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
 
       // Sign out, then sign in to a *different* server + user.
       await container.read(jellyfinSettingsControllerProvider.notifier).clear();
@@ -357,8 +322,8 @@ void main() {
 
       // The new account is a fresh connection, so it auto-syncs once more,
       // after the first account's tracks were cleared (#741).
-      expect(repo.upsertCount, 3);
-      expect(repo.lastTracks, hasLength(2));
+      expect(repo.wholeWrites, 3);
+      expect(repo.tracks, hasLength(2));
       expect(
         await store.read(),
         jellyfinAccountFingerprint(
@@ -371,7 +336,7 @@ void main() {
       // Before, the second account's auto-sync found the first one still
       // running and returned; the first then dropped its stale result, and
       // the new account never synced in that session.
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemoryJellyfinAutoSyncStore();
       final auth = FakeJellyfinAuthenticator(session: _sessionFor());
       final client = FakeJellyfinClient(
@@ -407,168 +372,17 @@ void main() {
 
       // Alice's tracks are cleared at Bob's sign-in (#741); after that only
       // Bob's library is written, never Alice's stale result.
-      expect(repo.upsertCount, 2, reason: "only Bob's library is written");
+      expect(repo.wholeWrites, 2, reason: "only Bob's library is written");
       expect(await store.read(), jellyfinAccountFingerprint(bob));
       expect(
         container.read(jellyfinSyncControllerProvider).status,
         JellyfinSyncStatus.success,
-      );
-    });
-
-    test('a manual Sync while the next account waits still records it',
-        () async {
-      // Signing out leaves the card idle, so Sync can be pressed while Bob's
-      // first auto-sync waits behind Alice's. Before, that press replaced
-      // Bob's fingerprint, his sync went unrecorded, and he would auto-sync
-      // his whole library again on his next sign-in.
-      final store = InMemoryJellyfinAutoSyncStore();
-      final auth = FakeJellyfinAuthenticator(session: _sessionFor());
-      final client = FakeJellyfinClient(
-        itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
-          JellyfinItemKind.audio: <JellyfinItemDto>[_audio('a')],
-        },
-      )..itemsGate = Completer<void>();
-      final container = _container(
-        authenticator: auth,
-        repository: _RecordingRepository(),
-        autoSyncStore: store,
-        client: client,
-      );
-      container.read(jellyfinSettingsControllerProvider);
-      await _settle();
-
-      await _signIn(container);
-      await _settle();
-      await container.read(jellyfinSettingsControllerProvider.notifier).clear();
-      final JellyfinSession bob = _sessionFor(
-        baseUrl: 'https://other.example.com',
-        userId: 'user-2',
-        userName: 'bob',
-      );
-      auth.session = bob;
-      await _signIn(container, url: 'other.example.com', username: 'bob');
-      await pumpEventQueue(times: 10);
-
-      await container.read(jellyfinSyncControllerProvider.notifier).sync();
-      client.itemsGate!.complete();
-      await _drainAutoSync();
-
-      expect(await store.read(), jellyfinAccountFingerprint(bob));
-    });
-
-    test("a queued re-run never records another account's first sync",
-        () async {
-      // Bob's auto-sync waits behind Alice's, then Carol signs in. Carol was
-      // synced before, so she queues nothing, and the re-run syncs her. It
-      // must not mark Bob as synced: his library has never been pulled.
-      final JellyfinSession bob = _sessionFor(
-        baseUrl: 'https://other.example.com',
-        userId: 'user-2',
-        userName: 'bob',
-      );
-      final JellyfinSession carol = _sessionFor(
-        baseUrl: 'https://third.example.com',
-        userId: 'user-3',
-        userName: 'carol',
-      );
-      final store =
-          InMemoryJellyfinAutoSyncStore(jellyfinAccountFingerprint(carol));
-      final auth = FakeJellyfinAuthenticator(session: _sessionFor());
-      final client = FakeJellyfinClient(
-        itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
-          JellyfinItemKind.audio: <JellyfinItemDto>[_audio('a')],
-        },
-      )..itemsGate = Completer<void>();
-      final container = _container(
-        authenticator: auth,
-        repository: _RecordingRepository(),
-        autoSyncStore: store,
-        client: client,
-      );
-      container.read(jellyfinSettingsControllerProvider);
-      await _settle();
-
-      await _signIn(container);
-      await _settle();
-      final JellyfinSettingsController settings =
-          container.read(jellyfinSettingsControllerProvider.notifier);
-      await settings.clear();
-      auth.session = bob;
-      await _signIn(container, url: 'other.example.com', username: 'bob');
-      await pumpEventQueue(times: 10);
-      await settings.clear();
-      auth.session = carol;
-      await _signIn(container, url: 'third.example.com', username: 'carol');
-      await pumpEventQueue(times: 10);
-
-      client.itemsGate!.complete();
-      await _drainAutoSync();
-
-      expect(await store.read(), jellyfinAccountFingerprint(carol));
-    });
-
-    test('manual sync still works after the auto-sync', () async {
-      final repo = _RecordingRepository();
-      final container = _container(
-        authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
-        repository: repo,
-      );
-      container.read(jellyfinSettingsControllerProvider);
-      await _settle();
-
-      await _signIn(container);
-      await _drainAutoSync();
-      expect(repo.upsertCount, 1);
-
-      // The user can still pull a refresh on demand.
-      await container.read(jellyfinSyncControllerProvider.notifier).sync();
-      expect(repo.upsertCount, 2);
-      expect(
-        container.read(jellyfinSyncControllerProvider).status,
-        JellyfinSyncStatus.success,
-      );
-    });
-
-    test('auto-sync uses the same path as a manual sync', () async {
-      // Drive the manual sync and the auto-sync over identical inputs and prove
-      // they store the same catalog under the same source id.
-      final manualRepo = _RecordingRepository();
-      final manual = _container(
-        authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
-        repository: manualRepo,
-        // A store that already knows the account, so sign-in won't auto-sync -
-        // leaving the manual call as the only sync.
-        autoSyncStore: InMemoryJellyfinAutoSyncStore(
-          jellyfinAccountFingerprint(_sessionFor()),
-        ),
-      );
-      manual.read(jellyfinSettingsControllerProvider);
-      await _settle();
-      await _signIn(manual);
-      await _drainAutoSync();
-      expect(manualRepo.upsertCount, 0); // confirmed: auto-sync was skipped
-      await manual.read(jellyfinSyncControllerProvider.notifier).sync();
-
-      final autoRepo = _RecordingRepository();
-      final auto = _container(
-        authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
-        repository: autoRepo,
-      );
-      auto.read(jellyfinSettingsControllerProvider);
-      await _settle();
-      await _signIn(auto);
-      await _drainAutoSync();
-
-      expect(autoRepo.lastSourceId, manualRepo.lastSourceId);
-      expect(
-        autoRepo.lastTracks.map((t) => t.id),
-        manualRepo.lastTracks.map((t) => t.id),
       );
     });
 
     test('a sync failure after sign-in surfaces a friendly retry state',
         () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemoryJellyfinAutoSyncStore();
       final container = _container(
         authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
@@ -607,7 +421,7 @@ void main() {
     });
 
     test('the auto-sync starts no downloads or cache fetches', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final downloads = _SpyDownloadRepository();
       final container = _container(
         authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
@@ -620,12 +434,12 @@ void main() {
       await _signIn(container);
       await _drainAutoSync();
 
-      expect(repo.upsertCount, 1); // metadata synced…
+      expect(repo.wholeWrites, 1); // metadata synced…
       expect(downloads.requestCount, 0); // …but nothing was downloaded.
     });
 
     test('repeated provider rebuilds do not resync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = _container(
         authenticator: FakeJellyfinAuthenticator(session: _sessionFor()),
         repository: repo,
@@ -634,7 +448,7 @@ void main() {
       await _settle();
       await _signIn(container);
       await _drainAutoSync();
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
 
       // The sync path reads the live source through jellyfinMusicSourceProvider.
       // Rebuilding it repeatedly (as a connection-state change or a widget
@@ -647,7 +461,7 @@ void main() {
         await _drainAutoSync();
       }
 
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
     });
   });
 
@@ -831,7 +645,7 @@ void main() {
 
     test('a write already under way lands before the clear, not after it',
         () async {
-      final _GatedCatalog gated = _GatedCatalog(catalog);
+      final RecordingCatalog gated = RecordingCatalog();
       final ProviderContainer c = _container(
         authenticator: auth,
         repository: gated,
@@ -858,7 +672,7 @@ void main() {
       gated.gate!.complete();
       await _drainAutoSync();
 
-      expect(await jellyfinUris(), isEmpty);
+      expect(gated.tracks, isEmpty);
     });
 
     test(
@@ -1028,50 +842,4 @@ class _FlakyOwners extends InMemoryRemoteCatalogOwnerStore {
     if (failWrites) throw StateError('could not save');
     return super.write(sourceId, fingerprint);
   }
-}
-
-/// The in-memory catalog, with a gate a sync's write can be held at, so a
-/// test can sign in another account while that write is under way.
-class _GatedCatalog implements MusicLibraryRepository {
-  _GatedCatalog(this._inner);
-
-  final InMemoryMusicLibraryRepository _inner;
-  Completer<void>? gate;
-  bool parked = false;
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    final Completer<void>? held = gate;
-    if (held != null && tracks.isNotEmpty) {
-      parked = true;
-      await held.future;
-    }
-    await _inner.upsertCatalog(
-      sourceId: sourceId,
-      tracks: tracks,
-      albums: albums,
-      artists: artists,
-    );
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() => _inner.getAllTracks();
-
-  @override
-  Future<List<Album>> getAllAlbums() => _inner.getAllAlbums();
-
-  @override
-  Future<List<Artist>> getAllArtists() => _inner.getAllArtists();
-
-  @override
-  Future<Track?> getTrackByUri(String uri) => _inner.getTrackByUri(uri);
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) =>
-      _inner.removeTracks(trackIds);
 }

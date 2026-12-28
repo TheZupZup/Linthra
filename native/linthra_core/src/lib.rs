@@ -51,6 +51,11 @@ pub mod library_grouping;
 #[cfg(test)]
 mod library_grouping_test;
 pub mod library_search;
+pub mod library_sync;
+#[cfg(test)]
+mod library_sync_run_test;
+#[cfg(test)]
+mod library_sync_test;
 pub mod local_network;
 #[cfg(test)]
 mod local_network_cases_test;
@@ -115,6 +120,7 @@ pub mod search_rank;
 mod search_rank_cases_test;
 #[cfg(test)]
 mod shared_cases_test;
+pub mod smart_mixes;
 #[cfg(test)]
 mod song_origin_cases_test;
 pub mod song_origins;

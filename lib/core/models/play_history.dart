@@ -44,26 +44,6 @@ class PlayHistory {
 
   DateTime? lastPlayedFor(String trackUri) => stats[trackUri]?.lastPlayedAt;
 
-  /// Track uris that have been played, ordered most-recently-played first.
-  List<String> get recentlyPlayedKeys {
-    final List<String> keys = stats.keys.toList();
-    keys.sort((String a, String b) =>
-        stats[b]!.lastPlayedAt.compareTo(stats[a]!.lastPlayedAt));
-    return keys;
-  }
-
-  /// Track uris that have been played, ordered most-played first; ties are
-  /// broken by most-recently-played so the order is stable and meaningful.
-  List<String> get mostPlayedKeys {
-    final List<String> keys = stats.keys.toList();
-    keys.sort((String a, String b) {
-      final int byCount = stats[b]!.playCount.compareTo(stats[a]!.playCount);
-      if (byCount != 0) return byCount;
-      return stats[b]!.lastPlayedAt.compareTo(stats[a]!.lastPlayedAt);
-    });
-    return keys;
-  }
-
   /// Returns a copy with one more completed play for [trackUri] recorded at
   /// [at].
   PlayHistory recordPlay(String trackUri, DateTime at) {

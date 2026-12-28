@@ -114,6 +114,7 @@ Future<Object?> _apply(
   final String? source = step['source'] as String?;
   switch (step['op']) {
     case 'upsertCatalog':
+    case 'beginCatalogReplacement':
       await repo.upsertCatalog(
         sourceId: source!,
         tracks: _tracks(step['tracks']),
@@ -134,19 +135,8 @@ Future<Object?> _apply(
         ],
       );
       return null;
-    case 'beginCatalogReplacement':
-      await repo.beginCatalogReplacement(
-        sourceId: source!,
-        tracks: _tracks(step['tracks']),
-      );
-      return null;
-    case 'appendToCatalog':
-      await repo.appendToCatalog(
-        sourceId: source!,
-        tracks: _tracks(step['tracks']),
-      );
-      return null;
     case 'upsertTracks':
+    case 'appendToCatalog':
       await repo.upsertTracks(
           sourceId: source!, tracks: _tracks(step['tracks']));
       return null;

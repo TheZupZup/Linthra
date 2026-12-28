@@ -551,9 +551,8 @@ Small, incremental, each independently reviewable:
       from tracks by the library screen (`library_browse_providers.dart`) and
       were never persisted, so listing them was two extra full library walks of
       wasted work.
-    - **Batched, progressive writes.** Results are written in chunks via a new
-      optional `IncrementalCatalogWriter` capability (implemented by the
-      catalog/in-memory/recording repositories), refreshing after the first chunk
+    - **Batched, progressive writes.** Results are written in chunks through
+      `ReconcilingCatalogWriter`, refreshing after the first chunk
       so the library fills as it goes instead of after one monolithic write.
     - **Skip unchanged.** A credential-free content signature of the last
       successful sync lets a re-sync that finds the same library skip the

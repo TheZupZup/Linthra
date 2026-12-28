@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/dimens.dart';
-import '../../core/models/smart_playlist.dart';
 import '../../core/models/track.dart';
+import '../../core/native/api/smart_mixes.dart';
 import '../../l10n/l10n_context.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
@@ -24,12 +24,12 @@ import 'smart_mix_providers.dart';
 class SmartMixDetailScreen extends ConsumerWidget {
   const SmartMixDetailScreen({required this.kindId, super.key});
 
-  /// The routing id of the mix (`SmartPlaylistKind.id`).
+  /// The routing id of the mix (its [MixKind]'s name).
   final String kindId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final SmartPlaylistKind? kind = SmartPlaylistKind.fromId(kindId);
+    final MixKind? kind = MixKind.values.asNameMap()[kindId];
     if (kind == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -41,14 +41,13 @@ class SmartMixDetailScreen extends ConsumerWidget {
       );
     }
 
-    final SmartPlaylist mix = SmartPlaylist.forKind(kind);
     final AsyncValue<List<Track>> tracksAsync =
-        ref.watch(smartPlaylistTracksProvider(kind));
+        ref.watch(smartMixTracksProvider(kind));
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          smartMixTitle(context.l10n, mix.kind),
+          smartMixTitle(context.l10n, kind),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -64,7 +63,7 @@ class SmartMixDetailScreen extends ConsumerWidget {
           title: context.l10n.mixBuildFailed,
           message: context.l10n.commonTryAgainInAMoment,
         ),
-        data: (List<Track> tracks) => _content(context, ref, mix, tracks),
+        data: (List<Track> tracks) => _content(context, ref, kind, tracks),
       ),
     );
   }
@@ -72,14 +71,14 @@ class SmartMixDetailScreen extends ConsumerWidget {
   Widget _content(
     BuildContext context,
     WidgetRef ref,
-    SmartPlaylist mix,
+    MixKind kind,
     List<Track> tracks,
   ) {
     if (tracks.isEmpty) {
       return EmptyState(
         icon: Icons.auto_awesome_outlined,
         title: context.l10n.mixEmpty,
-        message: smartMixEmptyHint(context.l10n, mix.kind),
+        message: smartMixEmptyHint(context.l10n, kind),
       );
     }
     // The list stays on screen while the mix updates and a play reorders it,

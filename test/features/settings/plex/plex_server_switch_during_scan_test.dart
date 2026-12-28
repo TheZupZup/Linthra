@@ -15,12 +15,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:linthra/core/models/album.dart';
-import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
-import 'package:linthra/core/repositories/reconciling_catalog_writer.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_music_source.dart';
 import 'package:linthra/data/repositories/in_memory_plex_sync_cache_store.dart';
@@ -31,6 +28,7 @@ import 'package:linthra/features/settings/plex/plex_sync_controller.dart';
 import 'package:linthra/features/settings/plex/plex_sync_state.dart';
 
 import '../../../core/sources/plex/fake_plex_client.dart';
+import '../source/recording_catalog.dart';
 
 const PlexSession _home = PlexSession(
   baseUrl: 'https://plex.example.com:32400',
@@ -80,74 +78,6 @@ class _GatedPlexClient extends FakePlexClient {
   }
 }
 
-/// The app's write path, counting upserts and prunes.
-class _ReconcilingRepository
-    implements MusicLibraryRepository, ReconcilingCatalogWriter {
-  _ReconcilingRepository(List<Track> existing) {
-    stored.addAll(existing);
-  }
-
-  final List<Track> stored = <Track>[];
-  int upsertBatches = 0;
-  int pruneCount = 0;
-  int replaceCount = 0;
-
-  @override
-  Future<void> upsertTracks({
-    required String sourceId,
-    required List<Track> tracks,
-  }) async {
-    upsertBatches++;
-    for (final Track track in tracks) {
-      stored
-        ..removeWhere((Track t) => t.uri == track.uri)
-        ..add(track);
-    }
-  }
-
-  @override
-  Future<List<String>> removeTracksNotIn({
-    required String sourceId,
-    required Set<String> keepUris,
-  }) async {
-    pruneCount++;
-    final List<String> removed = <String>[
-      for (final Track t in stored)
-        if (!keepUris.contains(t.uri)) t.uri,
-    ];
-    stored.removeWhere((Track t) => !keepUris.contains(t.uri));
-    return removed;
-  }
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    replaceCount++;
-    stored
-      ..clear()
-      ..addAll(tracks);
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => List<Track>.of(stored);
-
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
-}
-
 List<Override> _overrides({
   required PlexMusicSource source,
   required MusicLibraryRepository repository,
@@ -171,7 +101,7 @@ void main() {
         ],
       },
     );
-    final _ReconcilingRepository repo = _ReconcilingRepository(_existing);
+    final RecordingCatalog repo = RecordingCatalog(existing: _existing);
     final InMemoryPlexSyncCacheStore cache = InMemoryPlexSyncCacheStore();
     final ProviderContainer container = ProviderContainer(
       overrides: _overrides(
@@ -197,10 +127,10 @@ void main() {
     client.gate.complete();
     await syncing;
 
-    expect(repo.upsertBatches, 0);
-    expect(repo.pruneCount, 0);
-    expect(repo.replaceCount, 0);
-    expect(repo.stored.map((Track t) => t.uri), <String>['plex:r0', 'plex:r1']);
+    expect(repo.batches.length, 0);
+    expect(repo.prunes, 0);
+    expect(repo.wholeWrites, 0);
+    expect(repo.tracks.map((Track t) => t.uri), <String>['plex:r0', 'plex:r1']);
     expect(await cache.readSignature(_home.machineIdentifier), isNull);
     expect(await cache.readSignature(_other.machineIdentifier), isNull);
     // Dropped quietly: not "done" for a library that was never written, and

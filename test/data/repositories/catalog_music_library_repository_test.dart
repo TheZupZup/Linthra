@@ -213,15 +213,14 @@ void main() {
       expect(dup!.duration, const Duration(milliseconds: 2000));
     });
 
-    test('incremental append tolerates a duplicate id across batches',
-        () async {
-      // The Plex incremental path writes in batches; the same id can appear in
-      // two batches. The second append must not fail on a UNIQUE constraint.
-      await repository.beginCatalogReplacement(
+    test('batches tolerate a duplicate id across them', () async {
+      // A sync writes in batches; the same id can appear in two of them. The
+      // second must not fail on a UNIQUE constraint.
+      await repository.upsertTracks(
         sourceId: 'plex',
         tracks: <Track>[_track('a'), _track('shared', durationMs: 1000)],
       );
-      await repository.appendToCatalog(
+      await repository.upsertTracks(
         sourceId: 'plex',
         tracks: <Track>[_track('b'), _track('shared', durationMs: 2000)],
       );

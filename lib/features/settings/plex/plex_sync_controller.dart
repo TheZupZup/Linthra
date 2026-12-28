@@ -1,555 +1,174 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/models/album.dart';
-import '../../../core/models/artist.dart';
-import '../../../core/models/track.dart';
-import '../../../core/repositories/catalog_track_counter.dart';
-import '../../../core/repositories/incremental_catalog_writer.dart';
-import '../../../core/repositories/music_library_repository.dart';
+import '../../../core/native/api/library_sync.dart';
+import '../../../core/repositories/plex_sync_cache_store.dart';
 import '../../../core/repositories/reconciling_catalog_writer.dart';
-import '../../../core/repositories/source_catalog_reader.dart';
+import '../../../core/sources/music_provider.dart';
 import '../../../core/sources/plex/plex_exception.dart';
 import '../../../core/sources/plex/plex_music_source.dart';
 import '../../../data/repositories/music_library_repository_provider.dart';
 import '../../../data/repositories/plex_sync_cache_store_provider.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../language/app_language_controller.dart';
-import '../../library/library_controller.dart';
 import '../source/connection_messages.dart';
+import '../source/remote_sync_controller.dart';
 import 'plex_library_signature.dart';
 import 'plex_settings_controller.dart';
 import 'plex_sync_state.dart';
 
-/// Drives the "Sync Plex library" action - built to stay smooth on large
-/// libraries (1000+ tracks), where the old one-shot sync froze the UI.
+/// Drives the "Sync Plex library" action (see [RemoteSyncController]), built
+/// to stay smooth on large libraries (1000+ tracks).
 ///
-/// Three things keep a scan off the UI thread and incremental:
-///  - **Scanning is off-isolate.** Reading the catalog goes through
-///    [PlexMusicSource]/[PlexClient], which decodes big library pages on a
-///    background isolate (the heaviest synchronous step). Only **tracks** are
-///    read: albums/artists are derived from tracks by the library screen
-///    (`library_browse_providers.dart`) and are *not* persisted, so fetching
-///    them was three full library walks of wasted work.
-///  - **Writing is batched.** Results are stored through the
-///    `MusicLibraryRepository` under the stable `plex` source id - the same
-///    catalog the Library screen reads - but in chunks of [_writeBatchSize],
-///    upserted over the rows already there through [ReconcilingCatalogWriter]
-///    and pruned once every chunk has landed, so a sync cut off halfway never
-///    leaves the library shorter than it was.
-///  - **Unchanged libraries are skipped - across restarts.** A content
-///    signature of the last successful sync is kept, and persisted (see
-///    [PlexSyncCacheStore]); a re-sync (a re-tapped *Sync* button, a same-server
-///    reconnect, or a selection toggle that settles back to an already-synced
-///    set) that finds the same content skips the whole database rebuild +
-///    refresh - even on the first sync after a restart, which the old in-memory
-///    signature could not. The durable catalog itself already lives in SQLite,
-///    so the app never re-scans Plex on launch just to show the library; this
-///    avoids redundant *re*-syncs rebuilding it.
+/// Only **tracks** are read: the library screen derives albums and artists
+/// from them. They are written in batches over the rows already there, and
+/// what the server no longer lists goes once every batch has landed, so a sync
+/// cut off halfway never leaves the library shorter than it was. A library
+/// that comes back with the same signature as at the last sync isn't written
+/// again, even on the first sync after a restart (see [PlexSyncCacheStore]).
 ///
-/// Playback is untouched: a scan only writes the catalog, never the player. A
-/// `plex:` track resolves its stream URL lazily at play time, so music keeps
-/// playing - and new tracks stay playable - throughout a sync.
-///
-/// Unlike Jellyfin/Subsonic (which sync the whole server), the Plex library is
-/// **scoped by the user's selected music sections**, so the catalog mirrors the
-/// selection: a sync against an empty selection (or an empty result) **replaces**
-/// the stored Plex rows, so deselecting a library removes its tracks. Re-running
-/// against unchanged content is the only case that skips the write.
-///
-/// The settings controller kicks [syncAfterSelectionChange] after every
-/// committed selection change, so picking a library populates the Library screen
-/// on its own. Rapid checkbox toggles coalesce: changes that land while a sync
-/// is running mark it dirty and the finished sync re-runs once against the
-/// newest selection, instead of queueing one full library walk per tap.
-///
-/// Security: the source mints any authenticated stream URL lazily at play time,
-/// so nothing persisted here carries a credential, and the content signature is
-/// built from credential-free catalog fields only - so the durable
-/// [PlexSyncCacheStore] record (a one-way content hash plus the non-secret
-/// server id) holds no secret either. This controller never logs the session,
-/// and surfaces only friendly, secret-free messages through [PlexSyncState].
-class PlexSyncController extends Notifier<PlexSyncState> {
-  /// Guards against overlapping syncs (an auto-sync racing a manual tap). Set
-  /// synchronously before any await so a second concurrent call simply bails,
-  /// satisfying "never run two syncs at once" without cancelling the first.
-  bool _syncing = false;
+/// The library mirrors the music sections picked: with none picked, or
+/// nothing in them, the stored Plex songs go. The settings controller calls
+/// [syncAfterSelectionChange] after every change.
+class PlexSyncController
+    extends RemoteSyncController<PlexSyncState, PlexMusicSource> {
+  PlexSyncController() : super(SyncProvider.plex, MusicProviders.plex);
 
-  /// Set when a selection change lands while a sync is already running, so
-  /// the in-flight sync re-runs once when it finishes - the catalog must end
-  /// on the newest selection, not the one the first walk started with.
-  bool _selectionChangedDuringSync = false;
-
-  /// Content signature of the last successful sync (selection + the scanned
-  /// tracks). When a fresh scan produces the same signature, the database
-  /// rebuild and the library refresh are skipped - the expensive part of a
-  /// re-sync of an unchanged library. Seeded once per controller from the
-  /// durable [PlexSyncCacheStore] (see [_signatureLoaded]) and persisted back
-  /// after each successful rebuild, so the "nothing changed" fast path survives
-  /// a restart - not just the SQLite catalog it guards, which already did.
-  String? _lastSyncedSignature;
-
-  /// Whether [_lastSyncedSignature] has been seeded from the durable
-  /// [PlexSyncCacheStore] yet. The first sync of a fresh controller (e.g. just
-  /// after a restart restored the session) loads the persisted signature once,
-  /// so an unchanged library is recognised across launches; later syncs reuse
-  /// the in-memory value the previous write left behind.
-  bool _signatureLoaded = false;
-
-  /// Bumped whenever the synced rows are removed ([removeSyncedCatalog], on a
-  /// disconnect or a switch to another server). A sync that started before
-  /// then must not write: what it fetched belongs to a server that is gone,
-  /// and writing it would put back the rows the user was just told were
-  /// removed.
-  int _catalogGeneration = 0;
-
-  /// The catalog write most recently handed out; the next one waits for it
-  /// (see [_writeInTurn]).
-  ///
-  /// Like [_catalogGeneration], it lives on the notifier, which Riverpod keeps
-  /// across `ref.invalidate`: disconnecting invalidates this provider just
-  /// before it clears the rows, and the clear still takes its turn behind a
-  /// sync started before.
-  Future<void> _lastWrite = Future<void>.value();
-
-  /// How many tracks are written per batch. 100 keeps each main-isolate
-  /// serialization step small while bounding the number of progress refreshes.
-  static const int _writeBatchSize = 100;
+  /// Bumped whenever the synced songs are removed (a disconnect, or a switch
+  /// to another server). A sync that started before then must not write: it
+  /// would put back the songs the user was just told were removed.
+  int _removals = 0;
 
   @override
   PlexSyncState build() => const PlexSyncState();
 
-  /// The manual "Sync Plex library" action. Scans the selected sections and
-  /// replaces the Plex slice of the local catalog. Reflects scanning / writing /
-  /// done / error through [state]; never throws.
-  Future<void> sync() => _runSync();
+  @override
+  PlexMusicSource? connected() => ref.read(plexMusicSourceProvider);
 
-  /// Keeps the catalog in step after a library-selection change. Coalesces:
-  /// if a sync is already running it only marks it dirty (one re-run at the
-  /// end), so toggling several checkboxes doesn't stack full library walks.
-  Future<void> syncAfterSelectionChange() {
-    if (_syncing) {
-      _selectionChangedDuringSync = true;
-      return Future<void>.value();
-    }
-    return _runSync();
-  }
+  @override
+  SyncLive liveOf(PlexMusicSource source) => SyncLive(
+        account: source.session.machineIdentifier,
+        visit: _removals,
+      );
+
+  /// Keeps the catalog in step after a library-selection change. Changes that
+  /// land while a sync is running coalesce into one more run when it ends, so
+  /// toggling several checkboxes doesn't stack full library walks.
+  Future<void> syncAfterSelectionChange() => run(why: SyncWhy.changed);
 
   /// Removes every synced Plex row from the local catalog and refreshes the
   /// Library screen. Used on disconnect (the rows are unplayable without a
-  /// session - phase 1 has no offline cache) and when connecting to a
-  /// different server (the old rows' ratingKeys belong to another machine).
+  /// session) and when connecting to a different server (the old rows'
+  /// ratingKeys belong to another machine).
   ///
-  /// Quiet by design: it reports nothing through [state] - the caller owns the
-  /// user-facing message - but throws on a storage failure so the caller can
-  /// phrase that message honestly. Resets the content signature - the in-memory
-  /// value and the durable [PlexSyncCacheStore] record - so the next sync
-  /// rebuilds rather than mistaking the freshly-emptied slice for "already in
-  /// sync" with a future server's identical content.
+  /// Quiet by design: the caller owns the user-facing message, so this throws
+  /// on a storage failure.
   Future<void> removeSyncedCatalog() async {
     // Before anything is awaited, so a sync between two of its batches sees
     // it before it writes again. A batch already under way finishes first,
-    // and the clear below takes it too ([_writeInTurn]).
-    _catalogGeneration++;
-    await _writeCatalogInBatches(const <Track>[]);
-    _lastSyncedSignature =
-        plexLibrarySignature(const <String>[], const <Track>[]);
-    // The durable signature described the rows just cleared; forget it (and
-    // mark it loaded) so the next sync rebuilds rather than skipping against a
-    // stale fingerprint. Best-effort and last, so a write failure above still
-    // propagates to the caller unchanged.
-    _signatureLoaded = true;
-    await _clearPersistedSignature();
-  }
-
-  Future<void> _runSync() async {
-    if (_syncing) return;
-    _syncing = true;
-    try {
-      do {
-        _selectionChangedDuringSync = false;
-        await _syncOnce();
-      } while (_selectionChangedDuringSync);
-    } finally {
-      _syncing = false;
-    }
-  }
-
-  Future<void> _syncOnce() async {
-    final PlexMusicSource? source = ref.read(plexMusicSourceProvider);
-    if (source == null) {
-      state = PlexSyncState.error(_l10n.ctrlPlexSyncConnectFirst);
-      return;
-    }
-
-    final List<String> sectionKeys = source.session.selectedSectionKeys;
-    final int generation = _catalogGeneration;
-    bool stillCurrent() => _isStillCurrent(generation, source);
-    try {
-      // 0. Seed the "nothing changed" signature from the durable cache once, so
-      //    an unchanged library is recognised even on the first sync after a
-      //    restart restored the session (not just within a single run).
-      await _ensureSignatureLoaded(source.session.machineIdentifier);
-
-      // 1. Read the library from the server. An empty selection is an empty
-      //    library by definition, so it touches no network - and still flows
-      //    through the same write path so a previously wider selection's rows
-      //    are pruned. The scan itself decodes off the UI isolate.
-      final List<Track> tracks;
-      if (sectionKeys.isEmpty) {
-        tracks = const <Track>[];
-      } else {
-        state = PlexSyncState.scanning(message: _l10n.ctrlPlexScanning);
-        tracks = await source.fetchTracks();
-      }
-      if (!stillCurrent()) {
-        // Disconnected, or switched to another server, while this was
-        // scanning. Its rows were removed; leave them removed.
-        state = const PlexSyncState();
-        return;
-      }
-
-      // 2. Skip the whole rebuild when nothing changed since the last sync,
-      //    as long as the catalog still holds what that sync wrote. The
-      //    signature only describes the server: Plex rows the catalog lost
-      //    since ("Remove from Linthra", a catalog file that did not survive
-      //    while the preferences did) leave it matching, and skipping then
-      //    would keep them gone with the card saying "already up to date".
-      final String signature = plexLibrarySignature(sectionKeys, tracks);
-      if (signature == _lastSyncedSignature &&
-          await _catalogStillHolds(tracks.length)) {
-        if (!stillCurrent()) {
-          state = const PlexSyncState();
-          return;
-        }
-        state = PlexSyncState.done(
-          trackCount: tracks.length,
-          message: _doneMessage(sectionKeys, tracks.length, upToDate: true),
-        );
-        return;
-      }
-
-      // 3. Write in batches over the rows already there, so the library is
-      //    never blank and never cut short while the sync runs.
-      state = PlexSyncState.syncing(
-        trackCount: tracks.length,
-        message: _l10n.ctrlPlexSaving,
-      );
-      if (!await _writeCatalogInBatches(tracks, stillCurrent: stillCurrent) ||
-          !stillCurrent()) {
-        state = const PlexSyncState();
-        return;
-      }
-      _lastSyncedSignature = signature;
-      // Remember this outcome so a re-sync of an unchanged library on the next
-      // launch can skip the rebuild above. Best-effort: a cache write failure
-      // only costs one redundant rebuild, never the sync itself.
-      await _persistSignature(source.session.machineIdentifier, signature);
-
-      state = PlexSyncState.done(
-        trackCount: tracks.length,
-        message: _doneMessage(sectionKeys, tracks.length, upToDate: false),
-      );
-    } on PlexException catch (error) {
-      // A failure of a server disconnected meanwhile is not this card's.
-      state = stillCurrent()
-          ? PlexSyncState.error(_friendlyMessage(error))
-          : const PlexSyncState();
-    } catch (_) {
-      state = stillCurrent()
-          ? PlexSyncState.error(_l10n.ctrlPlexSyncSaveFailed)
-          : const PlexSyncState();
-    }
-  }
-
-  /// Seeds [_lastSyncedSignature] from the durable [PlexSyncCacheStore] the
-  /// first time this controller syncs, scoped to the current server's
-  /// [machineIdentifier]. Idempotent (runs once per controller) and best-effort:
-  /// a missing record - or a read hiccup - leaves the signature null, so the
-  /// sync simply rebuilds, the safe default. Only seeds when nothing is set yet,
-  /// so an in-session value from an earlier write always wins over the durable
-  /// one.
-  Future<void> _ensureSignatureLoaded(String machineIdentifier) async {
-    if (_signatureLoaded) return;
-    _signatureLoaded = true;
-    if (_lastSyncedSignature != null) return;
-    try {
-      _lastSyncedSignature = await ref
-          .read(plexSyncCacheStoreProvider)
-          .readSignature(machineIdentifier);
-    } catch (_) {
-      // A cache read hiccup just means the next sync rebuilds; never fatal.
-    }
-  }
-
-  /// Persists [signature] as the last successful sync for [machineIdentifier].
-  /// Best-effort: a write failure must not fail a sync whose catalog write has
-  /// already succeeded - it only costs a redundant rebuild on the next launch.
-  Future<void> _persistSignature(
-    String machineIdentifier,
-    String signature,
-  ) async {
-    try {
-      await ref
-          .read(plexSyncCacheStoreProvider)
-          .writeSignature(machineIdentifier, signature);
-    } catch (_) {
-      // Best-effort: swallow so the sync still reports success.
-    }
-  }
-
-  /// Forgets the durable signature. Best-effort: a failure only costs a
-  /// redundant rebuild on the next sync.
-  Future<void> _clearPersistedSignature() async {
-    try {
-      await ref.read(plexSyncCacheStoreProvider).clear();
-    } catch (_) {
-      // Best-effort: swallow (see [_persistSignature]).
-    }
-  }
-
-  /// Whether the catalog's Plex slice still has the [count] rows the sync
-  /// behind the matching signature wrote.
-  ///
-  /// Counted when the repository can count a source's rows (the app's can),
-  /// otherwise read back. A repository that can do neither keeps the old
-  /// answer and trusts the signature. One that fails to answer does not: a
-  /// rebuild is the safe side to be wrong on.
-  Future<bool> _catalogStillHolds(int count) async {
-    final MusicLibraryRepository repository =
-        ref.read(musicLibraryRepositoryProvider);
-    try {
-      if (repository is CatalogTrackCounter) {
-        final int stored = await (repository as CatalogTrackCounter)
-            .countTracks(sourceId: PlexMusicSource.sourceId);
-        return stored == count;
-      }
-      if (repository is SourceCatalogReader) {
-        final List<Track> stored = await (repository as SourceCatalogReader)
-            .getTracksForSource(PlexMusicSource.sourceId);
-        return stored.length == count;
-      }
-    } catch (_) {
-      return false;
-    }
-    return true;
-  }
-
-  /// Whether a sync that started at [generation] for [source] may still write:
-  /// nothing removed the synced rows since, and the same server is still the
-  /// one connected.
-  bool _isStillCurrent(int generation, PlexMusicSource source) =>
-      generation == _catalogGeneration &&
-      ref.read(plexMusicSourceProvider)?.session.machineIdentifier ==
-          source.session.machineIdentifier;
-
-  /// Runs [write] once every catalog write handed out before it has finished,
-  /// and only if [mayWrite] still allows it by then. Returns whether it ran.
-  ///
-  /// A check made just before a write can't stop the write once it has
-  /// started, and the repository may await something else before the write
-  /// reaches storage (the app's first migrates old "Recently added" keys). A
-  /// removal starting in that gap would clear the slice first, and the stale
-  /// batch would land after it. Taking turns, a removal runs after the write
-  /// already under way and clears that too, and a write still waiting for its
-  /// turn sees the removal's new generation and is skipped.
-  Future<bool> _writeInTurn(
-    bool Function() mayWrite,
-    Future<void> Function() write,
-  ) {
-    final Future<bool> turn = _lastWrite.then((_) async {
-      if (!mayWrite()) return false;
-      await write();
-      return true;
-    });
-    // A failed write reaches its own caller through [turn]; the writes after
-    // it still get their turn.
-    _lastWrite = turn.then<void>((_) {}, onError: (Object _) {});
-    return turn;
-  }
-
-  /// Replaces the Plex slice of the catalog with [tracks] in chunks, refreshing
-  /// the Library screen after the first chunk so it isn't blank while the rest
-  /// streams in. Other sources' rows are untouched (the write is scoped by
-  /// `sourceId`).
-  ///
-  /// Asks [stillCurrent] as each write's turn comes ([_writeInTurn]) and stops,
-  /// returning false, once it says no. Returns true when the slice holds
-  /// exactly [tracks].
-  ///
-  /// The app's repository reconciles ([_reconcileCatalog]). One that can only
-  /// replace in batches, or only replace whole (some test fakes), falls back
-  /// to that.
-  Future<bool> _writeCatalogInBatches(
-    List<Track> tracks, {
-    bool Function()? stillCurrent,
-  }) async {
-    final bool Function() mayWrite = stillCurrent ?? () => true;
-    final MusicLibraryRepository repository =
-        ref.read(musicLibraryRepositoryProvider);
-
-    if (repository is ReconcilingCatalogWriter) {
-      return _reconcileCatalog(
-        repository as ReconcilingCatalogWriter,
-        tracks,
-        mayWrite,
-      );
-    }
-
-    if (repository is! IncrementalCatalogWriter) {
-      final bool wrote = await _writeInTurn(
-        mayWrite,
-        () => repository.upsertCatalog(
-          sourceId: PlexMusicSource.sourceId,
-          tracks: tracks,
-          albums: const <Album>[],
-          artists: const <Artist>[],
-        ),
-      );
-      if (!wrote) return false;
-      await _refreshLibrary();
-      return true;
-    }
-
-    final IncrementalCatalogWriter writer =
-        repository as IncrementalCatalogWriter;
-    final List<List<Track>> batches = _chunk(tracks, _writeBatchSize);
-
-    if (batches.isEmpty) {
-      // No tracks - still clear the slice (deselected, or an empty library).
-      final bool cleared = await _writeInTurn(
-        mayWrite,
-        () => writer.beginCatalogReplacement(
-          sourceId: PlexMusicSource.sourceId,
-          tracks: const <Track>[],
-        ),
-      );
-      if (!cleared) return false;
-      await _refreshLibrary();
-      return true;
-    }
-
-    for (int i = 0; i < batches.length; i++) {
-      final List<Track> batch = batches[i];
-      final bool wrote = await _writeInTurn(
-        mayWrite,
-        i == 0
-            ? () => writer.beginCatalogReplacement(
-                  sourceId: PlexMusicSource.sourceId,
-                  tracks: batch,
-                )
-            : () => writer.appendToCatalog(
-                  sourceId: PlexMusicSource.sourceId,
-                  tracks: batch,
-                ),
-      );
-      if (!wrote) return false;
-      // First chunk visible immediately.
-      if (i == 0) await _refreshLibrary();
-    }
-
-    // One final refresh once every chunk has landed (a single-chunk sync
-    // already refreshed above).
-    if (batches.length > 1) {
-      await _refreshLibrary();
-    }
-    return true;
-  }
-
-  /// Brings the Plex slice to exactly [tracks] without emptying it first: each
-  /// batch is upserted over the rows already there, and the rows the server no
-  /// longer lists go only once every batch has landed. A sync cut off halfway
-  /// (the window closed, the process killed, a write that failed) leaves the
-  /// old library plus whatever new rows landed, never one cut down to its
-  /// first batch, and the next sync finishes the job. An empty [tracks] (no
-  /// sections selected) clears the slice, as it always has.
-  Future<bool> _reconcileCatalog(
-    ReconcilingCatalogWriter writer,
-    List<Track> tracks,
-    bool Function() mayWrite,
-  ) async {
-    final List<List<Track>> batches = _chunk(tracks, _writeBatchSize);
-    for (int i = 0; i < batches.length; i++) {
-      final List<Track> batch = batches[i];
-      final bool wrote = await _writeInTurn(
-        mayWrite,
-        () => writer.upsertTracks(
-          sourceId: PlexMusicSource.sourceId,
-          tracks: batch,
-        ),
-      );
-      if (!wrote) return false;
-      // The first batch is on screen at once, beside the rows still there.
-      if (i == 0) await _refreshLibrary();
-    }
-    final bool pruned = await _writeInTurn(
-      mayWrite,
-      () => writer.removeTracksNotIn(
-        sourceId: PlexMusicSource.sourceId,
-        keepUris: <String>{for (final Track track in tracks) track.uri},
+    // and the clear below takes it too.
+    _removals++;
+    await inTurn(
+      () =>
+          (ref.read(musicLibraryRepositoryProvider) as ReconcilingCatalogWriter)
+              .removeTracksNotIn(
+        sourceId: provider.sourceId,
+        keepUris: const <String>{},
       ),
     );
-    if (!pruned) return false;
-    await _refreshLibrary();
-    return true;
+    await refreshLibrary();
+    // It described the rows just cleared. Best-effort: a stale one is
+    // checked against the rows the library holds.
+    await quietly(_cache.clear);
   }
 
-  Future<void> _refreshLibrary() =>
-      ref.read(libraryControllerProvider.notifier).refresh();
+  PlexSyncCacheStore get _cache => ref.read(plexSyncCacheStoreProvider);
 
-  /// Splits [tracks] into runs of at most [size]. An empty list yields no
-  /// batches (the caller still clears the slice explicitly).
-  List<List<Track>> _chunk(List<Track> tracks, int size) {
-    if (tracks.isEmpty) return const <List<Track>>[];
-    final List<List<Track>> batches = <List<Track>>[];
-    for (int i = 0; i < tracks.length; i += size) {
-      batches.add(tracks.sublist(i, math.min(i + size, tracks.length)));
+  @override
+  Future<SyncAnswer> fetch(SyncRun<PlexMusicSource> run) async {
+    final List<String> sections = run.source.session.selectedSectionKeys;
+    // Nothing picked is an empty library, and asks the server nothing.
+    if (sections.isNotEmpty) run.tracks = await run.source.fetchTracks();
+    return SyncAnswer(
+      count: run.tracks.length,
+      text: plexLibrarySignature(sections, run.tracks),
+    );
+  }
+
+  @override
+  Future<SyncAnswer> carryOut(
+    SyncStep step,
+    SyncRun<PlexMusicSource>? run,
+  ) async {
+    final String server = run!.live.account;
+    switch (step.act) {
+      case SyncAct.readSignature:
+        return SyncAnswer(text: await _cache.readSignature(server));
+      case SyncAct.saveSignature:
+        await _cache.writeSignature(server, step.text!);
+        return const SyncAnswer();
+      default:
+        return super.carryOut(step, run);
     }
-    return batches;
   }
 
-  AppLocalizations get _l10n => ref.read(appStringsProvider);
+  @override
+  SyncFault faultOf(Object error) =>
+      error is PlexException ? SyncFault.refused : SyncFault.device;
 
-  /// The friendly line for a finished sync, branching on selection/result, and
-  /// noting when nothing changed.
-  String _doneMessage(
-    List<String> sectionKeys,
-    int trackCount, {
-    required bool upToDate,
+  @override
+  PlexSyncState? card(
+    SyncStep step,
+    Object? error, {
+    required bool resuming,
   }) {
-    if (sectionKeys.isEmpty) return _l10n.ctrlPlexSyncNoLibraries;
-    if (trackCount == 0) return _l10n.ctrlPlexSyncNoTracks;
-    final String tracks = _l10n.ctrlSyncTracks(trackCount);
-    return upToDate
-        ? _l10n.ctrlPlexSyncUpToDate(tracks)
-        : _l10n.ctrlPlexSynced(tracks);
+    final bool nothingPicked =
+        connected()?.session.selectedSectionKeys.isEmpty ?? false;
+    switch (step.shows!) {
+      case SyncShows.idle:
+        return const PlexSyncState();
+      case SyncShows.connectFirst:
+        return PlexSyncState.error(l10n.ctrlPlexSyncConnectFirst);
+      case SyncShows.reading:
+        return nothingPicked
+            ? null
+            : PlexSyncState.scanning(message: l10n.ctrlPlexScanning);
+      case SyncShows.saving:
+        return PlexSyncState.syncing(
+          trackCount: step.tracks,
+          message: l10n.ctrlPlexSaving,
+        );
+      case SyncShows.synced:
+      case SyncShows.upToDate:
+        final String tracks = l10n.ctrlSyncTracks(step.tracks);
+        return PlexSyncState.done(
+          trackCount: step.tracks,
+          message: nothingPicked
+              ? l10n.ctrlPlexSyncNoLibraries
+              : step.tracks == 0
+                  ? l10n.ctrlPlexSyncNoTracks
+                  : step.shows == SyncShows.upToDate
+                      ? l10n.ctrlPlexSyncUpToDate(tracks)
+                      : l10n.ctrlPlexSynced(tracks),
+        );
+      case SyncShows.failed:
+        return PlexSyncState.error(
+          error is PlexException
+              ? _friendlyMessage(error)
+              : l10n.ctrlPlexSyncSaveFailed,
+        );
+    }
   }
 
   /// Turns a typed Plex failure into a friendly, actionable line. Branches on
-  /// [PlexErrorKind] rather than message text, and never carries the token -
-  /// every string here is static.
-  String _friendlyMessage(PlexException error) {
-    switch (error.kind) {
-      case PlexErrorKind.notReachable:
-        return _l10n.ctrlPlexSyncUnreachable;
-      case PlexErrorKind.unauthorized:
-        return _l10n.ctrlPlexSyncRejected;
-      case PlexErrorKind.notPlex:
-        return _l10n.ctrlPlexSyncNotPlex;
-      case PlexErrorKind.serverError:
-        return _l10n.ctrlPlexSyncServerError;
-      case PlexErrorKind.notFound:
-        return _l10n.ctrlPlexSyncSectionMissing;
-      // The factory messages for these already carry specific, actionable,
-      // token-free wording (which port Plex listens on, the unsupported-
-      // version hint, …), so surface them as-is.
-      case PlexErrorKind.invalidUrl:
-      case PlexErrorKind.unsupportedResponse:
-      case PlexErrorKind.unexpected:
-        return plexErrorMessage(_l10n, error);
-    }
-  }
+  /// [PlexErrorKind] rather than message text, and never carries the token.
+  /// The kinds not named here already carry specific, token-free wording
+  /// (which port Plex listens on, the unsupported-version hint, …).
+  String _friendlyMessage(PlexException error) => switch (error.kind) {
+        PlexErrorKind.notReachable => l10n.ctrlPlexSyncUnreachable,
+        PlexErrorKind.unauthorized => l10n.ctrlPlexSyncRejected,
+        PlexErrorKind.notPlex => l10n.ctrlPlexSyncNotPlex,
+        PlexErrorKind.serverError => l10n.ctrlPlexSyncServerError,
+        PlexErrorKind.notFound => l10n.ctrlPlexSyncSectionMissing,
+        _ => plexErrorMessage(l10n, error),
+      };
 }
 
 final plexSyncControllerProvider =

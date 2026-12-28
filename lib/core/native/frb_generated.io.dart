@@ -21,6 +21,7 @@ import 'api/favorites.dart';
 import 'api/http.dart';
 import 'api/jellyfin.dart';
 import 'api/library.dart';
+import 'api/library_sync.dart';
 import 'api/local_network.dart';
 import 'api/lrclib.dart';
 import 'api/lyrics.dart';
@@ -37,6 +38,7 @@ import 'api/plex.dart';
 import 'api/reachability.dart';
 import 'api/scan.dart';
 import 'api/session.dart';
+import 'api/smart_mixes.dart';
 import 'api/song_origins.dart';
 import 'api/sponsor.dart';
 import 'api/store_documents.dart';
@@ -121,6 +123,9 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_SubsonicWalkPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalkPtr;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_SyncDeskPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
@@ -216,6 +221,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  SyncDesk
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          dynamic raw);
+
+  @protected
   DownloadLedger
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           dynamic raw);
@@ -268,6 +278,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalk
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
+          dynamic raw);
+
+  @protected
+  SyncDesk
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
           dynamic raw);
 
   @protected
@@ -413,6 +428,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalk
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
+          dynamic raw);
+
+  @protected
+  SyncDesk
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
           dynamic raw);
 
   @protected
@@ -657,6 +677,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   SubsonicWalkSummary dco_decode_box_autoadd_subsonic_walk_summary(dynamic raw);
+
+  @protected
+  SyncAnswer dco_decode_box_autoadd_sync_answer(dynamic raw);
+
+  @protected
+  SyncFault dco_decode_box_autoadd_sync_fault(dynamic raw);
+
+  @protected
+  SyncLive dco_decode_box_autoadd_sync_live(dynamic raw);
+
+  @protected
+  SyncShows dco_decode_box_autoadd_sync_shows(dynamic raw);
 
   @protected
   TimelinePlay dco_decode_box_autoadd_timeline_play(dynamic raw);
@@ -982,6 +1014,12 @@ abstract class LinthraBridgeApiImplPlatform
   List<MediaSpanData> dco_decode_list_media_span_data(dynamic raw);
 
   @protected
+  List<MixKind> dco_decode_list_mix_kind(dynamic raw);
+
+  @protected
+  List<MixSong> dco_decode_list_mix_song(dynamic raw);
+
+  @protected
   List<OfflineCopy> dco_decode_list_offline_copy(dynamic raw);
 
   @protected
@@ -1209,6 +1247,12 @@ abstract class LinthraBridgeApiImplPlatform
   MediaWindowData dco_decode_media_window_data(dynamic raw);
 
   @protected
+  MixKind dco_decode_mix_kind(dynamic raw);
+
+  @protected
+  MixSong dco_decode_mix_song(dynamic raw);
+
+  @protected
   MprisCall dco_decode_mpris_call(dynamic raw);
 
   @protected
@@ -1389,6 +1433,15 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalkSummary? dco_decode_opt_box_autoadd_subsonic_walk_summary(
       dynamic raw);
+
+  @protected
+  SyncFault? dco_decode_opt_box_autoadd_sync_fault(dynamic raw);
+
+  @protected
+  SyncLive? dco_decode_opt_box_autoadd_sync_live(dynamic raw);
+
+  @protected
+  SyncShows? dco_decode_opt_box_autoadd_sync_shows(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
@@ -1796,6 +1849,36 @@ abstract class LinthraBridgeApiImplPlatform
   SubsonicWalkSummary dco_decode_subsonic_walk_summary(dynamic raw);
 
   @protected
+  SyncAct dco_decode_sync_act(dynamic raw);
+
+  @protected
+  SyncAnswer dco_decode_sync_answer(dynamic raw);
+
+  @protected
+  SyncFault dco_decode_sync_fault(dynamic raw);
+
+  @protected
+  SyncLane dco_decode_sync_lane(dynamic raw);
+
+  @protected
+  SyncLive dco_decode_sync_live(dynamic raw);
+
+  @protected
+  SyncProvider dco_decode_sync_provider(dynamic raw);
+
+  @protected
+  SyncReason dco_decode_sync_reason(dynamic raw);
+
+  @protected
+  SyncShows dco_decode_sync_shows(dynamic raw);
+
+  @protected
+  SyncStep dco_decode_sync_step(dynamic raw);
+
+  @protected
+  SyncWhy dco_decode_sync_why(dynamic raw);
+
+  @protected
   TimelinePlay dco_decode_timeline_play(dynamic raw);
 
   @protected
@@ -1916,6 +1999,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  SyncDesk
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          SseDeserializer deserializer);
+
+  @protected
   DownloadLedger
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           SseDeserializer deserializer);
@@ -1968,6 +2056,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalk
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
+          SseDeserializer deserializer);
+
+  @protected
+  SyncDesk
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
           SseDeserializer deserializer);
 
   @protected
@@ -2113,6 +2206,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalk
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
+          SseDeserializer deserializer);
+
+  @protected
+  SyncDesk
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
           SseDeserializer deserializer);
 
   @protected
@@ -2384,6 +2482,18 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SubsonicWalkSummary sse_decode_box_autoadd_subsonic_walk_summary(
       SseDeserializer deserializer);
+
+  @protected
+  SyncAnswer sse_decode_box_autoadd_sync_answer(SseDeserializer deserializer);
+
+  @protected
+  SyncFault sse_decode_box_autoadd_sync_fault(SseDeserializer deserializer);
+
+  @protected
+  SyncLive sse_decode_box_autoadd_sync_live(SseDeserializer deserializer);
+
+  @protected
+  SyncShows sse_decode_box_autoadd_sync_shows(SseDeserializer deserializer);
 
   @protected
   TimelinePlay sse_decode_box_autoadd_timeline_play(
@@ -2730,6 +2840,12 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<MixKind> sse_decode_list_mix_kind(SseDeserializer deserializer);
+
+  @protected
+  List<MixSong> sse_decode_list_mix_song(SseDeserializer deserializer);
+
+  @protected
   List<OfflineCopy> sse_decode_list_offline_copy(SseDeserializer deserializer);
 
   @protected
@@ -2992,6 +3108,12 @@ abstract class LinthraBridgeApiImplPlatform
   MediaWindowData sse_decode_media_window_data(SseDeserializer deserializer);
 
   @protected
+  MixKind sse_decode_mix_kind(SseDeserializer deserializer);
+
+  @protected
+  MixSong sse_decode_mix_song(SseDeserializer deserializer);
+
+  @protected
   MprisCall sse_decode_mpris_call(SseDeserializer deserializer);
 
   @protected
@@ -3198,6 +3320,17 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   SubsonicWalkSummary? sse_decode_opt_box_autoadd_subsonic_walk_summary(
+      SseDeserializer deserializer);
+
+  @protected
+  SyncFault? sse_decode_opt_box_autoadd_sync_fault(
+      SseDeserializer deserializer);
+
+  @protected
+  SyncLive? sse_decode_opt_box_autoadd_sync_live(SseDeserializer deserializer);
+
+  @protected
+  SyncShows? sse_decode_opt_box_autoadd_sync_shows(
       SseDeserializer deserializer);
 
   @protected
@@ -3634,6 +3767,36 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  SyncAct sse_decode_sync_act(SseDeserializer deserializer);
+
+  @protected
+  SyncAnswer sse_decode_sync_answer(SseDeserializer deserializer);
+
+  @protected
+  SyncFault sse_decode_sync_fault(SseDeserializer deserializer);
+
+  @protected
+  SyncLane sse_decode_sync_lane(SseDeserializer deserializer);
+
+  @protected
+  SyncLive sse_decode_sync_live(SseDeserializer deserializer);
+
+  @protected
+  SyncProvider sse_decode_sync_provider(SseDeserializer deserializer);
+
+  @protected
+  SyncReason sse_decode_sync_reason(SseDeserializer deserializer);
+
+  @protected
+  SyncShows sse_decode_sync_shows(SseDeserializer deserializer);
+
+  @protected
+  SyncStep sse_decode_sync_step(SseDeserializer deserializer);
+
+  @protected
+  SyncWhy sse_decode_sync_why(SseDeserializer deserializer);
+
+  @protected
   TimelinePlay sse_decode_timeline_play(SseDeserializer deserializer);
 
   @protected
@@ -3756,6 +3919,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          SyncDesk self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           DownloadLedger self, SseSerializer serializer);
 
@@ -3808,6 +3976,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
           SubsonicWalk self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          SyncDesk self, SseSerializer serializer);
 
   @protected
   void
@@ -3953,6 +4126,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
           SubsonicWalk self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          SyncDesk self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_bool_Sse(
@@ -4251,6 +4429,22 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_subsonic_walk_summary(
       SubsonicWalkSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sync_answer(
+      SyncAnswer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sync_fault(
+      SyncFault self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sync_live(
+      SyncLive self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sync_shows(
+      SyncShows self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_timeline_play(
@@ -4625,6 +4819,12 @@ abstract class LinthraBridgeApiImplPlatform
       List<MediaSpanData> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_mix_kind(List<MixKind> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_mix_song(List<MixSong> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_offline_copy(
       List<OfflineCopy> self, SseSerializer serializer);
 
@@ -4908,6 +5108,12 @@ abstract class LinthraBridgeApiImplPlatform
       MediaWindowData self, SseSerializer serializer);
 
   @protected
+  void sse_encode_mix_kind(MixKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mix_song(MixSong self, SseSerializer serializer);
+
+  @protected
   void sse_encode_mpris_call(MprisCall self, SseSerializer serializer);
 
   @protected
@@ -5124,6 +5330,18 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_subsonic_walk_summary(
       SubsonicWalkSummary? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_sync_fault(
+      SyncFault? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_sync_live(
+      SyncLive? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_sync_shows(
+      SyncShows? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
@@ -5590,6 +5808,36 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_subsonic_walk_summary(
       SubsonicWalkSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_act(SyncAct self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_answer(SyncAnswer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_fault(SyncFault self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_lane(SyncLane self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_live(SyncLive self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_provider(SyncProvider self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_reason(SyncReason self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_shows(SyncShows self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_step(SyncStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_why(SyncWhy self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeline_play(TimelinePlay self, SseSerializer serializer);
@@ -6207,5 +6455,37 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalkPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }
