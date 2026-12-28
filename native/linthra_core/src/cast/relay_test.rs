@@ -370,7 +370,16 @@ fn a_part_has_to_be_the_one_asked_for() {
         let headers = format!("Content-Type: audio/flac\r\nContent-Range: {range}\r\n");
         answer("206 Partial Content", &headers, body)
     };
-    let asked = |range: &str, answer| made_of(Kind::Audio, &format!("Range: {range}\r\n"), answer);
+    let asked = |range: &str, answer: Vec<u8>| {
+        let beginning = part("bytes 0-3/99", b"song");
+        let server = Server::new(move |head| match head.contains("bytes=0-65535") {
+            true => beginning.clone(),
+            false => answer.clone(),
+        });
+        let relay = relay();
+        let url = publish(&relay, 1, Kind::Audio, server.url("/x"));
+        get(&url, &format!("Range: {range}\r\n")).0
+    };
     assert_eq!(asked("bytes=5-8", part("bytes 5-8/99", b"song")), 206);
     assert_eq!(asked("bytes=5-", part("bytes 5-8/9", b"song")), 206);
     assert_eq!(asked("bytes=5-", part("bytes 5-8/*", b"song")), 206);
@@ -484,4 +493,100 @@ fn a_redirect_to_another_port_is_not_followed() {
     let url = publish(&relay, 1, Kind::Audio, circle.url("/song"));
     assert_eq!(get(&url, "").0, 502);
     assert_eq!(circle.asked.try_iter().count(), MAX_REDIRECTS + 1);
+}
+
+/// A song that says whose it is at both ends.
+fn signed_song() -> Vec<u8> {
+    let owner = vec![b'@'; 300];
+    let mut song = b"ID3\x04\0\0\0\0\x02\x2c".to_vec();
+    song.extend(&owner);
+    song.extend(std::iter::repeat_n(7, 200_000));
+    song.extend(b"TAG");
+    song.extend(&owner[..125]);
+    song
+}
+
+/// Serves any part of `song`.
+fn in_parts(song: Vec<u8>) -> impl Fn(&str) -> Vec<u8> {
+    move |head| {
+        let head = head.to_ascii_lowercase();
+        let Some((_, range)) = head.split_once("range: bytes=") else {
+            let headers = "Content-Type: audio/mpeg\r\nAccept-Ranges: bytes\r\n";
+            return answer("200 OK", headers, &song);
+        };
+        let (from, to) = range.split_once("\r\n").unwrap().0.split_once('-').unwrap();
+        let from: usize = from.parse().unwrap();
+        let to = to.parse().unwrap_or(song.len() - 1);
+        let size = song.len();
+        let headers =
+            format!("Content-Type: audio/mpeg\r\nContent-Range: bytes {from}-{to}/{size}\r\n");
+        answer("206 Partial Content", &headers, &song[from..=to])
+    }
+}
+
+#[test]
+fn what_a_song_says_about_its_owner_stays_here() {
+    let song = signed_song();
+    for headers in ["", "Range: bytes=0-\r\n"] {
+        let server = Server::new(in_parts(song.clone()));
+        let relay = relay();
+        let url = publish(&relay, 1, Kind::Audio, server.url("/x"));
+        let (_, _, body) = get(&url, headers);
+        assert_eq!(body.len(), song.len());
+        assert!(!body.contains(&b'@'));
+        assert_eq!(body[310..200_310], song[310..200_310]);
+        // The song itself, and its end.
+        assert_eq!(server.asked.try_iter().count(), 2);
+        assert!(!get(&url, "").2.contains(&b'@'));
+        assert_eq!(server.asked.try_iter().count(), 1);
+    }
+}
+
+#[test]
+fn a_part_of_a_song_does_not_tell_either() {
+    let song = signed_song();
+    let last = song.len() - 1;
+    for part in ["0-1", "50-99", "200000-", &format!("{last}-{last}")] {
+        let server = Server::new(in_parts(song.clone()));
+        let relay = relay();
+        let url = publish(&relay, 1, Kind::Audio, server.url("/x"));
+        let (status, _, body) = get(&url, &format!("Range: bytes={part}\r\n"));
+        assert_eq!(status, 206, "{part}");
+        assert!(!body.contains(&b'@'), "{part}");
+    }
+}
+
+#[test]
+fn a_song_made_on_the_way_is_blanked_too() {
+    // Converted by the server: no length, no ranges.
+    let song = signed_song()[..200_310].to_vec();
+    let head = "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nTransfer-Encoding: chunked\r\n\r\n";
+    let size = format!("{:x}\r\n", song.len());
+    let server =
+        Server::saying([head.as_bytes(), size.as_bytes(), &song, b"\r\n0\r\n\r\n"].concat());
+    let relay = relay();
+    let url = publish(&relay, 1, Kind::Audio, server.url("/x"));
+    let (status, _, body) = get(&url, "Range: bytes=0-\r\n");
+    assert_eq!(status, 200);
+    assert!(!body.contains(&b'@'));
+    assert_eq!(server.asked.try_iter().count(), 1);
+}
+
+#[test]
+fn a_song_that_can_not_be_looked_through_is_not_passed_on() {
+    let serve = in_parts(signed_song());
+    let down = std::sync::atomic::AtomicBool::new(true);
+    let server = Server::new(move |head| {
+        if !head.contains("bytes=0-") && down.swap(false, Ordering::SeqCst) {
+            return answer("503 Service Unavailable", "", b"");
+        }
+        serve(head)
+    });
+    let relay = relay();
+    let url = publish(&relay, 1, Kind::Audio, server.url("/x"));
+    assert_eq!(get(&url, "Range: bytes=0-\r\n").0, 502);
+    // And the next try finds out.
+    let (status, _, body) = get(&url, "Range: bytes=0-\r\n");
+    assert_eq!(status, 206);
+    assert!(!body.contains(&b'@'));
 }

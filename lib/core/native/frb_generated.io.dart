@@ -52,8 +52,8 @@ abstract class LinthraBridgeApiImplPlatform
     required super.portManager,
   });
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_CastAgentPtr =>
-      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgentPtr;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_CastDeskPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDeskPtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_CatalogStorePtr => wire
@@ -126,8 +126,8 @@ abstract class LinthraBridgeApiImplPlatform
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
-  CastAgent
-      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+  CastDesk
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
 
   @protected
@@ -271,8 +271,8 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
-  CastAgent
-      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+  CastDesk
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
 
   @protected
@@ -326,8 +326,8 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
-  CastAgent
-      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+  CastDesk
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
 
   @protected
@@ -416,7 +416,7 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
-  RustStreamSink<CastReport> dco_decode_StreamSink_cast_report_Sse(dynamic raw);
+  RustStreamSink<bool> dco_decode_StreamSink_bool_Sse(dynamic raw);
 
   @protected
   RustStreamSink<HttpPart> dco_decode_StreamSink_http_part_Sse(dynamic raw);
@@ -492,7 +492,22 @@ abstract class LinthraBridgeApiImplPlatform
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
-  CastTrack dco_decode_box_autoadd_cast_track(dynamic raw);
+  CastAnswer dco_decode_box_autoadd_cast_answer(dynamic raw);
+
+  @protected
+  CastFound dco_decode_box_autoadd_cast_found(dynamic raw);
+
+  @protected
+  CastNotice dco_decode_box_autoadd_cast_notice(dynamic raw);
+
+  @protected
+  CastOffer dco_decode_box_autoadd_cast_offer(dynamic raw);
+
+  @protected
+  CastPhone dco_decode_box_autoadd_cast_phone(dynamic raw);
+
+  @protected
+  CastView dco_decode_box_autoadd_cast_view(dynamic raw);
 
   @protected
   CatalogRow dco_decode_box_autoadd_catalog_row(dynamic raw);
@@ -656,19 +671,34 @@ abstract class LinthraBridgeApiImplPlatform
   WalkFault dco_decode_box_autoadd_walk_fault(dynamic raw);
 
   @protected
-  CastEnd dco_decode_cast_end(dynamic raw);
+  CastAnswer dco_decode_cast_answer(dynamic raw);
 
   @protected
-  CastPlayback dco_decode_cast_playback(dynamic raw);
+  CastDoing dco_decode_cast_doing(dynamic raw);
 
   @protected
-  CastReport dco_decode_cast_report(dynamic raw);
+  CastFound dco_decode_cast_found(dynamic raw);
 
   @protected
-  CastReportKind dco_decode_cast_report_kind(dynamic raw);
+  CastNotice dco_decode_cast_notice(dynamic raw);
 
   @protected
-  CastTrack dco_decode_cast_track(dynamic raw);
+  CastOffer dco_decode_cast_offer(dynamic raw);
+
+  @protected
+  CastPhone dco_decode_cast_phone(dynamic raw);
+
+  @protected
+  CastStage dco_decode_cast_stage(dynamic raw);
+
+  @protected
+  CastStep dco_decode_cast_step(dynamic raw);
+
+  @protected
+  CastStepKind dco_decode_cast_step_kind(dynamic raw);
+
+  @protected
+  CastView dco_decode_cast_view(dynamic raw);
 
   @protected
   CatalogError dco_decode_catalog_error(dynamic raw);
@@ -871,6 +901,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<bool> dco_decode_list_bool(dynamic raw);
+
+  @protected
+  List<CastFound> dco_decode_list_cast_found(dynamic raw);
+
+  @protected
+  List<CastStep> dco_decode_list_cast_step(dynamic raw);
 
   @protected
   List<CatalogNewRow> dco_decode_list_catalog_new_row(dynamic raw);
@@ -1222,6 +1258,15 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  CastFound? dco_decode_opt_box_autoadd_cast_found(dynamic raw);
+
+  @protected
+  CastNotice? dco_decode_opt_box_autoadd_cast_notice(dynamic raw);
+
+  @protected
+  CastView? dco_decode_opt_box_autoadd_cast_view(dynamic raw);
 
   @protected
   CatalogRow? dco_decode_opt_box_autoadd_catalog_row(dynamic raw);
@@ -1781,8 +1826,8 @@ abstract class LinthraBridgeApiImplPlatform
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
-  CastAgent
-      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+  CastDesk
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
 
   @protected
@@ -1926,8 +1971,8 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
-  CastAgent
-      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+  CastDesk
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
 
   @protected
@@ -1981,8 +2026,8 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
-  CastAgent
-      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+  CastDesk
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
 
   @protected
@@ -2071,7 +2116,7 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<CastReport> sse_decode_StreamSink_cast_report_Sse(
+  RustStreamSink<bool> sse_decode_StreamSink_bool_Sse(
       SseDeserializer deserializer);
 
   @protected
@@ -2151,7 +2196,22 @@ abstract class LinthraBridgeApiImplPlatform
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CastTrack sse_decode_box_autoadd_cast_track(SseDeserializer deserializer);
+  CastAnswer sse_decode_box_autoadd_cast_answer(SseDeserializer deserializer);
+
+  @protected
+  CastFound sse_decode_box_autoadd_cast_found(SseDeserializer deserializer);
+
+  @protected
+  CastNotice sse_decode_box_autoadd_cast_notice(SseDeserializer deserializer);
+
+  @protected
+  CastOffer sse_decode_box_autoadd_cast_offer(SseDeserializer deserializer);
+
+  @protected
+  CastPhone sse_decode_box_autoadd_cast_phone(SseDeserializer deserializer);
+
+  @protected
+  CastView sse_decode_box_autoadd_cast_view(SseDeserializer deserializer);
 
   @protected
   CatalogRow sse_decode_box_autoadd_catalog_row(SseDeserializer deserializer);
@@ -2339,19 +2399,34 @@ abstract class LinthraBridgeApiImplPlatform
   WalkFault sse_decode_box_autoadd_walk_fault(SseDeserializer deserializer);
 
   @protected
-  CastEnd sse_decode_cast_end(SseDeserializer deserializer);
+  CastAnswer sse_decode_cast_answer(SseDeserializer deserializer);
 
   @protected
-  CastPlayback sse_decode_cast_playback(SseDeserializer deserializer);
+  CastDoing sse_decode_cast_doing(SseDeserializer deserializer);
 
   @protected
-  CastReport sse_decode_cast_report(SseDeserializer deserializer);
+  CastFound sse_decode_cast_found(SseDeserializer deserializer);
 
   @protected
-  CastReportKind sse_decode_cast_report_kind(SseDeserializer deserializer);
+  CastNotice sse_decode_cast_notice(SseDeserializer deserializer);
 
   @protected
-  CastTrack sse_decode_cast_track(SseDeserializer deserializer);
+  CastOffer sse_decode_cast_offer(SseDeserializer deserializer);
+
+  @protected
+  CastPhone sse_decode_cast_phone(SseDeserializer deserializer);
+
+  @protected
+  CastStage sse_decode_cast_stage(SseDeserializer deserializer);
+
+  @protected
+  CastStep sse_decode_cast_step(SseDeserializer deserializer);
+
+  @protected
+  CastStepKind sse_decode_cast_step_kind(SseDeserializer deserializer);
+
+  @protected
+  CastView sse_decode_cast_view(SseDeserializer deserializer);
 
   @protected
   CatalogError sse_decode_catalog_error(SseDeserializer deserializer);
@@ -2561,6 +2636,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
+
+  @protected
+  List<CastFound> sse_decode_list_cast_found(SseDeserializer deserializer);
+
+  @protected
+  List<CastStep> sse_decode_list_cast_step(SseDeserializer deserializer);
 
   @protected
   List<CatalogNewRow> sse_decode_list_catalog_new_row(
@@ -2963,6 +3044,17 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  CastFound? sse_decode_opt_box_autoadd_cast_found(
+      SseDeserializer deserializer);
+
+  @protected
+  CastNotice? sse_decode_opt_box_autoadd_cast_notice(
+      SseDeserializer deserializer);
+
+  @protected
+  CastView? sse_decode_opt_box_autoadd_cast_view(SseDeserializer deserializer);
 
   @protected
   CatalogRow? sse_decode_opt_box_autoadd_catalog_row(
@@ -3574,8 +3666,8 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
-      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
-          CastAgent self, SseSerializer serializer);
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
+          CastDesk self, SseSerializer serializer);
 
   @protected
   void
@@ -3719,8 +3811,8 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
-      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
-          CastAgent self, SseSerializer serializer);
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
+          CastDesk self, SseSerializer serializer);
 
   @protected
   void
@@ -3774,8 +3866,8 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
-      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
-          CastAgent self, SseSerializer serializer);
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
+          CastDesk self, SseSerializer serializer);
 
   @protected
   void
@@ -3863,8 +3955,8 @@ abstract class LinthraBridgeApiImplPlatform
           SubsonicWalk self, SseSerializer serializer);
 
   @protected
-  void sse_encode_StreamSink_cast_report_Sse(
-      RustStreamSink<CastReport> self, SseSerializer serializer);
+  void sse_encode_StreamSink_bool_Sse(
+      RustStreamSink<bool> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_http_part_Sse(
@@ -3947,8 +4039,28 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_cast_track(
-      CastTrack self, SseSerializer serializer);
+  void sse_encode_box_autoadd_cast_answer(
+      CastAnswer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cast_found(
+      CastFound self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cast_notice(
+      CastNotice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cast_offer(
+      CastOffer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cast_phone(
+      CastPhone self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cast_view(
+      CastView self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_catalog_row(
@@ -4155,20 +4267,34 @@ abstract class LinthraBridgeApiImplPlatform
       WalkFault self, SseSerializer serializer);
 
   @protected
-  void sse_encode_cast_end(CastEnd self, SseSerializer serializer);
+  void sse_encode_cast_answer(CastAnswer self, SseSerializer serializer);
 
   @protected
-  void sse_encode_cast_playback(CastPlayback self, SseSerializer serializer);
+  void sse_encode_cast_doing(CastDoing self, SseSerializer serializer);
 
   @protected
-  void sse_encode_cast_report(CastReport self, SseSerializer serializer);
+  void sse_encode_cast_found(CastFound self, SseSerializer serializer);
 
   @protected
-  void sse_encode_cast_report_kind(
-      CastReportKind self, SseSerializer serializer);
+  void sse_encode_cast_notice(CastNotice self, SseSerializer serializer);
 
   @protected
-  void sse_encode_cast_track(CastTrack self, SseSerializer serializer);
+  void sse_encode_cast_offer(CastOffer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cast_phone(CastPhone self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cast_stage(CastStage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cast_step(CastStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cast_step_kind(CastStepKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cast_view(CastView self, SseSerializer serializer);
 
   @protected
   void sse_encode_catalog_error(CatalogError self, SseSerializer serializer);
@@ -4394,6 +4520,13 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_cast_found(
+      List<CastFound> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_cast_step(List<CastStep> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_catalog_new_row(
@@ -4831,6 +4964,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_cast_found(
+      CastFound? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_cast_notice(
+      CastNotice? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_cast_view(
+      CastView? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_catalog_row(
@@ -5489,35 +5634,35 @@ class LinthraBridgeWire implements BaseWire {
       : _lookup = dynamicLibrary.lookup;
 
   void
-      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
     ffi.Pointer<ffi.Void> ptr,
   ) {
-    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
       ptr,
     );
   }
 
-  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgentPtr =
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDeskPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent');
-  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent =
-      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgentPtr
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDeskPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
-      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
     ffi.Pointer<ffi.Void> ptr,
   ) {
-    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent(
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
       ptr,
     );
   }
 
-  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgentPtr =
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDeskPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent');
-  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgent =
-      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastAgentPtr
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDeskPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

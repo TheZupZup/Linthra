@@ -14,7 +14,8 @@
 //!
 //! What a server answers is not passed on as it is. The receiver gets a few
 //! headers written here from what they say, and a body that has to be music
-//! or a picture.
+//! or a picture. What an audio file says about itself is blanked on the way,
+//! see [super::blanks].
 
 use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -25,6 +26,7 @@ use std::time::{Duration, Instant};
 
 use ring::rand::{SecureRandom, SystemRandom};
 
+use super::blanks::{self, Blanks, Gone};
 use crate::http;
 
 /// How many downloads may run at once. A receiver has one or two going; this
@@ -42,7 +44,7 @@ const LIMITS: Limits = Limits {
     send: Duration::from_secs(5 * 60),
 };
 const MAX_REDIRECTS: usize = 3;
-const CHUNK: usize = 64 * 1024;
+const CHUNK: usize = blanks::WINDOW;
 
 /// How long the receiver may keep a connection waiting.
 #[derive(Clone, Copy)]
@@ -70,6 +72,8 @@ struct Published {
     content_type: String,
     /// Its own, so that taking this back can cut its requests and no others.
     agent: ureq::Agent,
+    /// What to blank in it, once looked for.
+    blanks: Mutex<Option<Arc<Blanks>>>,
 }
 
 /// A connection from the receiver, and the item it downloads once known.
@@ -171,6 +175,7 @@ impl Relay {
             upstream,
             content_type,
             agent: agent(),
+            blanks: Mutex::default(),
         };
         lock(&self.shared.published).insert(token, Arc::new(published));
         Some(url)
@@ -301,6 +306,19 @@ struct Request {
     chunked_ok: bool,
 }
 
+impl Request {
+    /// One of the agent's own, for `length` bytes from `at`.
+    fn part(at: u64, length: u64) -> Self {
+        let last = at.saturating_add(length).saturating_sub(1);
+        Request {
+            head_only: false,
+            token: String::new(),
+            range: Some(format!("bytes={at}-{last}")),
+            chunked_ok: false,
+        }
+    }
+}
+
 /// Reads until a moment, however slowly the bytes come in.
 struct Until<'a> {
     socket: &'a TcpStream,
@@ -391,9 +409,10 @@ fn serve(connection: &TcpStream, open: &Open) -> io::Result<()> {
         return refuse(connection, "404 Not Found");
     };
     let answer = fetch(&published, &request)
-        .and_then(|answer| Passed::read(published.kind, &request, answer));
+        .and_then(|answer| Passed::read(published.kind, &request, answer))
+        .and_then(|answer| Some((blanks_of(&published, &request, &answer)?, answer)));
     match answer {
-        Some(answer) => pass_on(connection, &published, &request, answer),
+        Some((blanks, answer)) => pass_on(connection, &published, &request, answer, &blanks),
         None => refuse(connection, "502 Bad Gateway"),
     }
 }
@@ -570,7 +589,7 @@ impl Passed {
             .reader();
         let mut start = Vec::new();
         if !request.head_only && part.is_none_or(|part| part.from == 0) {
-            start = beginning(&mut rest).ok()?;
+            start = beginning(&mut rest, kind).ok()?;
             if is_document(&start) {
                 return None;
             }
@@ -617,14 +636,16 @@ fn is_wanted(kind: Kind, media_type: &str) -> bool {
     }
 }
 
-/// The first bytes of a body, enough to tell a document by.
-fn beginning(body: &mut impl Read) -> io::Result<Vec<u8>> {
+/// The first bytes of a body, enough to tell a document by, and for music to
+/// look for what to blank.
+fn beginning(body: &mut impl Read, kind: Kind) -> io::Result<Vec<u8>> {
     let mut start = vec![0; CHUNK];
     let mut filled = 0;
     while filled < start.len() {
         let read = body.read(&mut start[filled..])?;
         filled += read;
-        if read == 0 || !text_of(&start[..filled]).is_empty() {
+        let is_enough = kind == Kind::Cover && !text_of(&start[..filled]).is_empty();
+        if read == 0 || is_enough {
             break;
         }
     }
@@ -645,11 +666,107 @@ fn is_document(start: &[u8]) -> bool {
     matches!(text.first(), Some(b'<' | b'{' | b'[')) || text.starts_with(b"#EXT")
 }
 
+/// What to blank in the file that `answer` is from. None when the server
+/// can't say: better no sound than one that tells who bought it.
+fn blanks_of(published: &Published, request: &Request, answer: &Passed) -> Option<Arc<Blanks>> {
+    if published.kind == Kind::Cover || request.head_only {
+        return Some(Arc::default());
+    }
+    // Held while asking, so that two downloads of a file ask once.
+    let mut known = lock(&published.blanks);
+    if let Some(known) = &*known {
+        return Some(Arc::clone(known));
+    }
+    let found = match Beginning::of(answer) {
+        Some(beginning) => beginning.blanks(published)?,
+        None => {
+            // The receiver asked for some other part first.
+            let request = Request::part(0, CHUNK as u64);
+            let answer = Passed::read(published.kind, &request, fetch(published, &request)?)?;
+            match Beginning::of(&answer) {
+                Some(beginning) => beginning.blanks(published)?,
+                None => Blanks::default(),
+            }
+        }
+    };
+    let found = Arc::new(found);
+    *known = Some(Arc::clone(&found));
+    Some(found)
+}
+
+/// The beginning of a file, and how to get at the rest.
+struct Beginning<'a> {
+    start: &'a [u8],
+    size: Option<u64>,
+    ranges: bool,
+}
+
+impl<'a> Beginning<'a> {
+    /// None when `answer` has less of it than there is.
+    fn of(answer: &'a Passed) -> Option<Self> {
+        let Passed::Body {
+            part,
+            length,
+            ranges,
+            start,
+            ..
+        } = answer
+        else {
+            return None;
+        };
+        let size = match part {
+            None => *length,
+            Some(part) if part.from == 0 => part.of,
+            Some(_) => return None,
+        };
+        let is_enough = start.len() == CHUNK || part.is_none() || size == Some(start.len() as u64);
+        is_enough.then_some(Beginning {
+            start,
+            size,
+            ranges: *ranges,
+        })
+    }
+
+    fn blanks(self, published: &Published) -> Option<Blanks> {
+        let mut read = |at: u64, length: usize| {
+            if !self.ranges {
+                return Ok(None);
+            }
+            // Not every server takes a range that goes past the end.
+            let left = self.size.map_or(u64::MAX, |size| size.saturating_sub(at));
+            match (length as u64).min(left) {
+                0 => Ok(Some(Vec::new())),
+                length => read_part(published, at, length),
+            }
+        };
+        blanks::find(self.size, self.start.to_vec(), &mut read).ok()
+    }
+}
+
+/// Up to `length` bytes of the file from `at`. None when the server only has
+/// it from the beginning.
+fn read_part(published: &Published, at: u64, length: u64) -> Result<Option<Vec<u8>>, Gone> {
+    let request = Request::part(at, length);
+    let answer = fetch(published, &request).ok_or(Gone)?;
+    match Passed::read(published.kind, &request, answer).ok_or(Gone)? {
+        Passed::PastTheEnd(_) => Ok(Some(Vec::new())),
+        Passed::Body { part: None, .. } => Ok(None),
+        Passed::Body {
+            mut start, rest, ..
+        } => {
+            let left = length.saturating_sub(start.len() as u64);
+            rest.take(left).read_to_end(&mut start).map_err(|_| Gone)?;
+            Ok(Some(start))
+        }
+    }
+}
+
 fn pass_on(
     mut connection: &TcpStream,
     published: &Published,
     request: &Request,
     answer: Passed,
+    blanks: &Blanks,
 ) -> io::Result<()> {
     let mut head = String::new();
     let mut add = |name: &str, value: &str| head += &format!("{name}: {value}\r\n");
@@ -706,7 +823,10 @@ fn pass_on(
     if read == 0 {
         read = rest.read(&mut buffer)?;
     }
+    let mut at = part.map_or(0, |part| part.from);
     loop {
+        blanks.apply(at, &mut buffer[..read]);
+        at += read as u64;
         if chunked {
             write!(connection, "{read:x}\r\n")?;
         }

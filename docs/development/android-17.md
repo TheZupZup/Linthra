@@ -95,9 +95,9 @@ for the permission:
 - Before Android 17, and on Linux, none of this runs. The Kotlin channel reports
   "not required" and nothing is looked up or asked.
 
-Cast discovery is unaffected for now because Cast is contained in shipped
-builds. Bringing it back will need the same permission, or the system output
-switcher.
+Casting needs the same permission, since a Chromecast is always on the local
+network. Opening the cast sheet asks for it. Without it the sheet says so, and
+nothing is searched for.
 
 ## Background audio
 

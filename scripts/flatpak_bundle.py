@@ -42,8 +42,8 @@ It reads a bundle's contents. It does not run the application, and finding a
 `libmpv` in the bundle is not the same as proving playback uses it - that is
 what the packaged-sandbox audio smoke (#446, docs/distribution/flatpak/audio-smoke.md) and
 the manual checklist in docs/linux/desktop.md are for. It also says nothing
-about the Cast containment; `scripts/verify_release_containment.py` reads the
-same bundle for that, using this script's extractor.
+about what it casts with; `scripts/verify_release_cast.py` reads the same
+bundle for that, using this script's extractor.
 
 Extraction shells out to `ostree` and `flatpak build-import-bundle`, so a
 missing tool is an error rather than a skipped check. Nothing here installs
@@ -84,7 +84,7 @@ TAG_PATTERN = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$")
 # Flatpak's own architecture names (x86_64, aarch64, …).
 ARCH_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
-# The compiled Dart snapshot, the same payload verify_release_containment.py
+# The compiled Dart snapshot, the same payload verify_release_cast.py
 # reads out of every other release artifact.
 AOT_PAYLOAD = "libapp.so"
 

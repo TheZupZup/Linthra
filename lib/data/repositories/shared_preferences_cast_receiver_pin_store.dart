@@ -42,19 +42,9 @@ class SharedPreferencesCastReceiverPinStore implements CastReceiverPinStore {
   @override
   Future<String?> pinFor(String deviceId) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? stored = prefs.getString(keyFor(deviceId));
-    if (stored == null) return null;
-
-    // A key that exists but holds nothing usable is not a device that has never
-    // been cast to. Something wrote it, or something damaged it, and either way
-    // this store no longer knows what receiver was pinned. Returning null would
-    // re-pin the next one to answer; an empty string would compare equal to
-    // nothing and refuse forever with no explanation. Throwing says the true
-    // thing: the store cannot answer.
-    if (normalizeCastFingerprint(stored).isEmpty) {
-      throw StateError('cast receiver pin for a device is unreadable');
-    }
-    return stored;
+    // Whatever it holds: a key with nothing usable in it isn't a device that
+    // was never used, and the core refuses to connect on it.
+    return prefs.getString(keyFor(deviceId));
   }
 
   @override
@@ -66,10 +56,7 @@ class SharedPreferencesCastReceiverPinStore implements CastReceiverPinStore {
     // Honouring that here, rather than assuming the caller checked, means a
     // second connection racing the first cannot quietly replace what the first
     // one pinned. The caller reads back afterwards and finds out it lost.
-    final String? existing = prefs.getString(key);
-    if (existing != null && normalizeCastFingerprint(existing).isNotEmpty) {
-      return;
-    }
+    if (prefs.getString(key) != null) return;
 
     if (!await prefs.setString(key, fingerprint)) {
       // A write that reported failure has to be a failure to the caller too.

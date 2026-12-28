@@ -47,9 +47,7 @@ class _CastButtonState extends ConsumerState<CastButton> {
       isSelected: state.isConnected,
       tooltip: state.isAvailable
           ? context.l10n.castTitle
-          : state.message == null
-              ? context.l10n.castNotAvailable
-              : context.l10n.castTooltipUnavailable,
+          : context.l10n.castNotAvailable,
     );
   }
 

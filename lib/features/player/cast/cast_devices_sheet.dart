@@ -102,17 +102,12 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!state.isAvailable) {
-      // With a reason of its own (the security containment), the platform copy
-      // would be untrue.
-      final String? reason = state.message;
       return SingleChildScrollView(
         padding: _pad,
         child: EmptyState(
           icon: Icons.cast,
-          title: reason == null
-              ? context.l10n.castNotAvailableHere
-              : context.l10n.castTemporarilyUnavailable,
-          message: reason ?? context.l10n.castNeedsMobile,
+          title: context.l10n.castNotAvailableHere,
+          message: context.l10n.castNeedsMobile,
         ),
       );
     }
@@ -258,6 +253,12 @@ class _DeviceList extends ConsumerWidget {
           ),
         // The one that is wanted may have been slow to answer.
         if (!state.isDiscovering && !state.isConnected) const _SearchAgain(),
+        SwitchListTile(
+          title: Text(context.l10n.castShowDetails),
+          subtitle: Text(context.l10n.castShowDetailsHelp),
+          value: ref.watch(castShowsDetailsProvider).valueOrNull ?? false,
+          onChanged: ref.read(castShowsDetailsProvider.notifier).set,
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,

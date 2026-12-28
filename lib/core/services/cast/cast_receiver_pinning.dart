@@ -33,9 +33,7 @@ abstract interface class CastReceiverPinStore {
 
   /// Records [fingerprint] as the receiver for [deviceId].
   ///
-  /// Only ever called for a device with no pin yet, and always with a
-  /// fingerprint already put through [normalizeCastFingerprint], so what is
-  /// stored is canonical. Implementations must not overwrite an existing pin
+  /// Only ever called for a device with no pin yet. Implementations must not overwrite an existing pin
   /// here: replacing one is a deliberate act by the user, through [forget], not
   /// a side effect of connecting.
   Future<void> remember(String deviceId, String fingerprint);
@@ -79,22 +77,4 @@ class InMemoryCastReceiverPinStore implements CastReceiverPinStore {
   Future<void> forget(String deviceId) async {
     _pins.remove(deviceId);
   }
-}
-
-/// Puts a certificate fingerprint in one shape so that formatting can never
-/// decide a security question.
-///
-/// The same digest is written `AB:CD:EF`, `ab:cd:ef` or `ab cd ef` depending on
-/// who printed it, and comparing those literally would make a cosmetic change in
-/// an authenticator read as a swapped device. Only case and the two characters
-/// used to separate a printed fingerprint, the colon and whitespace, are
-/// removed.
-///
-/// Deliberately not `-` or `_`, tempting as they look: those are digits of a
-/// base64url digest, and dropping them could make two different fingerprints
-/// compare equal. Everything left out of this list fails the comparison, which
-/// is a refusal the user can see, and refusing a fingerprint written in an
-/// unexpected shape is the safe direction to be wrong in.
-String normalizeCastFingerprint(String fingerprint) {
-  return fingerprint.toLowerCase().replaceAll(RegExp(r'[\s:]'), '');
 }

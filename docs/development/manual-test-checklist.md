@@ -178,32 +178,7 @@ playback.
 
 ## 4. Cast / Chromecast
 
-**Casting is currently contained** (see [cast.md](../features/cast.md#temporary-containment)),
-so a shipped build has one pass, and it is the one that matters for the security
-maintenance release. Run it on a **real Android device and a real iPhone**, with a
-Chromecast powered on and on the same Wi-Fi:
-
-1. ☐ Start a **Jellyfin** (or Subsonic) track playing.
-2. ☐ Open the cast sheet: it says casting is **temporarily unavailable**, and does
-   *not* claim the platform is unsupported.
-3. ☐ **No device ever appears**, however long the sheet stays open, with a
-   powered-on Chromecast on the same network.
-4. ☐ Nothing can be tapped to connect; there is no retry or "search again".
-5. ☐ Local playback **keeps going untouched** the whole time: no pause, no
-   restart, no jump in position.
-6. ☐ Close and reopen the sheet a few times, background and foreground the app -
-   still no devices, still no interruption.
-7. ☐ The **queue, playback settings, and server sessions are unchanged** after
-   all of the above.
-8. ☐ Local files, downloads, Jellyfin, Navidrome/Subsonic and Plex playback all
-   behave normally.
-
-### Before casting is switched on
-
-These need a build with casting on, so they belong to the change that restores
-it. Don't run them against a contained build.
-
-They need a **real Chromecast** on the same Wi-Fi as a real phone: the automated
+This needs a **real Chromecast** on the same Wi-Fi as a real phone: the automated
 tests only have a made-up one. Do the pass with a current device, with an older
 one (before 2016, which proves itself with other certificates), and with an
 Android TV or a TV with Cast built in.
@@ -215,12 +190,14 @@ The pass, with a queue of a few **Jellyfin** tracks, then again with
    device **appears** (on Android 17, after allowing nearby devices).
 2. ☐ **Connect**. The music goes on **on the device from where the phone was**,
    and the phone goes quiet: no double sound, no jump to the start.
-3. ☐ A TV or display shows **title, artist, album, cover** and the length. It
-   says "Default Media Receiver"
-   ([expected](../features/cast.md#receiver-app-name--logo-branding)).
+3. ☐ A TV or display plays it and shows **nothing about the song**, only the
+   length and "Default Media Receiver"
+   ([expected](../features/cast.md#receiver-app-name--logo-branding)). Turn on
+   **Show the song on the device** and skip: title, artist, album and cover
+   appear. Turn it off and skip: they are gone again.
 4. ☐ **Pause, play, seek** from the phone. The phone's seek bar follows.
 5. ☐ **Skip** forward and back, also several times fast. The device plays the
-   one it stopped on, and its details change with it.
+   one it stopped on.
 6. ☐ Let a track **play to its end**: the next one starts by itself. With repeat
    one, the same one does.
 7. ☐ **Volume and mute** in the sheet move the device's own, and follow it when
@@ -259,6 +236,8 @@ What only real devices can answer:
   goes on. The phone lets go of a download nobody reads for that long, and the
   device has to ask for the rest.
 - ☐ **Seek to near the end** of a long FLAC, and back.
+- ☐ A tagged **MP3, FLAC, Opus and M4A** each play from the start, with a cover
+  inside the file: the relay blanks it on the way.
 - ☐ A track the server **converts** while it streams plays, and covers of every
   server show up.
 - ☐ With the server behind a **reverse proxy** and HTTPS, both play.

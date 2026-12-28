@@ -139,13 +139,8 @@ List<Override> productionApplicationOverrides({
     platformShareServiceOverride,
     platformAudioOutputDeviceServiceOverride,
     lyricsServiceOverride,
-    // Casting is withheld from production builds by the security
-    // containment; see [CastContainment].
-    containedCastServiceOverride,
-    // Which receiver each cast device is, remembered across restarts. Wired
-    // while casting is contained on purpose: the pins a restored cast feature
-    // will check have to outlive the release that restores it, and the cast
-    // sheet already reads this store to offer "forget this device".
+    productionCastServiceOverride,
+    // Which receiver each cast device is, remembered across restarts.
     sharedPreferencesCastReceiverPinStoreOverride,
   ];
 }

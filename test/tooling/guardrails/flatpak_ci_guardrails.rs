@@ -176,7 +176,7 @@ fn the_standalone_bundle_is_installed_and_launched() {
 fn the_bundle_is_verified_before_it_is_attached_to_the_release() {
     workflow().has_in_order(&[
         ".release-tooling/scripts/flatpak_bundle.py verify",
-        ".release-tooling/scripts/verify_release_containment.py",
+        ".release-tooling/scripts/verify_release_cast.py",
         "gh release upload",
     ]);
 }
