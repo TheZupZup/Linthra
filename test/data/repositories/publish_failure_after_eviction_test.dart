@@ -73,11 +73,18 @@ void main() {
     );
     addTearDown(repository.dispose);
 
-    await repository.requestDownload(
-      const Track(id: 'new', title: 'New', uri: 'jellyfin:new'),
+    await expectLater(
+      repository.requestDownload(
+        const Track(id: 'new', title: 'New', uri: 'jellyfin:new'),
+      ),
+      throwsA(isA<CacheStorageException>().having(
+        (CacheStorageException e) => e.fault,
+        'fault',
+        CacheStorageFault.deviceFull,
+      )),
     );
 
-    expect(await repository.statusFor('new'), DownloadStatus.failed);
+    expect(await repository.statusFor('new'), DownloadStatus.notDownloaded);
     expect(oldFile.existsSync(), isFalse, reason: 'old.mp3 was not evicted');
     expect(await repository.statusFor('old'), DownloadStatus.notDownloaded);
     // What is persisted matches what is on disk.

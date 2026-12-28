@@ -6,7 +6,7 @@
 //! error, and the app goes on.
 
 use std::path::Path;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use flutter_rust_bridge::frb;
 
@@ -16,6 +16,8 @@ use crate::offline_files::{self, Draft, DraftError, Faults};
 pub enum OfflineFileErrorKind {
     /// No longer being written.
     Settled,
+    /// The disk is full.
+    NoSpace,
     /// The disk refused, or the file isn't whole.
     Io,
 }
@@ -44,7 +46,10 @@ impl From<DraftError> for OfflineFileError {
                 path,
                 os_code,
             } => OfflineFileError {
-                kind: OfflineFileErrorKind::Io,
+                kind: match os_code {
+                    Some(code) if offline_files::is_full(code) => OfflineFileErrorKind::NoSpace,
+                    _ => OfflineFileErrorKind::Io,
+                },
                 message,
                 path: path.map(|p| p.to_string_lossy().into_owned()),
                 os_code,
@@ -179,6 +184,22 @@ pub fn remove_abandoned_offline_files(
         || offline_files::remove_abandoned(Path::new(&dir), &referenced, temporary_only, cutoff),
         || (),
     );
+}
+
+/// Deletes the temp files in `dir` nothing writes any more. Best effort.
+pub fn remove_offline_leftovers(dir: String) {
+    fail_safe(
+        || offline_files::remove_leftovers(Path::new(&dir), SystemTime::now()),
+        || (),
+    );
+}
+
+/// The bytes free on the disk `dir` is on, none where that isn't known.
+pub fn offline_free_bytes(dir: String) -> Option<i64> {
+    fail_safe(
+        || offline_files::free_bytes(Path::new(&dir)).map(|n| i64::try_from(n).unwrap_or(i64::MAX)),
+        || None,
+    )
 }
 
 /// How many drafts have their temp file open, for tests.

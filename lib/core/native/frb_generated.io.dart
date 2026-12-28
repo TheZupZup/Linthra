@@ -827,7 +827,13 @@ abstract class LinthraBridgeApiImplPlatform
   DiagnosticsData dco_decode_diagnostics_data(dynamic raw);
 
   @protected
+  DiskStepKind dco_decode_disk_step_kind(dynamic raw);
+
+  @protected
   DownloadBegun dco_decode_download_begun(dynamic raw);
+
+  @protected
+  DownloadDiskStep dco_decode_download_disk_step(dynamic raw);
 
   @protected
   DownloadFinished dco_decode_download_finished(dynamic raw);
@@ -2730,7 +2736,13 @@ abstract class LinthraBridgeApiImplPlatform
   DiagnosticsData sse_decode_diagnostics_data(SseDeserializer deserializer);
 
   @protected
+  DiskStepKind sse_decode_disk_step_kind(SseDeserializer deserializer);
+
+  @protected
   DownloadBegun sse_decode_download_begun(SseDeserializer deserializer);
+
+  @protected
+  DownloadDiskStep sse_decode_download_disk_step(SseDeserializer deserializer);
 
   @protected
   DownloadFinished sse_decode_download_finished(SseDeserializer deserializer);
@@ -4784,7 +4796,14 @@ abstract class LinthraBridgeApiImplPlatform
       DiagnosticsData self, SseSerializer serializer);
 
   @protected
+  void sse_encode_disk_step_kind(DiskStepKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_begun(DownloadBegun self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_disk_step(
+      DownloadDiskStep self, SseSerializer serializer);
 
   @protected
   void sse_encode_download_finished(

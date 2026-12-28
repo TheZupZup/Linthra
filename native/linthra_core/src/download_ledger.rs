@@ -21,7 +21,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::cache_eviction::{is_evictable, plan, CachedEntry, EvictionRequest};
+use crate::cache_eviction::{free_pre_caches, is_evictable, plan, CachedEntry, EvictionRequest};
 use crate::download_state::{
     held_action, settle_canceled, CommittedCopy, DownloadStatus, HeldAction,
 };
@@ -164,6 +164,18 @@ struct Operation {
     /// The copy whose file it is deleting to make room.
     victim: Option<Copy>,
     evicted: bool,
+    disk: OnDisk,
+}
+
+/// What an operation takes, and took back, of the device's own space.
+#[derive(Debug, Default)]
+struct OnDisk {
+    /// Still to be written, as far as it is known.
+    coming: i64,
+    /// Freed since the free space it was told was read.
+    freed: i64,
+    let_in: bool,
+    swept: bool,
 }
 
 /// What asking for a download starts.
@@ -225,6 +237,46 @@ pub enum RoomStep {
     /// Give up quietly.
     Stop,
     /// Nothing safe is left to evict.
+    Full,
+}
+
+/// How much more of a file arrives before the free space is looked at again,
+/// and how much one of unknown size is taken to need.
+const DISK_CHECK: i64 = 16 << 20;
+
+/// What stays free on the device: a full disk breaks far more than Linthra.
+/// Pre-caching is the app's own idea, so it stops well before.
+fn disk_reserve(kind: Kind) -> i64 {
+    match kind {
+        Kind::Download => 100 << 20,
+        Kind::PreCache => 500 << 20,
+    }
+}
+
+/// Where a file being fetched stands on the device's disk.
+#[derive(Debug, Clone, Default)]
+pub struct Disk {
+    /// Free on the device, as read before the first ask of this check and
+    /// again after a [DiskStep::Sweep].
+    pub free_bytes: i64,
+    pub received: i64,
+    pub total: Option<i64>,
+    pub protect: Vec<Text>,
+    /// As [Room::may_evict].
+    pub may_evict: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiskStep {
+    /// There is room; ask again once this many bytes are there.
+    GoOn(i64),
+    /// Remove what earlier writes left behind, then ask again.
+    Sweep,
+    /// Delete this file, then ask again.
+    Delete(Text),
+    /// Give up quietly.
+    Stop,
+    /// The device is full, and no pre-cache is left to give way.
     Full,
 }
 
@@ -490,6 +542,7 @@ impl Ledger {
                 replaced: None,
                 victim: None,
                 evicted: false,
+                disk: OnDisk::default(),
             },
         );
         self.last_ticket
@@ -762,14 +815,13 @@ impl Ledger {
     /// Only a copy in use is written over by this one. A copy of the same id
     /// from another server stays next to it, so it still counts.
     pub fn make_room(&mut self, ticket: u64, now: &Session, room: &Room) -> RoomStep {
-        if let Some(op) = self.operations.get_mut(&ticket) {
-            if let Some(victim) = op.victim.take() {
-                op.evicted = true;
-                self.deleted(&victim);
-            }
-        }
+        self.forget_victim(ticket);
         if !self.still_wanted(ticket, now) {
             return RoomStep::Stop;
+        }
+        if let Some(op) = self.operations.get_mut(&ticket) {
+            // All of it is written by now.
+            op.disk.coming = 0;
         }
         let Some(op) = self.operations.get(&ticket) else {
             return RoomStep::Stop;
@@ -821,6 +873,114 @@ impl Ledger {
         let file = victim.file_name.clone().unwrap_or_default();
         op.victim = Some(victim);
         RoomStep::Delete(file)
+    }
+
+    /// The file `ticket` was last told to delete is gone.
+    fn forget_victim(&mut self, ticket: u64) {
+        let Some(op) = self.operations.get_mut(&ticket) else {
+            return;
+        };
+        if let Some(victim) = op.victim.take() {
+            op.evicted = true;
+            op.disk.freed = op.disk.freed.saturating_add(victim.size_bytes);
+            self.deleted(&victim);
+        }
+    }
+
+    /// The bytes the other operations still have to write, as far as
+    /// `kind` has to leave room for them: a download doesn't wait for a
+    /// pre-cache, which stops by itself.
+    fn coming_beside(&self, ticket: u64, kind: Kind) -> i64 {
+        self.operations
+            .iter()
+            .filter(|(t, op)| **t != ticket && !op.canceled)
+            .filter(|(_, op)| kind == Kind::PreCache || op.kind == Kind::Download)
+            .fold(0i64, |sum, (_, op)| sum.saturating_add(op.disk.coming))
+    }
+
+    /// Whether the device has room for the file `ticket` is fetching, and
+    /// what to do when it hasn't: leftovers go first, then pre-caches. Never
+    /// a download, unlike under the cache limit: the listener didn't choose
+    /// what else fills the disk.
+    pub fn disk_step(&mut self, ticket: u64, now: &Session, disk: &Disk) -> DiskStep {
+        self.forget_victim(ticket);
+        if !self.still_wanted(ticket, now) {
+            return DiskStep::Stop;
+        }
+        let Some(op) = self.operations.get(&ticket) else {
+            return DiskStep::Stop;
+        };
+        let pre_cache = op.kind == Kind::PreCache;
+        let coming = disk
+            .total
+            .map_or(DISK_CHECK, |total| total.saturating_sub(disk.received))
+            .max(0);
+        // One let in keeps its place: those after it left room for it.
+        let beside = if op.disk.let_in && !pre_cache {
+            0
+        } else {
+            self.coming_beside(ticket, op.kind)
+        };
+        let free = disk.free_bytes.saturating_add(op.disk.freed);
+        let short = disk_reserve(op.kind)
+            .saturating_add(coming)
+            .saturating_add(beside)
+            .saturating_sub(free);
+        let (swept, evicted) = (op.disk.swept, op.evicted);
+        let mut victim = None;
+        if short > 0 && (pre_cache || swept) {
+            let keys: Vec<Text> = self.all().map(Copy::key).collect();
+            let entries: Vec<CachedEntry> =
+                self.all().zip(&keys).map(|(c, k)| entry(c, k)).collect();
+            let protect = disk.protect.iter().map(Vec::as_slice).collect();
+            let (evict, freed) = free_pre_caches(&entries, short, &protect);
+            // Nothing is deleted for a file that won't fit anyway.
+            if freed < short {
+                return if pre_cache {
+                    DiskStep::Stop
+                } else {
+                    DiskStep::Full
+                };
+            }
+            victim = evict.first().and_then(|&i| self.all().nth(i)).cloned();
+        }
+        if pre_cache && !disk.may_evict && (victim.is_some() || evicted) {
+            return DiskStep::Stop;
+        }
+        let Some(op) = self.operations.get_mut(&ticket) else {
+            return DiskStep::Stop;
+        };
+        if let Some(victim) = victim {
+            let file = victim.file_name.clone().unwrap_or_default();
+            op.victim = Some(victim);
+            return DiskStep::Delete(file);
+        }
+        op.disk.freed = 0;
+        if short > 0 {
+            op.disk.swept = true;
+            return DiskStep::Sweep;
+        }
+        op.disk.coming = coming;
+        op.disk.let_in = true;
+        DiskStep::GoOn(disk.received.saturating_add(DISK_CHECK))
+    }
+
+    /// The pre-caches to delete now the limit is `max_bytes`, each to be
+    /// asked about with [Ledger::clears] first. Downloads over the limit
+    /// stay: only another download takes their place.
+    pub fn over_limit(&self, protect: &[Text], max_bytes: i64) -> Vec<Copy> {
+        let over = self.used_bytes().saturating_sub(max_bytes);
+        if over <= 0 {
+            return Vec::new();
+        }
+        let keys: Vec<Text> = self.all().map(Copy::key).collect();
+        let entries: Vec<CachedEntry> = self.all().zip(&keys).map(|(c, k)| entry(c, k)).collect();
+        let protect = protect.iter().map(Vec::as_slice).collect();
+        let (evict, _) = free_pre_caches(&entries, over, &protect);
+        evict
+            .into_iter()
+            .filter_map(|i| self.all().nth(i).cloned())
+            .collect()
     }
 
     /// `ticket`'s file is written: takes it in, to be saved. False when it
@@ -905,17 +1065,21 @@ impl Ledger {
             .is_some_and(|c| c.file_name.as_ref() == Some(file))
     }
 
-    /// The room a pre-cache may take: what is free under `max_bytes`, plus
-    /// the pre-caches it may displace.
-    pub fn pre_cache_room(&self, protect: &[Text], max_bytes: i64) -> i64 {
+    /// The room a pre-cache may take: what is free under `max_bytes` and on
+    /// the device (`free_bytes`, where it is known), plus the pre-caches it
+    /// may displace.
+    pub fn pre_cache_room(&self, protect: &[Text], max_bytes: i64, free_bytes: Option<i64>) -> i64 {
         let protect: HashSet<&[u16]> = protect.iter().map(Vec::as_slice).collect();
         let reclaimable = self
             .all()
             .filter(|copy| is_evictable(&entry(copy, &copy.key()), &protect, true))
             .fold(0i64, |sum, c| sum.saturating_add(c.size_bytes));
-        max_bytes
-            .saturating_sub(self.used_bytes())
-            .saturating_add(reclaimable)
+        let under_limit = max_bytes.saturating_sub(self.used_bytes());
+        let on_disk = free_bytes.map_or(i64::MAX, |free| {
+            free.saturating_sub(disk_reserve(Kind::PreCache))
+                .saturating_sub(self.coming_beside(0, Kind::PreCache))
+        });
+        under_limit.min(on_disk).saturating_add(reclaimable)
     }
 
     /// The name `ticket`'s file is built from: its source, its id, and for a

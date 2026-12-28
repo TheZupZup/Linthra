@@ -33,6 +33,7 @@ class BulkDownloadSummary {
     this.running = false,
     this.canceled = false,
     this.outOfSpace = false,
+    this.deviceFull = false,
   });
 
   /// What the user asked to download ("Abbey Road"), for the progress line.
@@ -97,6 +98,10 @@ class BulkDownloadSummary {
   /// downloaded and thrown away.
   final bool outOfSpace;
 
+  /// Whether it was the device that ran out ([outOfSpace] is set too), not the
+  /// cache limit.
+  final bool deviceFull;
+
   /// How many tracks the batch actually asks the repository for.
   int get requested => total - alreadyOffline;
 
@@ -113,6 +118,7 @@ class BulkDownloadSummary {
     bool? running,
     bool? canceled,
     bool? outOfSpace,
+    bool? deviceFull,
   }) {
     return BulkDownloadSummary(
       label: label,
@@ -129,6 +135,7 @@ class BulkDownloadSummary {
       running: running ?? this.running,
       canceled: canceled ?? this.canceled,
       outOfSpace: outOfSpace ?? this.outOfSpace,
+      deviceFull: deviceFull ?? this.deviceFull,
     );
   }
 
@@ -149,7 +156,8 @@ class BulkDownloadSummary {
           other.evictedExisting == evictedExisting &&
           other.running == running &&
           other.canceled == canceled &&
-          other.outOfSpace == outOfSpace);
+          other.outOfSpace == outOfSpace &&
+          other.deviceFull == deviceFull);
 
   @override
   int get hashCode => Object.hash(
@@ -167,5 +175,6 @@ class BulkDownloadSummary {
         running,
         canceled,
         outOfSpace,
+        deviceFull,
       );
 }

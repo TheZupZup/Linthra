@@ -66,6 +66,10 @@ import '../../core/services/track_prefetcher.dart';
 ///    policy evicts least-recently-used, unpinned, not-currently-playing tracks
 ///    to make room; if it still won't fit, the download is refused with a
 ///    friendly [CacheStorageException] and nothing is cached.
+///  - **Leaves the device some space.** While a file arrives, the free space is
+///    looked at every few megabytes. When it runs low, leftovers of earlier
+///    writes and pre-cached tracks go first, never a download, and what still
+///    doesn't fit stops there.
 ///
 /// Safety: only app-managed cache files (in the offline directory) are ever
 /// deleted - by file name derived from the non-secret track id. The user's
@@ -96,6 +100,7 @@ class CacheDownloadRepository
     OfflineCopyOrigins? origins,
   })  : _store = store,
         _files = files,
+        _disk = files is OfflineDisk ? files as OfflineDisk : null,
         _downloader = downloader,
         _connectivity = connectivity,
         _preferences = preferences,
@@ -121,6 +126,9 @@ class CacheDownloadRepository
 
   final DownloadStore _store;
   final OfflineFileStore _files;
+
+  /// The disk under [_files], when it can say how full it is.
+  final OfflineDisk? _disk;
   final RemoteTrackDownloader _downloader;
   final ConnectivityService _connectivity;
   final DownloadPreferences _preferences;
@@ -182,6 +190,10 @@ class CacheDownloadRepository
 
   @visibleForTesting
   bool get isWaitingToGoOn => _interrupted.isNotEmpty;
+
+  /// The queue as pre-caching last asked for it to be kept, for a cleanup
+  /// that has no queue of its own.
+  Set<String> _ahead = const <String>{};
 
   /// Live byte progress for in-flight downloads, surfaced via [progressStream].
   final Map<String, DownloadProgress> _progress = <String, DownloadProgress>{};
@@ -546,6 +558,7 @@ class CacheDownloadRepository
           ticket,
           slot,
           refuseOver: limit,
+          protectKeys: protectKeys,
           stillWanted: () => _stillWanted(ticket, track),
           onProgress: (int received, int? total) {
             if (_ledger.isCurrent(ticket: ticket)) {
@@ -557,6 +570,10 @@ class CacheDownloadRepository
         _ledger.refused(ticket: ticket);
         _tell();
         throw const CacheStorageException();
+      } on DiskFullException {
+        _ledger.refused(ticket: ticket);
+        _tell();
+        throw const CacheStorageException.deviceFull();
       }
       try {
         // Commit serially so concurrent downloads can't jointly overshoot the
@@ -624,6 +641,9 @@ class CacheDownloadRepository
   /// Stands aside when [slot] says so, which pauses the body and with it the
   /// server. [_Abandoned] then too, once [worthWaiting] says no.
   ///
+  /// Looks at the device's free space before the body and every so often
+  /// during it (see [_makeDiskRoom]).
+  ///
   /// One that is cut off goes on where it was (see [_reconnect]), when its
   /// source can ask for the rest.
   ///
@@ -634,8 +654,10 @@ class CacheDownloadRepository
     int ticket,
     TransferSlot slot, {
     required int refuseOver,
+    required Set<String> protectKeys,
     required bool Function() stillWanted,
     bool Function()? worthWaiting,
+    bool Function()? mayMakeRoom,
     void Function(int received, int? total)? onProgress,
   }) async {
     bool tooBig = false;
@@ -681,6 +703,16 @@ class CacheDownloadRepository
           await draft?.discard();
           draft = null;
         }
+        Future<int> diskRoom() => _makeDiskRoom(
+              track,
+              ticket,
+              received: received,
+              total: total,
+              protectKeys: protectKeys,
+              mayMakeRoom: mayMakeRoom,
+            );
+        int checkDiskAt = await diskRoom();
+        checkWanted();
         draft ??= await _files.createDraft(_fileBaseName(track, ticket));
         reading = true;
         try {
@@ -691,6 +723,10 @@ class CacheDownloadRepository
             progress(received, total);
             checkWanted();
             await draft.add(chunk);
+            if (received >= checkDiskAt) {
+              checkDiskAt = await diskRoom();
+              checkWanted();
+            }
             final Future<void>? turn = slot.next();
             if (turn != null) {
               await turn;
@@ -734,6 +770,63 @@ class CacheDownloadRepository
       await draft?.discard();
       rethrow;
     }
+  }
+
+  /// Makes sure the device has room for what is still to come of [ticket]'s
+  /// file, and returns how many bytes may be there before it is asked again.
+  /// Leftovers and pre-cached tracks make room when it is short; throws
+  /// [DiskFullException] when that isn't enough, and [_Abandoned] for one that
+  /// isn't worth it.
+  Future<int> _makeDiskRoom(
+    Track track,
+    int ticket, {
+    required int received,
+    required int? total,
+    required Set<String> protectKeys,
+    bool Function()? mayMakeRoom,
+  }) async {
+    const int never = 1 << 62;
+    if (_disk == null) return never;
+    // In the commit chain, like every other deletion for room.
+    return _commit(() async {
+      int? free = await _disk.freeBytes();
+      if (free == null) return never;
+      bool evicted = false;
+      try {
+        while (true) {
+          final rust.DownloadDiskStep step = _ledger.diskStep(
+            ticket: ticket,
+            now: _sessionOf(track),
+            freeBytes: free!,
+            received: received,
+            total: total,
+            protect: _protected(protectKeys),
+            mayEvict: _passes(mayMakeRoom),
+          );
+          _sync();
+          switch (step.kind) {
+            case rust.DiskStepKind.goOn:
+              return step.checkAt;
+            case rust.DiskStepKind.sweep:
+              await _disk.removeLeftovers();
+              free = await _disk.freeBytes() ?? free;
+            case rust.DiskStepKind.delete:
+              await _files.delete(String.fromCharCodes(step.file!));
+              evicted = true;
+            case rust.DiskStepKind.stop:
+              throw const _Abandoned();
+            case rust.DiskStepKind.full:
+              throw const DiskFullException();
+          }
+        }
+      } finally {
+        if (evicted) {
+          await _save();
+          _emitRowsIfChanged();
+          _emitCache();
+        }
+      }
+    });
   }
 
   /// Asks for the rest of a file that was cut off with [error], a few times
@@ -866,6 +959,12 @@ class CacheDownloadRepository
       );
     } catch (error) {
       await keepEvictions();
+      if (error is DiskFullException) {
+        // Some disks only say so once the file is closed.
+        _ledger.refused(ticket: ticket);
+        _tell();
+        throw const CacheStorageException.deviceFull();
+      }
       if (error is CacheStorageException) {
         _ledger.refused(ticket: ticket);
         _tell();
@@ -939,6 +1038,9 @@ class CacheDownloadRepository
     if (ticket == null) return;
     bool wanted() => _stillWanted(ticket, track) && _passes(isStillWanted);
     try {
+      final Set<String> protectKeys = _ahead = <String>{
+        for (final Track kept in keep) _keyForTrack(kept),
+      };
       await _scheduler.schedule(preCache: true, (TransferSlot slot) async {
         // It may have waited long for its turn, and the queue moved on.
         if (!wanted() || !_passes(isStillAhead)) return;
@@ -946,9 +1048,6 @@ class CacheDownloadRepository
         // mobile-data policy and simply skips (rather than queueing) when it
         // can't run now.
         if (await _networkDecision() != rust.DownloadGate.allowed) return;
-        final Set<String> protectKeys = <String>{
-          for (final Track kept in keep) _keyForTrack(kept),
-        };
         // Respect the cache limit *before* spending data: if the only way to
         // fit would be evicting a user download, a pinned track, or what is
         // playing or about to play, a best-effort preload can never fit, so
@@ -956,6 +1055,7 @@ class CacheDownloadRepository
         final int room = _ledger.preCacheRoom(
           maxBytes: await _preferences.maxCacheBytes(),
           protect: _protected(protectKeys),
+          freeBytes: await _disk?.freeBytes(),
         );
         if (room <= 0 || !wanted()) return;
         // Its size isn't known until the server says so, so once it's clear
@@ -968,8 +1068,10 @@ class CacheDownloadRepository
           ticket,
           slot,
           refuseOver: room,
+          protectKeys: protectKeys,
           stillWanted: wanted,
           worthWaiting: isStillAhead,
+          mayMakeRoom: mayMakeRoom,
         );
         try {
           // Share the one commit lock so a preload write can't race a user
@@ -1081,6 +1183,26 @@ class CacheDownloadRepository
   }
 
   @override
+  Future<void> trimToLimit() async {
+    try {
+      await _ensureLoaded();
+      await _commit(() async {
+        final List<rust.OfflineCopy> victims = _ledger.overLimit(
+          maxBytes: await _preferences.maxCacheBytes(),
+          protect: _protected(_ahead),
+        );
+        if (victims.isEmpty) return;
+        await _deleteCopies(victims);
+        await _save();
+        _emitRowsIfChanged();
+        _emitCache();
+      });
+    } catch (_) {
+      // The next download or pre-cache makes the same room.
+    }
+  }
+
+  @override
   Future<void> clearAll() => _clear(keepPinned: false);
 
   @override
@@ -1104,6 +1226,21 @@ class CacheDownloadRepository
       if (!keepPinned) await _releaseUnreadableRecords();
       return;
     }
+    await _deleteCopies(victims);
+    if (!keepPinned) await _disk?.removeLeftovers();
+    try {
+      await _saveOrThrow();
+    } catch (_) {
+      _ledger.clearNotSaved(cleared: victims);
+      _sync();
+    }
+    if (!keepPinned) await _releaseUnreadableRecords();
+    _emitStatus();
+    _emitCache();
+  }
+
+  /// Deletes the files of [victims], and forgets each with its file.
+  Future<void> _deleteCopies(List<rust.OfflineCopy> victims) async {
     for (final rust.OfflineCopy victim in victims) {
       // Removed, or fetched again, while the ones before it were deleted.
       if (!_ledger.clears(copy: victim)) {
@@ -1124,15 +1261,6 @@ class CacheDownloadRepository
       _ledger.deleted(copy: victim);
       _sync();
     }
-    try {
-      await _saveOrThrow();
-    } catch (_) {
-      _ledger.clearNotSaved(cleared: victims);
-      _sync();
-    }
-    if (!keepPinned) await _releaseUnreadableRecords();
-    _emitStatus();
-    _emitCache();
   }
 
   /// After a Clear all: a records document that couldn't be read named only

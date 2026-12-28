@@ -28,7 +28,7 @@ export '../../core/native/api/offline_files.dart' show OfflineFaults;
 /// Security: the cache file name is built only from the *non-secret* track id -
 /// sanitized to filename-safe characters so an odd id can't escape the offline
 /// directory - never from a token or an authenticated URL.
-class FileSystemOfflineFileStore implements OfflineFileStore {
+class FileSystemOfflineFileStore implements OfflineFileStore, OfflineDisk {
   FileSystemOfflineFileStore({
     Future<Directory> Function()? directory,
     @visibleForTesting rust.OfflineFaults? faults,
@@ -120,6 +120,24 @@ class FileSystemOfflineFileStore implements OfflineFileStore {
       // As above.
     }
   }
+
+  @override
+  Future<int?> freeBytes() async {
+    try {
+      return await rust.offlineFreeBytes(dir: await _dir());
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> removeLeftovers() async {
+    try {
+      await rust.removeOfflineLeftovers(dir: await _dir());
+    } on Object {
+      // Best-effort, as above.
+    }
+  }
 }
 
 class _RustDraft implements OfflineFileDraft {
@@ -149,7 +167,8 @@ Uint16List _units(String text) => Uint16List.fromList(text.codeUnits);
 
 /// Runs [action], its failure thrown as Dart's file errors are: a
 /// [StateError] for a draft no longer being written, a
-/// [FileSystemException] (with the OS error, when there is one) otherwise.
+/// [FileSystemException] (with the OS error, when there is one) otherwise, a
+/// [DiskFullException] when that is why.
 Future<T> _rethrown<T>(Future<T> Function() action) async {
   try {
     return await action();
@@ -158,10 +177,9 @@ Future<T> _rethrown<T>(Future<T> Function() action) async {
       throw StateError(e.message);
     }
     final int? code = e.osCode;
-    throw FileSystemException(
-      e.message,
-      e.path,
-      code == null ? null : OSError(e.message, code),
-    );
+    final OSError? osError = code == null ? null : OSError(e.message, code);
+    throw e.kind == rust.OfflineFileErrorKind.noSpace
+        ? DiskFullException(e.message, e.path, osError)
+        : FileSystemException(e.message, e.path, osError);
   }
 }

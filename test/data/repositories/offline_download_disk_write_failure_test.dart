@@ -125,7 +125,7 @@ void main() {
 
   group('a disk that fills up part way through a download', () {
     test(
-        'fails the download, saves no record and leaves no temp file in the '
+        'refuses the download, saves no record and leaves no temp file in the '
         'offline folder', () async {
       final int openBefore = FileSystemOfflineFileStore.openDrafts;
       final InMemoryDownloadStore records = InMemoryDownloadStore();
@@ -153,9 +153,16 @@ void main() {
       addTearDown(repository.dispose);
       const Track track = Track(id: 'j1', title: 'J1', uri: 'jellyfin:j1');
 
-      await repository.requestDownload(track);
+      await expectLater(
+        repository.requestDownload(track),
+        throwsA(isA<CacheStorageException>().having(
+          (CacheStorageException e) => e.fault,
+          'fault',
+          CacheStorageFault.deviceFull,
+        )),
+      );
 
-      expect(await repository.statusFor('j1'), DownloadStatus.failed);
+      expect(await repository.statusFor('j1'), DownloadStatus.notDownloaded);
       expect(await records.loadDownloads(), isEmpty);
       expect(namesOnDisk(), isEmpty, reason: 'a .part temp was left behind');
       expect(
