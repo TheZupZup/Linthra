@@ -104,8 +104,8 @@ plugin would download into.
 
 ## Automatic regression guard
 
-`test/tooling/flatpak_offline_build_test.dart` runs with the normal Flutter test
-suite. It checks that:
+`test/tooling/guardrails/flatpak_offline_build.rs` runs on every PR, in `ci.yml`.
+It checks that:
 
 - the template keeps lockfile enforcement and a `--no-pub` build;
 - the generated build uses the offline setup script;
@@ -227,7 +227,7 @@ When `pubspec.lock` or `.flutter-version` changes:
 
 1. run `./scripts/regenerate_flatpak_sources.sh`;
 2. review changes to the generated manifest and `flatpak/generated/`;
-3. run normal CI/tests, including `flatpak_offline_build_test.dart`;
+3. run normal CI/tests, including `cargo test --manifest-path test/tooling/Cargo.toml flatpak`;
 4. run `bash scripts/flatpak_offline_build_smoke.sh` when Flatpak is available;
 5. for release/submission readiness, repeat once from a deleted
    `.flatpak-builder` cache.

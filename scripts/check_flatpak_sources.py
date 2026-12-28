@@ -9,7 +9,7 @@ source with only a tag, a branch or `latest` URL, a plain-HTTP URL, a source
 type that carries no content pin at all.
 
 It is deliberately the *static* half of the Flatpak source guarantees, and it
-is not the only half. `test/tooling/flatpak_offline_build_test.dart` (#442)
+is not the only half. `test/tooling/guardrails/flatpak_offline_build.rs` (#442)
 proves the complementary property (that every declared source lands where the
 offline build actually reads it) and covers the generated files in depth. The
 two overlap on "a remote source carries its own digest", on purpose: that is

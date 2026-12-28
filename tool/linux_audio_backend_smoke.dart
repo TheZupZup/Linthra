@@ -227,6 +227,15 @@ Future<void> _exerciseCueSegments(String path) async {
     if (finish.elapsed > const Duration(seconds: 3)) {
       throw StateError('cue: final segment played beyond its end boundary.');
     }
+    // libmpv can report its buffer once more just after the end, which must
+    // not bring the segment back to playing (#1151).
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (controller.state.status != PlaybackStatus.completed) {
+      throw StateError(
+        'cue: final segment went back to ${controller.state.status} '
+        'after its end.',
+      );
+    }
   } finally {
     await controller.dispose();
   }

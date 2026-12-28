@@ -144,7 +144,7 @@ source file they include, `pubspec.lock` and `.flutter-version`, and fails on:
 
 Two existing checks cover the rest, and are not repeated here:
 
-- `test/tooling/flatpak_offline_build_test.dart` (#442) proves every declared
+- `test/tooling/guardrails/flatpak_offline_build.rs` (#442) proves every declared
   source lands where the offline build reads it, and that no module grants
   build-time network access.
 - `scripts/flathub_builder_lint.py` (#449) runs Flathub's own linter, which has

@@ -13,7 +13,7 @@ name: Android toolchain updates
 #
 # Detection lives in scripts/check_android_toolchain_update.py, not in this
 # file, so the version comparison can be tested offline against fixture indexes
-# (test/tooling/android_toolchain_update_guardrails_test.dart and
+# (test/tooling/guardrails/android_toolchain_update_guardrails.rs and
 # test/tooling/android_toolchain_update_test.py).
 #
 # The two questions it answers per tool are deliberately independent:

@@ -121,7 +121,7 @@ and when:
 
 1. Bump only together with the Media3 version just_audio uses (see
    `third_party/just_audio/PATCHES.md`). A mismatched decoder module is
-   unsupported by Media3. `test/tooling/media3_flac_fallback_build_test.dart`
+   unsupported by Media3. `test/tooling/guardrails/media3_flac_fallback_build.rs`
    fails the build when the two drift.
 2. Copy the listed upstream files from the new tag, regenerate
    `upstream.sha256`, and review the diff of the JNI glue.

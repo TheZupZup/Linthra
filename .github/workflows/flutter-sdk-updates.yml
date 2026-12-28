@@ -12,7 +12,7 @@ name: Flutter SDK updates
 #
 # Detection lives in scripts/check_flutter_sdk_update.py, not in this file, so
 # the version comparison can be tested offline against fixture manifests
-# (test/tooling/flutter_sdk_update_guardrails_test.dart). The script reads the
+# (test/tooling/guardrails/flutter_sdk_update_guardrails.rs). The script reads the
 # official release manifest from the same flutter_infra_release bucket
 # scripts/setup_flutter.sh installs the pinned SDK from, filters it to the
 # stable channel, and classifies the gap as patch, minor or major.

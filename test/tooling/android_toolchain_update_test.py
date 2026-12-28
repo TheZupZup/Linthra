@@ -4,7 +4,7 @@
     python3 test/tooling/android_toolchain_update_test.py
 
 These sit one level below
-test/tooling/android_toolchain_update_guardrails_test.dart, which drives the
+test/tooling/guardrails/android_toolchain_update_guardrails.rs, which drives the
 same scripts end to end as subprocesses and also holds the workflow, CI and
 documentation to their promises. This file pokes at the parts that are easiest
 to get subtly wrong and hardest to see from outside:

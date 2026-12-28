@@ -268,6 +268,17 @@ class AgreementWithCI(unittest.TestCase):
         self.assertEqual(manifests, {"native/linthra_core/Cargo.toml"})
         self.assertIn('RUST_MANIFEST="native/linthra_core/Cargo.toml"', script_text())
 
+    def test_the_repository_checks_run_as_ci_yml_runs_them(self) -> None:
+        manifest = "test/tooling/Cargo.toml"
+        ci = workflow_text("ci.yml")
+        self.assertIn('GUARDRAILS_MANIFEST="{}"'.format(manifest), script_text())
+        for command in ("cargo fmt", "cargo clippy --locked", "cargo test --locked"):
+            self.assertIn("{} --manifest-path {}".format(command, manifest), ci)
+            self.assertIn(
+                '{} --manifest-path "$GUARDRAILS_MANIFEST"'.format(command),
+                script_text(),
+            )
+
     def test_the_debug_ctest_exclusion_matches_the_workflow(self) -> None:
         """CI skips the realtime budget in Debug; so must the local twin.
 
@@ -373,6 +384,7 @@ class StubHarness(unittest.TestCase):
         env: dict[str, str] | None = None,
         no_python: bool = False,
         python_stub: bool = False,
+        dart_packages: bool = True,
     ) -> "_Run":
         """Run verify_native.sh with exactly `tools` available on PATH.
 
@@ -399,6 +411,12 @@ class StubHarness(unittest.TestCase):
         (repo / "native" / "linthra_core" / "Cargo.toml").write_text(
             '[package]\nname = "linthra_core"\n', encoding="utf-8"
         )
+        # What `flutter pub get` leaves behind.
+        if dart_packages:
+            (repo / ".dart_tool").mkdir()
+            (repo / ".dart_tool" / "package_config.json").write_text(
+                "{}", encoding="utf-8"
+            )
         for project in ("linthra_audio", "linthra_desktop"):
             (repo / "native" / project).mkdir(parents=True)
             (repo / "native" / project / "CMakeLists.txt").write_text(
@@ -495,19 +513,22 @@ class RunAgainstStubs(StubHarness):
         headers = re.findall(r"^=== (.+?):", run.output, re.M)
         self.assertEqual(headers, ["Rust", "C++", "Python"], msg=run.output)
 
-    def test_it_runs_the_rust_commands_the_workflow_runs(self) -> None:
+    def test_it_runs_the_rust_commands_the_workflows_run(self) -> None:
         run = self._run()
         cargo = [" ".join(call) for call in self._calls(run, "cargo")]
-        manifest = "--manifest-path native/linthra_core/Cargo.toml"
+        core = "--manifest-path native/linthra_core/Cargo.toml"
+        checks = "--manifest-path test/tooling/Cargo.toml"
+        clippy = "cargo clippy --locked {} --all-targets -- -D warnings"
         self.assertEqual(
             cargo,
             [
-                "cargo fmt {} -- --check".format(manifest),
-                "cargo clippy --locked {} --all-targets -- -D warnings".format(
-                    manifest
-                ),
-                "cargo test --locked {}".format(manifest),
-                "cargo run --locked --release {} --bin benchmark_200k".format(manifest),
+                "cargo fmt {} -- --check".format(core),
+                "cargo fmt {} -- --check".format(checks),
+                clippy.format(core),
+                clippy.format(checks),
+                "cargo test --locked {}".format(core),
+                "cargo run --locked --release {} --bin benchmark_200k".format(core),
+                "cargo test --locked {}".format(checks),
             ],
             msg=run.output,
         )
@@ -644,8 +665,9 @@ class FailuresAreFailures(StubHarness):
             [c for c in run.calls if c[0] == "ctest"],
             msg="a failing Rust check stopped the C++ checks:\n" + run.output,
         )
+        # Clippy over both crates, and Ruff.
         failed = _summary_items(run.output, "Failed")
-        self.assertEqual(len(failed), 2, msg=run.output)
+        self.assertEqual(len(failed), 3, msg=run.output)
 
     def test_a_failing_build_does_not_pretend_to_test_it(self) -> None:
         """ctest against a directory that never built is noise, not a result."""
@@ -717,7 +739,17 @@ class MissingToolsAreSkips(StubHarness):
         self.assertEqual(run.process.returncode, 0, msg=run.output)
         self.assertIn("rustup component add rustfmt", run.output)
         ran = [call[1] for call in self._calls(run, "cargo")]
-        self.assertEqual(ran, ["clippy", "test", "run"], msg=run.output)
+        self.assertEqual(
+            ran, ["clippy", "clippy", "test", "run", "test"], msg=run.output
+        )
+
+    def test_unresolved_dart_packages_skip_only_the_repository_checks(self) -> None:
+        run = self._run(dart_packages=False)
+        self.assertEqual(run.process.returncode, 0, msg=run.output)
+        self.assertIn("flutter pub get", run.output)
+        tested = [c for c in self._calls(run, "cargo") if c[1] == "test"]
+        self.assertEqual(len(tested), 1, msg=run.output)
+        self.assertIn("native/linthra_core/Cargo.toml", tested[0])
 
     def test_no_cmake_skips_the_cpp_section_with_something_to_install(self) -> None:
         run = self._run(tools=("cargo", "ruff"))

@@ -11,7 +11,7 @@ It changes nothing. It writes no file in the repository, creates no commit and
 talks to no part of GitHub. Publishing is
 .github/workflows/flutter-sdk-updates.yml's job; this script only classifies,
 so the classification can be tested offline against fixtures
-(test/tooling/flutter_sdk_update_guardrails_test.dart) instead of being buried
+(test/tooling/guardrails/flutter_sdk_update_guardrails.rs) instead of being buried
 in YAML.
 
 Where the release data comes from
@@ -114,7 +114,7 @@ DEFAULT_RELEASES_URL = (
 )
 
 # A stable Flutter version is a bare triple. Nothing else is accepted, from the
-# manifest or from .flutter-version - test/tooling/toolchain_pins_test.dart
+# manifest or from .flutter-version - test/tooling/guardrails/toolchain_pins.rs
 # already enforces the same shape on the pin file.
 _VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 

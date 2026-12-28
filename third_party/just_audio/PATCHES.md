@@ -134,7 +134,7 @@ every PR.
 4. **If the Media3 version in `android/build.gradle` changed**, update
    `third_party/media3_decoder_flac` to the same Media3 release. A decoder
    module from another release is unsupported.
-   `test/tooling/media3_flac_fallback_build_test.dart` fails until they match.
+   `test/tooling/guardrails/media3_flac_fallback_build.rs` fails until they match.
 5. Update the tables above, refresh `pubspec.lock`, and run
    `./scripts/check_vendored_packages.sh`.
 6. If upstream ever exposes a renderers factory or reports unsupported tracks

@@ -69,7 +69,7 @@ abstract final class AppInfo {
   /// Pure mapping from a [versionName] (e.g. `0.1.8` or `0.1.8-alpha.2`) to its
   /// human-facing channel: `Stable` when there is no pre-release suffix, else
   /// the tier (`Alpha` / `Beta` / `Release candidate`). The suffixes mirror the
-  /// release tags `tool/version_from_tag.dart` accepts. Exposed so the rule is
+  /// release tags `test/tooling/src/version.rs` accepts. Exposed so the rule is
   /// unit-testable without a build.
   static String channelForVersion(String versionName) {
     final int dash = versionName.indexOf('-');

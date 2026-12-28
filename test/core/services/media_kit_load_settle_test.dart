@@ -60,6 +60,35 @@ void main() {
     });
   });
 
+  group('MediaKitPlayer.readyOnBuffer', () {
+    bool ready({
+      bool buffering = false,
+      bool completed = false,
+      Duration? start = const Duration(milliseconds: 2500),
+      Duration buffered = const Duration(milliseconds: 4969),
+    }) =>
+        MediaKitPlayer.readyOnBuffer(
+          buffering: buffering,
+          completed: completed,
+          start: start,
+          buffered: buffered,
+        );
+
+    test('a clipped source is ready once the buffer passes its start', () {
+      expect(ready(), isTrue);
+      expect(ready(buffered: const Duration(milliseconds: 2500)), isFalse);
+      expect(ready(buffering: true), isFalse);
+    });
+
+    test('a buffer update after the end does not bring the source back', () {
+      expect(ready(completed: true), isFalse);
+    });
+
+    test('an unclipped source is left to the buffering listener', () {
+      expect(ready(start: null), isFalse);
+    });
+  });
+
   group('MediaKitPlayer.failsAfterOpen', () {
     test('a format error on a file that never loaded fails the load', () {
       expect(
