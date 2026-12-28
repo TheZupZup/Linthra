@@ -32,7 +32,7 @@ this package resolves deterministically.
 
 ## The patch
 
-Six additions, in two files, no deletions.
+Seven changes, in two files.
 
 **1. `mpvProperties` — extra libmpv options at player creation.**
 
@@ -92,6 +92,12 @@ Six additions, in two files, no deletions.
   `open` is running: it records it (`_formatErrorDuringOpen`) when the file
   that failed started after `open`'s stop, for `_settleAfterOpen` to apply.
 
+**7. A clipped source that ended stays ended.**
+
+- `lib/mediakit_player.dart` moves the `buffer` listener's ready check into
+  `MediaKitPlayer.readyOnBuffer` and adds one condition to it: the player has
+  not completed.
+
 Nothing else changes: no new dependency, no new I/O, no new process or library
 loading, and no call into libmpv that upstream does not already make. With the
 map left empty and neither the registry nor the signal read, the generated
@@ -150,6 +156,13 @@ file unreadable, and the Linux audio smoke hung on it in CI. The player's state
 still says how the load went once `open` returns: its stop reset the duration
 and `buffering`, so a duration there is this load's file loaded, and a file
 that started after the stop and failed is this load's failure.
+
+**A buffer report after the end.** A clipped source (a CUE track) becomes
+ready from the `buffer` listener, which upstream lets run at any time. libmpv
+can report its buffer once more after the clip's end (about 150 ms later with
+libmpv 0.37), which turned `completed` back into `ready`: the last CUE track
+stayed on "playing" at its end
+([#1151](https://github.com/thezupzup/linthra/issues/1151)).
 
 **Redacted log lines.** Upstream prints every libmpv log line at the
 configured level (`error` by default) to stdout, and libmpv names the source in

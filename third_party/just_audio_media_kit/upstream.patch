@@ -84,7 +84,26 @@
      if (JustAudioMediaKit.prefetchPlaylist) {
        setProperty(_player, 'prefetch-playlist', 'yes');
      }
-@@ -142,6 +160,7 @@
+@@ -112,11 +130,13 @@
+       _player.stream.buffer.listen((buffer) {
+         _bufferedPosition = buffer;
+         // Detect ready for clipping audio source
+-        final start = _currentMedia?.start;
+-        if (!_player.state.buffering &&
+-            _mediaOpened &&
+-            start != null &&
+-            _bufferedPosition > start) {
++        if (_mediaOpened &&
++            readyOnBuffer(
++              buffering: _player.state.buffering,
++              completed: _player.state.completed,
++              start: _currentMedia?.start,
++              buffered: _bufferedPosition,
++            )) {
+           _processingState = ProcessingStateMessage.ready;
+           if (_loadCompleter?.isCompleted != true) {
+             _loadCompleter?.complete(_duration);
+@@ -142,6 +162,7 @@
          _updatePlaybackEvent();
        }),
        _player.stream.error.listen((error) {
@@ -92,7 +111,7 @@
          final errorUri = RegExp(r'Failed to open (.*)\.').firstMatch(error)?[1];
          if (errorUri == null || errorUri == _currentMedia?.uri) {
            _processingState = ProcessingStateMessage.idle;
-@@ -171,7 +190,8 @@
+@@ -171,7 +192,8 @@
        }),
        _player.stream.log.listen((event) {
          // ignore: avoid_print
@@ -102,7 +121,7 @@
        }),
      ];
    }
-@@ -224,11 +244,122 @@
+@@ -224,11 +246,135 @@
      ));
    }
  
@@ -204,6 +223,19 @@
 +      duration > Duration.zero &&
 +      (start == null || buffered > start);
 +
++  /// Whether a buffer update makes a clipped source ready.
++  ///
++  /// libmpv can report its buffer once more after the end of the clip. That
++  /// report must not turn the completed state back to ready, so a source that
++  /// has ended stays ended until a seek or a new file clears `completed`.
++  static bool readyOnBuffer({
++    required bool buffering,
++    required bool completed,
++    required Duration? start,
++    required Duration buffered,
++  }) =>
++      !buffering && !completed && start != null && buffered > start;
++
 +  /// Whether a load whose `open` just returned failed on a format error that
 +  /// landed during the open, about a file that started after the stop: it
 +  /// failed unless a file has loaded since (a duration).
@@ -225,7 +257,7 @@
      _currentIndex = request.initialIndex ?? 0;
      _bufferedPosition = Duration.zero;
      _position = Duration.zero;
-@@ -244,15 +375,18 @@
+@@ -244,15 +390,18 @@
        final playable = Playlist(
            audioSource.children.map(_convertAudioSourceIntoMediaKit).toList(),
            index: _currentIndex);
@@ -244,7 +276,7 @@
  
      if (request.initialPosition != null) {
        _setPosition = _position = request.initialPosition!;
-@@ -390,6 +524,8 @@
+@@ -390,6 +539,8 @@
    /// Release the resources used by this player.
    Future<void> release() async {
      _logger.info('releasing player resources');
