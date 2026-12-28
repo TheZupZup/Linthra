@@ -68,6 +68,8 @@ enum Wait {
     Network,
     Slot,
     Body,
+    DiskTurn,
+    DiskFreed,
     CommitTurn,
     Limit,
     Evicted,
@@ -91,7 +93,12 @@ enum Removal {
     /// Its copies, the next one, and whether the one before was deleted.
     Clearing(Vec<Copy>, usize, bool),
     Cleared(Vec<Copy>),
+    /// As a clear, for a lower limit, but in its turn to commit.
+    Trimming(Vec<Copy>, usize, bool),
 }
+
+/// Holds the turn to commit while the cache is trimmed. No ticket is 0.
+const TRIM: u64 = 0;
 
 struct World {
     rng: Rng,
@@ -106,6 +113,8 @@ struct World {
     account: &'static str,
     playing: Option<Song>,
     limit: i64,
+    /// Taken on the device by everything else.
+    others: i64,
     faults: bool,
     clock: i64,
     rows: BTreeMap<Text, DownloadStatus>,
@@ -129,6 +138,7 @@ impl World {
             account: "me",
             playing: None,
             limit: 400,
+            others: 0,
             faults,
             clock: 0,
             rows: BTreeMap::new(),
@@ -249,7 +259,18 @@ impl World {
                 self.playing = Some(song);
                 self.ledger.played(&song.key(), self.clock);
             }
-            33 => self.limit = [150, 250, 400, 600][self.rng.below(4)],
+            33 if self.rng.one_in(2) => self.others = [0, 300, 500][self.rng.below(3)],
+            33 if self.committing.is_none() => {
+                self.committing = Some(TRIM);
+                self.limit = [150, 250, 400, 600][self.rng.below(4)];
+                let protect: Vec<Text> = self.playing.iter().map(|s| s.key()).collect();
+                let victims = self.ledger.over_limit(&protect, self.limit);
+                for victim in &victims {
+                    assert!(victim.preloaded && !victim.pinned, "trimmed a download");
+                    assert!(!protect.contains(&victim.key()), "trimmed the song playing");
+                }
+                self.removals.push(Removal::Trimming(victims, 0, false));
+            }
             34 | 35 => {
                 self.ledger.network_changed();
                 self.retry_held();
@@ -270,6 +291,20 @@ impl World {
         }
     }
 
+    /// Forgets the last of `victims` when it was deleted, and deletes the next
+    /// one if it is still there: whether it was, or none after the last.
+    fn delete_next(&mut self, victims: &[Copy], at: usize, was_deleted: bool) -> Option<bool> {
+        if was_deleted {
+            self.ledger.deleted(&victims[at - 1]);
+        }
+        let victim = victims.get(at)?;
+        let mine = self.ledger.clears(victim);
+        if mine {
+            self.delete(Some(victim));
+        }
+        Some(mine)
+    }
+
     /// One step of a removal or a clear.
     fn go_on_removing(&mut self) {
         let i = self.rng.below(self.removals.len());
@@ -280,18 +315,17 @@ impl World {
                 None
             }
             Removal::Clearing(victims, at, was_deleted) => {
-                if was_deleted {
-                    self.ledger.deleted(&victims[at - 1]);
+                match self.delete_next(&victims, at, was_deleted) {
+                    Some(mine) => Some(Removal::Clearing(victims, at + 1, mine)),
+                    None => Some(Removal::Cleared(victims)),
                 }
-                if at < victims.len() {
-                    let mine = self.ledger.clears(&victims[at]);
-                    if mine {
-                        self.delete(Some(&victims[at]));
-                    }
-                    Some(Removal::Clearing(victims, at + 1, mine))
-                } else {
-                    Some(Removal::Cleared(victims))
+            }
+            Removal::Trimming(victims, at, was_deleted) => {
+                let mine = self.delete_next(&victims, at, was_deleted);
+                if mine.is_none() {
+                    self.committing = None;
                 }
+                mine.map(|mine| Removal::Trimming(victims, at + 1, mine))
             }
             Removal::Cleared(victims) => {
                 if self.fails() {
@@ -307,7 +341,10 @@ impl World {
     fn go_on_fetching(&mut self) {
         let i = self.rng.below(self.fetches.len());
         let mut f = self.fetches.swap_remove(i);
-        let turn = matches!(f.wait, Wait::PromotionTurn | Wait::CommitTurn);
+        let turn = matches!(
+            f.wait,
+            Wait::PromotionTurn | Wait::DiskTurn | Wait::CommitTurn
+        );
         if turn && self.committing.is_some() {
             self.fetches.push(f);
             return;
@@ -389,8 +426,9 @@ impl World {
                     self.ledger.failed(ticket);
                     return None;
                 }
-                Some(Wait::CommitTurn)
+                Some(Wait::DiskTurn)
             }
+            Wait::DiskTurn | Wait::DiskFreed => self.disk_step(f, &now),
             Wait::CommitTurn => {
                 if !self.ledger.may_commit(ticket, &now) {
                     return None;
@@ -430,6 +468,48 @@ impl World {
         }
     }
 
+    fn disk_step(&mut self, f: &Fetch, now: &Session) -> Option<Wait> {
+        self.committing = Some(f.ticket);
+        // What the app has is freed whole, so its size is all that differs.
+        let reserve: i64 = if f.pre_cache { 500 } else { 100 };
+        let disk = Disk {
+            free_bytes: (reserve << 20) + 600 - self.others - self.ledger.used_bytes(),
+            received: 0,
+            total: Some(f.song.size()),
+            protect: self.playing.iter().map(|s| s.key()).collect(),
+            may_evict: !self.rng.one_in(6),
+        };
+        match self.ledger.disk_step(f.ticket, now, &disk) {
+            DiskStep::GoOn(_) => {
+                self.committing = None;
+                Some(Wait::CommitTurn)
+            }
+            DiskStep::Sweep => Some(Wait::DiskFreed),
+            DiskStep::Delete(file) => {
+                self.evict(&file, true, &disk.protect);
+                Some(Wait::DiskFreed)
+            }
+            DiskStep::Stop => None,
+            DiskStep::Full => {
+                assert!(!f.pre_cache, "a pre-cache complained");
+                self.ledger.refused(f.ticket);
+                None
+            }
+        }
+    }
+
+    fn evict(&mut self, file: &Text, only_pre_caches: bool, protect: &[Text]) {
+        self.sync();
+        let mut copies = self.in_use.values().chain(self.aside.values());
+        let victim = copies
+            .find(|c| c.file_name.as_ref() == Some(file))
+            .expect("evicted a copy nobody has");
+        assert!(!victim.pinned, "evicted a pinned song");
+        assert!(!protect.contains(&victim.key()), "evicted the song playing");
+        assert!(!only_pre_caches || victim.preloaded, "evicted a download");
+        self.disk.remove(file);
+    }
+
     fn make_room(&mut self, f: &Fetch, now: &Session) -> Option<Wait> {
         let room = Room {
             incoming_bytes: f.song.size(),
@@ -439,21 +519,7 @@ impl World {
         };
         match self.ledger.make_room(f.ticket, now, &room) {
             RoomStep::Delete(file) => {
-                self.sync();
-                let mut copies = self.in_use.values().chain(self.aside.values());
-                let victim = copies
-                    .find(|c| c.file_name.as_ref() == Some(&file))
-                    .expect("evicted a copy nobody has");
-                assert!(!victim.pinned, "evicted a pinned song");
-                assert!(
-                    !room.protect.contains(&victim.key()),
-                    "evicted the song playing"
-                );
-                assert!(
-                    !f.pre_cache || victim.preloaded,
-                    "a pre-cache evicted a download"
-                );
-                self.disk.remove(&file);
+                self.evict(&file, f.pre_cache, &room.protect);
                 Some(Wait::Evicted)
             }
             RoomStep::Write => {

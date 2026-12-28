@@ -194,6 +194,12 @@ void main() {
         'Downloaded 1 of 6 songs from “Album”. There is not enough cache space '
         'for the rest. Free up space or raise the cache limit in Settings.',
       );
+      // Raising the limit is no help when it is the device that is full.
+      expect(
+        bulkDownloadMessage(_l10n, summary.copyWith(deviceFull: true)),
+        'Downloaded 1 of 6 songs from “Album”. Your device is almost out of '
+        'storage space. Free up some space, then try again.',
+      );
     });
 
     test('queues the collection when the network policy says wait', () async {

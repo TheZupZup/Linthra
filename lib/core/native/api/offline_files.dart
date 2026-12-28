@@ -47,6 +47,15 @@ Future<void> removeAbandonedOfflineFiles(
         temporaryOnly: temporaryOnly,
         cutoffMicros: cutoffMicros);
 
+/// Deletes the temp files in `dir` nothing writes any more. Best effort.
+Future<void> removeOfflineLeftovers({required String dir}) =>
+    LinthraBridge.instance.api
+        .crateApiOfflineFilesRemoveOfflineLeftovers(dir: dir);
+
+/// The bytes free on the disk `dir` is on, none where that isn't known.
+Future<PlatformInt64?> offlineFreeBytes({required String dir}) =>
+    LinthraBridge.instance.api.crateApiOfflineFilesOfflineFreeBytes(dir: dir);
+
 /// How many drafts have their temp file open, for tests.
 PlatformInt64 openOfflineDrafts() =>
     LinthraBridge.instance.api.crateApiOfflineFilesOpenOfflineDrafts();
@@ -124,6 +133,9 @@ class OfflineFileError implements FrbException {
 enum OfflineFileErrorKind {
   /// No longer being written.
   settled,
+
+  /// The disk is full.
+  noSpace,
 
   /// The disk refused, or the file isn't whole.
   io,
