@@ -1,5 +1,4 @@
-//! Replays test/fixtures/cross_server_library_cases.txt, the cases the Dart
-//! side (test/core/catalog/cross_server_library_cases_test.dart) replays too.
+//! Replays test/fixtures/cross_server_library_cases.txt.
 
 use crate::track_unifier::{unify, UnifyTrack};
 

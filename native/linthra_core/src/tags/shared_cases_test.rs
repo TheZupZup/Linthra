@@ -1,5 +1,4 @@
-//! Replays test/fixtures/tags/cases.txt, which the Dart reader replays too
-//! (test/core/sources/local/tag_shared_cases_test.dart): every file in that
+//! Replays test/fixtures/tags/cases.txt: every file in that
 //! folder, read with its cover, must give the line written for it.
 
 use std::path::PathBuf;

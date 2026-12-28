@@ -1,7 +1,6 @@
 //! Replays test/fixtures/playback_policy_cases.txt: ReplayGain volumes and
 //! recently-played records, with what the Dart models answered before the
-//! rules moved here (test/core/models/playback_policy_cases_test.dart
-//! replays the same file through them). Numbers are IEEE-754 bit patterns in
+//! rules moved here. Numbers are IEEE-754 bit patterns in
 //! hex, so a NaN or a last-digit difference can't hide.
 
 use crate::recent_history;

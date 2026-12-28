@@ -382,6 +382,42 @@ mod tests {
         assert!(!valid_name(".."));
     }
 
+    /// test/fixtures/offline_file_name_cases.txt: ids, extensions and names
+    /// made of every kind of code unit (separators, dots, emoji, a lone
+    /// surrogate, NUL), each with what the Dart file store made of it. Files
+    /// already saved are found under these names.
+    #[test]
+    fn every_recorded_name_is_the_same() {
+        use crate::subsonic::json::{self, Value};
+
+        const CASES: &str = include_str!("../../../test/fixtures/offline_file_name_cases.txt");
+        let units = |v: Option<&Value>| match v {
+            Some(Value::Array(units)) => Some(
+                units
+                    .iter()
+                    .map(|unit| match unit {
+                        Value::Int(n) => *n as u16,
+                        other => panic!("not a code unit: {other:?}"),
+                    })
+                    .collect::<Vec<u16>>(),
+            ),
+            _ => None,
+        };
+        let mut count = 0;
+        for line in CASES.lines() {
+            let case = json::parse(line).expect(line);
+            let id = units(case.get("id")).expect(line);
+            let ext = units(case.get("ext"));
+            let file = Value::String(file_name_for(&id, ext.as_deref()));
+            assert_eq!(Some(&file), case.get("file"), "{line}");
+            let name = String::from_utf16_lossy(&units(case.get("name")).expect(line));
+            let valid = Value::Bool(valid_name(&name));
+            assert_eq!(Some(&valid), case.get("valid"), "{line}");
+            count += 1;
+        }
+        assert_eq!(count, 1500);
+    }
+
     #[test]
     fn a_whole_draft_is_published_and_nothing_else_is() {
         let dir = temp_dir("publish");

@@ -156,11 +156,13 @@ fn every_recorded_cue_path_joins_the_same() {
     assert_eq!(count, 210);
 }
 
+const SHEETS: &str = include_str!("../../../../test/fixtures/cue_sheet_cases.json");
+
 /// test/fixtures/cue_sheet_cases.json, recorded from the Dart reader for a
-/// sheet at /music/disc.cue, now also read through the join and the ends.
+/// sheet at /music/disc.cue: each track's number, file, start, end, title,
+/// performer, album and album performer.
 #[test]
-fn every_recorded_sheet_at_music_disc_gives_the_same_tracks() {
-    const SHEETS: &str = include_str!("../../../../test/fixtures/cue_sheet_cases.json");
+fn every_recorded_sheet_gives_the_same_tracks() {
     let cases = json::parse(SHEETS).unwrap();
     let parse = list(cases.get("parse"));
     assert!(parse.len() > 300);
@@ -172,16 +174,38 @@ fn every_recorded_sheet_at_music_disc_gives_the_same_tracks() {
         for (got, want) in got.iter().zip(want) {
             let want = json::parse(text(Some(want)).unwrap()).unwrap();
             let want = list(Some(&want));
-            assert_eq!(
-                text(want.get(1)),
-                Some(got.track.file.as_str()),
-                "{sheet:?}"
-            );
+            let track = &got.track;
+            assert_eq!(int(want.first()), Some(track.number), "{sheet:?}");
+            assert_eq!(text(want.get(1)), Some(track.file.as_str()), "{sheet:?}");
+            assert_eq!(int(want.get(2)), Some(track.start_ms * 1000), "{sheet:?}");
             assert_eq!(
                 int(want.get(3)),
                 got.end_ms.map(|ms| ms * 1000),
                 "{sheet:?}"
             );
+            let names = [
+                &track.title,
+                &track.performer,
+                &track.album,
+                &track.album_performer,
+            ];
+            for (name, want) in names.into_iter().zip(&want[4..8]) {
+                assert_eq!(name.as_deref(), text(Some(want)), "{sheet:?}");
+            }
         }
+    }
+}
+
+#[test]
+fn every_recorded_sheet_file_decodes_to_the_same_text() {
+    let cases = json::parse(SHEETS).unwrap();
+    let decode = list(cases.get("decode"));
+    assert!(decode.len() > 200);
+    for case in decode {
+        let numbers = |key| list(case.get(key)).iter().map(|n| int(Some(n)).unwrap());
+        let bytes: Vec<u8> = numbers("bytes").map(|n| n as u8).collect();
+        let want: Vec<u16> = numbers("text").map(|n| n as u16).collect();
+        let got: Vec<u16> = cue_sheet::decode(&bytes).encode_utf16().collect();
+        assert_eq!(got, want, "{bytes:?}");
     }
 }

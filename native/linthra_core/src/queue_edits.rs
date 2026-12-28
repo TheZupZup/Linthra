@@ -1,7 +1,6 @@
 //! The playback queue's edits and shuffle, on entry ids.
 //!
-//! The same rules as `lib/core/models/playback_queue.dart`, held to them by the
-//! cases in `test/fixtures/queue_edits_cases.txt`, which both replay. Tracks
+//! For `PlaybackQueue` (lib/core/models/playback_queue.dart), whose tracks
 //! never cross: a queue is the id of each entry in play order, the position of
 //! the current one, and, while shuffled, the ids in the order before shuffle.
 //! An edit answers with the new ids and, for each entry, where it came from,

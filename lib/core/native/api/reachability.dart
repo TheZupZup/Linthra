@@ -10,11 +10,6 @@ import '../frb_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `locked`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `from`, `from`, `from`
 
-/// `reachabilityFromPlaybackError`. A panic says nothing about the server.
-ReachabilityStatus? reachabilityForError({required ResolutionErrorKind kind}) =>
-    LinthraBridge.instance.api
-        .crateApiReachabilityReachabilityForError(kind: kind);
-
 /// Whether a failure is tried once more after the pause. A panic doesn't
 /// retry: the player's own recovery still runs.
 bool reachabilityRetriesQuickly(

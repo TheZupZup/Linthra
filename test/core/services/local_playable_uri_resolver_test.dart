@@ -3,7 +3,6 @@ import 'package:linthra/core/models/playback_source.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/services/local_playable_uri_resolver.dart';
 import 'package:linthra/core/services/playable_uri_resolver.dart';
-import 'package:linthra/core/services/reachability.dart';
 import 'package:linthra/core/sources/local/cue_track_uri.dart';
 
 import '../../support/fake_local_file_presence.dart';
@@ -122,17 +121,6 @@ void main() {
         final resolved = await resolver.resolve(track);
 
         expect(resolved.uri, Uri.file('/music/still-here.mp3'));
-      });
-
-      test('it says nothing about any server being unreachable', () {
-        // A missing local file must not poison the provider-wide reachability
-        // cache: a Jellyfin copy of the same song is still perfectly playable.
-        expect(
-          reachabilityFromPlaybackError(
-            PlaybackResolutionErrorKind.localFileMissing,
-          ),
-          isNull,
-        );
       });
     });
   });

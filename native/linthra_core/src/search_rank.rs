@@ -1,8 +1,8 @@
 //! The order of the search's mixed results: artists, albums and songs in one
 //! list, the most relevant first.
 //!
-//! The same rule as `lib/core/catalog/search_rank.dart`, held to it by the
-//! cases in `test/fixtures/search_rank_cases.txt`, which both replay.
+//! For `lib/core/catalog/search_rank.dart`; the cases are in
+//! `test/fixtures/search_rank_cases.txt`.
 //!
 //! Each result is judged by its own name (an artist's name, an album's title,
 //! a song's title) against the query:

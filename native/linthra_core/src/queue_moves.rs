@@ -1,7 +1,6 @@
 //! Where the queue's current track lands after a move.
 //!
-//! The same rule as `lib/core/models/queue_moves.dart`, held to it by the
-//! cases in `test/fixtures/queue_moves_cases.txt`, which both replay. Works on
+//! For `PlaybackQueue` (lib/core/models/playback_queue.dart). Works on
 //! positions only: the queue's tracks never cross.
 //!
 //! The queue is `length` tracks with the current one at `current` (-1 for an

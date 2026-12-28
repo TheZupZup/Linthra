@@ -70,7 +70,7 @@ pub struct Unified {
     /// best-preferred first. In the order of each row's first track.
     pub rows: Vec<Vec<u32>>,
     /// For each track, the track whose album id it shows when its album is
-    /// held by more than one server ([album_merge::merge]); None to keep its
+    /// held by more than one server ([album_merge::Catalog]); None to keep its
     /// own.
     pub album_from: Vec<Option<u32>>,
 }
@@ -506,6 +506,122 @@ mod tests {
         a.track_number = Some(1);
         b.track_number = Some(2);
         assert_eq!(unify(&[a, b]).rows, vec![vec![0], vec![1]]);
+    }
+
+    #[test]
+    fn two_servers_tag_one_song_a_little_differently() {
+        let hello = track("jellyfin:1", 0, "Hello", "Adele", "25");
+        let careful = track("jellyfin:1", 0, "CAREFUL", "NF", "The Search");
+        let cafe = track("jellyfin:1", 0, "Café", "Beyoncé", "25");
+        let other = |title, artist, album| track("subsonic:1", 1, title, artist, album);
+        for (a, b) in [
+            (&hello, other("Hello", "Adele", "25")),
+            (&hello, other("Hello", "Adele", "25 (Deluxe)")),
+            (&cafe, other("cafe", "beyonce", "25")),
+            (&careful, other("CAREFUL feat. Cordae", "NF", "The Search")),
+            (
+                &careful,
+                other("CAREFUL (feat. Cordae)", "NF", "The Search"),
+            ),
+            (&careful, other("CAREFUL", "NF, Cordae", "The Search")),
+            (
+                &careful,
+                other("CAREFUL feat. Cordae", "NF, Cordae", "The Search"),
+            ),
+        ] {
+            assert!(is_likely_same(a, &b), "{a:?} and {b:?}");
+            assert!(is_likely_same(&b, a), "{b:?} and {a:?}");
+        }
+    }
+
+    #[test]
+    fn anything_that_really_differs_keeps_two_songs_apart() {
+        let hello = track("jellyfin:1", 0, "Hello", "Adele", "25");
+        let other = |title, artist, album| track("subsonic:1", 1, title, artist, album);
+        for b in [
+            other("Hello", "Adele", "21"),
+            other("Hello", "Lionel", "25"),
+            other("Hello (Live)", "Adele", "25"),
+            other("Hello", "", "25"),
+            other("Hello", "Adele", ""),
+        ] {
+            assert!(!is_likely_same(&hello, &b), "{b:?}");
+        }
+        let lasting = |duration_secs| UnifyTrack {
+            duration_secs,
+            ..other("Hello", "Adele", "25")
+        };
+        for near in 198..=202 {
+            assert!(is_likely_same(&hello, &lasting(near)), "{near} s");
+        }
+        for far in [0, 197, 203, 400] {
+            assert!(!is_likely_same(&hello, &lasting(far)), "{far} s");
+        }
+        // Numbers only speak when both sides have one.
+        let numbered = |uri, source, number| UnifyTrack {
+            track_number: number,
+            ..track(uri, source, "Hello", "Adele", "25")
+        };
+        let third = numbered("jellyfin:1", 0, Some(3));
+        assert!(is_likely_same(&third, &numbered("subsonic:1", 1, Some(3))));
+        assert!(is_likely_same(&third, &numbered("subsonic:1", 1, None)));
+        assert!(!is_likely_same(&third, &numbered("subsonic:1", 1, Some(4))));
+    }
+
+    #[test]
+    fn a_servers_own_id_never_makes_two_songs_one() {
+        // Both servers have a song 101.
+        let apart = [
+            track("jellyfin:101", 0, "Alpha", "A", "One"),
+            track("subsonic:101", 1, "Beta", "A", "Two"),
+        ];
+        assert_eq!(unify(&apart).rows, vec![vec![0], vec![1]]);
+        let same = [
+            track("jellyfin:101", 0, "Alpha", "A", "One"),
+            track("subsonic:101", 1, "Alpha", "A", "One"),
+        ];
+        assert_eq!(unify(&same).rows, vec![vec![0, 1]]);
+    }
+
+    #[test]
+    fn the_preferred_servers_copy_comes_first() {
+        let mut tracks = [
+            track("jellyfin:1", 0, "Hello", "Adele", "25"),
+            track("subsonic:1", 1, "Hello", "Adele", "25"),
+        ];
+        assert_eq!(unify(&tracks).rows, vec![vec![0, 1]]);
+        (tracks[0].rank, tracks[1].rank) = (1, 0);
+        assert_eq!(unify(&tracks).rows, vec![vec![1, 0]]);
+        // A song only the other server has is still there.
+        assert_eq!(unify(&tracks[..1]).rows, vec![vec![0]]);
+    }
+
+    #[test]
+    fn one_title_on_two_different_albums_stays_two_songs() {
+        let tracks = [
+            track("jellyfin:1", 0, "Intro", "Adele", "Album A"),
+            track("subsonic:1", 1, "Intro", "Adele", "Album B"),
+        ];
+        assert_eq!(unify(&tracks).rows, vec![vec![0], vec![1]]);
+    }
+
+    #[test]
+    fn untagged_files_never_merge_on_their_name() {
+        let tracks = [
+            track("/m/song.mp3", 0, "song.mp3", "", ""),
+            track("jellyfin:1", 1, "song.mp3", "", ""),
+        ];
+        assert_eq!(unify(&tracks).rows, vec![vec![0], vec![1]]);
+    }
+
+    #[test]
+    fn a_merged_song_keeps_the_place_of_its_first_copy() {
+        let tracks = [
+            track("jellyfin:1", 0, "Hello", "Adele", "25"),
+            track("/m/b.mp3", 2, "b.mp3", "", ""),
+            track("subsonic:1", 1, "Hello", "Adele", "25"),
+        ];
+        assert_eq!(unify(&tracks).rows, vec![vec![0, 2], vec![1]]);
     }
 }
 

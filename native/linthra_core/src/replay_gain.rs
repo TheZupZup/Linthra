@@ -75,3 +75,103 @@ pub fn linear_volume(gain: Gain, album_mode: bool, max_volume: f64) -> f64 {
     }
     clamp(linear, 0.0, ceiling)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NONE: Gain = Gain {
+        track_gain_db: None,
+        track_peak: None,
+        album_gain_db: None,
+        album_peak: None,
+    };
+
+    fn track(gain_db: f64, peak: Option<f64>) -> f64 {
+        let gain = Gain {
+            track_gain_db: Some(gain_db),
+            track_peak: peak,
+            ..NONE
+        };
+        linear_volume(gain, false, 1.0)
+    }
+
+    #[track_caller]
+    fn near(volume: f64, expected: f64) {
+        assert!((volume - expected).abs() < 1e-3, "{volume}, not {expected}");
+    }
+
+    #[test]
+    fn an_untagged_song_plays_as_it_is() {
+        assert_eq!(linear_volume(NONE, false, 1.0), 1.0);
+        let only_a_peak = Gain {
+            track_peak: Some(0.9),
+            ..NONE
+        };
+        assert_eq!(linear_volume(only_a_peak, true, 1.0), 1.0);
+    }
+
+    #[test]
+    fn a_loud_song_is_turned_down_and_a_quiet_one_left_alone() {
+        near(track(-6.0, None), 0.501);
+        near(track(-20.0, None), 0.1);
+        // The engine can't play louder than the file.
+        assert_eq!(track(6.0, None), 1.0);
+    }
+
+    #[test]
+    fn a_known_peak_never_clips() {
+        // A peak at twice full scale has to come down to half.
+        assert_eq!(track(0.0, Some(2.0)), 0.5);
+        assert_eq!(track(60.0, Some(2.0)), 0.5);
+        // One the gain already keeps clear of changes nothing.
+        near(track(-6.0, Some(0.95)), 0.501);
+        assert_eq!(track(3.0, Some(0.8)), 1.0);
+    }
+
+    #[test]
+    fn a_half_tagged_song_uses_the_reference_it_has() {
+        let both = Gain {
+            track_gain_db: Some(-20.0),
+            track_peak: Some(0.9),
+            album_gain_db: Some(-40.0),
+            album_peak: Some(0.9),
+        };
+        near(linear_volume(both, false, 1.0), 0.1);
+        near(linear_volume(both, true, 1.0), 0.01);
+        let track_only = Gain {
+            album_gain_db: None,
+            album_peak: None,
+            ..both
+        };
+        near(linear_volume(track_only, true, 1.0), 0.1);
+        let album_only = Gain {
+            track_gain_db: None,
+            track_peak: None,
+            ..both
+        };
+        near(linear_volume(album_only, false, 1.0), 0.01);
+    }
+
+    #[test]
+    fn whatever_the_tags_say_the_volume_stays_in_range() {
+        let odd = [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            -1e9,
+            -1.0,
+            0.0,
+            1e9,
+        ];
+        for gain in odd {
+            for peak in odd.map(Some).into_iter().chain([None]) {
+                let volume = track(gain, peak);
+                assert!(
+                    (0.0..=1.0).contains(&volume),
+                    "{gain} dB, {peak:?}: {volume}"
+                );
+            }
+        }
+    }
+}

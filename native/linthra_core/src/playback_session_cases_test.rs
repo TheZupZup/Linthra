@@ -1,11 +1,10 @@
 //! Replays test/fixtures/playback_session_cases.txt: what the Dart session
 //! reader made of each uri, cover reference and record, before the rules
-//! moved here, as test/core/models/playback_session_cases_test.dart does
-//! through the app.
+//! moved here.
 //!
 //! A record's cover references are left out of the comparison: Dart parses
-//! them as a `Uri` and asks [is_persistable_artwork] for the verdict, which
-//! the app test covers.
+//! them as a `Uri` and asks [is_persistable_artwork] for the verdict
+//! (test/core/models/persisted_artwork_credentials_test.dart).
 
 use crate::playback_session::{
     is_logical_track_uri, is_persistable_artwork, read, read_candidates, Session, Track,

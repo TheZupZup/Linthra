@@ -1,8 +1,6 @@
 # Shared cases: the order of the search's mixed results.
 #
-# Replayed by both implementations, so they cannot drift apart:
-#   - native/linthra_core/src/search_rank_cases_test.rs (Rust)
-#   - test/core/catalog/search_rank_cases_test.dart (Dart)
+# Replayed by native/linthra_core/src/search_rank_cases_test.rs.
 #
 # One case per line, fields separated by a single TAB. `#` starts a comment.
 #

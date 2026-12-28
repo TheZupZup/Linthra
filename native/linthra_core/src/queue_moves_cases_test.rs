@@ -1,5 +1,4 @@
-//! Replays test/fixtures/queue_moves_cases.txt, the cases the Dart queue
-//! (test/core/models/queue_moves_cases_test.dart) replays too.
+//! Replays test/fixtures/queue_moves_cases.txt.
 
 use crate::queue_moves::{queue_move_target, QueueMove};
 

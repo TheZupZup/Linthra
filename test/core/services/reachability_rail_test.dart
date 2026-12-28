@@ -24,7 +24,6 @@ void main() {
     breakCore();
     for (final PlaybackResolutionErrorKind kind
         in PlaybackResolutionErrorKind.values) {
-      expect(reachabilityFromPlaybackError(kind), isNull, reason: '$kind');
       expect(
         reachabilityRetriesQuickly(kind, Duration.zero,
             mayRetry: true, hasPause: true),
@@ -142,7 +141,7 @@ void main() {
     final CachingProviderReachability memory = CachingProviderReachability();
     for (int i = 0; i < 5; i++) {
       memory.record('plex', ReachabilityStatus.serverUnreachable);
-      reachabilityFromPlaybackError(PlaybackResolutionErrorKind.sessionExpired);
+      reachabilityFailsFast(ReachabilityStatus.timeout);
     }
     breakCore();
     expect(

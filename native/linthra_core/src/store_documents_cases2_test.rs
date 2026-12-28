@@ -1,8 +1,7 @@
 //! Replays test/fixtures/store_document_cases_2.txt: favourites and playlist
 //! documents with what the Dart stores read out of each before reading moved
-//! here (test/data/repositories/store_document_cases_test.dart replays the
-//! same file through the stores). The playlists' source, sync state and
-//! dates are mapped in Dart, so they are compared there only.
+//! here. The playlists' source, sync state and dates are mapped in Dart, so
+//! they are left out.
 
 use crate::store_documents as docs;
 use crate::subsonic::json::{self, Value};

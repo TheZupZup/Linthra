@@ -35,17 +35,6 @@ impl InterruptionKind {
         .get(usize::from(code))
         .copied()
     }
-
-    /// Whether trying the same stream again may help. A rejected session,
-    /// bytes that won't decode and a file that's gone give the same answer.
-    pub fn retryable(self) -> bool {
-        !matches!(
-            self,
-            InterruptionKind::SessionExpired
-                | InterruptionKind::FormatUnsupported
-                | InterruptionKind::LocalFileUnavailable
-        )
-    }
 }
 
 /// The engine code for "this audio has no decoder on this device"
@@ -531,8 +520,8 @@ mod tests {
         );
     }
 
-    /// test/fixtures/playback_error_cases.txt, written from the Dart rule by
-    /// test/core/services/playback_rules_parity_test.dart.
+    /// test/fixtures/playback_error_cases.txt, written from the Dart rule
+    /// before it moved here.
     #[test]
     fn engine_errors_match_the_shared_cases() {
         let cases = include_str!("../../../test/fixtures/playback_error_cases.txt");

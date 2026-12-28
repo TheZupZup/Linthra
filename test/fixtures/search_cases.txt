@@ -1,9 +1,6 @@
 # Shared library-search cases.
 #
-# Replayed by both implementations, so they cannot drift apart:
-#   - native/linthra_core/src/shared_cases_test.rs (Rust, the reference)
-#   - test/core/catalog/search_shared_cases_test.dart (the same rules, through the app's bridge)
-# A case both must agree on goes here, not in one side's own tests.
+# Replayed by native/linthra_core/src/shared_cases_test.rs.
 #
 # One case per line, fields separated by a single TAB. `#` starts a comment
 # line. A field of a lone `-` means "none". Escapes inside a field:

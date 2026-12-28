@@ -1,7 +1,6 @@
 //! Replays test/fixtures/media_browser_cases.txt: what the Dart `MediaId`,
 //! `MediaBrowseOptions` and `MediaBrowserTree` made of each id, window and
-//! section size before the rules moved here, as
-//! test/core/services/media_browser_cases_test.dart does through the app.
+//! section size before the rules moved here.
 
 use crate::hash::sha256_hex;
 use crate::media_browser::{

@@ -77,7 +77,8 @@ const EDITION_WORDS: [&str; 9] = [
 
 /// For each track, the index of a track whose album id it should show, or
 /// `None` to keep its own: the title pass alone. See [Catalog].
-pub fn merge(tracks: &[AlbumTrack]) -> Vec<Option<u32>> {
+#[cfg(test)]
+fn merge(tracks: &[AlbumTrack]) -> Vec<Option<u32>> {
     let mut catalog = Catalog::new(tracks);
     catalog.merge_titles();
     catalog.adopted()

@@ -8,7 +8,7 @@
 //!
 //! Used by the song index and the Library's direct filter
 //! (`library_search::filter`), held by the F and M cases in
-//! `test/fixtures/search_cases.txt`, which both replay.
+//! `test/fixtures/search_cases.txt`.
 //!
 //! Rules, on folded tokens, counted in characters:
 //!  - Fewer than 4 characters: no typo allowed. Short words have too many

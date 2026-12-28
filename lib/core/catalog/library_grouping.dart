@@ -199,22 +199,6 @@ List<Uri?> _firstArtwork(List<Track> tracks, Uint32List groupOf, int groups) {
   return artwork;
 }
 
-/// The album with [albumId] in [tracks], or null when no track belongs to it.
-Album? albumById(List<Track> tracks, String albumId) {
-  for (final Album album in groupAlbums(tracks)) {
-    if (album.id == albumId) return album;
-  }
-  return null;
-}
-
-/// The artist with [artistId] in [tracks], or null when none matches.
-Artist? artistById(List<Track> tracks, String artistId) {
-  for (final Artist artist in groupArtists(tracks)) {
-    if (artist.id == artistId) return artist;
-  }
-  return null;
-}
-
 /// Tracks on the album [albumId], in playable album order: by disc number, then
 /// track number (numbered first, ascending in both), then title, then id.
 ///

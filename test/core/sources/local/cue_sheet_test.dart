@@ -140,4 +140,12 @@ FILE disc.bin WAVE
     expect(tracks.single.title, 'Music');
     expect(tracks.single.album, 'Enhanced Album');
   });
+
+  test('an unpaired surrogate reads as U+FFFD', () {
+    final List<CueSheetTrack> tracks = CueSheet.parse(
+      '/music/disc.cue',
+      'FILE a.flac WAVE\nTRACK 01 AUDIO\nTITLE x\uD800\nINDEX 01 00:00:00',
+    );
+    expect(tracks.single.title, 'x�');
+  });
 }

@@ -51,15 +51,6 @@ Future<void> removeAbandonedOfflineFiles(
 PlatformInt64 openOfflineDrafts() =>
     LinthraBridge.instance.api.crateApiOfflineFilesOpenOfflineDrafts();
 
-/// A track's published file name, for tests of the names Dart wrote.
-String offlineFileName({required List<int> trackId, Uint16List? extension_}) =>
-    LinthraBridge.instance.api.crateApiOfflineFilesOfflineFileName(
-        trackId: trackId, extension_: extension_);
-
-/// Whether `name` names a file directly in the folder, for tests.
-bool offlineFileNameValid({required String name}) => LinthraBridge.instance.api
-    .crateApiOfflineFilesOfflineFileNameValid(name: name);
-
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OfflineDraft>>
 abstract class OfflineDraft implements RustOpaqueInterface {
   Future<void> add({required List<int> chunk});
