@@ -899,7 +899,8 @@ fn running_player(status: &Value) -> Option<Player> {
 
 /// A LOAD's fields. The receiver shows the title, the names and the cover.
 fn load_fields(item: &Item) -> String {
-    let mut metadata = String::from("\"metadataType\":3");
+    // With nothing to show, not even that: the receiver then has only the sound.
+    let mut metadata = String::new();
     for (key, value) in [
         ("title", &item.title),
         ("artist", &item.artist),
@@ -912,13 +913,16 @@ fn load_fields(item: &Item) -> String {
     if let Some(artwork) = &item.artwork {
         metadata += &format!(",\"images\":[{{\"url\":{}}}]", quoted(artwork));
     }
+    if !metadata.is_empty() {
+        metadata = format!(",\"metadata\":{{\"metadataType\":3{metadata}}}");
+    }
     let duration = match item.duration {
         Some(duration) if duration > 0 => format!(",\"duration\":{}", seconds(duration)),
         _ => String::new(),
     };
     format!(
         "\"type\":\"LOAD\",\"autoplay\":{},\"currentTime\":{},\"media\":{{\"contentId\":{},\
-         \"contentType\":{},\"streamType\":\"BUFFERED\"{duration},\"metadata\":{{{metadata}}}}}",
+         \"contentType\":{},\"streamType\":\"BUFFERED\"{duration}{metadata}}}",
         !item.paused,
         seconds(item.position),
         quoted(&item.url),

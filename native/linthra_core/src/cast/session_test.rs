@@ -347,6 +347,22 @@ fn a_load_says_everything_the_receiver_shows() {
 }
 
 #[test]
+fn a_load_with_nothing_to_show_says_nothing_about_the_track() {
+    let mut table = Table::ready();
+    table.session.command(load(1), 0);
+    let sent = table.sent();
+    let Payload::Text(text) = &sent[0].payload else {
+        panic!()
+    };
+    assert_eq!(
+        text,
+        "{\"requestId\":2,\"type\":\"LOAD\",\"autoplay\":true,\"currentTime\":0,\
+         \"media\":{\"contentId\":\"http://phone.test/1\",\"contentType\":\"audio/flac\",\
+         \"streamType\":\"BUFFERED\"}}"
+    );
+}
+
+#[test]
 fn playback_follows_the_receiver() {
     let mut table = Table::playing();
     table.media(
