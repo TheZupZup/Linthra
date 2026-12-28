@@ -28,7 +28,7 @@ Usage:
 Drift between all of those (and the release tag) is checked by
 scripts/check_release_metadata_sync.py, which CI runs on every push.
 
-The version-to-versionCode encoding mirrors tool/version_from_tag.dart and
+The version-to-versionCode encoding mirrors test/tooling/src/version.rs and
 scripts/release_preflight.sh; see docs/distribution/release-process.md §1.
 """
 
@@ -40,9 +40,9 @@ import re
 import sys
 from pathlib import Path
 
-# Encoding rules - must match tool/version_from_tag.dart and the bash twin
+# Encoding rules - must match test/tooling/src/version.rs and the bash twin
 # scripts/release_preflight.sh. Drift is caught by
-# test/tooling/prepare_release_bump_test.dart against the same corpus.
+# test/tooling/guardrails/prepare_release_bump.rs against the same corpus.
 _MAJOR_WEIGHT = 10_000_000
 _MINOR_WEIGHT = 100_000
 _PATCH_WEIGHT = 1_000
@@ -62,7 +62,7 @@ class VersionError(Exception):
 def version_from_tag(tag):
     """Parse `tag` into its canonical (versionName, versionCode).
 
-    Mirrors `versionFromTag` in tool/version_from_tag.dart. Accepts a leading
+    Mirrors `from_tag` in test/tooling/src/version.rs. Accepts a leading
     `v`; the returned name strips it.
     """
     match = _TAG_PATTERN.match(tag.strip())

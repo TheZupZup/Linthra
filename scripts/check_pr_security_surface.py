@@ -45,8 +45,8 @@ SENSITIVE_PATH_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
         "CI / automation configuration",
     ),
     # scripts/, tool/ and tools/ all hold code that CI executes:
-    # tool/version_from_tag.dart gates release versioning and
-    # tools/large_library/ is run by the large-library workflow.
+    # tool/linux_audio_backend_smoke.dart is run by the Linux workflow and
+    # tools/large_library/ by the large-library one.
     (re.compile(r"^(?:scripts|tool|tools)/"), "repository automation script"),
     (re.compile(r"^(pubspec\.ya?ml|pubspec\.lock)$"), "dependency manifest / lockfile"),
     (

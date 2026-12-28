@@ -38,7 +38,7 @@ Versions
 --------
 
 A pin is a bare `MAJOR.MINOR.PATCH`. That is the shape
-test/tooling/toolchain_pins_test.dart already requires of all three pin files,
+test/tooling/guardrails/toolchain_pins.rs already requires of all three pin files,
 so it is also the only shape an automatic update may propose. Upstream rows
 that are not bare triples - Gradle's historical two-component tags, every
 `-alpha`/`-beta`/`-RC`/`-Beta1` plugin build - are simply not candidates. That

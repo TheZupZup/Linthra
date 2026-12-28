@@ -12,7 +12,7 @@ It changes nothing. It writes no file in the repository, creates no commit and
 talks to no part of GitHub. Publishing is
 .github/workflows/android-toolchain-updates.yml's job; this script only
 classifies, so the classification can be tested offline against fixtures
-(test/tooling/android_toolchain_update_guardrails_test.dart and
+(test/tooling/guardrails/android_toolchain_update_guardrails.rs and
 test/tooling/android_toolchain_update_test.py) instead of being buried in YAML.
 
 The two answers are deliberately independent
@@ -69,7 +69,7 @@ Which releases count
 --------------------
 
 A release is a candidate only if it is a bare `MAJOR.MINOR.PATCH`. That is the
-shape test/tooling/toolchain_pins_test.dart requires of all three pin files, so
+shape test/tooling/guardrails/toolchain_pins.rs requires of all three pin files, so
 it is the only shape an automatic update may write into one. It also does the
 prerelease filtering structurally: `8.13.0-alpha01`, `2.4.20-RC`,
 `2.2.20-Beta1`, `9.0.0-milestone-1`, `-rc-1`, `-SNAPSHOT` and every other

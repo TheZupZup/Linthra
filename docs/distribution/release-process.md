@@ -33,12 +33,12 @@ sections below are the full reference.
 | versionCode (universal / base) | `101999` |
 | versionCode (per-ABI - what F-Droid publishes) | `1019991` / `1019992` / `1019993` (armeabi-v7a / arm64-v8a / x86_64) |
 
-`101999` is the canonical encoding of `0.1.1` from `tool/version_from_tag.dart`
+`101999` is the canonical encoding of `0.1.1` from `test/tooling/src/version.rs`
 (`MAJOR*10_000_000 + MINOR*100_000 + PATCH*1_000 + 999` for a stable release; see
 §1). Preview it before bumping:
 
 ```sh
-dart run tool/version_from_tag.dart v0.1.1
+cargo run -q --manifest-path test/tooling/Cargo.toml -- v0.1.1
 # LINTHRA_VERSION_NAME=0.1.1
 # LINTHRA_VERSION_CODE=101999
 ```
@@ -59,10 +59,10 @@ that order, so Android and F-Droid both accept it as an update:
 - [ ] `pubspec.yaml` (`0.1.1+101999`) and `lib/core/app_info.dart`
       (`_devVersionName = '0.1.1'`) are bumped **together, in the same commit** -
       they must stay in sync.
-- [ ] **Version-drift tests pass:** `flutter test
-      test/core/app_info_version_test.dart` (also run by CI). It fails if the two
-      files disagree, or if the `versionCode` is not the canonical encoding of the
-      `versionName`.
+- [ ] **Version-drift tests pass** (also run by CI): `flutter test
+      test/core/app_info_version_test.dart` fails if the two files disagree, and
+      `cargo test --manifest-path test/tooling/Cargo.toml release_metadata` if the
+      `versionCode` is not the canonical encoding of the `versionName`.
 - [ ] **`pubspec.lock` stays committed** (it is tracked - do **not** re-ignore
       it). F-Droid runs `flutter pub get --enforce-lockfile`, which needs the
       committed, in-sync lockfile (this is exactly why `alpha.40` was cut).
@@ -194,11 +194,11 @@ the build** (see "Malformed tags" below) instead of shipping guessed metadata.
 > at `fastlane/metadata/android/en-US/changelogs/<encoded code>.txt` (e.g.
 > `100016.txt`); the historical `1.txt`/`9.txt`/`15.txt` stay as-is.
 
-The encoding rules live in **`tool/version_from_tag.dart`**, exercised by
-`test/tooling/version_from_tag_test.dart`. You use it to **preview** the
-`versionCode` for a version before bumping `pubspec.yaml` (§3); CI uses it to
-**verify** the tag matches `pubspec.yaml` (§4); and
-`test/core/app_info_version_test.dart` uses it to confirm `pubspec.yaml`'s
+The encoding rules live in **`test/tooling/src/version.rs`**, tests
+included. You use it to **preview** the
+`versionCode` for a version before bumping `pubspec.yaml` (§3); CI holds the
+script that **verifies** the tag matches `pubspec.yaml` (§4) to it; and
+`test/tooling/guardrails/release_metadata.rs` uses it to confirm `pubspec.yaml`'s
 `versionCode` is the canonical encoding of its `versionName`. Nothing bakes the
 version in from the tag - `pubspec.yaml` carries it.
 
@@ -210,8 +210,9 @@ For **every** build - local, CI release, and F-Droid - it resolves to
 `AppInfo._devVersionName`, a `const` that mirrors `pubspec.yaml`'s `versionName`,
 so the in-app version always matches the released APK/AAB.
 `test/core/app_info_version_test.dart` **fails CI** if `_devVersionName` drifts
-from `pubspec.yaml`, or if `pubspec.yaml`'s `versionCode` is not the canonical
-encoding of its `versionName` - so the two files (and the tag) can never diverge.
+from `pubspec.yaml`, and `test/tooling/guardrails/release_metadata.rs` does if
+`pubspec.yaml`'s `versionCode` is not the canonical encoding of its
+`versionName` - so the two files (and the tag) can never diverge.
 
 A runtime package-metadata plugin was deliberately avoided: the `const` keeps
 `AppInfo.version` resolvable without a plugin and uses the *same* value the
@@ -234,7 +235,7 @@ builds need it nowhere.
 
 The build **fails fast** - before producing any artifact - when the tag is not a
 supported release tag, **or when `pubspec.yaml` does not match the tag** (§4).
-The "Verify the tag matches pubspec.yaml" step runs `tool/version_from_tag.dart`,
+The "Verify the tag matches pubspec.yaml" step runs `scripts/release_preflight.sh`,
 which exits non-zero for, e.g.:
 
 - a non-`X.Y.Z` core (`v1.2`, `v1.2.3.4`, `vfoo`);
@@ -265,9 +266,8 @@ drift test enforces they agree), then tag:
 2. `lib/core/app_info.dart` → `AppInfo._devVersionName` = the same `versionName`
    (e.g. `0.1.0-alpha.31`).
 
-That's the whole version change. `test/core/app_info_version_test.dart` fails CI
-if the two drift, or if the `versionCode` is not the canonical encoding of the
-`versionName` (preview it with `tool/version_from_tag.dart`). There is **no
+That's the whole version change. CI fails if the two drift, or if the `versionCode` is not the canonical encoding of the
+`versionName` (preview it as in §3 step 1). There is **no
 generated version file** and **no `--build-name`/`--build-number` to pass** - the
 tag (§2) just has to match what you put in `pubspec.yaml`.
 
@@ -378,7 +378,7 @@ the canonical source of truth for what the bump must contain.
    Preview its canonical `versionCode`:
 
    ```sh
-   dart run tool/version_from_tag.dart v0.1.0-alpha.31
+   cargo run -q --manifest-path test/tooling/Cargo.toml -- v0.1.0-alpha.31
    # LINTHRA_VERSION_NAME=0.1.0-alpha.31
    # LINTHRA_VERSION_CODE=100031
    ```
@@ -390,8 +390,7 @@ the canonical source of truth for what the bump must contain.
    - `lib/core/app_info.dart` → `AppInfo._devVersionName = '0.1.0-alpha.31'`.
 
    This is **required** - it is the version the release (and F-Droid) ships.
-   `test/core/app_info_version_test.dart` fails CI if the two files drift or if
-   the `versionCode` is not the canonical encoding of the `versionName`.
+   CI fails if the two files drift or if the `versionCode` is not the canonical encoding of the `versionName`.
 3. **Add the Fastlane changelog** named by that `versionCode` at
    `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` - e.g.
    `100031.txt`. Keep it short and factual; this is what F-Droid shows. A longer
@@ -469,7 +468,7 @@ the canonical source of truth for what the bump must contain.
 > * **The git tag does NOT include the `+versionCode`.** It looks like
 >   `v0.1.0-alpha.31`. `pubspec.yaml`'s `version:` **does** include
 >   `+versionCode` - `0.1.0-alpha.31+100031` - and the canonical encoding
->   from `tool/version_from_tag.dart` is what `+` must contain.
+>   from `test/tooling/src/version.rs` is what `+` must contain.
 > * **A tag/pubspec mismatch is "release was not built"**, not an APK build
 >   failure. The preflight step fails *before* `flutter build` runs, so
 >   nothing was compiled or signed; the fix is to bump `pubspec.yaml` (or
@@ -889,14 +888,14 @@ consume our signed artifacts:
 | ------ | ---------- |
 | Quality CI (format/analyze/test) + lockfile-enforced `pub get` on PRs & `main` | **Automatic** (`ci.yml`, job `flutter`; `flutter pub get --enforce-lockfile` catches a dependency change that forgot to refresh `pubspec.lock`). |
 | Secret & privacy scan on PRs & `main` | **Automatic** (`ci.yml`, job `secret-scan`; runs `scripts/check_secrets.sh` - offline, no secrets). |
-| Fastlane changelog exists for the current `versionCode` | **Automatic** on PRs & `main` (`flutter test` ▸ `test/tooling/release_changelog_test.dart`). |
+| Fastlane changelog exists for the current `versionCode` | **Automatic** on PRs & `main` (`ci.yml`, job `flutter`; `test/tooling/guardrails/release_metadata.rs`). |
 | Release-bump PR touches only version files | **Automatic** on `release/*` PRs only (`ci.yml`, job `release-bump-guard`; `scripts/check_release_bump_files.sh`). |
 | Dart/Flutter package updates inside the current constraints | **Automatic PR only** (weekly `dart-dependency-updates.yml`); resolves with the pinned SDK, changes only `pubspec.lock`, opens a **draft** PR and never merges. See [dependency-updates.md](../development/dependency-updates.md). |
 | Dependency-update PR touches only `pubspec.lock` | **Automatic** on `deps/*` PRs only (`ci.yml`, job `dependency-guard`; `scripts/check_dependency_update_files.sh`). |
 | Debug APK build + build-output verification | Manual (`workflow_dispatch`) + on PRs (`android-debug-apk.yml`; a "Verify build output exists" step rejects a missing/empty APK). |
 | Release APK/AAB build | **Manual** (`workflow_dispatch`) **and automatic on `v*` tags** (`android-release-build.yml`). |
 | Preparing the version-bump PR (pubspec, in-app mirror, Fastlane changelog, F-Droid `CurrentVersion`, AppStream `<release>`) | **Manual** (`workflow_dispatch`, `prepare-release-bump.yml`); opens a draft PR but never tags, builds, or publishes. The same edits are reproducible locally with `scripts/prepare_release_bump.py`. |
-| Verifying the tag matches `pubspec.yaml` (versionName/versionCode) | **Automatic** on a `v*` tag build (`scripts/release_preflight.sh`, encoding-checked against `tool/version_from_tag.dart`); fails fast on a mismatch and the workflow summary explicitly says "Version mismatch: release was not built." so it is not confused with an APK build failure. The same script is intended to be run locally before tagging (§3 step 9). Both manual and tag builds take the version from `pubspec.yaml`. |
+| Verifying the tag matches `pubspec.yaml` (versionName/versionCode) | **Automatic** on a `v*` tag build (`scripts/release_preflight.sh`, encoding-checked against `test/tooling/src/version.rs`); fails fast on a mismatch and the workflow summary explicitly says "Version mismatch: release was not built." so it is not confused with an APK build failure. The same script is intended to be run locally before tagging (§3 step 9). Both manual and tag builds take the version from `pubspec.yaml`. |
 | Verifying what the shipped artifacts cast with | **Automatic**: on every release build (`android-release-build.yml`, `linux-desktop-build.yml` and `flatpak-build.yml`, before each artifact is uploaded) and again on the published assets during a stable publication (`publish-stable-release.yml`, which records every SHA-256 in the job summary). Local twin: `python3 scripts/verify_release_cast.py dist/*.apk dist/*.aab`. See [release-artifact-verification.md](release-artifact-verification.md). |
 | Attaching APK/AAB to a Release | **Automatic** on a `v*` tag build. Alpha/beta/rc tags attach (debug- or release-signed) to a **pre-release**; stable tags attach **release-signed** assets to an existing Release only. There is no separate sponsor APK: the universal APK and the AAB carry the supporter palette. |
 | Linux `.tar.gz` build + attach to a Release | **Automatic**, via `workflow_dispatch` (`linux-desktop-build.yml` `release_tag` input, job `package-linux-release`) - see §4a. `publish-stable-release.yml` dispatches it for every stable release; `android-release-build.yml`'s `attach-release` job dispatches it for a directly-pushed alpha/beta/rc tag. Not wired to `push: tags` or `release: published` - a `GITHUB_TOKEN`-authored tag push/Release doesn't reliably start either. |
@@ -943,9 +942,10 @@ fork PRs.
 
 These complement, and do not replace, the release invariants already enforced
 elsewhere: the in-app/`pubspec.yaml` version-drift and canonical-`versionCode`
-checks (`test/core/app_info_version_test.dart`); the cross-file F-Droid
+checks (`test/core/app_info_version_test.dart` and
+`test/tooling/guardrails/release_metadata.rs`); the cross-file F-Droid
 invariants - monotonic `versionCode`, per-ABI `base*10 + rank`, stable release
-asset names, tracked `pubspec.lock` (`test/tooling/fdroid_release_guardrails_test.dart`);
+asset names, tracked `pubspec.lock` (`test/tooling/guardrails/fdroid_release_guardrails.rs`);
 and the tag↔`pubspec.yaml` preflight (`scripts/release_preflight.sh`, run on a
 `v*` tag and locally before tagging - §3 step 9, §4).
 
@@ -962,8 +962,8 @@ and the tag↔`pubspec.yaml` preflight (`scripts/release_preflight.sh`, run on a
   token, or home path - reserved example hosts (`example.com`, `localhost`,
   RFC1918, TEST-NET) are allowed. The runtime diagnostics redaction itself is
   unit-tested in `test/core/diagnostics/`.
-- **Missing release changelog** - `test/tooling/release_changelog_test.dart`
-  (runs in `flutter test`). Fails if there is no non-empty
+- **Missing release changelog** - `test/tooling/guardrails/release_metadata.rs`
+  (CI `flutter` job; `cargo test --manifest-path test/tooling/Cargo.toml`). Fails if there is no non-empty
   `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` for the version
   in `pubspec.yaml`. The `Prepare release bump` workflow creates it; this catches
   a hand-edited bump that forgot it.
