@@ -6,7 +6,7 @@ name: CI
 #   * secret-scan         - offline scan for committed secrets / private data,
 #                           plus the tracker-dependency and fixed network
 #                           destination audits (#504).
-#   * cast-containment    - tripwire on the Cast containment's source markers.
+#   * artifact-checks     - tests of the scripts that read built artifacts.
 #   * release-bump-guard  - release/* PRs only: the bump must be version-only.
 #   * dependency-guard    - deps/* PRs only: the update must be lockfile-only.
 #   * toolchain-guard     - toolchain/flutter-sdk only: the bump must be
@@ -140,37 +140,20 @@ jobs:
       - name: Test the network destination checker
         run: python3 test/tooling/check_network_destinations_test.py
 
-  cast-containment:
-    name: Cast containment markers
+  artifact-checks:
+    name: Artifact checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # Pure python, no toolchain: greps for the markers of the three layers
-      # that keep casting out of production builds (the constant, the production
-      # wiring, the transport's own refusals), because the change that quietly
-      # restores casting is exactly the one nobody labels as such.
-      #
-      # It is a tripwire, not proof - it matches source patterns in four known
-      # files and cannot see a bypass that leaves those patterns intact. The
-      # runtime evidence is in the Flutter checks job above
-      # (test/app/production_cast_containment_test.dart and
-      # test/core/services/cast/cast_containment_test.dart); the script's own
-      # limitations are documented in its docstring. Local twin:
-      # `python3 scripts/check_cast_containment.py`.
-      - name: Check cast containment markers
-        run: python3 scripts/check_cast_containment.py
-
-      # The artifact-level twin of the tripwire above: scripts/
-      # verify_release_containment.py reads the compiled Dart inside a built
-      # APK/AAB/tarball and refuses an artifact that does not look contained.
-      # The release workflows run it on the real artifacts; this runs its unit
-      # tests on synthetic ones, so a change that makes the verifier stop
-      # catching an uncontained build is caught here rather than at release
-      # time. Local twin: `python3 test/tooling/verify_release_containment_test.py`.
+      # scripts/verify_release_cast.py reads a built APK/AAB/tarball/Flatpak and
+      # refuses one that doesn't cast through the agent, with the roots of this
+      # tree. The release workflows run it on the real artifacts; this runs its
+      # tests on synthetic ones, so a change that makes it stop catching a bad
+      # build is caught here rather than at release time.
       - name: Test the release artifact verifier
-        run: python3 test/tooling/verify_release_containment_test.py
+        run: python3 test/tooling/verify_release_cast_test.py
 
       # The Android builds read targetSdk/minSdk back out of the built APK and
       # App Bundle with scripts/check_android_target_sdk.py. Its tests drive it

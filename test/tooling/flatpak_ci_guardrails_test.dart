@@ -205,14 +205,14 @@ void main() {
     final int contents = workflow.indexOf(
       '.release-tooling/scripts/flatpak_bundle.py verify',
     );
-    final int containment = workflow.indexOf(
-      '.release-tooling/scripts/verify_release_containment.py',
+    final int casting = workflow.indexOf(
+      '.release-tooling/scripts/verify_release_cast.py',
     );
     final int upload = workflow.indexOf('gh release upload');
 
     expect(contents, greaterThan(-1));
-    expect(containment, greaterThan(contents));
-    expect(upload, greaterThan(containment));
+    expect(casting, greaterThan(contents));
+    expect(upload, greaterThan(casting));
   });
 
   // A dispatched run shares github.ref (main) with every push to main, so

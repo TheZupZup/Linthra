@@ -653,7 +653,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLocalNetworkAsk =>
-      'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up. Music on this device keeps playing either way.';
+      'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up and the cast devices you choose. Music on this device keeps playing either way.';
 
   @override
   String get settingsOpenAndroidSettings => 'Open Android settings';
@@ -2540,9 +2540,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get castTitle => 'Cast';
 
   @override
-  String get castTemporarilyUnavailable => 'Casting is temporarily unavailable';
-
-  @override
   String get castNotAvailableHere => 'Casting isn\'t available here';
 
   @override
@@ -2935,9 +2932,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device doesn\'t support volume control from Linthra.';
 
   @override
-  String get castTooltipUnavailable => 'Cast (temporarily unavailable)';
-
-  @override
   String get castNotAvailable => 'Cast (not available here)';
 
   @override
@@ -2995,6 +2989,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get castPrivacy =>
       'The device gets the music from Linthra, never your server\'s address or sign-in.';
+
+  @override
+  String get castShowDetails => 'Show the song on the device';
+
+  @override
+  String get castShowDetailsHelp =>
+      'Sends its title, artist, album and cover, from the next song on. Google\'s player on the device can read them.';
 
   @override
   String playerFailureSkipping(String reason) {

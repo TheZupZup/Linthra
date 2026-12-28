@@ -7,65 +7,110 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `end_of`, `new`, `of`, `signed`, `tell`, `unsigned`, `with`
+// These functions are ignored because they are not marked as `pub`: `ask`, `new`, `of`, `of`, `of`, `of`, `playback`, `signed`, `unsigned`
 
-// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CastAgent>>
-abstract class CastAgent implements RustOpaqueInterface {
-  /// Stops what plays and keeps the session.
-  void clear();
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CastDesk>>
+abstract class CastDesk implements RustOpaqueInterface {
+  List<CastStep> connect({required String id});
 
-  /// Ends the session. The relay goes with it.
-  void leave();
+  List<CastStep> disconnect();
 
-  void load({required CastTrack track});
+  List<CastStep> found({required CastAnswer answer});
 
-  factory CastAgent() => LinthraBridge.instance.api.crateApiCastCastAgentNew();
+  List<CastStep> network(
+      {required PlatformInt64 number, required bool isAllowed});
 
-  /// Opens the session with the receiver at `host` (an IPv4 address).
-  /// `known` is the fingerprint it had before, if it was used before.
-  /// Only the first call does anything.
-  Stream<CastReport> open(
-      {required String host, required int port, String? known});
+  factory CastDesk() => LinthraBridge.instance.api.crateApiCastCastDeskNew();
 
-  void pause();
+  List<CastStep> news();
 
-  void play();
+  List<CastStep> nudgeVolume({required bool up});
 
-  /// Asks where playback is, after a time without listening.
-  void refresh();
+  /// Says when there is something to pick up with [CastDesk::news].
+  Stream<bool> nudges();
 
-  void seek({required PlatformInt64 positionMs});
+  /// What the phone is doing: once connected, and at every change after.
+  List<CastStep> phone({required CastPhone phone});
 
-  void setMuted({required bool muted});
+  /// `known`: none when the device wasn't used before.
+  List<CastStep> pin({required PlatformInt64 number, String? known});
 
-  void setVolume({required double level});
+  /// Whether it was used before can't be told.
+  List<CastStep> pinUnreadable({required PlatformInt64 number});
+
+  /// Asks where the device is, after a time without looking.
+  List<CastStep> refresh();
+
+  /// `stored`: what is remembered now, none when that failed.
+  List<CastStep> remembered(
+      {required PlatformInt64 number,
+      required String fingerprint,
+      String? stored});
+
+  List<CastStep> resolved(
+      {required PlatformInt64 number, required CastOffer offer});
+
+  List<CastStep> searchFailed();
+
+  List<CastStep> seek({required PlatformInt64 positionMs});
+
+  List<CastStep> setMuted({required bool muted});
+
+  List<CastStep> setPaused({required bool paused});
+
+  List<CastStep> setVolume({required double level});
+
+  List<CastStep> startDiscovery();
+
+  List<CastStep> stopDiscovery();
+
+  List<CastStep> unresolved(
+      {required PlatformInt64 number, required bool isSignedOut});
 }
 
-enum CastEnd {
-  /// As asked.
-  left,
+/// What was announced on the network: a service's name and address, and the
+/// `id`, `fn` and `md` of its TXT record.
+class CastAnswer {
+  final String service;
+  final String host;
+  final int port;
+  final String? id;
+  final String? name;
+  final String? model;
 
-  /// It can't be reached.
-  unreachable,
+  const CastAnswer({
+    required this.service,
+    required this.host,
+    required this.port,
+    this.id,
+    this.name,
+    this.model,
+  });
 
-  /// It could not prove it is a genuine Cast device.
-  notGenuine,
+  @override
+  int get hashCode =>
+      service.hashCode ^
+      host.hashCode ^
+      port.hashCode ^
+      id.hashCode ^
+      name.hashCode ^
+      model.hashCode;
 
-  /// It isn't the device that was used under this name before.
-  changed,
-
-  /// It is reachable, and wouldn't start its player.
-  noPlayer,
-
-  /// The connection was lost.
-  lost,
-
-  /// It was stopped, or used, from somewhere else.
-  takenOver,
-  ;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CastAnswer &&
+          runtimeType == other.runtimeType &&
+          service == other.service &&
+          host == other.host &&
+          port == other.port &&
+          id == other.id &&
+          name == other.name &&
+          model == other.model;
 }
 
-enum CastPlayback {
+enum CastDoing {
+  nothing,
   loading,
   playing,
   paused,
@@ -73,139 +118,289 @@ enum CastPlayback {
   ;
 }
 
-/// One thing that happened. `kind` says which of the rest means something.
-class CastReport {
-  final CastReportKind kind;
-  final String? fingerprint;
-  final double level;
-  final bool muted;
-  final bool controllable;
-  final CastPlayback playback;
-  final PlatformInt64 positionMs;
-  final PlatformInt64? durationMs;
-  final PlatformInt64 id;
-  final CastEnd end;
+class CastFound {
+  final String id;
+  final String name;
 
-  const CastReport({
-    required this.kind,
-    this.fingerprint,
-    required this.level,
-    required this.muted,
-    required this.controllable,
-    required this.playback,
-    required this.positionMs,
-    this.durationMs,
+  const CastFound({
     required this.id,
-    required this.end,
+    required this.name,
   });
 
   @override
-  int get hashCode =>
-      kind.hashCode ^
-      fingerprint.hashCode ^
-      level.hashCode ^
-      muted.hashCode ^
-      controllable.hashCode ^
-      playback.hashCode ^
-      positionMs.hashCode ^
-      durationMs.hashCode ^
-      id.hashCode ^
-      end.hashCode;
+  int get hashCode => id.hashCode ^ name.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CastReport &&
+      other is CastFound &&
           runtimeType == other.runtimeType &&
-          kind == other.kind &&
-          fingerprint == other.fingerprint &&
-          level == other.level &&
-          muted == other.muted &&
-          controllable == other.controllable &&
-          playback == other.playback &&
-          positionMs == other.positionMs &&
-          durationMs == other.durationMs &&
           id == other.id &&
-          end == other.end;
+          name == other.name;
 }
 
-enum CastReportKind {
-  /// The receiver proved itself (`fingerprint`) and can be given a track.
-  ready,
+/// Something the cast sheet has to say. Worded by the UI (`castNoticeText`), in
+/// the user's language.
+enum CastNotice {
+  /// The network couldn't be searched.
+  searchFailed,
 
-  /// `level`, `muted`, `controllable`.
-  volume,
+  /// Android doesn't let Linthra on the local network (Android 17 asks).
+  localNetworkOff,
 
-  /// `playback`, `position_ms`, `duration_ms`.
-  playback,
+  /// The device can't be reached.
+  unreachable,
 
-  /// The receiver took track `id`.
-  accepted,
+  /// The device couldn't prove it is a genuine Cast device.
+  notGenuine,
 
-  /// Track `id` isn't going to play.
-  rejected,
+  /// It isn't the device that was used under this name before.
+  changedDevice,
 
-  /// The session is over, because of `end`. Always the last report.
-  ended,
+  /// What device this was before can't be read or written, so it can't be
+  /// checked.
+  cannotRemember,
+
+  /// The device is there, and wouldn't start its player.
+  noPlayer,
+
+  /// The connection to the device was lost.
+  connectionLost,
+
+  /// Casting was stopped, or taken over, from somewhere else.
+  stoppedElsewhere,
+
+  /// The current track is a file on this device.
+  localTrack,
+
+  /// The track's server needs a new sign-in.
+  signInNeeded,
+
+  /// The track's server can't provide it right now.
+  trackUnavailable,
+
+  /// The device wouldn't play the track.
+  trackNotPlayed,
   ;
 }
 
-/// What to play. Everything about it but the addresses is shown by the
-/// receiver.
-class CastTrack {
-  /// Names this handoff in the reports about it; never used twice.
-  final PlatformInt64 id;
+/// A track's real address, and what it says about itself, which the device
+/// gets only if it `may_show` that.
+class CastOffer {
   final String url;
   final String contentType;
   final String? title;
   final String? artist;
   final String? album;
-  final PlatformInt64? durationMs;
   final String? artwork;
-  final PlatformInt64 positionMs;
+  final PlatformInt64? durationMs;
+  final bool mayShow;
 
-  /// Load it, and wait for Play.
-  final bool paused;
-
-  const CastTrack({
-    required this.id,
+  const CastOffer({
     required this.url,
     required this.contentType,
     this.title,
     this.artist,
     this.album,
-    this.durationMs,
     this.artwork,
-    required this.positionMs,
-    required this.paused,
+    this.durationMs,
+    required this.mayShow,
   });
 
   @override
   int get hashCode =>
-      id.hashCode ^
       url.hashCode ^
       contentType.hashCode ^
       title.hashCode ^
       artist.hashCode ^
       album.hashCode ^
-      durationMs.hashCode ^
       artwork.hashCode ^
-      positionMs.hashCode ^
-      paused.hashCode;
+      durationMs.hashCode ^
+      mayShow.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CastTrack &&
+      other is CastOffer &&
           runtimeType == other.runtimeType &&
-          id == other.id &&
           url == other.url &&
           contentType == other.contentType &&
           title == other.title &&
           artist == other.artist &&
           album == other.album &&
-          durationMs == other.durationMs &&
           artwork == other.artwork &&
+          durationMs == other.durationMs &&
+          mayShow == other.mayShow;
+}
+
+/// The phone's own player, which has the queue whatever plays it.
+class CastPhone {
+  final String? uri;
+
+  /// Whether the track is on a server, and not a file here.
+  final bool isCastable;
+  final bool isPlaying;
+  final bool isCompleted;
+  final PlatformInt64 positionMs;
+
+  const CastPhone({
+    this.uri,
+    required this.isCastable,
+    required this.isPlaying,
+    required this.isCompleted,
+    required this.positionMs,
+  });
+
+  @override
+  int get hashCode =>
+      uri.hashCode ^
+      isCastable.hashCode ^
+      isPlaying.hashCode ^
+      isCompleted.hashCode ^
+      positionMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CastPhone &&
+          runtimeType == other.runtimeType &&
+          uri == other.uri &&
+          isCastable == other.isCastable &&
+          isPlaying == other.isPlaying &&
+          isCompleted == other.isCompleted &&
+          positionMs == other.positionMs;
+}
+
+/// How far along casting is, in `CastAvailability`'s order without its first.
+enum CastStage {
+  idle,
+  discovering,
+  connecting,
+  connected,
+  error,
+  ;
+}
+
+/// One thing to do. The fields a kind doesn't name mean nothing.
+class CastStep {
+  final CastStepKind kind;
+  final PlatformInt64 number;
+  final CastView? view;
+  final CastDoing doing;
+  final PlatformInt64 positionMs;
+  final PlatformInt64 durationMs;
+  final String device;
+  final String fingerprint;
+
+  const CastStep({
+    required this.kind,
+    required this.number,
+    this.view,
+    required this.doing,
+    required this.positionMs,
+    required this.durationMs,
+    required this.device,
+    required this.fingerprint,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      number.hashCode ^
+      view.hashCode ^
+      doing.hashCode ^
+      positionMs.hashCode ^
+      durationMs.hashCode ^
+      device.hashCode ^
+      fingerprint.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CastStep &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          number == other.number &&
+          view == other.view &&
+          doing == other.doing &&
           positionMs == other.positionMs &&
-          paused == other.paused;
+          durationMs == other.durationMs &&
+          device == other.device &&
+          fingerprint == other.fingerprint;
+}
+
+enum CastStepKind {
+  /// Show `view`.
+  showState,
+
+  /// Show `doing`, `position_ms`, `duration_ms`.
+  showPlayback,
+
+  /// Ask whether the network may be used, and answer `network(number)`.
+  askNetwork,
+
+  /// Look for devices and tell `found` of each, until told to stop.
+  search,
+  stopSearch,
+
+  /// Read what is remembered of `device`, and answer `pin(number)`.
+  readPin,
+
+  /// Remember `fingerprint` for `device`, read it back, and answer
+  /// `remembered(number)`.
+  remember,
+
+  /// Get the current track's address, and answer `resolved(number)`.
+  resolve,
+  ;
+}
+
+/// What the app shows, as `CastState`.
+class CastView {
+  final CastStage stage;
+  final List<CastFound> devices;
+  final CastFound? device;
+  final CastNotice? notice;
+  final bool isCasting;
+
+  /// None until the device said.
+  final double? volume;
+  final bool muted;
+  final bool hasVolumeControl;
+
+  const CastView({
+    required this.stage,
+    required this.devices,
+    this.device,
+    this.notice,
+    required this.isCasting,
+    this.volume,
+    required this.muted,
+    required this.hasVolumeControl,
+  });
+
+  @override
+  int get hashCode =>
+      stage.hashCode ^
+      devices.hashCode ^
+      device.hashCode ^
+      notice.hashCode ^
+      isCasting.hashCode ^
+      volume.hashCode ^
+      muted.hashCode ^
+      hasVolumeControl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CastView &&
+          runtimeType == other.runtimeType &&
+          stage == other.stage &&
+          devices == other.devices &&
+          device == other.device &&
+          notice == other.notice &&
+          isCasting == other.isCasting &&
+          volume == other.volume &&
+          muted == other.muted &&
+          hasVolumeControl == other.hasVolumeControl;
 }

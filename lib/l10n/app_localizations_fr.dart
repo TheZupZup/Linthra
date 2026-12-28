@@ -664,7 +664,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsLocalNetworkAsk =>
-      'L’un de vos serveurs est sur votre réseau local. Android doit d’abord obtenir votre accord pour que Linthra puisse le joindre. Linthra ne s’en sert que pour parler aux serveurs que vous avez configurés. La musique de cet appareil continue de jouer dans tous les cas.';
+      'L’un de vos serveurs est sur votre réseau local. Android doit d’abord obtenir votre accord pour que Linthra puisse le joindre. Linthra ne s’en sert que pour parler aux serveurs que vous avez configurés et aux appareils de diffusion que vous choisissez. La musique de cet appareil continue de jouer dans tous les cas.';
 
   @override
   String get settingsOpenAndroidSettings => 'Ouvrir les paramètres Android';
@@ -2576,10 +2576,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get castTitle => 'Diffuser';
 
   @override
-  String get castTemporarilyUnavailable =>
-      'La diffusion est temporairement indisponible';
-
-  @override
   String get castNotAvailableHere => 'La diffusion n’est pas disponible ici';
 
   @override
@@ -2978,9 +2974,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cet appareil ne permet pas de régler le volume depuis Linthra.';
 
   @override
-  String get castTooltipUnavailable => 'Diffuser (temporairement indisponible)';
-
-  @override
   String get castNotAvailable => 'Diffuser (non disponible ici)';
 
   @override
@@ -3038,6 +3031,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get castPrivacy =>
       'L’appareil reçoit la musique de Linthra, jamais l’adresse ni l’identifiant de votre serveur.';
+
+  @override
+  String get castShowDetails => 'Afficher le morceau sur l’appareil';
+
+  @override
+  String get castShowDetailsHelp =>
+      'Envoie son titre, son artiste, son album et sa pochette, à partir du prochain morceau. Le lecteur de Google, sur l’appareil, peut les lire.';
 
   @override
   String playerFailureSkipping(String reason) {

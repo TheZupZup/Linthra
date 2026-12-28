@@ -1136,7 +1136,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLocalNetworkAsk.
   ///
   /// In en, this message translates to:
-  /// **'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up. Music on this device keeps playing either way.'**
+  /// **'One of your servers is on your local network. Android needs your OK before Linthra can reach it. Linthra only uses this to talk to the servers you set up and the cast devices you choose. Music on this device keeps playing either way.'**
   String get settingsLocalNetworkAsk;
 
   /// No description provided for @settingsOpenAndroidSettings.
@@ -4361,12 +4361,6 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get castTitle;
 
-  /// No description provided for @castTemporarilyUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Casting is temporarily unavailable'**
-  String get castTemporarilyUnavailable;
-
   /// No description provided for @castNotAvailableHere.
   ///
   /// In en, this message translates to:
@@ -5021,12 +5015,6 @@ abstract class AppLocalizations {
   /// **'This device doesn\'t support volume control from Linthra.'**
   String get castNoVolumeControl;
 
-  /// No description provided for @castTooltipUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Cast (temporarily unavailable)'**
-  String get castTooltipUnavailable;
-
   /// No description provided for @castNotAvailable.
   ///
   /// In en, this message translates to:
@@ -5116,6 +5104,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The device gets the music from Linthra, never your server\'s address or sign-in.'**
   String get castPrivacy;
+
+  /// No description provided for @castShowDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the song on the device'**
+  String get castShowDetails;
+
+  /// No description provided for @castShowDetailsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends its title, artist, album and cover, from the next song on. Google\'s player on the device can read them.'**
+  String get castShowDetailsHelp;
 
   /// No description provided for @playerFailureSkipping.
   ///

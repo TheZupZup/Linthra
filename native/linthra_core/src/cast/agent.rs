@@ -6,6 +6,7 @@
 //! One thread owns the session. Another only reads the socket and hands over
 //! what arrives, so nothing has to wake up to look.
 
+use std::fmt;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,7 +30,7 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const TLS_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// What to play, at its real address.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Track {
     pub id: u64,
     pub url: String,
@@ -41,6 +42,14 @@ pub struct Track {
     pub artwork: Option<String>,
     pub position: u64,
     pub paused: bool,
+}
+
+/// Without the address: it holds a login, and this ends up in a message
+/// sooner or later.
+impl fmt::Debug for Track {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Track({}, from {})", self.id, self.position)
+    }
 }
 
 enum Order {
@@ -76,12 +85,13 @@ pub struct Agent {
 impl Agent {
     /// Opens a session with the receiver at `address`. `known` is the
     /// fingerprint it had before. Whatever happens is told to `report`, the
-    /// last thing always being an [Report::Over].
+    /// last thing always being an [Report::Over]. An error when there can be
+    /// no thread to do it on.
     pub fn open(
         address: SocketAddrV4,
         known: Option<String>,
         report: impl FnMut(Report) + Send + 'static,
-    ) -> Self {
+    ) -> io::Result<Self> {
         Self::open_with(&device_auth::GOOGLE, false, address, known, report)
     }
 
@@ -93,7 +103,7 @@ impl Agent {
         address: SocketAddrV4,
         known: Option<String>,
         report: impl FnMut(Report) + Send + 'static,
-    ) -> Self {
+    ) -> io::Result<Self> {
         Self::open_with(roots, true, address, known, report)
     }
 
@@ -103,7 +113,7 @@ impl Agent {
         address: SocketAddrV4,
         known: Option<String>,
         report: impl FnMut(Report) + Send + 'static,
-    ) -> Self {
+    ) -> io::Result<Self> {
         let (orders, inbox) = mpsc::channel();
         let left = Arc::new(AtomicBool::new(false));
         let agent = Agent {
@@ -124,10 +134,10 @@ impl Agent {
                 .map_or_else(|over| over, Over::Session);
             tell(Report::Over(over));
         };
-        let _ = std::thread::Builder::new()
+        std::thread::Builder::new()
             .name("linthra-cast".into())
-            .spawn(run);
-        agent
+            .spawn(run)?;
+        Ok(agent)
     }
 
     pub fn play(&self, track: Track) {

@@ -1,7 +1,8 @@
 //! Casting to a Chromecast, or anything else that speaks Google Cast, without
 //! telling it (or Google) who the user is.
 //!
-//! [agent] is the whole of it: it connects to a receiver, makes it prove it is
+//! [desk] decides what happens when, and [office] has it done. [agent] is who
+//! talks to the device: it connects to a receiver, makes it prove it is
 //! a genuine Cast device ([device_auth]), starts Google's stock player on it,
 //! and hands that player addresses on this device instead of the music
 //! server's ([relay]). No Google library or Play Services is involved.
@@ -15,9 +16,13 @@ mod agent_test;
 mod blanks;
 mod certificate;
 mod der;
+pub mod desk;
+#[cfg(test)]
+mod desk_test;
 mod device_auth;
 #[cfg(test)]
 mod device_auth_test;
+pub mod office;
 mod proto;
 mod relay;
 mod revocation;

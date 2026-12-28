@@ -83,42 +83,21 @@ void main() {
       expect(await store.pinFor('device-2'), 'sha256ccdd');
     });
 
-    test('an unreadable pin throws rather than reading as a first use',
+    test('a blank pin does not read as a first use, nor is it written over',
         () async {
-      // The failure this exists to stop: a damaged entry resolving to null
-      // would re-pin whichever receiver answered next, so breaking the store
-      // would be the way to erase the check.
+      // A damaged entry that came back as null, or gave way to a new one,
+      // would have whichever receiver answered next trusted: breaking the
+      // store would be the way to erase the check. The core refuses it.
       SharedPreferences.setMockInitialValues(<String, Object>{
         SharedPreferencesCastReceiverPinStore.keyFor('device-1'): '   ',
       });
 
-      await expectLater(store.pinFor('device-1'), throwsStateError);
-    });
+      await store.remember('device-1', 'sha256aabb');
+      expect(await store.pinFor('device-1'), '   ');
 
-    test('an unreadable pin is replaced rather than kept forever', () async {
-      // The other half of the rule above: refusing is right, but the user has
-      // to be able to get out of it, and forget is the deliberate act that
-      // does it.
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        SharedPreferencesCastReceiverPinStore.keyFor('device-1'): '',
-      });
-
+      // Forgetting it is the way out.
       await store.forget('device-1');
       await store.remember('device-1', 'sha256aabb');
-
-      expect(await store.pinFor('device-1'), 'sha256aabb');
-    });
-
-    test('an unreadable pin does not count as one for remember either',
-        () async {
-      // Otherwise a blank entry would be a pin that can never be recorded over
-      // and never matches anything.
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        SharedPreferencesCastReceiverPinStore.keyFor('device-1'): '',
-      });
-
-      await store.remember('device-1', 'sha256aabb');
-
       expect(await store.pinFor('device-1'), 'sha256aabb');
     });
 
