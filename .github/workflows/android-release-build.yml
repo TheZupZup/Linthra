@@ -100,7 +100,7 @@ name: Android Release Build
 #
 #   * pubspec.yaml is the single source of truth for the release version
 #     (`version: <name>+<code>`), kept in lockstep with the release tag. A "Verify
-#     the tag matches pubspec.yaml" step runs `tool/version_from_tag.dart` on
+#     the tag matches pubspec.yaml" step runs `scripts/release_preflight.sh` on
 #     GITHUB_REF_NAME to compute the canonical LINTHRA_VERSION_NAME (e.g.
 #     0.1.0-alpha.30) and strictly monotonic LINTHRA_VERSION_CODE (e.g. 100030),
 #     then FAILS FAST if pubspec.yaml does not match it - so a tag can never be
@@ -318,8 +318,8 @@ jobs:
       # bumps `version: <name>+<code>` to match the tag (docs/distribution/release-process.md
       # §1 & §3). scripts/release_preflight.sh re-derives the canonical
       # versionName/versionCode from the pushed tag (same rules as
-      # tool/version_from_tag.dart, kept in lockstep by
-      # test/tooling/release_preflight_test.dart) and FAILS FAST if pubspec.yaml
+      # test/tooling/src/version.rs, kept in lockstep by
+      # test/tooling/guardrails/release_preflight.rs) and FAILS FAST if pubspec.yaml
       # does not match it - so a tag is never built against a stale pubspec, and
       # the F-Droid build (which reads pubspec.yaml) always agrees with this one.
       # A malformed tag also stops the run here, before any expensive build.

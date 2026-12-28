@@ -689,20 +689,93 @@ fn a_paused_source_that_fails_is_opened_again_by_play() {
 }
 
 #[test]
-fn a_stall_is_bounded_and_a_first_load_is_not_a_stall() {
+fn every_wait_on_an_opened_source_is_bounded() {
     let mut desk = playing(ANDROID, &[1], 60 * S);
     let steps = desk.engine_reports(Processing::Buffering, true);
     assert!(has(&steps, Step::ArmWatchdog));
-    assert!(desk.stalled());
+    assert_eq!(desk.stall_due(), Stall::Dead);
     let steps = desk.engine_reports(Processing::Ready, true);
     assert!(has(&steps, Step::CancelWatchdog));
-    assert!(!desk.stalled());
+    assert_eq!(desk.stall_due(), Stall::Over);
 
+    // A source that opened and has not made a sound yet.
     let mut desk = self::desk(ANDROID, &[1]);
     let generation = opened(&desk.play_current()).unwrap();
     land(&mut desk, generation, 1);
     let steps = desk.engine_reports(Processing::Buffering, true);
-    assert!(!has(&steps, Step::ArmWatchdog));
+    assert!(has(&steps, Step::ArmWatchdog));
+    assert_eq!(desk.stall_due(), Stall::Dead);
+    let recovery = desk.stream_fails(true).unwrap();
+    assert!(recovery.reconnects);
+}
+
+#[test]
+fn a_stall_that_is_filling_is_left_alone_for_a_while() {
+    let mut desk = playing(ANDROID, &[1], 60 * S);
+    desk.buffers(60 * S);
+    desk.engine_reports(Processing::Buffering, true);
+    for second in 61..=63 {
+        desk.buffers(second * S);
+        assert_eq!(desk.stall_due(), Stall::Wait);
+    }
+    desk.buffers(64 * S);
+    assert_eq!(desk.stall_due(), Stall::Dead);
+
+    // It played again since, so the next stall has its own time.
+    desk.engine_reports(Processing::Ready, true);
+    desk.engine_reports(Processing::Buffering, true);
+    assert_eq!(desk.stall_due(), Stall::Dead);
+    desk.engine_reports(Processing::Ready, true);
+    desk.engine_reports(Processing::Buffering, true);
+    desk.buffers(66 * S);
+    assert_eq!(desk.stall_due(), Stall::Wait);
+}
+
+#[test]
+fn a_replay_of_a_source_that_ran_dry_is_a_wait() {
+    let mut desk = desk(LINUX, &[1]);
+    desk.set_repeat(RepeatMode::One);
+    let generation = opened(&desk.play_current()).unwrap();
+    // Sought to the end while it opened, and it ran out of audio there.
+    desk.seek(180 * S);
+    let attempt = desk.hand_over(generation);
+    desk.opened(attempt);
+    desk.copy_starts(generation, 1, true);
+    desk.duration_known(180 * S);
+    desk.engine_reports(Processing::Buffering, true);
+    let steps = start(&mut desk, generation);
+    assert!(has(&steps, Step::Replay { source: generation }));
+    let steps = desk.replay_landed(generation);
+    assert_eq!(desk.view().status, Status::Buffering);
+    assert!(has(&steps, Step::ArmWatchdog));
+}
+
+#[test]
+fn a_wait_during_an_open_is_looked_at_again_once_it_lands() {
+    let mut desk = desk(LINUX, &[1]);
+    let generation = opened(&desk.play_current()).unwrap();
+    let attempt = desk.hand_over(generation);
+    // libmpv still says it is to play from the song before.
+    let steps = desk.engine_reports(Processing::Buffering, true);
+    assert!(has(&steps, Step::ArmWatchdog));
+    assert_eq!(desk.stall_due(), Stall::Wait);
+    // The open has a bound of its own.
+    assert!(!desk.open_waits(attempt));
+    desk.buffers(0);
+    desk.buffers(2 * S);
+    assert!(desk.open_waits(attempt));
+    assert!(!desk.open_waits(attempt));
+    desk.opened(attempt);
+    desk.copy_starts(generation, 1, true);
+    let start = desk.start_begins(generation);
+    desk.start_ends(start, generation, false);
+    desk.start_settles(generation);
+    desk.load_ends(generation, true);
+    desk.stall_due();
+    assert_eq!(desk.stall_due(), Stall::Dead);
+    // A newer source is no business of the old open's.
+    desk.hand_over(generation);
+    assert!(!desk.open_waits(attempt));
 }
 
 #[test]

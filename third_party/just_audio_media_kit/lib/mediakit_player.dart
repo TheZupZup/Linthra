@@ -130,11 +130,13 @@ class MediaKitPlayer extends AudioPlayerPlatform {
       _player.stream.buffer.listen((buffer) {
         _bufferedPosition = buffer;
         // Detect ready for clipping audio source
-        final start = _currentMedia?.start;
-        if (!_player.state.buffering &&
-            _mediaOpened &&
-            start != null &&
-            _bufferedPosition > start) {
+        if (_mediaOpened &&
+            readyOnBuffer(
+              buffering: _player.state.buffering,
+              completed: _player.state.completed,
+              start: _currentMedia?.start,
+              buffered: _bufferedPosition,
+            )) {
           _processingState = ProcessingStateMessage.ready;
           if (_loadCompleter?.isCompleted != true) {
             _loadCompleter?.complete(_duration);
@@ -341,6 +343,19 @@ class MediaKitPlayer extends AudioPlayerPlatform {
       !buffering &&
       duration > Duration.zero &&
       (start == null || buffered > start);
+
+  /// Whether a buffer update makes a clipped source ready.
+  ///
+  /// libmpv can report its buffer once more after the end of the clip. That
+  /// report must not turn the completed state back to ready, so a source that
+  /// has ended stays ended until a seek or a new file clears `completed`.
+  static bool readyOnBuffer({
+    required bool buffering,
+    required bool completed,
+    required Duration? start,
+    required Duration buffered,
+  }) =>
+      !buffering && !completed && start != null && buffered > start;
 
   /// Whether a load whose `open` just returned failed on a format error that
   /// landed during the open, about a file that started after the stop: it

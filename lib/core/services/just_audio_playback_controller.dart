@@ -166,15 +166,15 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// other one: it names the shape of the failure, never the error.
   static const String engineUnavailableBreadcrumb = 'engine-unavailable';
 
-  /// How long an engine that reports a lost source only as an idle state
-  /// (see [engineReportsFailureAsIdle]) may take to open one.
+  /// How long the engine may take to open a source, or to move one to where
+  /// it starts, before it is asked whether audio is still arriving.
   ///
-  /// On such an engine a source lost while it is still opening (a stream
-  /// whose connection drops before it can start, with the reconnect refused)
-  /// is reported only as that idle, and just_audio then lets the engine go
-  /// without ever answering the open: setUrl never returns. An open that has
-  /// not answered by then has failed, as a stall of the same length mid-song
-  /// is a dead stream ([midStreamBufferingTimeout]).
+  /// Neither is sure to be answered. An engine that reports a lost source only
+  /// as an idle state (see [engineReportsFailureAsIdle]) lets go of a stream
+  /// that dropped while opening without ever answering, and any engine waits
+  /// as long as a server keeps trickling. One with nothing more to show for
+  /// it by then has failed, as a stall of the same length mid-song is a dead
+  /// stream ([midStreamBufferingTimeout]).
   static const Duration _engineOpenTimeout = Duration(seconds: 30);
 
   final AudioPlayer _player;
@@ -475,8 +475,13 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     // A mid-stream failure (network drop, expired token, server gone) surfaces
     // here as a stream error. Recover gracefully rather than dying silently.
     _subscriptions.add(
-      _player.playbackEventStream
-          .listen(_reportStream, onError: _onEngineError),
+      _player.playbackEventStream.listen(
+        (PlaybackEvent event) {
+          _noteBuffered(event.bufferedPosition);
+          _reportStream(event);
+        },
+        onError: _onEngineError,
+      ),
     );
     final SystemSleepWatcher? sleepWatcher = _sleepWatcher;
     if (sleepWatcher != null) {
@@ -1075,11 +1080,32 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     );
   }
 
+  /// How far the engine's source was buffered when the core was last told.
+  Duration? _buffered;
+
+  /// Tells the core how far the source is buffered, which is what a slow
+  /// stream has and a dead one doesn't. The engine says so with every event it
+  /// has, most of them about something else.
+  void _noteBuffered(Duration buffered) {
+    if (buffered == _buffered) return;
+    _buffered = buffered;
+    _desk.buffers(bufferedUs: buffered.inMicroseconds);
+  }
+
   /// A stall outlasted [midStreamBufferingTimeout]: the server is gone, if the
-  /// player is still waiting on it.
+  /// player is still waiting on it and nothing more has arrived.
   void _onBufferingTimeout() {
     _bufferingWatchdog = null;
-    if (!_desk.stalled()) return;
+    switch (_desk.stallDue()) {
+      case rust.PdStall.over:
+        return;
+      case rust.PdStall.wait:
+        _bufferingWatchdog =
+            Timer(midStreamBufferingTimeout, _onBufferingTimeout);
+        return;
+      case rust.PdStall.dead:
+        break;
+    }
     unawaited(_recoverStream(
       const StreamInterruption(
         StreamInterruptionKind.serverUnreachable,
@@ -1655,6 +1681,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     ResolvedPlayable resolved,
     int generation,
   ) async {
+    final int attempt;
     try {
       // setUrl handles file://, content:// (Android), and https:// URIs alike,
       // so local files, SAF documents, and remote streams share one path. The
@@ -1662,7 +1689,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       // - that is turned into an authenticated stream URL before it gets here.
       _engineUri = resolved.uri;
       _engineStream = 0;
-      await _handOver(resolved.uri, generation, candidate);
+      attempt = await _handOver(resolved.uri, generation, candidate);
       if (_desk.owns(generation: generation)) _engineStream = resolved.stream;
     } catch (error) {
       unawaited(_run(_desk.openFailed(generation: generation)));
@@ -1679,7 +1706,13 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       return failure;
     }
     try {
-      await _startCopy(track, candidate, resolved.source, generation);
+      await _startCopy(
+        track,
+        candidate,
+        resolved.source,
+        generation,
+        attempt,
+      );
       return null;
     } on PlaybackResolutionException catch (failure) {
       if (failure.kind ==
@@ -1703,8 +1736,11 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// about this source, and the engine is free again by then, so it is handed
   /// over once more. An open cut short by the controller itself (a newer
   /// source, a stop, a cast taking over) is left to that.
-  Future<void> _handOver(Uri uri, int generation, Track track) async {
+  ///
+  /// Returns the attempt that opened.
+  Future<int> _handOver(Uri uri, int generation, Track track) async {
     _timeAsleepAtHandOver = _sleepWatcher?.timeAsleep();
+    _buffered = null;
     int attempt = _desk.handOver(generation: generation);
     try {
       await _openInEngine(uri, attempt, track);
@@ -1714,9 +1750,11 @@ class JustAudioPlaybackController implements LocalPlaybackController {
           : null;
       if (again == null) rethrow;
       attempt = again;
+      _buffered = null;
       await _openInEngine(uri, attempt, track);
     }
     _desk.opened(attempt: attempt);
+    return attempt;
   }
 
   /// Whether [error], from an open, is the engine cutting that open short
@@ -1726,11 +1764,9 @@ class JustAudioPlaybackController implements LocalPlaybackController {
 
   /// Hands [uri] to the engine as source [attempt] and waits for it to open.
   ///
-  /// On an engine that reports a lost source only as an idle state, the wait
-  /// is bounded by [_engineOpenTimeout]: past it the source is taken as lost,
-  /// as that idle would have said had a load not been in flight. The engine
-  /// is paused then, so an open that answers after all can't start sound
-  /// under the failure, unless a newer source has gone in since.
+  /// The wait is bounded ([_answered]): past it the source is taken as lost.
+  /// The engine is paused then, so an open that answers after all can't start
+  /// sound under the failure, unless a newer source has gone in since.
   Future<void> _openInEngine(Uri uri, int attempt, Track track) {
     final Duration? start = track.cueStart;
     final Duration? end = track.cueEnd;
@@ -1746,11 +1782,36 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     } else {
       opening = _player.setUrl(uri.toString());
     }
-    if (!engineReportsFailureAsIdle) return opening;
-    return opening.timeout(_engineOpenTimeout, onTimeout: () {
+    return _answered(opening, attempt);
+  }
+
+  /// [asked], what the engine was asked about source [attempt], or an
+  /// [_EngineLostSource] once it has gone [_engineOpenTimeout] without an
+  /// answer or more audio. The core says when that is.
+  Future<void> _answered(Future<void> asked, int attempt) {
+    final Completer<void> answer = Completer<void>();
+    late Timer timer;
+    void look() {
+      if (_desk.openWaits(attempt: attempt)) {
+        timer = Timer(_engineOpenTimeout, look);
+        return;
+      }
       if (_desk.isLatest(attempt: attempt)) unawaited(_player.pause());
-      throw const _EngineLostSource();
-    });
+      answer.completeError(const _EngineLostSource());
+    }
+
+    timer = Timer(_engineOpenTimeout, look);
+    asked.then(
+      (_) {
+        timer.cancel();
+        if (!answer.isCompleted) answer.complete();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        timer.cancel();
+        if (!answer.isCompleted) answer.completeError(error, stackTrace);
+      },
+    );
+    return answer.future;
   }
 
   /// Starts [copy], the copy of [track] that has just opened for [generation].
@@ -1765,6 +1826,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     Track copy,
     PlaybackSource source,
     int generation,
+    int attempt,
   ) async {
     final List<rust.PdStep> steps = _desk.copyStarts(
       generation: generation,
@@ -1775,7 +1837,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     if (steps.isEmpty) return;
     unawaited(_run(steps, copy: copy, source: source));
     try {
-      await _startSource(generation, source);
+      await _startSource(generation, source, attempt);
     } on PlaybackResolutionException {
       unawaited(_run(_desk.copyFailed(generation: generation), copy: track));
       rethrow;
@@ -1791,7 +1853,11 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// source fails before it could be started (see [_startingSourceFailed]).
   /// [source] is what kind of source it is, to word that failure. The next
   /// copy of the song then starts where this one was going.
-  Future<void> _startSource(int generation, PlaybackSource source) async {
+  Future<void> _startSource(
+    int generation,
+    PlaybackSource source,
+    int attempt,
+  ) async {
     final Completer<Object> failed = _startingSourceFailed = Completer();
     final int start = _desk.startBegins(generation: generation);
     bool failedToStart = false;
@@ -1801,7 +1867,15 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       for (rust.PdAim? aim;
           (aim = _desk.nextAim(generation: generation)) != null;) {
         await Future.any<void>(<Future<void>>[
-          _player.seek(Duration(microseconds: aim!.positionUs)),
+          _answered(
+            _player.seek(Duration(microseconds: aim!.positionUs)),
+            attempt,
+          ).catchError(
+            (Object error) {
+              if (!failed.isCompleted) failed.complete(error);
+            },
+            test: (Object error) => error is _EngineLostSource,
+          ),
           failed.future,
         ]);
         if (failed.isCompleted) break;

@@ -181,5 +181,5 @@ rather than a floating tag. When updating it:
 2. replace the pinned SHA in
    `.github/workflows/google-play-closed-testing.yml`;
 3. update the corresponding expected SHA in
-   `test/tooling/google_play_publishing_guardrails_test.dart`;
+   `test/tooling/guardrails/google_play_publishing_guardrails.rs`;
 4. run the tooling test and the normal Linthra CI suite.

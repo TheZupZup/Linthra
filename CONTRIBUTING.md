@@ -54,6 +54,7 @@ is one command that covers all three:
 
 It runs what CI runs, in CI's order: `cargo fmt --check`, Clippy with warnings
 as errors, `cargo test` and the 200k-track benchmark for `native/linthra_core/`;
+the checks on the scripts, workflows and packaging in `test/tooling/`;
 a CMake configure, build and `ctest` in both Release and Debug for
 `native/linthra_audio/` and `native/linthra_desktop/`; then the Ruff checks and
 the Python tooling tests. The output is split into Rust, C++ and Python

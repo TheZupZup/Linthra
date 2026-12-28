@@ -19,7 +19,8 @@ use std::collections::HashSet;
 use crate::audio_focus::{self, Diagnostic, FocusCommand, FocusContext, FocusEvent, FocusState};
 use crate::playback_rules::{FailureKind, FocusAction, RecoveryPolicy, RecoveryStep};
 use crate::stream_recovery::{
-    source_end, watchdog_arms, watchdog_fails, ReconnectBudget, SourceEnd, SourceGone, Status,
+    source_end, watchdog_arms, watchdog_fails, ReconnectBudget, SourceEnd, SourceGone, StallWatch,
+    Status,
 };
 use crate::track_end::{track_end_action, RepeatMode, TrackEndAction};
 
@@ -342,6 +343,18 @@ pub struct Recovery {
     pub steps: Vec<Step>,
 }
 
+/// What the watchdog found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stall {
+    /// Nothing is waiting any more.
+    Over,
+    /// Look again after as long: audio is still arriving, or something else
+    /// bounds the wait for now.
+    Wait,
+    /// The stream is dead.
+    Dead,
+}
+
 /// The recoveries an error offers now.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Offers {
@@ -416,6 +429,12 @@ pub struct Desk {
     loading_reported: Option<u32>,
     ended: Option<u32>,
     seek: Option<Seek>,
+
+    /// How far the engine's source is buffered, once it says.
+    buffered_us: Option<i64>,
+    /// The wait the watchdog looks at, and the one for a source to open.
+    stall: StallWatch,
+    opening: StallWatch,
 
     /// Whether the track loaded now has made any sound.
     has_played: bool,
@@ -493,6 +512,9 @@ impl Desk {
             loading_reported: None,
             ended: None,
             seek: None,
+            buffered_us: None,
+            stall: StallWatch::default(),
+            opening: StallWatch::default(),
             has_played: false,
             reconnect: ReconnectBudget::default(),
             tokens: 0,
@@ -875,7 +897,14 @@ impl Desk {
     pub fn hand_over(&mut self, generation: u32) -> u32 {
         self.engine_source = generation;
         self.abandoned = None;
+        self.next_attempt()
+    }
+
+    fn next_attempt(&mut self) -> u32 {
         self.attempt += 1;
+        self.buffered_us = None;
+        self.stall = StallWatch::default();
+        self.opening = StallWatch::default();
         self.attempt
     }
 
@@ -886,8 +915,7 @@ impl Desk {
         if attempt != self.attempt || !self.owns(generation) || self.suspended || self.disposed {
             return None;
         }
-        self.attempt += 1;
-        Some(self.attempt)
+        Some(self.next_attempt())
     }
 
     /// Whether the engine has been given nothing since `attempt`.
@@ -895,8 +923,23 @@ impl Desk {
         self.attempt == attempt
     }
 
+    /// Whether source `attempt`, which hasn't answered for a while, gets as
+    /// long again: it does while audio keeps arriving.
+    pub fn open_waits(&mut self, attempt: u32) -> bool {
+        self.is_latest(attempt) && self.opening.extend(self.buffered_us)
+    }
+
+    /// The engine has buffered its source up to here.
+    pub fn buffers(&mut self, buffered_us: i64) {
+        self.buffered_us = Some(buffered_us);
+        self.stall.note(buffered_us);
+        self.opening.note(buffered_us);
+    }
+
     pub fn opened(&mut self, attempt: u32) {
         self.opened = Some(attempt);
+        // Moving it to its start is the next thing waited for.
+        self.opening = StallWatch::starting_at(self.buffered_us);
     }
 
     /// The source never opened, or failed before it started. What the engine
@@ -1502,7 +1545,7 @@ impl Desk {
                 self.cancel_wait(false);
             }
         }
-        if watchdog_arms(status, self.status, self.has_played) {
+        if watchdog_arms(status, self.status) {
             self.arm_watchdog();
         }
         if status != Status::Completed {
@@ -1607,14 +1650,17 @@ impl Desk {
             self.rewound = Some(source);
             let starts = self.play_when_loaded && !self.focus.held_for_transient_focus();
             // The engine may say nothing of a rewind, nor of a Play or a
-            // pause that came during it.
-            let status = if starts {
-                Status::Playing
-            } else {
-                Status::Paused
+            // pause that came during it. One that was out of audio when it
+            // was rewound still is, and says so only once it isn't.
+            let dry = matches!(self.last_report, Some((Processing::Buffering, _)));
+            let status = match (starts, dry) {
+                (true, true) => Status::Buffering,
+                (true, false) => Status::Playing,
+                (false, _) => Status::Paused,
             };
             self.forget_tick();
             self.show_as(status, 0, self.duration_us, Form::Same);
+            self.bound_wait();
             if starts {
                 self.out.push(Step::EnginePlay);
             }
@@ -1695,10 +1741,25 @@ impl Desk {
 
     // A stream that drops.
 
-    /// The watchdog fired. True when the stall is a server that is gone.
-    pub fn stalled(&self) -> bool {
-        !self.suspended
-            && watchdog_fails(self.status, self.underway(), self.queue.current.is_some())
+    /// The watchdog fired: whether what it was set for is a server that is
+    /// gone, one that is only slow, or over.
+    pub fn stall_due(&mut self) -> Stall {
+        if self.suspended || !matches!(self.status, Status::Buffering | Status::Reconnecting) {
+            return Stall::Over;
+        }
+        // An open has a bound of its own, and what it leaves the player
+        // waiting on has none but this.
+        if self.load_in_flight() {
+            return Stall::Wait;
+        }
+        if !watchdog_fails(self.status, self.underway(), self.queue.current.is_some()) {
+            return Stall::Over;
+        }
+        if self.stall.extend(self.buffered_us) {
+            Stall::Wait
+        } else {
+            Stall::Dead
+        }
     }
 
     /// The stream failed. Nothing when a recovery already has it.
@@ -1767,6 +1828,7 @@ impl Desk {
     fn arm_watchdog(&mut self) {
         // A recovery that ends after dispose must not leave a timer behind.
         if !self.disposed {
+            self.stall = StallWatch::starting_at(self.buffered_us);
             self.out.push(Step::ArmWatchdog);
         }
     }

@@ -162,18 +162,71 @@ pub fn source_end(
     }
 }
 
-/// Whether an engine report of buffering arms the watchdog: a stall on a
-/// track that was playing, or resuming into one on a track that has played
-/// (a first load is not a stall).
-pub fn watchdog_arms(reported: Status, current: Status, has_played: bool) -> bool {
-    reported == Status::Buffering
-        && (current == Status::Playing || (has_played && current != Status::Buffering))
+/// Whether an engine report of buffering arms the watchdog: the player was
+/// not already waiting on one. A track's first wait counts too: once its
+/// source has opened, nothing else bounds it (a server that trickles never
+/// runs into the engine's own read timeout).
+pub fn watchdog_arms(reported: Status, current: Status) -> bool {
+    reported == Status::Buffering && current != Status::Buffering
 }
 
 /// Whether the watchdog firing is a failure: still stalled or reconnecting,
 /// with a track to recover and no automatic recovery already under way.
 pub fn watchdog_fails(current: Status, recovery_underway: bool, has_track: bool) -> bool {
     !recovery_underway && has_track && matches!(current, Status::Buffering | Status::Reconnecting)
+}
+
+/// How much more audio has to be buffered by the time a wait is looked at for
+/// it to count as filling.
+const FILLING_US: i64 = 500_000;
+
+/// How often a wait that is filling may be given more time. A stream that
+/// can't gather the few seconds the engine starts on by then is too slow to
+/// play at all.
+const MAX_EXTENSIONS: u32 = 3;
+
+/// A wait for the engine to have enough to play, looked at every so often.
+///
+/// A dead stream and a slow one both read as buffering. What tells them
+/// apart is whether more audio keeps arriving, and reopening a slow one only
+/// throws away what it had.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StallWatch {
+    /// How far the source was buffered when last looked at. None until it
+    /// says.
+    from_us: Option<i64>,
+    extensions: u32,
+}
+
+impl StallWatch {
+    pub fn starting_at(buffered_us: Option<i64>) -> Self {
+        StallWatch {
+            from_us: buffered_us,
+            extensions: 0,
+        }
+    }
+
+    /// The source says how far it is buffered. The first report is where it
+    /// starts, not progress, and so is one further back (a seek).
+    pub fn note(&mut self, buffered_us: i64) {
+        if self.from_us.is_none_or(|from| buffered_us < from) {
+            self.from_us = Some(buffered_us);
+        }
+    }
+
+    /// Whether the wait gets more time, now the source is buffered up to
+    /// `buffered_us`.
+    pub fn extend(&mut self, buffered_us: Option<i64>) -> bool {
+        let (Some(from), Some(now)) = (self.from_us, buffered_us) else {
+            return false;
+        };
+        if now.saturating_sub(from) < FILLING_US || self.extensions >= MAX_EXTENSIONS {
+            return false;
+        }
+        self.from_us = Some(now);
+        self.extensions += 1;
+        true
+    }
 }
 
 #[cfg(test)]
@@ -276,12 +329,43 @@ mod tests {
     }
 
     #[test]
-    fn the_watchdog_guards_stalls_not_first_loads() {
-        assert!(watchdog_arms(Status::Buffering, Status::Playing, false));
-        assert!(watchdog_arms(Status::Buffering, Status::Paused, true));
-        assert!(!watchdog_arms(Status::Buffering, Status::Loading, false));
-        assert!(!watchdog_arms(Status::Buffering, Status::Buffering, true));
-        assert!(!watchdog_arms(Status::Playing, Status::Playing, true));
+    fn a_slow_stream_gets_time_and_a_dead_one_does_not() {
+        let mut dead = StallWatch::starting_at(Some(60 * S));
+        assert!(!dead.extend(Some(60 * S)));
+        // Padding and rounding are not audio arriving.
+        assert!(!dead.extend(Some(60 * S + 100_000)));
+        assert!(!StallWatch::starting_at(None).extend(None));
+
+        let mut slow = StallWatch::starting_at(Some(60 * S));
+        for second in 61..=63 {
+            assert!(slow.extend(Some(second * S)));
+        }
+        assert!(!slow.extend(Some(64 * S)), "it never got there");
+
+        // It filled for a while, then died.
+        let mut died = StallWatch::starting_at(Some(0));
+        assert!(died.extend(Some(S)));
+        assert!(!died.extend(Some(S)));
+    }
+
+    #[test]
+    fn where_a_source_starts_is_not_progress() {
+        let mut watch = StallWatch::starting_at(None);
+        watch.note(90 * S);
+        assert!(!watch.extend(Some(90 * S)));
+        // A seek back, then a second of audio from there.
+        watch.note(10 * S);
+        watch.note(11 * S);
+        assert!(watch.extend(Some(11 * S)));
+    }
+
+    #[test]
+    fn the_watchdog_guards_every_wait_once() {
+        assert!(watchdog_arms(Status::Buffering, Status::Playing));
+        assert!(watchdog_arms(Status::Buffering, Status::Paused));
+        assert!(watchdog_arms(Status::Buffering, Status::Loading));
+        assert!(!watchdog_arms(Status::Buffering, Status::Buffering));
+        assert!(!watchdog_arms(Status::Playing, Status::Playing));
         assert!(watchdog_fails(Status::Reconnecting, false, true));
         assert!(!watchdog_fails(Status::Reconnecting, true, true));
         assert!(!watchdog_fails(Status::Playing, false, true));

@@ -10,7 +10,7 @@ use flutter_rust_bridge::frb;
 
 use crate::ffi::fail_safe;
 use crate::playback_rules::{focus_action, FailureKind, RecoveryPolicy};
-use crate::player_desk::{Desk, Failure, Form, NoteKind, Processing, Setup, Step, View};
+use crate::player_desk::{Desk, Failure, Form, NoteKind, Processing, Setup, Stall, Step, View};
 use crate::stream_recovery::Status;
 use crate::track_end::RepeatMode;
 
@@ -345,6 +345,13 @@ fn known(number: i64) -> u32 {
     u32::try_from(number).unwrap_or(u32::MAX)
 }
 
+/// See `player_desk::Stall`.
+pub enum PdStall {
+    Over,
+    Wait,
+    Dead,
+}
+
 /// See `player_desk::Desk`, whose methods these are.
 #[frb(opaque)]
 pub struct PlayerDesk(Desk);
@@ -660,8 +667,22 @@ impl PlayerDesk {
     }
 
     #[frb(sync)]
-    pub fn stalled(&self) -> bool {
-        self.0.stalled()
+    pub fn stall_due(&mut self) -> PdStall {
+        match self.tell(Desk::stall_due, Stall::Over) {
+            Stall::Over => PdStall::Over,
+            Stall::Wait => PdStall::Wait,
+            Stall::Dead => PdStall::Dead,
+        }
+    }
+
+    #[frb(sync)]
+    pub fn buffers(&mut self, buffered_us: i64) {
+        self.tell(|d| d.buffers(buffered_us), ());
+    }
+
+    #[frb(sync)]
+    pub fn open_waits(&mut self, attempt: i64) -> bool {
+        self.tell(|d| d.open_waits(known(attempt)), false)
     }
 
     /// None when a recovery already has the failure.
