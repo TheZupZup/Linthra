@@ -298,6 +298,35 @@ class FakeJellyfinClient implements JellyfinClient {
         const JellyfinStreamProbe(statusCode: 200, contentType: 'audio/mpeg');
   }
 
+  /// What a timed read of a song brings in, in milliseconds and bytes.
+  Map<int, int> measureBytes = const <int, int>{};
+
+  @override
+  Future<JellyfinStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) {
+    measureBytes.forEach(onProgress);
+    return probeStream(url);
+  }
+
+  /// The play session [openConversion] answers; null refuses.
+  String? conversion = 'play-1';
+  JellyfinException? conversionError;
+  final List<int> conversionsAsked = <int>[];
+
+  @override
+  Future<String?> openConversion(
+    JellyfinSession session,
+    String itemId, {
+    required int maxKbps,
+  }) async {
+    conversionsAsked.add(maxKbps);
+    final JellyfinException? error = conversionError;
+    if (error != null) throw error;
+    return conversion;
+  }
+
   @override
   Future<Lyrics?> fetchLyrics(JellyfinSession session, String itemId) async {
     lastLyricsItemId = itemId;

@@ -9,6 +9,7 @@ import '../../models/jellyfin_session.dart';
 import '../../models/lyrics.dart';
 import '../../native/api/jellyfin.dart' as rust;
 import '../../native/linthra_bridge.dart';
+import '../stream_reading.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_auth_header.dart';
 import 'jellyfin_client.dart';
@@ -259,20 +260,88 @@ class HttpJellyfinClient implements JellyfinClient {
     // drops Range) would otherwise send the entire file here, before the engine
     // fetches it again, and on a slow link that wait runs into the timeout and
     // reads as a server that can't be reached. The body is let go of instead.
-    final http.StreamedResponse response = await _send(
-      () => _client.send(
-        http.Request('GET', url)
-          ..headers.addAll(const <String, String>{
-            'Accept': '*/*',
-            'Range': 'bytes=0-1',
-          }),
+    final http.StreamedResponse response = await _openStream(url, 'bytes=0-1');
+    await _release(response);
+    return _probeOf(response);
+  }
+
+  @override
+  Future<JellyfinStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    final Stopwatch watch = Stopwatch()..start();
+    final http.StreamedResponse response =
+        await _openStream(url, timedReadRange);
+    await timeStreamRead(response, watch, onProgress);
+    return _probeOf(response);
+  }
+
+  Future<http.StreamedResponse> _openStream(Uri url, String range) => _send(
+        () => _client.send(
+          http.Request('GET', url)
+            ..headers.addAll(<String, String>{
+              'Accept': '*/*',
+              'Range': range,
+            }),
+        ),
+      );
+
+  static JellyfinStreamProbe _probeOf(http.StreamedResponse response) =>
+      JellyfinStreamProbe(
+        statusCode: response.statusCode,
+        contentType: response.headers['content-type'],
+        totalBytes: wholeStreamBytes(response),
+      );
+
+  @override
+  Future<String?> openConversion(
+    JellyfinSession session,
+    String itemId, {
+    required int maxKbps,
+  }) async {
+    final Uri uri = JellyfinEndpoints.playbackInfo(
+      session.baseUrl,
+      itemId: itemId,
+      userId: session.userId,
+    );
+    final http.Response response = await _send(
+      () => _client.post(
+        uri,
+        headers: <String, String>{
+          ..._authHeaders(session),
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(<String, Object>{
+          'MaxStreamingBitrate': maxKbps * 1000,
+          'EnableDirectPlay': false,
+          'EnableDirectStream': false,
+          'EnableTranscoding': true,
+          'DeviceProfile': <String, Object>{
+            'MaxStreamingBitrate': maxKbps * 1000,
+            'MusicStreamingTranscodingBitrate': maxKbps * 1000,
+            'DirectPlayProfiles': const <Object>[],
+            'TranscodingProfiles': const <Object>[
+              <String, Object>{
+                'Type': 'Audio',
+                'Protocol': 'hls',
+                'Container': JellyfinEndpoints.convertedContainer,
+                'AudioCodec': JellyfinEndpoints.convertedCodec,
+                'Context': 'Streaming',
+                'MaxAudioChannels': '2',
+              },
+            ],
+          },
+        }),
       ),
     );
-    await _release(response);
-    return JellyfinStreamProbe(
-      statusCode: response.statusCode,
-      contentType: response.headers['content-type'],
-    );
+    _checkStatus(response);
+    final Uint16List? units = (await readJellyfinAnswer(
+      response.bodyBytes,
+      JellyfinRead.conversion,
+    ))
+        .id;
+    return units == null ? null : String.fromCharCodes(units);
   }
 
   /// Lets go of [response]'s body without reading it. A transport error while

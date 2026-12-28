@@ -106,6 +106,48 @@ class StreamQualityService {
     }
   }
 
+  /// Settles which stream to open for a song of [duration] on [server] (a
+  /// non-secret name).
+  ///
+  /// [probe] looks at the [original], and [measure] does so while timing the
+  /// connection. [check] takes the answer: it throws for a song that can't be
+  /// played and returns the original's size where known. [convert] has the
+  /// server convert the song down to that many kbps and returns where, or null
+  /// when it can't: the original is opened then.
+  Future<AdaptiveStream> open<P>({
+    required String server,
+    required Duration duration,
+    required Uri original,
+    required Future<P> Function() probe,
+    required Future<P> Function(void Function(int atMs, int bytes) onProgress)
+        measure,
+    required int? Function(P answer) check,
+    required Future<Uri?> Function(rust.StreamPick pick, int maxKbps) convert,
+  }) async {
+    useServer(server);
+    int? originalBytes;
+    final bool weighed = weighsOriginal;
+    if (weighed) {
+      originalBytes = check(await measureIfNeeded(measure) ?? await probe());
+    }
+    final rust.StreamPick picked =
+        pick(originalBytes: originalBytes, duration: duration);
+    final int? maxKbps = picked.maxKbps;
+    if (maxKbps != null) {
+      final Uri? converted = await convert(picked, maxKbps);
+      if (converted != null) {
+        return AdaptiveStream(converted, stream: picked.stream);
+      }
+      fellBack(picked, originalBytes: originalBytes, duration: duration);
+    }
+    if (!weighed) check(await probe());
+    return AdaptiveStream(
+      original,
+      stream: picked.stream,
+      provisional: maxKbps != null,
+    );
+  }
+
   rust.StreamPick pick({int? originalBytes, required Duration duration}) =>
       _planner.pick(
         originalBytes: originalBytes,
@@ -130,7 +172,7 @@ class StreamQualityService {
       // distant server, and one that never comes must not hold the song.
       final int? wait = _planner.settleWait(waitedMs: _nowMs() - asked);
       if (wait == null) break;
-      bytes = await ask().timeout(_answerTime, onTimeout: () => 0);
+      bytes = await ask().timeout(answerTime, onTimeout: () => 0);
       if (bytes != null) break;
       await Future<void>.delayed(Duration(milliseconds: wait));
     }
@@ -147,7 +189,7 @@ class StreamQualityService {
   }
 
   /// The longest one answer about a conversion is waited for.
-  static const Duration _answerTime = Duration(seconds: 6);
+  static const Duration answerTime = Duration(seconds: 6);
 
   /// The original is opened after all for [pick].
   void fellBack(

@@ -294,44 +294,27 @@ class SubsonicMusicSource
     Track track,
     StreamQualityService quality,
   ) async {
-    quality.useServer(subsonicAccountFingerprint(session));
     final Uri original = _streamUrl(track);
-    SubsonicStreamProbe? probe;
-    if (quality.weighsOriginal) {
-      probe = await quality.measureIfNeeded(
-            (void Function(int, int) onProgress) =>
-                _client.measureStream(original, onProgress),
-          ) ??
-          await _client.probeStream(original);
-      _checkStream(track, probe);
-    }
-    final StreamPick pick = quality.pick(
-      originalBytes: probe?.totalBytes,
+    return quality.open<SubsonicStreamProbe>(
+      server: subsonicAccountFingerprint(session),
       duration: track.duration,
-    );
-    final int? maxKbps = pick.maxKbps;
-    if (maxKbps != null) {
-      final Uri converted = _streamUrl(track, maxKbps: maxKbps);
-      if (await quality.waitForConversion(
-        pick,
-        track.duration,
-        () => _convertedBytes(converted),
-      )) {
-        return AdaptiveStream(converted, stream: pick.stream);
-      }
-      quality.fellBack(
-        pick,
-        originalBytes: probe?.totalBytes,
-        duration: track.duration,
-      );
-    }
-    if (probe == null) {
-      _checkStream(track, await _client.probeStream(original));
-    }
-    return AdaptiveStream(
-      original,
-      stream: pick.stream,
-      provisional: maxKbps != null,
+      original: original,
+      probe: () => _client.probeStream(original),
+      measure: (void Function(int, int) onProgress) =>
+          _client.measureStream(original, onProgress),
+      check: (SubsonicStreamProbe probe) {
+        _checkStream(track, probe);
+        return probe.totalBytes;
+      },
+      convert: (StreamPick pick, int maxKbps) async {
+        final Uri converted = _streamUrl(track, maxKbps: maxKbps);
+        final bool done = await quality.waitForConversion(
+          pick,
+          track.duration,
+          () => _convertedBytes(converted),
+        );
+        return done ? converted : null;
+      },
     );
   }
 

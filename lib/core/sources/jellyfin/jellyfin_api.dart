@@ -33,7 +33,14 @@ enum JellyfinPlaybackEvent { started, progress, paused, resumed, stopped }
 /// the token woven into it. The classification getters keep the "is this
 /// playable audio?" rules in one pure, testable place.
 class JellyfinStreamProbe {
-  const JellyfinStreamProbe({required this.statusCode, this.contentType});
+  const JellyfinStreamProbe({
+    required this.statusCode,
+    this.contentType,
+    this.totalBytes,
+  });
+
+  /// How large the whole stream is, when the server says.
+  final int? totalBytes;
 
   /// The HTTP status the probe saw (after following any redirects).
   final int statusCode;

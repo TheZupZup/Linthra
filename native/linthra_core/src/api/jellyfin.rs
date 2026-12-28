@@ -17,6 +17,8 @@ pub enum JellyfinRead {
     PlaylistEntries,
     FavoriteIds,
     CreatedPlaylistId,
+    /// The play session of a conversion the server agreed to, in `id`.
+    Conversion,
     Lyrics,
     MediaFolders,
     Folder,
@@ -96,7 +98,7 @@ pub struct JellyfinReply {
     /// drops a byte order mark at its start, and an id that lost one is
     /// another id.
     pub ids: Vec<Vec<u16>>,
-    /// A created playlist's id, as sent, in UTF-16 code units.
+    /// A created playlist's or a play session's id, as sent, in UTF-16 code units.
     pub id: Option<Vec<u16>>,
     pub lyrics: Option<Vec<JellyfinLyricLine>>,
 }
@@ -192,6 +194,7 @@ fn read(body: &[u8], what: JellyfinRead) -> JellyfinReply {
         JellyfinRead::CreatedPlaylistId => {
             reply.id = response::created_id(root).map(|id| utf16(&id))
         }
+        JellyfinRead::Conversion => reply.id = response::conversion(root).map(|id| utf16(&id)),
         JellyfinRead::Lyrics => {
             reply.lyrics = response::lyrics(root).map(|lines| {
                 lines

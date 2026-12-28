@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import '../../models/album.dart';
 import '../../models/artist.dart';
 import '../../models/jellyfin_session.dart';
 import '../../models/track.dart';
 import '../../native/api/jellyfin.dart' as rust;
+import '../../native/api/stream_quality.dart' show StreamPick;
 import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
+import '../../services/stream_quality_service.dart';
+import 'jellyfin_account_fingerprint.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_client.dart';
 import 'jellyfin_download_source.dart';
@@ -28,7 +33,11 @@ import 'jellyfin_track_mapper.dart';
 /// [resolvePlayableUri] at play time so the token is only ever woven into a URL
 /// on demand.
 class JellyfinMusicSource
-    implements MusicSource, JellyfinStreamSource, JellyfinDownloadSource {
+    implements
+        MusicSource,
+        JellyfinStreamSource,
+        AdaptiveStreamSource,
+        JellyfinDownloadSource {
   const JellyfinMusicSource({
     required this.session,
     required JellyfinClient client,
@@ -141,7 +150,71 @@ class JellyfinMusicSource
   @override
   Future<Uri?> resolvePlayableUri(Track track) async {
     final Uri url = _streamUri(track);
-    final JellyfinStreamProbe probe = await _client.probeStream(url);
+    _checkStream(track, await _client.probeStream(url));
+    return url;
+  }
+
+  /// The stream to play [track] from at the quality [quality] picks. A server
+  /// that can't or may not convert it plays the original.
+  @override
+  Future<AdaptiveStream?> resolveStream(
+    Track track,
+    StreamQualityService quality,
+  ) async {
+    final Uri original = _streamUri(track);
+    return quality.open<JellyfinStreamProbe>(
+      server: 'jellyfin:${jellyfinAccountFingerprint(session)}',
+      duration: track.duration,
+      original: original,
+      probe: () => _client.probeStream(original),
+      measure: (void Function(int, int) onProgress) =>
+          _client.measureStream(original, onProgress),
+      check: (JellyfinStreamProbe probe) {
+        _checkStream(track, probe);
+        return probe.totalBytes;
+      },
+      convert: (StreamPick _, int maxKbps) => _convertedUri(track, maxKbps),
+    );
+  }
+
+  /// [track] converted down to [maxKbps], once the server has shown it can, or
+  /// null when it doesn't.
+  Future<Uri?> _convertedUri(Track track, int maxKbps) async {
+    final String itemId = _itemId(track);
+    try {
+      final String? playSessionId = await _client
+          .openConversion(session, itemId, maxKbps: maxKbps)
+          .timeout(StreamQualityService.answerTime);
+      if (playSessionId == null) return null;
+      final JellyfinStreamProbe start = await _client
+          .probeStream(JellyfinEndpoints.convertedStart(
+            session.baseUrl,
+            itemId: itemId,
+            accessToken: session.accessToken,
+            userId: session.userId,
+            deviceId: session.deviceId,
+            playSessionId: playSessionId,
+            maxKbps: maxKbps,
+          ))
+          .timeout(StreamQualityService.answerTime);
+      if (!start.isSuccess || start.isHtml) return null;
+      return JellyfinEndpoints.convertedStream(
+        session.baseUrl,
+        itemId: itemId,
+        accessToken: session.accessToken,
+        userId: session.userId,
+        deviceId: session.deviceId,
+        playSessionId: playSessionId,
+        maxKbps: maxKbps,
+      );
+    } on JellyfinException {
+      return null;
+    } on TimeoutException {
+      return null;
+    }
+  }
+
+  void _checkStream(Track track, JellyfinStreamProbe probe) {
     // Log the (non-secret) probe outcome before classifying, so a rejected
     // stream is still diagnosable from a debug log.
     PlaybackDiagnostics.resolved(
@@ -152,7 +225,6 @@ class JellyfinMusicSource
       contentType: probe.contentType,
     );
     _ensurePlayableAudio(probe);
-    return url;
   }
 
   /// The direct-play stream URL for [track], built by the single

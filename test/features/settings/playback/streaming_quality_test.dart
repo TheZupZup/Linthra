@@ -6,6 +6,8 @@ import 'package:linthra/data/repositories/in_memory_playback_preferences.dart';
 import 'package:linthra/data/repositories/playback_preferences_provider.dart';
 import 'package:linthra/data/repositories/shared_preferences_playback_preferences.dart';
 import 'package:linthra/features/onboarding/onboarding_controller.dart';
+import 'package:linthra/features/settings/jellyfin/jellyfin_settings_controller.dart';
+import 'package:linthra/features/settings/jellyfin/jellyfin_settings_state.dart';
 import 'package:linthra/features/settings/playback/streaming_quality_controller.dart';
 import 'package:linthra/features/settings/playback/streaming_quality_section.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_controller.dart';
@@ -25,10 +27,24 @@ class _StubSubsonic extends SubsonicSettingsController {
       );
 }
 
+class _StubJellyfin extends JellyfinSettingsController {
+  _StubJellyfin(this.connected);
+
+  final bool connected;
+
+  @override
+  JellyfinSettingsState build() => JellyfinSettingsState(
+        phase: connected
+            ? JellyfinConnectionPhase.connected
+            : JellyfinConnectionPhase.disconnected,
+      );
+}
+
 ProviderContainer _container(
   InMemoryPlaybackPreferences preferences, {
   bool existing = false,
   bool connected = true,
+  bool jellyfin = false,
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
@@ -36,6 +52,8 @@ ProviderContainer _container(
       onboardingBootstrapProvider.overrideWith((ref) async => existing),
       subsonicSettingsControllerProvider
           .overrideWith(() => _StubSubsonic(connected)),
+      jellyfinSettingsControllerProvider
+          .overrideWith(() => _StubJellyfin(jellyfin)),
     ],
   );
   addTearDown(container.dispose);
@@ -134,5 +152,16 @@ void main() {
     await pump(
         tester, _container(InMemoryPlaybackPreferences(), connected: false));
     expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('is there with Jellyfin alone', (WidgetTester tester) async {
+    await pump(
+        tester,
+        _container(
+          InMemoryPlaybackPreferences(),
+          connected: false,
+          jellyfin: true,
+        ));
+    expect(find.byType(Card), findsOneWidget);
   });
 }

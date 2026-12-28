@@ -5,6 +5,7 @@ import '../../../app/dimens.dart';
 import '../../../core/models/streaming_quality.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
+import '../jellyfin/jellyfin_settings_controller.dart';
 import '../subsonic/subsonic_settings_controller.dart';
 import 'streaming_quality_controller.dart';
 
@@ -15,9 +16,15 @@ class StreamingQualitySettingsSection extends ConsumerWidget {
 
   /// Whether a server the choice applies to is connected. Without one the card
   /// would change nothing, so it takes no space.
-  static bool isOffered(WidgetRef ref) => ref.watch(
-        subsonicSettingsControllerProvider.select((s) => s.isConnected),
-      );
+  static bool isOffered(WidgetRef ref) {
+    final bool subsonic = ref.watch(
+      subsonicSettingsControllerProvider.select((s) => s.isConnected),
+    );
+    final bool jellyfin = ref.watch(
+      jellyfinSettingsControllerProvider.select((s) => s.isConnected),
+    );
+    return subsonic || jellyfin;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

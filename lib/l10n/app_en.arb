@@ -349,7 +349,7 @@
   "settingsAudioLooking": "Looking for audio outputs…",
   "settingsAudioDevice": "Output device",
   "streamingQualityTitle": "Streaming quality",
-  "streamingQualityIntro": "For songs streamed from Navidrome or Subsonic, from the next song on. Downloads always keep the original. A server that can't convert a song plays the original.",
+  "streamingQualityIntro": "For songs streamed from Navidrome, Subsonic or Jellyfin, from the next song on. Downloads always keep the original. A server that can't convert a song plays the original.",
   "streamingQualityAutomatic": "Automatic",
   "streamingQualityAutomaticHint": "As good as your connection can play without stopping",
   "streamingQualityDataSaver": "Data Saver",

@@ -33,8 +33,8 @@ Android SAF `content://` documents, and remote streams all share one path:
 ## Streaming quality
 
 **Settings → Music & playback → Streaming quality** says how much data a streamed
-song may take. It shows up once Navidrome or another Subsonic server is
-connected; Jellyfin and Plex always play the original for now.
+song may take. It shows up once Navidrome or another Subsonic server, or
+Jellyfin, is connected; Plex always plays the original for now.
 
 | Choice | Asks the server for |
 | --- | --- |
@@ -56,11 +56,14 @@ Original, which is what it always played.
 - **The quality changes between songs**, never in the middle of one, except when
   a lost stream has to be opened again anyway.
 - **A song already smaller than the limit is not converted.**
-- **A converted song is only played once the server has it whole.** Before that
-  it has no length, can't be sought in, and starts over after a drop. The next
-  song is asked for while this one plays; the first can wait up to 12 seconds.
-- **A server that can't convert, or never says it is done, plays the original.**
-  Navidrome is the one this was tried on.
+- **Navidrome and other Subsonic servers** send a converted song only once they
+  have it whole. Before that it has no length, can't be sought in, and starts
+  over after a drop. The next song is asked for while this one plays; the first
+  can wait up to 12 seconds.
+- **Jellyfin** sends a converted song as HLS, in three-second pieces (AAC in
+  MPEG-TS), so it starts without waiting for the rest and can be sought in right
+  away. It is asked first whether the account may convert.
+- **A server that can't or may not convert plays the original.**
 - **Downloads and smart pre-cache always keep the original file**, and so does
   casting.
 - "Original" asks for the song without a limit, so a transcoding rule set for
@@ -288,7 +291,7 @@ behaviour is in [cast.md](cast.md).
   and finally surfaces a friendly error.
 - **Preload warms one track ahead.** Only the immediate next remote track's URL
   is warmed in memory; warming further ahead to *disk* is smart pre-cache's job.
-- **Direct play only on Jellyfin and Plex**, and no server-side transcoding
+- **Direct play only on Plex**, and no server-side transcoding
   fallback for exotic formats on any server.
 - **A slow connection still waits at each song.** The player reads the end of a
   converted (Ogg) song before it starts, about ten seconds at 64 to 200 kbps.

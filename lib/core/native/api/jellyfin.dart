@@ -420,6 +420,9 @@ enum JellyfinRead {
   playlistEntries,
   favoriteIds,
   createdPlaylistId,
+
+  /// The play session of a conversion the server agreed to, in `id`.
+  conversion,
   lyrics,
   mediaFolders,
   folder,
@@ -457,7 +460,7 @@ class JellyfinReply {
   /// another id.
   final List<Uint16List> ids;
 
-  /// A created playlist's id, as sent, in UTF-16 code units.
+  /// A created playlist's or a play session's id, as sent, in UTF-16 code units.
   final Uint16List? id;
   final List<JellyfinLyricLine>? lyrics;
 

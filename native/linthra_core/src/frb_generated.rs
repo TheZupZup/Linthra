@@ -21790,9 +21790,10 @@ impl SseDecode for crate::api::jellyfin::JellyfinRead {
             4 => crate::api::jellyfin::JellyfinRead::PlaylistEntries,
             5 => crate::api::jellyfin::JellyfinRead::FavoriteIds,
             6 => crate::api::jellyfin::JellyfinRead::CreatedPlaylistId,
-            7 => crate::api::jellyfin::JellyfinRead::Lyrics,
-            8 => crate::api::jellyfin::JellyfinRead::MediaFolders,
-            9 => crate::api::jellyfin::JellyfinRead::Folder,
+            7 => crate::api::jellyfin::JellyfinRead::Conversion,
+            8 => crate::api::jellyfin::JellyfinRead::Lyrics,
+            9 => crate::api::jellyfin::JellyfinRead::MediaFolders,
+            10 => crate::api::jellyfin::JellyfinRead::Folder,
             _ => unreachable!("Invalid variant for JellyfinRead: {}", inner),
         };
     }
@@ -30246,9 +30247,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::jellyfin::JellyfinRead {
             Self::PlaylistEntries => 4.into_dart(),
             Self::FavoriteIds => 5.into_dart(),
             Self::CreatedPlaylistId => 6.into_dart(),
-            Self::Lyrics => 7.into_dart(),
-            Self::MediaFolders => 8.into_dart(),
-            Self::Folder => 9.into_dart(),
+            Self::Conversion => 7.into_dart(),
+            Self::Lyrics => 8.into_dart(),
+            Self::MediaFolders => 9.into_dart(),
+            Self::Folder => 10.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -35959,9 +35961,10 @@ impl SseEncode for crate::api::jellyfin::JellyfinRead {
                 crate::api::jellyfin::JellyfinRead::PlaylistEntries => 4,
                 crate::api::jellyfin::JellyfinRead::FavoriteIds => 5,
                 crate::api::jellyfin::JellyfinRead::CreatedPlaylistId => 6,
-                crate::api::jellyfin::JellyfinRead::Lyrics => 7,
-                crate::api::jellyfin::JellyfinRead::MediaFolders => 8,
-                crate::api::jellyfin::JellyfinRead::Folder => 9,
+                crate::api::jellyfin::JellyfinRead::Conversion => 7,
+                crate::api::jellyfin::JellyfinRead::Lyrics => 8,
+                crate::api::jellyfin::JellyfinRead::MediaFolders => 9,
+                crate::api::jellyfin::JellyfinRead::Folder => 10,
                 _ => {
                     unimplemented!("");
                 }

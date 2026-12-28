@@ -66,6 +66,24 @@ abstract interface class JellyfinClient {
   /// thrown error.
   Future<JellyfinStreamProbe> probeStream(Uri url);
 
+  /// [probeStream], reading on for a moment to time the connection:
+  /// [onProgress] hears how many bytes had come in how long after the request.
+  /// Reads at most 256 KB, for at most about two seconds.
+  Future<JellyfinStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  );
+
+  /// Asks the server to have [itemId] converted down to [maxKbps] for the
+  /// signed-in user. Answers the play session the conversion runs under, or
+  /// null when the server or the account's rights don't allow it. Throws a
+  /// [JellyfinException] on failure.
+  Future<String?> openConversion(
+    JellyfinSession session,
+    String itemId, {
+    required int maxKbps,
+  });
+
   /// Fetches lyrics for the audio item [itemId], or `null` when the server has
   /// none (a 404 - a normal outcome, not an error). Throws a [JellyfinException]
   /// for transport or auth failures.

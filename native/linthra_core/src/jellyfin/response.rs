@@ -196,6 +196,20 @@ pub fn created_id(root: &Value) -> Option<String> {
     }
 }
 
+/// The play session `POST /Items/<id>/PlaybackInfo` opened to convert a song,
+/// or none when the server won't: it can't, or the account may not.
+pub fn conversion(root: &Value) -> Option<String> {
+    let Value::Array(sources) = root.get("MediaSources")? else {
+        return None;
+    };
+    let source = sources.first()?;
+    if source.get("SupportsTranscoding")? != &Value::Bool(true) {
+        return None;
+    }
+    let id = root.get("PlaySessionId")?.as_str()?;
+    (!id.is_empty()).then(|| id.to_owned())
+}
+
 /// A lyric line: its text as sent, and when it starts in microseconds for a
 /// timed one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -411,5 +425,28 @@ mod tests {
         ));
         assert_eq!(folders.len(), 2);
         assert_eq!(tracks.len(), 1);
+    }
+
+    #[test]
+    fn a_conversion_needs_the_servers_word_and_a_session() {
+        let read = |body: &str| conversion(&root(body));
+        assert_eq!(
+            read(r#"{"MediaSources":[{"SupportsTranscoding":true}],"PlaySessionId":"p1"}"#),
+            Some("p1".to_string())
+        );
+        for refused in [
+            // An account that may not convert.
+            r#"{"MediaSources":[{"SupportsTranscoding":false}],"PlaySessionId":"p1"}"#,
+            r#"{"MediaSources":[{"SupportsTranscoding":"true"}],"PlaySessionId":"p1"}"#,
+            r#"{"MediaSources":[{}],"PlaySessionId":"p1"}"#,
+            r#"{"MediaSources":[],"PlaySessionId":"p1","ErrorCode":"NoCompatibleStream"}"#,
+            r#"{"MediaSources":{},"PlaySessionId":"p1"}"#,
+            r#"{"MediaSources":[{"SupportsTranscoding":true}],"PlaySessionId":""}"#,
+            r#"{"MediaSources":[{"SupportsTranscoding":true}],"PlaySessionId":7}"#,
+            r#"{"MediaSources":[{"SupportsTranscoding":true}]}"#,
+            "{}",
+        ] {
+            assert_eq!(read(refused), None, "{refused}");
+        }
     }
 }

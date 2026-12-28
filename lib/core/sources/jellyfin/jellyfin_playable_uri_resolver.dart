@@ -2,6 +2,7 @@ import '../../models/playback_failure.dart';
 import '../../models/playback_source.dart';
 import '../../models/track.dart';
 import '../../services/playable_uri_resolver.dart';
+import '../../services/stream_quality_service.dart';
 import 'jellyfin_exception.dart';
 import 'jellyfin_stream_source.dart';
 import 'jellyfin_track_mapper.dart';
@@ -20,10 +21,13 @@ import 'jellyfin_track_mapper.dart';
 /// is reflected without rebuilding the controller; the resolver depends only on
 /// the narrow [JellyfinStreamSource], never on Riverpod or HTTP.
 class JellyfinPlayableUriResolver implements PlayableUriResolver {
-  const JellyfinPlayableUriResolver(this._source);
+  const JellyfinPlayableUriResolver(this._source, {this.quality});
 
   /// Supplies the current signed-in source, or `null` when not connected.
   final JellyfinStreamSource? Function() _source;
+
+  /// Picks how much data each song may take. Null always plays the original.
+  final StreamQualityService? quality;
 
   @override
   bool handles(Track track) =>
@@ -44,24 +48,39 @@ class JellyfinPlayableUriResolver implements PlayableUriResolver {
     // URL. Both can throw a typed [JellyfinException], which becomes a
     // precise, secret-free message rather than the engine's opaque "couldn't
     // play".
-    final Uri? uri;
+    final AdaptiveStream? stream;
     try {
-      uri = await sessionCheckedWhileMinting(
+      stream = await sessionCheckedWhileMinting(
         source.verifyReachable,
-        () => source.resolvePlayableUri(track),
+        () => _mint(source, track),
       );
     } on JellyfinException catch (error) {
       throw _mapFailure(error);
     }
 
-    if (uri == null) {
+    if (stream == null) {
       throw const PlaybackResolutionException(
         "Couldn't stream this track.",
         reason: PlaybackFailureReason.cantStream,
         kind: PlaybackResolutionErrorKind.streamUnavailable,
       );
     }
-    return ResolvedPlayable(uri, PlaybackSource.streamingDirect);
+    return ResolvedPlayable(
+      stream.uri,
+      PlaybackSource.streamingDirect,
+      stream: stream.stream,
+      provisional: stream.provisional,
+    );
+  }
+
+  Future<AdaptiveStream?> _mint(
+      JellyfinStreamSource source, Track track) async {
+    final StreamQualityService? quality = this.quality;
+    if (quality != null && source is AdaptiveStreamSource) {
+      return (source as AdaptiveStreamSource).resolveStream(track, quality);
+    }
+    final Uri? uri = await source.resolvePlayableUri(track);
+    return uri == null ? null : AdaptiveStream(uri);
   }
 
   /// Maps a Jellyfin failure (from the session check or the stream probe) to a

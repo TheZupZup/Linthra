@@ -138,7 +138,10 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
 
   return RoutingPlayableUriResolver(<PlayableUriResolver>[
     reachabilityAware(
-      JellyfinPlayableUriResolver(() => ref.read(jellyfinMusicSourceProvider)),
+      JellyfinPlayableUriResolver(
+        () => ref.read(jellyfinMusicSourceProvider),
+        quality: ref.read(streamQualityServiceProvider),
+      ),
       () => _jellyfinSignInKey(ref),
       serverUrl: () => ref.read(jellyfinMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(jellyfinMusicSourceProvider)?.session,
