@@ -5,6 +5,12 @@
 // stalled after the listener resumed it from a pause, or after a paused seek,
 // was never watched, so an engine that never raises an error left the player
 // on "Buffering…" for good, with the media session still reporting playing.
+// A track's first wait after its source opened, and the open and the move to
+// its start before it, are bounded the same way.
+//
+// A stream that is only slow is told from a dead one by the audio still
+// arriving, and is left to fill.
+//
 // Driven on the real 30 s bound, in fake time.
 import 'dart:async';
 
@@ -23,6 +29,17 @@ class _SilentPlayer extends Fake implements AudioPlayer {
   final List<String> setUrlCalls = <String>[];
   int playCalls = 0;
 
+  /// How far the source is buffered, as the engine reports it.
+  final StreamController<PlaybackEvent> events =
+      StreamController<PlaybackEvent>.broadcast(sync: true);
+
+  void buffered(Duration position) =>
+      events.add(PlaybackEvent(bufferedPosition: position));
+
+  /// Whether an open, or a seek, is never answered.
+  bool opensHang = false;
+  bool seeksHang = false;
+
   @override
   Stream<PlayerState> get playerStateStream =>
       const Stream<PlayerState>.empty();
@@ -31,8 +48,7 @@ class _SilentPlayer extends Fake implements AudioPlayer {
   @override
   Stream<Duration?> get durationStream => const Stream<Duration?>.empty();
   @override
-  Stream<PlaybackEvent> get playbackEventStream =>
-      const Stream<PlaybackEvent>.empty();
+  Stream<PlaybackEvent> get playbackEventStream => events.stream;
 
   @override
   Future<Duration?> setUrl(
@@ -43,6 +59,7 @@ class _SilentPlayer extends Fake implements AudioPlayer {
     dynamic tag,
   }) async {
     setUrlCalls.add(url);
+    if (opensHang) return Completer<Duration?>().future;
     return const Duration(minutes: 3);
   }
 
@@ -55,7 +72,8 @@ class _SilentPlayer extends Fake implements AudioPlayer {
   @override
   Future<void> stop() async {}
   @override
-  Future<void> seek(Duration? position, {int? index}) async {}
+  Future<void> seek(Duration? position, {int? index}) =>
+      seeksHang ? Completer<void>().future : Future<void>.value();
   @override
   Future<void> dispose() async {}
 }
@@ -168,10 +186,8 @@ void main() {
         reason: '"Buffering…" (reported as playing) for good');
   });
 
-  testWidgets('the first load of a track is still left to its own timeout',
+  testWidgets('a source that opens but never fills is bounded too',
       (WidgetTester tester) async {
-    // Buffering before the track has ever played is the load, not a stall:
-    // the watchdog stays out of it.
     final _SilentPlayer player = _SilentPlayer();
     final _Resolver resolver = _Resolver();
     final JustAudioPlaybackController controller = JustAudioPlaybackController(
@@ -184,7 +200,82 @@ void main() {
 
     final int resolves = resolver.calls.length;
     await _dispose(tester, controller);
-    expect(resolves, 1);
+    expect(resolves, 2);
+  });
+
+  testWidgets('a slow stream is left to fill, for a while',
+      (WidgetTester tester) async {
+    final _SilentPlayer player = _SilentPlayer();
+    final _Resolver resolver = _Resolver();
+    final JustAudioPlaybackController controller = JustAudioPlaybackController(
+      player: player,
+      resolver: resolver,
+    )..streamRetryBackoff = Duration.zero;
+    await controller.playTracks(<Track>[_song]);
+    controller.handleEngineState(PlayerState(true, ProcessingState.ready));
+    player.buffered(const Duration(seconds: 60));
+    controller.handleEngineState(PlayerState(true, ProcessingState.buffering));
+
+    // A second of audio every half minute: slow, but not dead.
+    for (int second = 61; second <= 63; second++) {
+      player.buffered(Duration(seconds: second));
+      await tester.pump(watchdog);
+      expect(resolver.calls, hasLength(1), reason: 'cut off at $second s');
+    }
+    expect(controller.state.status, PlaybackStatus.buffering);
+    // It never gets anywhere, so in the end it is reconnected.
+    player.buffered(const Duration(seconds: 64));
+    await tester.pump(watchdog);
+    await tester.pump();
+
+    final int resolves = resolver.calls.length;
+    await _dispose(tester, controller);
+    expect(resolves, 2);
+  });
+
+  testWidgets('an open the engine never answers is bounded',
+      (WidgetTester tester) async {
+    final _SilentPlayer player = _SilentPlayer()..opensHang = true;
+    final JustAudioPlaybackController controller = JustAudioPlaybackController(
+      player: player,
+      resolver: _Resolver(),
+    );
+    unawaited(controller.playTracks(<Track>[_song]));
+    await tester.pump();
+    expect(player.setUrlCalls, hasLength(1));
+    expect(controller.state.status, PlaybackStatus.loading);
+
+    // Audio still arriving buys it another look, silence doesn't.
+    player.buffered(Duration.zero);
+    player.buffered(const Duration(seconds: 1));
+    await tester.pump(watchdog);
+    expect(controller.state.status, PlaybackStatus.loading);
+    await tester.pump(watchdog);
+    await tester.pump();
+
+    final PlaybackStatus status = controller.state.status;
+    await _dispose(tester, controller);
+    expect(status, PlaybackStatus.error);
+  });
+
+  testWidgets('so is a move to where the track should start',
+      (WidgetTester tester) async {
+    final _SilentPlayer player = _SilentPlayer();
+    final JustAudioPlaybackController controller = JustAudioPlaybackController(
+      player: player,
+      resolver: _Resolver(),
+    );
+    player.seeksHang = true;
+    unawaited(controller.playTracks(<Track>[_song]));
+    unawaited(controller.seek(const Duration(minutes: 2)));
+    await tester.pump();
+    expect(player.playCalls, 0);
+    await tester.pump(watchdog);
+    await tester.pump();
+
+    final PlaybackStatus status = controller.state.status;
+    await _dispose(tester, controller);
+    expect(status, PlaybackStatus.error);
   });
 
   testWidgets('control: the same stall straight from playing IS bounded',

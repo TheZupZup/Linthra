@@ -15,6 +15,8 @@ abstract class PlayerDesk implements RustOpaqueInterface {
 
   List<PdStep> allowSkip({required bool allowed});
 
+  void buffers({required PlatformInt64 bufferedUs});
+
   List<PdStep> cancelSkip();
 
   List<PdStep> copyFailed({required PlatformInt64 generation});
@@ -82,6 +84,8 @@ abstract class PlayerDesk implements RustOpaqueInterface {
 
   List<PdStep> openFailed({required PlatformInt64 generation});
 
+  bool openWaits({required PlatformInt64 attempt});
+
   void opened({required PlatformInt64 attempt});
 
   bool owns({required PlatformInt64 generation});
@@ -145,7 +149,7 @@ abstract class PlayerDesk implements RustOpaqueInterface {
 
   void sleepRecoveryEnds();
 
-  bool stalled();
+  PdStall stallDue();
 
   PlatformInt64 startBegins({required PlatformInt64 generation});
 
@@ -371,6 +375,14 @@ enum PdRepeat {
   off,
   all,
   one,
+  ;
+}
+
+/// See `player_desk::Stall`.
+enum PdStall {
+  over,
+  wait,
+  dead,
   ;
 }
 
