@@ -168,7 +168,10 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
     // resolves to a friendly "not signed in" rather than falling through
     // as unplayable.
     reachabilityAware(
-      PlexPlayableUriResolver(() => ref.read(plexMusicSourceProvider)),
+      PlexPlayableUriResolver(
+        () => ref.read(plexMusicSourceProvider),
+        quality: ref.read(streamQualityServiceProvider),
+      ),
       () => _plexAccountKey(ref),
       serverUrl: () => ref.read(plexMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(plexMusicSourceProvider)?.session,

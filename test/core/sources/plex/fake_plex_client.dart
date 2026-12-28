@@ -149,6 +149,34 @@ class FakePlexClient implements PlexClient {
     return lyrics;
   }
 
+  /// What a timed read of a song brings in, in milliseconds and bytes.
+  Map<int, int> measureBytes = const <int, int>{};
+  Uri? lastTimedUrl;
+
+  @override
+  Future<void> timeStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    lastTimedUrl = url;
+    measureBytes.forEach(onProgress);
+  }
+
+  /// What [openConversion] answers.
+  Future<Uri?> Function(int maxKbps)? conversion;
+  final List<int> conversionsAsked = <int>[];
+
+  @override
+  Future<Uri?> openConversion({
+    required String baseUrl,
+    required String token,
+    required String ratingKey,
+    required int maxKbps,
+  }) async {
+    conversionsAsked.add(maxKbps);
+    return conversion?.call(maxKbps);
+  }
+
   @override
   Future<void> reportTimeline({
     required String baseUrl,

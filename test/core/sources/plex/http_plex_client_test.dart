@@ -467,7 +467,7 @@ void main() {
 
       expect(captured!.url.path, '/library/metadata/123');
       expect(item.ratingKey, '123');
-      expect(item.firstPartKey, '/library/parts/12345/167/file.flac');
+      expect(item.firstPart?.key, '/library/parts/12345/167/file.flac');
     });
 
     test('maps a 404 to notFound', () async {
@@ -1085,6 +1085,80 @@ void main() {
           PlexErrorKind.notPlex,
         )),
       );
+    });
+  });
+
+  group('openConversion', () {
+    late List<String> asked;
+    late int agreed;
+    late int started;
+
+    setUp(() {
+      asked = <String>[];
+      agreed = 1001;
+      started = 200;
+    });
+
+    HttpPlexClient server() => _client(MockClient((http.Request r) async {
+          final String what = r.url.pathSegments.last;
+          asked.add(what);
+          return switch (what) {
+            'decision' => _json(<String, dynamic>{
+                'MediaContainer': <String, dynamic>{
+                  'generalDecisionCode': agreed,
+                },
+              }),
+            'index.m3u8' => http.Response('', started),
+            _ => http.Response('#EXTM3U', 200),
+          };
+        }));
+
+    Future<Uri?> open(HttpPlexClient client, String song) =>
+        client.openConversion(
+          baseUrl: _base,
+          token: _token,
+          ratingKey: song,
+          maxKbps: 64,
+        );
+
+    test('answers the playlist, a new session each time', () async {
+      final HttpPlexClient client = server();
+      final Uri one = (await open(client, '3'))!;
+      final Uri two = (await open(client, '3'))!;
+      expect(one.path, '/music/:/transcode/universal/start.m3u8');
+      expect(one.queryParameters['musicBitrate'], '64');
+      expect(one.queryParameters['path'], '/library/metadata/3');
+      expect(one.queryParameters['X-Plex-Token'], _token);
+      expect(one.queryParameters['session'],
+          isNot(two.queryParameters['session']));
+    });
+
+    test('starts only the first conversion itself', () async {
+      // The server ends the account's last conversion when another starts, and
+      // the next song is prepared while this one plays.
+      final HttpPlexClient client = server();
+      await Future.wait(<Future<Uri?>>[open(client, '3'), open(client, '4')]);
+      await open(client, '5');
+      expect(asked.where((String a) => a == 'index.m3u8'), hasLength(1));
+      expect(asked.where((String a) => a == 'decision'), hasLength(3));
+    });
+
+    test('is null for a server that refuses', () async {
+      agreed = 2000;
+      expect(await open(server(), '3'), isNull);
+      expect(asked, <String>['decision']);
+    });
+
+    test('is null while the server agrees but fails, and tries again',
+        () async {
+      started = 500;
+      final HttpPlexClient client = server();
+      expect(
+        await Future.wait(<Future<Uri?>>[open(client, '3'), open(client, '4')]),
+        <Uri?>[null, null],
+      );
+      started = 200;
+      expect(await open(client, '5'), isNotNull);
     });
   });
 }

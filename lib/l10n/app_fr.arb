@@ -144,7 +144,7 @@
   "settingsAudioLooking": "Recherche des sorties audio…",
   "settingsAudioDevice": "Périphérique de sortie",
   "streamingQualityTitle": "Qualité du streaming",
-  "streamingQualityIntro": "Pour les titres lus depuis Navidrome, Subsonic ou Jellyfin, à partir du prochain titre. Les téléchargements gardent toujours l’original. Si le serveur ne peut pas convertir un titre, l’original est lu.",
+  "streamingQualityIntro": "Pour les titres lus depuis un serveur, à partir du prochain titre. Les téléchargements gardent toujours l’original. Si le serveur ne peut pas convertir un titre, l’original est lu.",
   "streamingQualityAutomatic": "Automatique",
   "streamingQualityAutomaticHint": "La meilleure que votre connexion peut lire sans coupure",
   "streamingQualityDataSaver": "Économie de données",

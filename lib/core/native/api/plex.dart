@@ -64,6 +64,20 @@ PlexAddress? plexCoverArt({required String thumbPath, PlatformInt64? size}) =>
     LinthraBridge.instance.api
         .crateApiPlexPlexCoverArt(thumbPath: thumbPath, size: size);
 
+/// None on a panic: the original is played.
+PlexConversion? plexConversion(
+        {required String ratingKey,
+        required String session,
+        required String clientIdentifier,
+        required String product,
+        required int maxKbps}) =>
+    LinthraBridge.instance.api.crateApiPlexPlexConversion(
+        ratingKey: ratingKey,
+        session: session,
+        clientIdentifier: clientIdentifier,
+        product: product,
+        maxKbps: maxKbps);
+
 /// A part's query asking for the file as a download; `query` none when the
 /// part's URL has no `?`. A panic gets the download parameter alone.
 String plexDownloadQuery({String? query}) =>
@@ -303,6 +317,39 @@ class PlexContainerRead {
           offset == other.offset &&
           directories == other.directories &&
           metadata == other.metadata;
+}
+
+/// Where a song converted down to `max_kbps` is asked for (see
+/// `plex::request::Conversion`).
+class PlexConversion {
+  final String decisionPath;
+  final String startPath;
+  final String indexPath;
+  final String query;
+
+  const PlexConversion({
+    required this.decisionPath,
+    required this.startPath,
+    required this.indexPath,
+    required this.query,
+  });
+
+  @override
+  int get hashCode =>
+      decisionPath.hashCode ^
+      startPath.hashCode ^
+      indexPath.hashCode ^
+      query.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlexConversion &&
+          runtimeType == other.runtimeType &&
+          decisionPath == other.decisionPath &&
+          startPath == other.startPath &&
+          indexPath == other.indexPath &&
+          query == other.query;
 }
 
 class PlexDirectoryRead {
@@ -582,15 +629,18 @@ class PlexPartRead {
   final Uint16List key;
   final Uint16List? container;
   final PlatformInt64? duration;
+  final PlatformInt64? size;
 
   const PlexPartRead({
     required this.key,
     this.container,
     this.duration,
+    this.size,
   });
 
   @override
-  int get hashCode => key.hashCode ^ container.hashCode ^ duration.hashCode;
+  int get hashCode =>
+      key.hashCode ^ container.hashCode ^ duration.hashCode ^ size.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -599,13 +649,17 @@ class PlexPartRead {
           runtimeType == other.runtimeType &&
           key == other.key &&
           container == other.container &&
-          duration == other.duration;
+          duration == other.duration &&
+          size == other.size;
 }
 
 /// What else can be read out of a Plex or plex.tv answer.
 enum PlexRead {
   identity,
   lyricStream,
+
+  /// Whether the server agrees to convert a song.
+  conversion,
   pin,
   authToken,
   resources,
@@ -628,6 +682,7 @@ class PlexReply {
   /// A lyric stream's key and format.
   final Uint16List? streamKey;
   final Uint16List? streamFormat;
+  final bool converts;
 
   /// A PIN: its id, code and lifetime.
   final PlatformInt64? pinId;
@@ -646,6 +701,7 @@ class PlexReply {
     this.version,
     this.streamKey,
     this.streamFormat,
+    required this.converts,
     this.pinId,
     this.pinCode,
     this.pinExpiresIn,
@@ -662,6 +718,7 @@ class PlexReply {
       version.hashCode ^
       streamKey.hashCode ^
       streamFormat.hashCode ^
+      converts.hashCode ^
       pinId.hashCode ^
       pinCode.hashCode ^
       pinExpiresIn.hashCode ^
@@ -680,6 +737,7 @@ class PlexReply {
           version == other.version &&
           streamKey == other.streamKey &&
           streamFormat == other.streamFormat &&
+          converts == other.converts &&
           pinId == other.pinId &&
           pinCode == other.pinCode &&
           pinExpiresIn == other.pinExpiresIn &&

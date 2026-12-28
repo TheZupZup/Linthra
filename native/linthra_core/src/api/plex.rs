@@ -33,6 +33,7 @@ pub struct PlexPartRead {
     pub key: Vec<u16>,
     pub container: Option<Vec<u16>>,
     pub duration: Option<i64>,
+    pub size: Option<i64>,
 }
 
 pub struct PlexMediaRead {
@@ -126,6 +127,7 @@ fn container(body: &[u8]) -> Option<PlexContainerRead> {
                                 key: utf16(&p.key),
                                 container: opt16(p.container),
                                 duration: p.duration,
+                                size: p.size,
                             })
                             .collect(),
                     })
@@ -139,6 +141,8 @@ fn container(body: &[u8]) -> Option<PlexContainerRead> {
 pub enum PlexRead {
     Identity,
     LyricStream,
+    /// Whether the server agrees to convert a song.
+    Conversion,
     Pin,
     AuthToken,
     Resources,
@@ -183,6 +187,7 @@ pub struct PlexReply {
     /// A lyric stream's key and format.
     pub stream_key: Option<Vec<u16>>,
     pub stream_format: Option<Vec<u16>>,
+    pub converts: bool,
     /// A PIN: its id, code and lifetime.
     pub pin_id: Option<i64>,
     pub pin_code: Option<Vec<u16>>,
@@ -202,6 +207,7 @@ pub fn read_plex(body: Vec<u8>, what: PlexRead) -> PlexReply {
         version: None,
         stream_key: None,
         stream_format: None,
+        converts: false,
         pin_id: None,
         pin_code: None,
         pin_expires_in: None,
@@ -237,6 +243,7 @@ fn fill(reply: &mut PlexReply, root: &crate::subsonic::json::Value, what: PlexRe
                 reply.stream_format = opt16(format);
             }
         }
+        PlexRead::Conversion => reply.converts = response::converts(root),
         PlexRead::Pin => {
             if let Some((id, code, expires_in)) = response::pin(root) {
                 reply.pin_id = Some(id);
@@ -508,6 +515,44 @@ pub fn plex_timeline_query(
 pub fn plex_cover_art(thumb_path: String, size: Option<i64>) -> Option<PlexAddress> {
     crate::ffi::fail_safe(
         || request::cover_art(&thumb_path, size).map(|(path, query)| PlexAddress { path, query }),
+        || None,
+    )
+}
+
+/// Where a song converted down to `max_kbps` is asked for (see
+/// `plex::request::Conversion`).
+pub struct PlexConversion {
+    pub decision_path: String,
+    pub start_path: String,
+    pub index_path: String,
+    pub query: String,
+}
+
+/// None on a panic: the original is played.
+#[frb(sync)]
+pub fn plex_conversion(
+    rating_key: String,
+    session: String,
+    client_identifier: String,
+    product: String,
+    max_kbps: u32,
+) -> Option<PlexConversion> {
+    crate::ffi::fail_safe(
+        || {
+            let c = request::conversion(
+                &rating_key,
+                &session,
+                &client_identifier,
+                &product,
+                max_kbps,
+            );
+            Some(PlexConversion {
+                decision_path: c.decision,
+                start_path: c.start,
+                index_path: c.index,
+                query: c.query,
+            })
+        },
         || None,
     )
 }

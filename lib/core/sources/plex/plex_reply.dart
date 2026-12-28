@@ -81,6 +81,7 @@ PlexMetadata _metadata(rust.PlexMetadataRead m) => PlexMetadata(
                   key: _text(p.key),
                   container: _optText(p.container),
                   duration: p.duration,
+                  size: p.size,
                 ),
             ],
           ),

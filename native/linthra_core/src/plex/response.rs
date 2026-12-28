@@ -98,6 +98,8 @@ pub struct Part {
     pub key: String,
     pub container: Option<String>,
     pub duration: Option<i64>,
+    /// The file's bytes.
+    pub size: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -183,12 +185,23 @@ fn metadata(m: &Value) -> Option<Metadata> {
                             key: non_empty_string(p.get("key"))?,
                             container: string(p.get("container")),
                             duration: int(p.get("duration")),
+                            size: int(p.get("size")).filter(|s| *s > 0),
                         })
                     })
                     .collect(),
             })
             .collect(),
     })
+}
+
+/// Whether the server agrees to convert a song: its answer to
+/// `/music/:/transcode/universal/decision`. Its codes from 1000 up to 2000
+/// are the ones that let it play; as the file itself was ruled out, that is a
+/// conversion.
+pub fn converts(root: &Value) -> bool {
+    media_container(root)
+        .and_then(|c| int(c.get("generalDecisionCode")))
+        .is_some_and(|code| (1000..2000).contains(&code))
 }
 
 /// Plex's `streamType` for a lyric stream.
@@ -445,5 +458,17 @@ mod tests {
         assert_eq!(m.rating_key, "1e+21");
         assert_eq!(m.title.as_deref(), Some("2.0"));
         assert_eq!(m.duration, None);
+    }
+
+    #[test]
+    fn a_conversion_takes_a_code_that_lets_it_play() {
+        let read = |body: &str| converts(&parse(body.as_bytes()).unwrap());
+        assert!(read(r#"{"MediaContainer":{"generalDecisionCode":1001}}"#));
+        assert!(!read(
+            r#"{"MediaContainer":{"generalDecisionCode":2000,"generalDecisionText":"Neither direct play nor conversion is available."}}"#
+        ));
+        assert!(!read(r#"{"MediaContainer":{"generalDecisionCode":4005}}"#));
+        assert!(!read(r#"{"MediaContainer":{}}"#));
+        assert!(!read(r#"{"generalDecisionCode":1001}"#));
     }
 }

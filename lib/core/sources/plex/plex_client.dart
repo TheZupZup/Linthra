@@ -150,6 +150,24 @@ abstract interface class PlexClient {
     required String ratingKey,
   });
 
+  /// Reads the start of the stream at [url] to time the connection:
+  /// [onProgress] hears how many bytes had come in how long after the request.
+  /// At most 256 KB, for at most about two seconds.
+  Future<void> timeStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  );
+
+  /// The stream of the track [ratingKey] converted down to [maxKbps], or null
+  /// when the server can't or won't convert it. The URL carries the [token].
+  /// Throws a [PlexException] on failure.
+  Future<Uri?> openConversion({
+    required String baseUrl,
+    required String token,
+    required String ratingKey,
+    required int maxKbps,
+  });
+
   /// Reports playback of one item to `GET /:/timeline`, which is what makes
   /// this client appear in - and update or leave - the server's Now Playing
   /// dashboard. [time] is the playback position; [duration] the item length

@@ -33,8 +33,7 @@ Android SAF `content://` documents, and remote streams all share one path:
 ## Streaming quality
 
 **Settings → Music & playback → Streaming quality** says how much data a streamed
-song may take. It shows up once Navidrome or another Subsonic server, or
-Jellyfin, is connected; Plex always plays the original for now.
+song may take. It shows up once a server is connected.
 
 | Choice | Asks the server for |
 | --- | --- |
@@ -60,9 +59,9 @@ Original, which is what it always played.
   have it whole. Before that it has no length, can't be sought in, and starts
   over after a drop. The next song is asked for while this one plays; the first
   can wait up to 12 seconds.
-- **Jellyfin** sends a converted song as HLS, in three-second pieces (AAC in
-  MPEG-TS), so it starts without waiting for the rest and can be sought in right
-  away. It is asked first whether the account may convert.
+- **Jellyfin and Plex** send a converted song as HLS, in three-second pieces (AAC
+  in MPEG-TS), so it starts without waiting for the rest and can be sought in
+  right away. The server is asked first whether it would.
 - **A server that can't or may not convert plays the original.**
 - **Downloads and smart pre-cache always keep the original file**, and so does
   casting.
@@ -291,8 +290,8 @@ behaviour is in [cast.md](cast.md).
   and finally surfaces a friendly error.
 - **Preload warms one track ahead.** Only the immediate next remote track's URL
   is warmed in memory; warming further ahead to *disk* is smart pre-cache's job.
-- **Direct play only on Plex**, and no server-side transcoding
-  fallback for exotic formats on any server.
+- **No server-side transcoding for exotic formats**: songs are only converted for
+  a lower bitrate.
 - **A slow connection still waits at each song.** The player reads the end of a
   converted (Ogg) song before it starts, about ten seconds at 64 to 200 kbps.
 - **On-device files can't be cast** yet.

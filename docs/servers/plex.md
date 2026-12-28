@@ -34,7 +34,8 @@ streaming first and deferred the rest:
   fallback.
 - Discover and let the user **select** which music libraries (sections) to use.
 - List artists, albums, and tracks.
-- **Stream** tracks - **direct play only** (no server-side transcoding).
+- **Stream** tracks - **direct play only**. Songs converted to a lower
+  bitrate came later, see [Converted streams](#converted-streams).
 - Load cover art.
 - **No writes to the server.**
 
@@ -77,12 +78,28 @@ All endpoints are relative to the chosen server base URL.
 - **Pagination:** large libraries page via `X-Plex-Container-Start` /
   `X-Plex-Container-Size` (header or query); `MediaContainer.totalSize` reports
   the total. Reuse the paged-walk shape Subsonic already uses for album lists.
-- **Direct play only:** the transcoder (`/music/:/transcode/universal`) is
-  explicitly out of scope for phase 1. A sizing photo transcoder
+- The music transcoder is [below](#converted-streams). A sizing photo transcoder
   (`/photo/:/transcode?url=…&width=…&height=…`) exists for art but is optional.
 - **Two-step play resolution:** because the Part `key` differs from the
   `ratingKey`, a track's playable URL needs a `GET /library/metadata/{ratingKey}`
   lookup at play time (see [MusicSource mapping](#musicsource-mapping)).
+
+### Converted streams
+
+With a [streaming quality](../features/streaming.md#streaming-quality) below the
+original, a song is asked for through `/music/:/transcode/universal` as HLS (AAC
+in MPEG-TS, `musicBitrate`, `secondsPerSegment=3`). Seen on Plex Media Server
+1.43:
+
+- `decision` has to be asked before `start.m3u8`, which answers 400 without it.
+- The platform must be one the server has a profile for (`Generic`), extended
+  with `X-Plex-Client-Profile-Extra`.
+- The conversion starts when the session's `index.m3u8` is read, and **reading it
+  ends the account's previous conversion**. So the next song is only decided on
+  while this one plays, and the player starts it.
+- A server can agree and then fail for lack of an encoder (it downloads its AAC
+  one). The first song is therefore tried before it is handed to the player, and
+  a server that fails plays the original.
 
 ## Authentication
 
@@ -419,9 +436,8 @@ token-free, and the reporter swallows every failure kind.
   a plain typed URL. → The PIN flow now probes the plex.tv-advertised
   connections in order (relay kept as the last resort, since it is
   bandwidth-capped); the manual flow still takes a typed URL.
-- **Direct-play codec fit.** Without the transcoder, a Part may be a codec the
-  device can't decode. → Phase 1 is direct-play only; transcoding is a later
-  capability.
+- **Direct-play codec fit.** A Part may be a codec the device can't decode. The
+  transcoder is only used for a lower bitrate, not for this.
 - **Library selection (new UX).** Jellyfin/Subsonic sync the whole server; Plex
   needs a section-picker, a small new surface to design and test.
 

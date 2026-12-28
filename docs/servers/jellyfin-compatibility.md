@@ -110,6 +110,8 @@ between call sites and the full surface is auditable here.
 | Lyrics | `GET /Audio/{itemId}/Lyrics` | 404 = "no lyrics", a normal outcome. |
 | Cover art | `GET /Items/{itemId}/Images/Primary` | **Token-free**; safe to cache/persist. |
 | Direct stream | `GET /Audio/{itemId}/stream?static=true&ApiKey=…&UserId=…&DeviceId=…` | `static=true` serves the original file (no transcode). Token in the `ApiKey` query (see Authentication). |
+| May convert | `POST /Items/{itemId}/PlaybackInfo?UserId=…` | Whether the account may have the song at a lower bitrate; answers the play session. The HLS endpoint itself doesn't check that right. |
+| Converted stream | `GET /Audio/{itemId}/main.m3u8?AudioCodec=aac&AudioBitRate=…&SegmentContainer=ts&PlaySessionId=…&ApiKey=…` | HLS, three-second pieces. MPEG-TS because libmpv hangs after a seek in fragmented MP4. The progressive `/stream.<ext>` can't be sought in, even once converted. |
 | Download | `GET /Items/{itemId}/Download?ApiKey=…` | Original file for the offline cache. Token in the `ApiKey` query. |
 | Report playback start | `POST /Sessions/Playing` | Body `{ItemId, PositionTicks, …}`; shows Linthra on the dashboard. Best-effort. |
 | Report playback progress | `POST /Sessions/Playing/Progress` | Throttled heartbeat; `IsPaused` carries pause/resume. Best-effort. |

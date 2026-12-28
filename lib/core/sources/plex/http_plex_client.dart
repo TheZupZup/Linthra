@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +9,7 @@ import '../../models/lyrics.dart';
 import '../../native/api/plex.dart' as rust;
 import '../../native/linthra_bridge.dart';
 import '../../services/sync_traffic.dart';
+import '../stream_reading.dart';
 import 'plex_api.dart';
 import 'plex_client.dart';
 import 'plex_endpoints.dart';
@@ -243,6 +245,93 @@ class HttpPlexClient implements PlexClient {
   }
 
   @override
+  Future<void> timeStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    final Stopwatch watch = Stopwatch()..start();
+    final http.StreamedResponse response = await _send(
+      () => _client.send(
+        http.Request('GET', url)
+          ..headers.addAll(const <String, String>{
+            'Accept': '*/*',
+            'Range': timedReadRange,
+          }),
+      ),
+    );
+    await timeStreamRead(response, watch, onProgress);
+  }
+
+  /// Whether a server really converts, by its address, once one was seen to.
+  /// It can agree to and then fail, for lack of an encoder.
+  final Map<String, Future<bool>> _converts = <String, Future<bool>>{};
+
+  @override
+  Future<Uri?> openConversion({
+    required String baseUrl,
+    required String token,
+    required String ratingKey,
+    required int maxKbps,
+  }) async {
+    await LinthraBridgeLoader.ensureReady();
+    final rust.PlexConversion? conversion = rust.plexConversion(
+      ratingKey: ratingKey,
+      session: _newSession(),
+      clientIdentifier: _identity.clientIdentifier,
+      product: _identity.product,
+      maxKbps: maxKbps,
+    );
+    if (conversion == null) return null;
+    final PlexReply decision = await _getJson(
+      PlexEndpoints.conversionDecision(baseUrl, conversion),
+      token,
+      PlexRead.conversion,
+    );
+    if (!decision.converts) return null;
+    final Uri stream =
+        PlexEndpoints.convertedStream(baseUrl, conversion, token: token);
+    // Only the first song is tried, and one at a time: a conversion that
+    // starts ends the one before it, which may be playing by then.
+    while (true) {
+      final Future<bool>? tried = _converts[baseUrl];
+      if (tried == null) break;
+      if (await tried) return stream;
+      if (identical(_converts[baseUrl], tried)) {
+        unawaited(_converts.remove(baseUrl));
+      }
+    }
+    final Future<bool> trying = _converts[baseUrl] = _starts(
+      stream,
+      PlexEndpoints.convertedIndex(baseUrl, conversion),
+      token,
+    );
+    return await trying ? stream : null;
+  }
+
+  /// Whether the conversion behind [stream] starts.
+  Future<bool> _starts(Uri stream, Uri index, String token) async {
+    try {
+      for (final Uri uri in <Uri>[stream, index]) {
+        _checkStatus(
+            await _send(() => _client.get(uri, headers: _headers(token))));
+      }
+      return true;
+    } on PlexException {
+      return false;
+    }
+  }
+
+  /// Names a conversion. The pieces are served to whoever knows it, so it
+  /// can't be guessed.
+  static String _newSession() {
+    final Random random = Random.secure();
+    return <String>[
+      for (int i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+  }
+
+  @override
   Future<void> reportTimeline({
     required String baseUrl,
     required String token,
@@ -340,7 +429,7 @@ class HttpPlexClient implements PlexClient {
   /// Security: the low-level error text could in principle contain a URL, so it
   /// is **never** echoed into the thrown message - only the static, token-free
   /// factory is used.
-  Future<http.Response> _send(Future<http.Response> Function() request) async {
+  Future<T> _send<T>(Future<T> Function() request) async {
     try {
       return await request().timeout(_timeout);
     } on TimeoutException {

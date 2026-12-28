@@ -6,6 +6,7 @@ import '../../../core/models/streaming_quality.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import '../jellyfin/jellyfin_settings_controller.dart';
+import '../plex/plex_settings_controller.dart';
 import '../subsonic/subsonic_settings_controller.dart';
 import 'streaming_quality_controller.dart';
 
@@ -23,7 +24,10 @@ class StreamingQualitySettingsSection extends ConsumerWidget {
     final bool jellyfin = ref.watch(
       jellyfinSettingsControllerProvider.select((s) => s.isConnected),
     );
-    return subsonic || jellyfin;
+    final bool plex = ref.watch(
+      plexSettingsControllerProvider.select((s) => s.isConnected),
+    );
+    return subsonic || jellyfin || plex;
   }
 
   @override
