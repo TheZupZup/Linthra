@@ -1,7 +1,7 @@
 // A download body that stops arriving is given up on, and only then.
 //
 // The remote downloaders (Jellyfin, Subsonic, Plex) hand the offline cache a
-// body that is still arriving (#745), through downloadResponseBody: each
+// body that is still arriving (#745), through fetchDownload: each
 // chunk may take up to the stall timeout, and any error the body raises is
 // replaced by a StateError carrying only the downloader's own message, since
 // a TimeoutException or a ClientException can carry the tokenized URL. Without
@@ -14,8 +14,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:linthra/core/services/remote_track_downloader.dart';
-import 'package:linthra/core/sources/download_response_body.dart';
+import 'package:linthra/core/sources/fetch_download.dart';
 
 const String _failure = 'Jellyfin download failed.';
 const Duration _stall = Duration(minutes: 5);
@@ -62,11 +63,14 @@ class _Reader {
   bool done = false;
 }
 
-RemoteTrackData _wrap(_Body body, {int? contentLength = 8}) =>
-    downloadResponseBody(
-      body.response(contentLength: contentLength),
-      failure: _failure,
-      stallTimeout: _stall,
+Future<RemoteTrackData> _wrap(_Body body, {int? contentLength = 8}) =>
+    fetchDownload(
+      client: MockClient.streaming(
+        (_, __) async => body.response(contentLength: contentLength),
+      ),
+      request: () async => http.Request('GET', Uri.parse('http://x/song')),
+      failure: 'Jellyfin download failed',
+      timeout: _stall,
     );
 
 /// Advances fake time by [by], then lets the body's last event reach the
@@ -93,7 +97,7 @@ void main() {
   group('the stall timeout', () {
     testWidgets('a body that keeps arriving is never stopped', (tester) async {
       final _Body body = _Body();
-      final _Reader reader = _Reader(_wrap(body));
+      final _Reader reader = _Reader(await _wrap(body));
 
       body.add(const <int>[1, 2]);
       await _advance(tester, const Duration(minutes: 4));
@@ -120,7 +124,7 @@ void main() {
     testWidgets('silence past the timeout fails with only the failure text',
         (tester) async {
       final _Body body = _Body();
-      final _Reader reader = _Reader(_wrap(body));
+      final _Reader reader = _Reader(await _wrap(body));
 
       body.add(const <int>[1, 2]);
       await _advance(tester, _stall - const Duration(seconds: 1));
@@ -138,7 +142,7 @@ void main() {
     testWidgets('a body that never sends its first chunk times out too',
         (tester) async {
       final _Body body = _Body();
-      final _Reader reader = _Reader(_wrap(body));
+      final _Reader reader = _Reader(await _wrap(body));
 
       await _advance(tester, _stall - const Duration(seconds: 1));
       expect(reader.errors, isEmpty);
@@ -152,16 +156,16 @@ void main() {
   });
 
   group('the announced length', () {
-    test('a Content-Length of zero reads as unknown', () {
-      expect(_wrap(_Body(), contentLength: 0).length, isNull);
+    test('a Content-Length of zero reads as unknown', () async {
+      expect((await _wrap(_Body(), contentLength: 0)).length, isNull);
     });
 
-    test('no Content-Length reads as unknown', () {
-      expect(_wrap(_Body(), contentLength: null).length, isNull);
+    test('no Content-Length reads as unknown', () async {
+      expect((await _wrap(_Body(), contentLength: null)).length, isNull);
     });
 
-    test('a Content-Length is passed on as the length', () {
-      final RemoteTrackData data = _wrap(_Body(), contentLength: 8);
+    test('a Content-Length is passed on as the length', () async {
+      final RemoteTrackData data = await _wrap(_Body(), contentLength: 8);
 
       expect(data.length, 8);
       expect(data.fileExtension, 'flac');

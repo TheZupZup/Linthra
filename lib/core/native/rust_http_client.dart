@@ -39,7 +39,7 @@ class RustHttpClient extends http.BaseClient {
 
   /// A client for tracks saved offline: no overall time or size limit, an
   /// answer that starts within a few minutes. The caller stops a body that
-  /// stalls (see `downloadResponseBody`).
+  /// stalls (see `fetchDownload`).
   RustHttpClient.downloads({
     http.Client Function()? fallback,
     @visibleForTesting RustFetch fetch = rust.httpFetch,

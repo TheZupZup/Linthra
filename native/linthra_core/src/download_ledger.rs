@@ -506,6 +506,12 @@ impl Ledger {
         })
     }
 
+    /// Whether `ticket` was canceled, as of now: until it notices, a fresh
+    /// request can still take it back.
+    pub fn is_canceled(&self, ticket: u64) -> bool {
+        self.operations.get(&ticket).is_none_or(|op| op.canceled)
+    }
+
     /// What `ticket` still needs, now the records are loaded.
     pub fn need(&self, ticket: u64) -> Need {
         let Some(op) = self.operations.get(&ticket) else {

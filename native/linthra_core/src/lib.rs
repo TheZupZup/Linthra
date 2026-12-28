@@ -35,6 +35,7 @@ mod download_ledger_run_test;
 #[cfg(test)]
 mod download_ledger_test;
 pub mod download_records;
+pub mod download_resume;
 #[cfg(test)]
 mod download_settle_cases_test;
 pub mod download_state;

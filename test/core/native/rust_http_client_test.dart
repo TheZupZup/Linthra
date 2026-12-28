@@ -490,6 +490,53 @@ void main() {
     await expectLater(download(client), throwsA(isA<StateError>()));
   });
 
+  test('a download whose connection drops brings the rest, and only that',
+      () async {
+    final List<int> file = List<int>.generate(3 << 20, (int i) => i * 7 % 251);
+    int sent = 0;
+    handle = (HttpRequest request) async {
+      final String? range = request.headers.value('range');
+      final int from =
+          range == null ? 0 : int.parse(RegExp(r'\d+').stringMatch(range)!);
+      request.response
+        ..statusCode = range == null ? 200 : 206
+        ..headers.contentType = ContentType('audio', 'flac')
+        ..headers.set('etag', '"one"')
+        ..contentLength = file.length - from;
+      if (range == null) {
+        // Half of it, then the connection is gone.
+        final Socket socket = await request.response.detachSocket();
+        socket.add(file.sublist(0, file.length ~/ 2));
+        await socket.flush();
+        sent += file.length ~/ 2;
+        await socket.close();
+        return;
+      }
+      expect(request.headers.value('if-range'), '"one"');
+      request.response.headers.set(
+          'content-range', 'bytes $from-${file.length - 1}/${file.length}');
+      sent += file.length - from;
+      request.response.add(file.sublist(from));
+      await request.response.close();
+    };
+    final RemoteTrackData first = await JellyfinTrackDownloader(
+      () => _DownloadSource(Uri.parse('$base/Items/t1/Download?api_key=k')),
+      httpClient: RustHttpClient.downloads(),
+    ).fetch(const Track(id: 't1', title: 'One', uri: 'jellyfin:t1'));
+    final List<int> received = <int>[];
+    await expectLater(
+      first.body.forEach(received.addAll),
+      throwsA(isA<StateError>()),
+    );
+    expect(received, hasLength(file.length ~/ 2));
+
+    final RemoteTrackData second = await first.rest!(received.length);
+    expect(second.start, received.length);
+    await second.body.forEach(received.addAll);
+    expect(received, file);
+    expect(sent, file.length);
+  });
+
   test('a paused download holds the server back, then arrives whole', () async {
     const int size = 48 * 1024 * 1024;
     final List<int> chunk = List<int>.filled(256 * 1024, 7);

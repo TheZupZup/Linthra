@@ -12,15 +12,20 @@ class RemoteTrackData {
   const RemoteTrackData({required List<int> bytes, this.fileExtension})
       : _bytes = bytes,
         _body = null,
-        _length = null;
+        _length = null,
+        start = 0,
+        rest = null;
 
   /// A body still arriving: [body] can be listened to once, and whoever caches
   /// it either reads it or cancels it, so the connection is closed either
-  /// way. [length] is the size the server announced, when it did.
+  /// way. [length] is the size of the whole file the server announced, when
+  /// it did, also when the body only holds it from [start].
   const RemoteTrackData.streamed({
     required Stream<List<int>> body,
     int? length,
     this.fileExtension,
+    this.start = 0,
+    this.rest,
   })  : _bytes = null,
         _body = body,
         _length = length;
@@ -28,6 +33,18 @@ class RemoteTrackData {
   final List<int>? _bytes;
   final Stream<List<int>>? _body;
   final int? _length;
+
+  /// The byte of the file the body starts at: 0, except for the rest of one
+  /// that was cut off.
+  final int start;
+
+  /// Asks for the rest of the file after a body that was cut off, given how
+  /// many bytes of it are there. The answer holds the file from there, or
+  /// from its start again when it changed or the server can't send a part.
+  ///
+  /// Throws [DownloadRefused] when asking again is no use, and anything else
+  /// when it may be. Null when the rest can't be asked for.
+  final Future<RemoteTrackData> Function(int from)? rest;
 
   /// The body, a chunk at a time.
   Stream<List<int>> get body => _body ?? Stream<List<int>>.value(_bytes!);
@@ -38,6 +55,12 @@ class RemoteTrackData {
   /// A lowercase extension without the dot (e.g. `mp3`, `flac`), or `null` when
   /// the server didn't say. Used only to name the cache file.
   final String? fileExtension;
+}
+
+/// The server won't send the file, and won't later either. Like every error
+/// here, [message] carries no URL or token.
+class DownloadRefused extends StateError {
+  DownloadRefused(super.message);
 }
 
 /// Fetches the bytes of a *remote* track for offline caching.

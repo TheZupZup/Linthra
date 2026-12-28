@@ -9,6 +9,7 @@ pub mod catalog;
 pub mod core;
 pub mod diagnostics;
 pub mod download_ledger;
+pub mod download_resume;
 pub mod downloads;
 pub mod favorites;
 pub mod http;
