@@ -354,7 +354,10 @@ impl World {
             Act::ClearPending => self.pending = None,
             Act::SaveSignature(text) => self.signature = Some(text),
             Act::RecordAccount(account) => {
-                assert!(self.whole.contains(&account), "{account} wasn't synced");
+                assert!(
+                    self.whole.contains(&account),
+                    "an account counts as synced without having been"
+                );
                 self.auto_synced = Some(account);
             }
             _ => {}
@@ -424,7 +427,7 @@ impl World {
                 answer.playlists = (!self.fails()).then_some(2);
                 answer.favorites = Some(0);
             }
-            other => panic!("nobody carries out {other:?}"),
+            _ => panic!("a step nobody carries out"),
         }
         self.answer(at, answer);
     }
