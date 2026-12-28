@@ -345,6 +345,11 @@ impl DownloadLedger {
     }
 
     #[frb(sync)]
+    pub fn is_canceled(&mut self, ticket: i64) -> bool {
+        self.ask(|l| l.is_canceled(ticket as u64), true)
+    }
+
+    #[frb(sync)]
     pub fn need(&mut self, ticket: i64) -> DownloadNeed {
         match self.ask(|l| l.need(ticket as u64), Need::Nothing) {
             Need::Nothing => DownloadNeed::Nothing,

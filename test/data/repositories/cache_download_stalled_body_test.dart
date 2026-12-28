@@ -5,7 +5,7 @@
 // (#745), so a server that sends the headers and part of the file, then
 // nothing, would hold that slot for good, and every download queued behind it
 // would sit at "queued" with it. The real Jellyfin downloader gives each chunk
-// five minutes (downloadResponseBody); past that the download fails, its
+// five minutes (fetchDownload); past that the download fails, its
 // half-written draft is thrown away, and the next one in line starts.
 //
 // Run under fake time (testWidgets), so the minutes pass at once.
