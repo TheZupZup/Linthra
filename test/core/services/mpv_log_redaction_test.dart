@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio_media_kit/mediakit_player.dart';
+import 'package:linthra/core/services/linux_ffmpeg_log.dart';
 
 // libmpv's error lines go to stdout, which a desktop session writes to the
 // system journal. They name the source, and a stream URL carries the
@@ -44,5 +45,9 @@ void main() {
       const String line = 'Failed to recognize file format.';
       expect(MediaKitPlayer.redactLogText(line), line);
     });
+  });
+
+  test('silencing ffmpeg never throws without a libmpv', () {
+    expect(silenceFfmpegLog(libraries: <String>['libnothere.so']), isFalse);
   });
 }

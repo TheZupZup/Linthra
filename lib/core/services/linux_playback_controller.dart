@@ -9,6 +9,7 @@ import '../diagnostics/linux_playback_diagnostics.dart';
 import '../lifecycle/system_sleep_watcher.dart';
 import '../models/playback_source.dart';
 import 'just_audio_playback_controller.dart';
+import 'linux_ffmpeg_log.dart';
 import 'linux_playback_runtime.dart';
 import 'local_playable_uri_resolver.dart';
 import 'playable_uri_resolver.dart';
@@ -218,6 +219,7 @@ class LinuxPlaybackBackendInitializer {
     JustAudioMediaKit.mpvProperties =
         resolveLinuxMpvProperties(JustAudioMediaKit.mpvProperties);
     JustAudioMediaKit.ensureInitialized(linux: true, windows: false);
+    silenceFfmpegLog();
   }
 }
 
