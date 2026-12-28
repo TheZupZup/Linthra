@@ -81,6 +81,15 @@ struct Source {
     at: i64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Server {
+    Answers,
+    /// It sends nothing more, and nothing says so.
+    Silent,
+    /// It sends far too little to play.
+    Trickles,
+}
+
 /// The audio engine: what it has, what it is doing, and what it has said that
 /// the player hasn't heard yet.
 #[derive(Debug)]
@@ -93,6 +102,9 @@ struct Engine {
     says_completed: bool,
     /// Times a source reached its end, or was moved there while paused.
     ends: u32,
+    /// Its server stopped sending, or sends next to nothing, so a source
+    /// that is buffering stays there for as long as it is to play.
+    server: Server,
     said: VecDeque<Said>,
 }
 
@@ -113,6 +125,7 @@ impl Engine {
     fn opens(&mut self) {
         self.source = None;
         self.says_completed = false;
+        self.server = Server::Answers;
         self.state = Processing::Loading;
         self.say();
     }
@@ -122,6 +135,14 @@ impl Engine {
         self.said.push_back(Said::Position(0));
         self.said.push_back(Said::Duration);
         self.state = Processing::Ready;
+        self.say();
+    }
+
+    /// Runs out of audio while the server does `server`.
+    fn runs_dry(&mut self, server: Server) {
+        self.server = server;
+        self.says_completed = false;
+        self.state = Processing::Buffering;
         self.say();
     }
 
@@ -257,6 +278,10 @@ struct World {
     /// Seeks out for a source the engine has let go of since.
     void: usize,
     watchdog: bool,
+    /// How often in a row it was told to go on waiting.
+    looks: u32,
+    /// How far a server that trickles has come.
+    trickled: i64,
     pause_timer: bool,
     hold_timer: bool,
     /// The automatic step whose load is out.
@@ -320,6 +345,7 @@ impl World {
                 state: Processing::Idle,
                 says_completed: false,
                 ends: 0,
+                server: Server::Answers,
                 said: VecDeque::new(),
             },
             tracks: Vec::new(),
@@ -331,6 +357,8 @@ impl World {
             wait_timer: false,
             void: 0,
             watchdog: false,
+            looks: 0,
+            trickled: 0,
             pause_timer: false,
             hold_timer: false,
             step: None,
@@ -372,6 +400,10 @@ impl World {
         }
     }
 
+    fn a_server(&mut self) -> Server {
+        [Server::Answers, Server::Silent, Server::Trickles][self.rng.below(3)]
+    }
+
     fn fails(&mut self, one_in: usize) -> bool {
         self.faults && self.rng.one_in(one_in)
     }
@@ -395,7 +427,10 @@ impl World {
                 }
                 Step::Note(_) => {}
                 Step::ForgetTick => self.tick = None,
-                Step::ArmWatchdog => self.watchdog = true,
+                Step::ArmWatchdog => {
+                    self.watchdog = true;
+                    self.looks = 0;
+                }
                 Step::CancelWatchdog => self.watchdog = false,
                 Step::StartWait { failure, .. } => {
                     self.waiting_on = Some(self.failed(failure, given));
@@ -657,6 +692,11 @@ impl World {
 
     fn source_opens(&mut self, load: Load, attempt: u32) {
         self.engine.opened(load.copy);
+        if self.fails(6) {
+            // It opened, and has yet to send enough to start on.
+            let server = self.a_server();
+            self.engine.runs_dry(server);
+        }
         self.desk.opened(attempt);
         let steps = self.desk.copy_starts(load.generation, load.copy, true);
         if steps.is_empty() {
@@ -848,7 +888,9 @@ impl World {
             !self.chain.is_empty(),
             self.tick.is_some(),
             self.pause_timer,
-            self.engine.state == Processing::Buffering,
+            // One that is not to play yet fills up sooner or later.
+            self.engine.state == Processing::Buffering
+                && (self.engine.server == Server::Answers || !self.engine.playing),
         ];
         let mut ready: Vec<usize> = (0..6).filter(|&i| soon[i]).collect();
         if ready.is_empty() {
@@ -898,8 +940,18 @@ impl World {
             6 => self.wait_over(),
             _ => {
                 self.watchdog = false;
-                if self.desk.stalled() {
-                    self.recover(true);
+                if self.engine.server == Server::Trickles {
+                    self.trickled += S;
+                }
+                self.desk.buffers(self.trickled);
+                match self.desk.stall_due() {
+                    Stall::Over => {}
+                    Stall::Wait => {
+                        self.looks += 1;
+                        assert!(self.looks < 12, "it waits for good");
+                        self.watchdog = true;
+                    }
+                    Stall::Dead => self.recover(true),
                 }
             }
         }
@@ -1160,9 +1212,8 @@ impl World {
         }
         self.trace(|| "engine acts up".into());
         if self.rng.one_in(3) {
-            self.engine.state = Processing::Buffering;
-            self.engine.says_completed = false;
-            self.engine.say();
+            let server = self.a_server();
+            self.engine.runs_dry(server);
             return;
         }
         self.engine.lets_go();

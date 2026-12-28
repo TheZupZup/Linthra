@@ -1534,6 +1534,9 @@ abstract class LinthraBridgeApiImplPlatform
   PdRepeat dco_decode_pd_repeat(dynamic raw);
 
   @protected
+  PdStall dco_decode_pd_stall(dynamic raw);
+
+  @protected
   PdStatus dco_decode_pd_status(dynamic raw);
 
   @protected
@@ -3434,6 +3437,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PdRepeat sse_decode_pd_repeat(SseDeserializer deserializer);
+
+  @protected
+  PdStall sse_decode_pd_stall(SseDeserializer deserializer);
 
   @protected
   PdStatus sse_decode_pd_status(SseDeserializer deserializer);
@@ -5448,6 +5454,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_pd_repeat(PdRepeat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_stall(PdStall self, SseSerializer serializer);
 
   @protected
   void sse_encode_pd_status(PdStatus self, SseSerializer serializer);
