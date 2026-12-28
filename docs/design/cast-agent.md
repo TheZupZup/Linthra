@@ -31,12 +31,17 @@ the device anything else, and when the agent can't listen there is no casting.
 | The server's address, account, login or tokens | Never |
 | Which server software it is | Not told. The device gets the type, the length and the range, and no other response header |
 | The phone's address on the home network | Yes, it downloads from it |
-| Title, artist, album, length and cover of what is playing | Yes, it shows them |
+| Title, artist, album and cover | Only with the switch in the cast sheet on, off by default |
+| What is written inside the file (tags, cover, buyer, comments) | Blanked on the way, for the formats [below](#what-is-written-inside-the-file) |
+| The music, its length and its content type | Yes, it plays it |
 | The queue, the library, other tracks | No |
 
 The device's player is Google's own (the default media receiver). Linthra
-can't know what that software reports to Google, so assume Google can see what
-the screen shows. It can't see where the music comes from or whose it is.
+can't know what that software reports to Google, so assume Google gets all of
+what the device gets. Left on their defaults, that is a sound, how long it is,
+and an address on a home network. It says neither where the music comes from nor
+whose it is, but a song can be recognised by its sound, and nothing that plays
+on a Chromecast can avoid that.
 
 ## A session, step by step
 
@@ -47,8 +52,8 @@ the screen shows. It can't see where the music comes from or whose it is.
 3. **Compare.** A device used before has to have the same key as then.
 4. **Launch** the default media receiver, and wait for the answer to that very
    request.
-5. **Load.** Audio and cover are published on the relay, and their addresses
-   sent. Pausing, seeking and changing track while a load is on its way are
+5. **Load.** The audio is published on the relay and its address sent, with the
+   cover and the other details only when they may be shown. Pausing, seeking and changing track while a load is on its way are
    kept and applied once it settles.
 6. **Leave.** The player is stopped, the relay closed, every download cut.
 
@@ -134,21 +139,42 @@ can't be read or written, the device is refused.
   copied, and a part has to be the part that was asked for. Anything else is an
   error that says nothing about what the server answered.
 
+### What is written inside the file
+
+A music file says what it is: title, artist, cover, the comments of whoever
+ripped it, and in a bought M4A the buyer's name and account. `blanks.rs` finds
+these parts, and the relay sends zeros or spaces in their place.
+
+- Every byte keeps its position. Lengths, ranges and seeking stay the same, and
+  so does the sound: nothing is decoded or rewritten.
+- It reads as little as it can: the first 64 KB, and the few places these lead
+  to, such as the end of an MP3 or an M4A. There are limits on how much, so a
+  broken file can't keep it busy.
+- MP3 (ID3v1, ID3v2, APE), FLAC, Ogg, Opus, M4A and WAV are covered. Others,
+  such as WebM, pass as they are.
+- When the server can't send parts of a file, only what the first 64 KB show is
+  blanked.
+- When the beginning can't be read, the device gets an error and not the file
+  with its tags in it.
+
 ## The app's side
 
-`DefaultCastService` decides what to play: the current track when connecting,
-from where the phone was, and each new current track after that. The phone goes
-quiet once the device took a track, not before, and gets playback back paused,
-at the device's last position, when the session ends.
+What casting does is decided in the core as well. `desk.rs` holds the whole of
+it: what to play (the current track when connecting, from where the phone was,
+and each new current track after that), when the phone goes quiet (once the
+device took a track, not before), when it gets playback back (paused, at the
+device's last position), the list of devices, the volume while it is being
+dragged, and what the sheet says. It is a state machine like `session.rs`: it is
+told what happened, and answers with steps. `office.rs` puts it together with
+the agent, so an address the app looked up never comes back to it.
 
-`CastDiscovery` (mDNS through `bonsoir`) finds devices, `CastTransport` is the
-door to the agent. Both are replaced in tests.
+`DefaultCastService` in Dart carries the steps out, one after the other: ask for
+the network permission, search, read or write a remembered device, look up a
+track's address, show the state. `CastDiscovery` (mDNS through `bonsoir`) finds
+the devices. Everything it reports is checked in the core.
 
-**Casting is off in every shipped build.** `CastContainment` keeps the agent
-from being started, see
-[Temporary containment](../features/cast.md#temporary-containment). Switching it on
-for Android and iOS is a change of its own. Linux has no way to find devices yet
-that works without installing something.
+Android and iOS cast. Linux has no way to find devices yet that works without
+installing something.
 
 ## Limits
 
@@ -163,8 +189,13 @@ that works without installing something.
 
 `device_auth_test.rs` makes its own roots and devices and breaks one thing at a
 time, down to every byte of a device certificate. `session_test.rs` plays the
-device's side of the conversation in any order. `relay_test.rs` puts stuck, slow and unwanted receivers on the relay, and servers
-that answer the wrong thing. `agent_test.rs` runs the whole
+device's side of the conversation in any order. `relay_test.rs` puts stuck, slow and unwanted
+receivers on the relay, and servers that answer the wrong thing. `blanks_test.rs`
+blanks the tagged files of the tag tests and looks for anything left.
+`desk_test.rs` makes everything happen in random order, taps, losses and late
+answers included, and checks after each step that there is one session at most, that a
+device gets nothing before it proved itself, and that the phone isn't silent for
+nothing. `CAST_RUNS` widens it. `agent_test.rs` runs the whole
 agent against a made-up Chromecast and music server on real sockets, and checks
 that neither the login nor the server's address is in anything the device
 receives.

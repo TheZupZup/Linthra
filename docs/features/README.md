@@ -22,7 +22,7 @@ What Linthra does and how each part behaves, one page per feature.
 | [Volume normalization](volume-normalization.md) | Evening out loudness with ReplayGain |
 | [Background playback](background-playback.md) | Playing with the screen off or the app in the background |
 | [Remote control](remote-control.md) | Reporting playback to the server and taking commands from it |
-| [Cast](cast.md) | Chromecast support, switched off for now |
+| [Cast](cast.md) | Playing on a Chromecast, and what it gets to know |
 
 ## Android
 
