@@ -186,18 +186,3 @@ pub fn remove_abandoned_offline_files(
 pub fn open_offline_drafts() -> i64 {
     i64::try_from(offline_files::open_drafts()).unwrap_or(i64::MAX)
 }
-
-/// A track's published file name, for tests of the names Dart wrote.
-#[frb(sync)]
-pub fn offline_file_name(track_id: Vec<u16>, extension: Option<Vec<u16>>) -> String {
-    fail_safe(
-        || offline_files::file_name_for(&track_id, extension.as_deref()),
-        String::new,
-    )
-}
-
-/// Whether `name` names a file directly in the folder, for tests.
-#[frb(sync)]
-pub fn offline_file_name_valid(name: String) -> bool {
-    fail_safe(|| offline_files::valid_name(&name), || false)
-}

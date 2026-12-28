@@ -3,7 +3,7 @@
 //! catalog, with what `LocalLibraryScanner.scan` made of them before the
 //! merge moved here, recorded with the working directory at `/`. The
 //! reasons a failed folder gives are Dart's (it classifies the exception)
-//! and are checked by test/core/sources/local/local_scan_merge_cases_test.dart.
+//! and are checked by test/core/sources/local/local_library_scanner_test.dart.
 
 use super::merge::{self, Entry, RootScan, RootStatus};
 use super::roots;

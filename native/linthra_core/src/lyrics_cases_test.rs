@@ -1,6 +1,5 @@
 //! Replays test/fixtures/lyrics_text_cases.txt, the lines the Dart parser
-//! read out of each text, as test/core/services/lyrics_text_cases_test.dart
-//! does through the app. Lines at the same time are compared as a set: Dart
+//! read out of each text before reading moved here. Lines at the same time are compared as a set: Dart
 //! sorted more than 32 lines with an unstable sort, which could swap them;
 //! here they keep the file's order (see `lyrics`).
 

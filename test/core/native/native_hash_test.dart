@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
@@ -7,25 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/native/native_hash.dart';
 
-/// Replays test/fixtures/sha256_cases.txt: what `package:crypto` made of 858
-/// texts and lists of rows, before the hashing moved to the Rust core. The
-/// digests name stored things (account fingerprints, cache files, a Plex
-/// library's signature), so they must come out as they always did.
+/// What the bridge adds to the core's hashing. The recorded digests are
+/// replayed in native/linthra_core/src/hash_cases_test.rs.
 void main() {
-  test('every recorded digest comes out the same', () {
-    final List<String> lines =
-        File('test/fixtures/sha256_cases.txt').readAsLinesSync();
-    expect(lines, hasLength(858));
-    for (final String line in lines) {
-      final Map<String, Object?> c = jsonDecode(line) as Map<String, Object?>;
-      final Object? text = c['s'];
-      final String got = text is String
-          ? sha256Hex(text)
-          : sha256HexLines((c['rows']! as List<Object?>).cast<String>());
-      expect(got, c['h'], reason: line);
-    }
-  });
-
   test('a text with a lone surrogate is hashed as Dart encodes it', () {
     // utf8.encode writes U+FFFD for it; the bridge must too.
     for (final String text in <String>['\ud800', 'a\udc00b', '\ud83c']) {

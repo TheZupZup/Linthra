@@ -1,6 +1,5 @@
 //! Replays test/fixtures/github_sponsor_cases.txt, what the Dart sponsor
-//! client made of GitHub's answers (test/data/services/
-//! github_sponsor_cases_test.dart replays the same file through the client).
+//! client made of GitHub's answers before reading them moved here.
 
 use crate::sponsor::{self, Failure, Poll};
 use crate::subsonic::json::{self, Value};

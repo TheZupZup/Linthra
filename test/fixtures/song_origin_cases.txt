@@ -1,4 +1,4 @@
-# Recorded from the Dart song origin rules (lib/core/services/song_origins.dart) before they moved to Rust; replayed by song_origin_cases_test.dart and native/linthra_core/src/song_origin_cases_test.rs.
+# Recorded from the Dart song origin rules (lib/core/services/song_origins.dart) before they moved to Rust; replayed by native/linthra_core/src/song_origin_cases_test.rs.
 # Strings: - is null, otherwise ' then the text with \\ for a backslash and \0 for a NUL. Lists are | separated, a view is subsonic binds,current,legacy,plex binds,current,legacy.
 # ref: view, uri, recorded origin, bound scheme, binds, matches, origin to record, history key counted (- none), key of (uri, origin), split of uri
 # history: view, stored keys, play counts, then the view: uris, play counts, last played minutes

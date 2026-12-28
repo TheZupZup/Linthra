@@ -190,15 +190,6 @@ impl ReachabilityLedger {
     }
 }
 
-/// `reachabilityFromPlaybackError`. A panic says nothing about the server.
-#[frb(sync)]
-pub fn reachability_for_error(kind: ResolutionErrorKind) -> Option<ReachabilityStatus> {
-    fail_safe(
-        || rules::status_for_error(kind.into()).map(Into::into),
-        || None,
-    )
-}
-
 /// Whether a failure is tried once more after the pause. A panic doesn't
 /// retry: the player's own recovery still runs.
 #[frb(sync)]

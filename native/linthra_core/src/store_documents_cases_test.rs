@@ -1,8 +1,6 @@
 //! Replays test/fixtures/store_document_cases.txt: documents of the play
 //! history, library-added and track-move stores with what the Dart stores
-//! read out of each before reading moved here
-//! (test/data/repositories/store_document_cases_test.dart replays the same
-//! file through the stores).
+//! read out of each before reading moved here.
 //!
 //! 17 of the recorded documents crashed the Dart stores: a time of exactly
 //! -2^63 milliseconds, whose `abs()` wrapped past the bound and was handed

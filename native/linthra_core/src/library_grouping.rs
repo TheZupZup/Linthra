@@ -1,15 +1,13 @@
-//! Album and artist grouping for the Library, the same rules as
+//! Album and artist grouping for the Library, for
 //! `lib/core/catalog/library_grouping.dart`.
 //!
-//! The ids made here are the ids the app routes on and hands to Android Auto,
-//! and the Dart side keeps computing them one track at a time
-//! (`albumIdForTrack`, `artistIdForTrack`), so they have to match byte for
-//! byte. Three Dart behaviours are reproduced on purpose:
+//! The ids made here are the ones the app routes on, saves and hands to
+//! Android Auto, and they were first computed in Dart, so they have to stay
+//! what they were, byte for byte. Three Dart behaviours are kept on purpose:
 //!
 //! - Text arrives already lower-cased by Dart's `String.toLowerCase`. Dart's
 //!   case table is not Rust's (it maps `İ` to a plain `i`, and leaves some
-//!   newer Unicode letters alone), so lower-casing here would split albums
-//!   the Dart side keeps together. [fold] does the rest of `foldText`.
+//!   newer Unicode letters alone), so lower-casing here would change ids. [fold] does the rest of `foldText`.
 //! - Trimming uses the characters Dart's `String.trim` removes, which include
 //!   U+FEFF, unlike [char::is_whitespace].
 //! - Strings compare by UTF-16 code unit, and lengths count UTF-16 code units,

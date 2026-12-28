@@ -1,7 +1,6 @@
 //! Replays test/fixtures/song_origin_cases.txt, recorded from the Dart song
 //! origin rules (lib/core/services/song_origins.dart) before they moved
-//! here; the Dart side (test/core/services/song_origin_cases_test.dart)
-//! replays it too, through the calls the app makes.
+//! here.
 
 use crate::playlists::Key;
 use crate::song_origins::{

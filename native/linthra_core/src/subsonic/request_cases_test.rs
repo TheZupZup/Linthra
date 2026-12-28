@@ -1,7 +1,5 @@
 //! Replays test/fixtures/subsonic_url_cases.txt, the URLs and tokens the Dart
-//! builders made before building moved here (see
-//! test/core/sources/subsonic/subsonic_url_cases_test.dart, which replays it
-//! through the app). Each call maps to its method and parameters as
+//! builders made before building moved here. Each call maps to its method and parameters as
 //! `SubsonicEndpoints` writes them.
 //!
 //! The file is read when the test runs rather than compiled in: its

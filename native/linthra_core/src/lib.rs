@@ -48,6 +48,8 @@ mod hash_cases_test;
 pub mod http;
 pub mod jellyfin;
 pub mod library_grouping;
+#[cfg(test)]
+mod library_grouping_test;
 pub mod library_search;
 pub mod local_network;
 #[cfg(test)]
@@ -96,6 +98,8 @@ pub mod plex;
 pub mod queue_edits;
 #[cfg(test)]
 mod queue_edits_cases_test;
+#[cfg(test)]
+mod queue_edits_test;
 pub mod queue_moves;
 #[cfg(test)]
 mod queue_moves_cases_test;
@@ -126,7 +130,6 @@ mod store_documents_cases_test;
 #[cfg(test)]
 mod stream_probe_cases_test;
 pub mod stream_recovery;
-pub mod streaming;
 pub mod subsonic;
 pub mod tags;
 pub mod track_availability;

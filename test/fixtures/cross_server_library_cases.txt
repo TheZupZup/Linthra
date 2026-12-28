@@ -1,9 +1,6 @@
 # Shared cases: one library from a main server and a backup.
 #
-# Replayed by both sides of the boundary, so they cannot drift apart:
-#   - native/linthra_core/src/track_unifier_cases_test.rs (Rust)
-#   - test/core/catalog/cross_server_library_cases_test.dart (Dart, through
-#     the C ABI)
+# Replayed by native/linthra_core/src/track_unifier_cases_test.rs.
 #
 # Fields are separated by a single TAB. `#` starts a comment.
 #

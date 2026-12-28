@@ -46,29 +46,6 @@ class ReplayGain {
   /// Whether this carries no usable gain at all (so normalization is a no-op).
   bool get isEmpty => trackGainDb == null && albumGainDb == null;
 
-  /// The gain in dB to apply for [mode], falling back to the other reference
-  /// when the preferred one is missing (album mode uses track gain when the file
-  /// has no album gain, and vice versa), so a half-tagged file still levels.
-  double? gainDbFor(ReplayGainMode mode) {
-    switch (mode) {
-      case ReplayGainMode.track:
-        return trackGainDb ?? albumGainDb;
-      case ReplayGainMode.album:
-        return albumGainDb ?? trackGainDb;
-    }
-  }
-
-  /// The peak to use alongside [gainDbFor], following the same fallback so the
-  /// clipping guard always pairs with the gain it's guarding.
-  double? peakFor(ReplayGainMode mode) {
-    switch (mode) {
-      case ReplayGainMode.track:
-        return trackPeak ?? albumPeak;
-      case ReplayGainMode.album:
-        return albumPeak ?? trackPeak;
-    }
-  }
-
   /// The safe linear volume multiplier (in `0.0..maxVolume`) to apply for this
   /// track's ReplayGain.
   ///

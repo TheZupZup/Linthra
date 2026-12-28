@@ -892,6 +892,23 @@ void main() {
       expect(scan.isWritable, isFalse);
     });
 
+    test('a failed folder says how to get it back, by the kind of folder', () {
+      const FolderScanException denied =
+          FolderScanException('no', code: 'permission_denied');
+      const FolderScanException failed = FolderScanException('no');
+      LocalScanError of(String root, Object error) =>
+          LocalLibraryScanner.classifyRootError(root, error);
+
+      expect(of('/music', failed), LocalScanError.folderUnavailable);
+      expect(
+        of('content://provider/tree/primary%3AMusic', failed),
+        LocalScanError.safTraversal,
+      );
+      expect(of('mediastore://audio', denied), LocalScanError.mediaPermission);
+      expect(of('mediastore://audio', failed), LocalScanError.unexpected);
+      expect(of('/music', StateError('x')), LocalScanError.unexpected);
+    });
+
     test('a SAF tree is left to its own rules', () async {
       const String tree =
           'content://com.android.externalstorage.documents/tree/primary%3AMusic';

@@ -109,19 +109,6 @@ class PlaybackSourceCapability {
   /// The source would play from a downloaded, on-disk copy (no network).
   bool get isCachedOffline => delivery == SourceDelivery.cache;
 
-  /// The source would stream live from a remote server.
-  bool get isRemoteStream => delivery == SourceDelivery.remoteStream;
-
-  /// Whether the transcoding state is known (vs. [transcoded] being `null`).
-  bool get transcodingKnown => transcoded != null;
-
-  /// Whether anything about audio quality (codec or bitrate) is known.
-  bool get qualityKnown => codec != null || bitrateKbps != null;
-
-  /// Whether the data cost (bitrate or file size) is known. A local/cached
-  /// source costs no network data regardless.
-  bool get dataCostKnown => bitrateKbps != null || fileSizeBytes != null;
-
   /// Describes a candidate from its catalog [Track] alone: the owning provider
   /// and its *inherent* delivery (local file vs. remote stream), plus the
   /// duration when present. Quality, size, transcoding, and LAN-vs-remote are

@@ -1,7 +1,6 @@
 //! Replays test/fixtures/playlist_add_cases.txt, recorded from the Dart
 //! `PlaylistAddPlan` (lib/features/playlists/playlist_add.dart) before its
-//! rules moved here; the Dart plan
-//! (test/features/playlists/playlist_add_cases_test.dart) replays it too.
+//! rules moved here.
 //!
 //! One answer differs on purpose: the Dart plan counted an empty uri offered
 //! to a device playlist as new, while the repository (`add_tracks`) never
