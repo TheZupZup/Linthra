@@ -1,0 +1,7 @@
+p{"requestId":1,"type":"RECEIVER_STATUS","status":{"applications":[{"appId":"CC1AD845","sessionId":"s1","transportId":"web-1"}],"volume":{"level":0.5,"muted":false,"controlType":"attenuation"}}}
+m{"requestId":3,"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"PLAYING","currentTime":1.5,"media":{"contentId":"http://phone.test/1","duration":180.5}}]}
+m{"requestId":0,"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"PAUSED","currentTime":2}]}
+h{"type":"PING"}
+m{"requestId":0,"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"IDLE","idleReason":"FINISHED"}]}
+m{"requestId":6,"type":"LOAD_FAILED"}
+c{"type":"CLOSE"}

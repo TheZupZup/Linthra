@@ -32,21 +32,19 @@ final castStateProvider = StreamProvider<CastState>((ref) {
   return ref.watch(castServiceProvider).stateStream;
 });
 
-/// Resolves the current track into a castable URL on demand at cast time.
-/// Jellyfin and Subsonic tracks each mint an authenticated stream URL (the
-/// receiver fetches it directly); on-device files report
-/// [CastMediaResolver.canCast] false so the service can show a clear limitation
-/// instead of failing. Composed so multiple remote sources cast through one
-/// resolver.
+/// Resolves the current track into what the Cast agent needs, at cast time.
+/// On-device files report [CastMediaResolver.canCast] false.
 ///
-/// Unused by production while [CastContainment.isActive] - nothing resolves a
-/// stream URL for a receiver when no session can be opened. It stays wired and
-/// tested because restoring Cast builds on it, rather than rebuilding it
-/// afterwards.
+/// Unused by production while [CastContainment.isActive]: nothing resolves a
+/// stream when no session can be opened. It stays wired and tested because
+/// restoring Cast builds on it.
 final castMediaResolverProvider = Provider<CastMediaResolver>((ref) {
   return RoutingCastMediaResolver(<CastMediaResolver>[
     JellyfinCastMediaResolver(() => ref.read(jellyfinMusicSourceProvider)),
-    SubsonicCastMediaResolver(() => ref.read(subsonicMusicSourceProvider)),
+    SubsonicCastMediaResolver(
+      () => ref.read(subsonicMusicSourceProvider),
+      session: () => ref.read(subsonicMusicSourceProvider)?.session,
+    ),
   ]);
 });
 
@@ -61,7 +59,7 @@ final castMediaResolverProvider = Provider<CastMediaResolver>((ref) {
 ///
 /// Restoring casting is a separate reviewed change, tracked in
 /// [#575](https://github.com/TheZupZup/Linthra/issues/575). Until then the
-/// transport and the media handoff refuse independently of this provider, so
+/// search, the transport and the media handoff refuse independently of this provider, so
 /// reverting this alone still cannot reach a receiver.
 final containedCastServiceOverride = castServiceProvider.overrideWith((ref) {
   final service = UnavailableCastService(
@@ -81,7 +79,7 @@ final containedCastServiceOverride = castServiceProvider.overrideWith((ref) {
 ///
 /// A store that throws answers *true* here. This provider decides whether a
 /// menu item is drawn, not whether a receiver is trusted. That is
-/// [TrustGatedCastTransport]'s job, and it refuses on the same throw. Hiding
+/// [DefaultCastService]'s job, and it refuses on the same throw. Hiding
 /// the recovery because the store is unhappy would strand a user whose only way
 /// forward is to clear a pin, and forgetting a device that has none does
 /// nothing.

@@ -52,7 +52,7 @@ copy.
   Jellyfin or Navidrome / Subsonic server (including over HTTPS).
 - Explicit offline downloads with a smart, size-limited cache and a "Wi-Fi
   only" default.
-- Casting to Chromecast-compatible devices on the local network (pure-Dart, no
+- Casting to Chromecast-compatible devices on the local network (no
   Google Play Services).
 - Open source (AGPL-3.0-or-later), no ads, no telemetry, no forced sync.
 
@@ -74,7 +74,7 @@ description (§2). The shipped feature set:
   - including over HTTPS.
 - Explicit, user-initiated offline downloads with a smart cache and a
   configurable size limit (Wi-Fi only by default).
-- Casting to Chromecast-compatible local-network devices (pure-Dart, no Google
+- Casting to Chromecast-compatible local-network devices (no Google
   Play Services).
 
 ## 5. Known alpha limitations

@@ -307,7 +307,7 @@ store uses), so an `http(s)://` stream URL or a token-bearing uri is never
 recorded in the first place. And because it is memory-only, the "nothing
 authenticated is persisted" rule holds by there being no store at all rather
 than by sanitising one. Authenticated URLs are minted at play time by the resolver
-and live only transiently in the audio engine / Cast load message; they are
+and live only transiently in the audio engine / the cast agent; they are
 never stored in the queue, never shown in the Queue sheet, and never persisted
 when you save the queue as a playlist (only stable track ids are saved).
 

@@ -233,8 +233,8 @@ mini-player keeps signalling activity and the screen never reads as frozen.
 
 ## Cast
 
-While casting, the receiver fetches a freshly minted stream URL and the local
-engine is suspended, so the phone never plays the same audio twice and a local
+While casting, the phone passes the stream on to the receiver (which never gets
+the server's address) and the local engine is suspended, so the phone never plays the same audio twice and a local
 playback error can't pull output back from the receiver. A dropped receiver
 returns playback to the device **paused** at the last position. Full Cast
 behaviour is in [cast.md](cast.md).
@@ -250,7 +250,7 @@ behaviour is in [cast.md](cast.md).
 - **Preload warms one track ahead.** Only the immediate next remote track's URL
   is warmed in memory; warming further ahead to *disk* is smart pre-cache's job.
 - **Direct play only** - no server-side transcoding fallback for exotic formats.
-- **On-device files can't be cast** - a receiver can't reach a `file://` path.
+- **On-device files can't be cast** yet.
 - **Connectivity is optimistic** - the Wi-Fi / mobile-data gate (for downloads)
   relies on a placeholder detector until real detection lands; it does **not**
   block normal streaming playback.

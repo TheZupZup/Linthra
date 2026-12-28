@@ -14,7 +14,7 @@ import '../native/api/media.dart' as rust;
 /// inconsistently (`application/octet-stream`, `binary/octet-stream`,
 /// `application/ogg`, or no type at all) and the audio engine sniffs the
 /// container, so anything that isn't plainly a document is kept. Mirrors the
-/// cast relay's check in `LocalCastMediaProxy`. Decided by the Rust core
+/// cast relay's check (native/linthra_core/src/cast/relay.rs). Decided by the Rust core
 /// (native/linthra_core/src/media.rs).
 abstract final class MediaContentType {
   /// Whether [contentType] names a document (any `text/*`, or JSON/XML such as

@@ -17,6 +17,7 @@ unreadable, so every one found is a bug to fix, with a regression test.
 | `tags_picture` | a FLAC picture block |
 | `audiobookshelf_response` | an Audiobookshelf server's answer, read as every kind of answer, and as a library id a URL is built from |
 | `cache_index` | a fetched body as the artwork cache sniffs it, and the remote cache's saved index: read, never a key carrying a credential |
+| `cast_device` | a Cast device's certificate, proof and list of revoked devices before it is trusted, and the messages of a trusted one |
 | `catalog_file` | a music catalog file as a disk can leave it, opened (and migrated) and read |
 | `cue_sheet` | a sheet's bytes, decoded and parsed |
 | `download_records` | a saved download records document, read record by record |

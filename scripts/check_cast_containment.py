@@ -3,14 +3,14 @@
 
 Casting is withheld from production builds while a reported security issue is
 resolved (see lib/core/services/cast/cast_containment.dart and docs/features/cast.md).
-This script greps four files for the markers of the three layers that hold that
+This script greps five files for the markers of the three layers that hold that
 in place: the `isActive` constant, the production override binding, the absence
 of a live backend in the cast provider wiring, and the transport's own guards.
 
 WHAT THIS IS NOT
 ----------------
 This is NOT proof that casting cannot be reached, and it must not be described
-as one. It is a set of regexes over four known files, so it catches the obvious
+as one. It is a set of regexes over five known files, so it catches the obvious
 regression - someone flips the constant, drops the override, reverts the
 provider, deletes a guard - and nothing subtler. It cannot see:
 
@@ -52,22 +52,33 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTAINMENT = Path("lib/core/services/cast/cast_containment.dart")
 CONTAINER = Path("lib/app/application_container.dart")
 PROVIDERS = Path("lib/features/player/cast/cast_providers.dart")
-TRANSPORT = Path("lib/core/services/cast/chromecast_cast_transport.dart")
+TRANSPORT = Path("lib/core/services/cast/agent_cast_transport.dart")
+DISCOVERY = Path("lib/core/services/cast/bonsoir_cast_discovery.dart")
 
-# Constructing either of these is what puts a live cast backend into the app, so
-# neither may appear in the production wiring while containment holds.
+# Constructing any of these is what puts a live cast backend into the app, so
+# none may appear in the production wiring while containment holds.
 LIVE_BACKEND = (
     ("DefaultCastService", re.compile(r"\bDefaultCastService\s*\(")),
-    ("ChromecastCastTransport", re.compile(r"\bChromecastCastTransport\s*\(")),
+    ("AgentCastTransport", re.compile(r"\bAgentCastTransport\s*\(")),
+    ("BonsoirCastDiscovery", re.compile(r"\bBonsoirCastDiscovery\s*\(")),
 )
 
-# The transport's own fail-closed guards, one per entry point that can reach a
+
+def guard(operation: str) -> re.Pattern[str]:
+    return re.compile(
+        r"if \(CastContainment\.isActive\) \{\s*throw CastContainmentError\('"
+        + re.escape(operation)
+        + r"'\)"
+    )
+
+
+# The fail-closed guards below the wiring, one per entry point that can reach a
 # receiver. Matched loosely enough to survive reformatting, strictly enough that
 # deleting a guard is caught.
-TRANSPORT_GUARDS = (
-    ("discovery", re.compile(r"CastContainment\.isActive.*discovery", re.S)),
-    ("connecting", re.compile(r"CastContainment\.isActive.*connecting", re.S)),
-    ("media handoff", re.compile(r"CastContainment\.isActive.*media handoff", re.S)),
+GUARDS = (
+    (DISCOVERY, "discovery", guard("receiver discovery")),
+    (TRANSPORT, "connecting", guard("connecting to a receiver")),
+    (TRANSPORT, "media handoff", guard("a media handoff")),
 )
 
 
@@ -106,12 +117,11 @@ def main() -> int:
                 "cast backend while contained."
             )
 
-    transport = read(TRANSPORT)
-    for name, pattern in TRANSPORT_GUARDS:
-        if not pattern.search(transport):
+    for path, name, pattern in GUARDS:
+        if not pattern.search(read(path)):
             failures.append(
-                f"{TRANSPORT}: the fail-closed guard for {name} is missing. The "
-                "transport must refuse independently of the provider wiring."
+                f"{path}: the fail-closed guard for {name} is missing. It must "
+                "refuse independently of the provider wiring."
             )
 
     if failures:

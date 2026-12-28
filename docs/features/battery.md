@@ -59,9 +59,11 @@ The only periodic timers in the app are tightly scoped and self-cancelling:
   from the wall clock, so steady playback produces ~1 correction a second instead
   of ~5 pushes. Queue and now-playing metadata are de-duplicated and pushed only
   when they actually change. See `LinthraAudioHandler._shouldPushPlayback`.
-- **Cast status poll & position ticker** - both run **only while casting and the
-  receiver is actually playing**, and stop the moment it pauses. See
-  `chromecast_cast_transport.dart` and `ActivePlaybackController._syncTicker`.
+- **Casting** - a playing device is asked for its position every 10 seconds and
+  the position ticker runs; both stop the moment it pauses. What is left is a
+  small keep-alive every 5 seconds, which the device needs to keep the session.
+  See `native/linthra_core/src/cast/session.rs` and
+  `ActivePlaybackController._syncTicker`.
 
 ### The services under playback ignore position ticks
 

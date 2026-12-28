@@ -16,7 +16,7 @@ availability.
   local-folder library (SAF scan and browse), streaming from Jellyfin and
   Navidrome/Subsonic, a smart offline cache, queue, playlists and favourites,
   smart mixes, background playback (media notification / lock screen /
-  Bluetooth), Android Auto, and Cast (pure-Dart, no Google Play Services). It
+  Bluetooth), Android Auto, and Cast (no Google Play Services). It
   isn't production-stable, and the rough edges are documented.
 - **Distribution:** GitHub Releases only, as a sideloaded APK (Obtainium works
   too). No F-Droid metadata has been submitted, and Linthra isn't on F-Droid.
@@ -102,8 +102,7 @@ accepted on F-Droid:
 | `shared_preferences`     | Persists selected folder                 | BSD-3-Clause | OK |
 | `http`                   | HTTP client for the optional self-hosted sources | BSD-3-Clause | OK (network is opt-in; see §5) |
 | `flutter_secure_storage` | Encrypted Jellyfin/Subsonic session-token store | BSD-3-Clause | OK (Android Keystore; AOSP, not GMS) |
-| `cast`                   | Real Chromecast (pure-Dart Cast v2 protocol) | MIT | OK - **no** GMS / Google Cast SDK; see [audit §5 (Casting)](../../audits/dependency-licenses.md#casting-chromecast--real-cast-without-google-play-services) |
-| `bonsoir`                | mDNS discovery used by `cast`            | MIT | OK - Android side is AOSP `NsdManager`, not GMS; pinned to 5.x for Dart 3.6 |
+| `bonsoir`                | mDNS discovery of Cast devices           | MIT | OK - Android side is AOSP `NsdManager`, not GMS. Talking to a device is Linthra's own Rust code, **no** GMS / Google Cast SDK; see [audit §5 (Casting)](../../audits/dependency-licenses.md#casting-chromecast--real-cast-without-google-play-services) |
 | `url_launcher`           | Opens the browser for "Report a bug" → "Open GitHub issue" | BSD-3-Clause | OK - official Flutter plugin; AOSP `ACTION_VIEW` intent, no GMS; fired only on an explicit user tap. See [audit §7 (Reporting a bug)](../../audits/dependency-licenses.md#reporting-a-bug-browser-hand-off-no-auto-send) |
 
 Dev-only dependencies (`flutter_lints`, `flutter_test`, `analyzer`) are not
@@ -144,7 +143,7 @@ where applicable. Current assessment:
 | `Ads`              | **No** | No advertising libraries or code of any kind; no ad SDK in the resolved tree (§4). |
 | `Tracking`         | **No** | No telemetry, analytics, or crash-reporting SDK. Play history, smart-mix signals, and the "Report a bug" breadcrumb buffer all stay on-device; nothing is auto-sent. Confirmed by the transitive audit (no analytics/crash package). |
 | `NonFreeAdd`       | **No** | The app promotes/installs no non-free add-ons. |
-| `NonFreeDep`       | **No** | Every resolved dependency is permissive free software (§4 transitive audit); the playback AAR is AndroidX Media3 (Apache-2.0), and Cast is the pure-Dart `cast` package - **not** the GMS Cast SDK. |
+| `NonFreeDep`       | **No** | Every resolved dependency is permissive free software (§4 transitive audit); the playback AAR is AndroidX Media3 (Apache-2.0), and Cast is Linthra's own Rust client - **not** the GMS Cast SDK. |
 | `NonFreeNet`       | **No** (see note) | The local-first core needs no network. The optional Jellyfin / Navidrome / Subsonic sources are user-supplied and point at free-software servers the user hosts - not a mandatory or promoted proprietary service. |
 | `UpstreamNonFree`  | **No** | The upstream project (this repo) is entirely AGPL-3.0-or-later free software; no non-free build inputs or assets (icons are generated from a committed SVG - §7). |
 | `KnownVuln`        | **No (as of this audit)** | No dependency in the resolved tree is a known-vulnerable version at audit time; re-check on dependency bumps. F-Droid's own scanner will flag any `KnownVuln` at submission. |
@@ -374,7 +373,7 @@ must-pass items:
 - [ ] Background playback: media notification + lock-screen controls appear
       (grant `POST_NOTIFICATIONS`) and survive backgrounding.
 - [ ] Cast discovery finds a device on the LAN (multicast permission works) and
-      playback hands off - confirming the pure-Dart Cast path needs no GMS.
+      playback hands off - confirming the Cast path needs no GMS.
 - [ ] Android Auto lists the app and loads the browse tree (DHU or head unit).
 - [ ] No crash/telemetry network traffic at rest (verify with a network monitor:
       nothing leaves the device unless the user configures a server).

@@ -28,7 +28,8 @@ Plex server. No ads, no tracking, no account.
   Streaming is the default and nothing is downloaded automatically.
 - Offline cache: download the tracks you want, Wi-Fi only by default, with a
   size limit and "Keep offline" pinning.
-- Chromecast, implemented in pure Dart. No Google Play Services needed.
+- Chromecast, without Google Play Services. Switched off for now, see
+  [Cast](docs/features/cast.md).
 - Android Auto.
 - Queue, playlists and favorites. Playlists and hearts sync both ways with
   Jellyfin and Navidrome, and also work without a server.

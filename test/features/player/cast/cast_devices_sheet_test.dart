@@ -8,6 +8,8 @@ import 'package:linthra/core/services/cast/cast_receiver_pinning.dart';
 import 'package:linthra/data/repositories/cast_receiver_pin_store_provider.dart';
 import 'package:linthra/features/player/cast/cast_devices_sheet.dart';
 import 'package:linthra/features/player/cast/cast_providers.dart';
+import 'package:linthra/l10n/app_localizations.dart';
+import 'package:linthra/l10n/l10n_context.dart';
 
 import 'fake_cast_service.dart';
 
@@ -34,6 +36,18 @@ Future<void> _pumpSheet(
 const _device = CastDevice(id: 'd1', name: 'Living Room');
 
 void main() {
+  testWidgets('where casting is unavailable nothing is searched or offered',
+      (tester) async {
+    final service = FakeCastService();
+    await _pumpSheet(tester, service);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text("Casting isn't available here"), findsOneWidget);
+    expect(service.discoveryStarts, 0);
+    expect(find.byType(ListTile), findsNothing);
+    expect(find.text('Search again'), findsNothing);
+  });
+
   group('CastDevicesSheet security containment', () {
     testWidgets('says casting is temporarily off, not unsupported here',
         (tester) async {
@@ -112,6 +126,63 @@ void main() {
       expect(find.text('Connecting to Living Room…'), findsOneWidget);
     });
 
+    testWidgets('connecting can be called off', (tester) async {
+      final service = FakeCastService(
+        initial: const CastState(
+          availability: CastAvailability.connecting,
+          connectedDevice: _device,
+        ),
+      );
+      await _pumpSheet(tester, service);
+
+      await tester.tap(find.text('Cancel'));
+
+      expect(service.disconnects, 1);
+    });
+
+    testWidgets('devices show up while the search goes on', (tester) async {
+      await _pumpSheet(
+        tester,
+        FakeCastService(
+          initial: const CastState(
+            availability: CastAvailability.discovering,
+            devices: <CastDevice>[_device],
+          ),
+        ),
+      );
+
+      expect(find.text('Living Room'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('the connected device can be left even when it is not listed',
+        (tester) async {
+      final service = FakeCastService(
+        initial: const CastState(
+          availability: CastAvailability.connected,
+          connectedDevice: _device,
+        ),
+      );
+      await _pumpSheet(tester, service);
+
+      await tester.tap(find.text('Disconnect'));
+
+      expect(service.disconnects, 1);
+    });
+
+    testWidgets('every notice has words of its own', (tester) async {
+      await _pumpSheet(tester, FakeCastService());
+      final AppLocalizations l10n =
+          tester.element(find.byType(CastDevicesSheet)).l10n;
+
+      final Set<String> texts = <String>{
+        for (final CastNotice notice in CastNotice.values)
+          castNoticeText(l10n, notice),
+      };
+
+      expect(texts, hasLength(CastNotice.values.length));
+    });
+
     testWidgets('connected with a notice shows the limitation message',
         (tester) async {
       await _pumpSheet(
@@ -121,12 +192,12 @@ void main() {
             availability: CastAvailability.connected,
             devices: <CastDevice>[_device],
             connectedDevice: _device,
-            message: 'This track is a local file.',
+            notice: CastNotice.localTrack,
           ),
         ),
       );
 
-      expect(find.text('This track is a local file.'), findsOneWidget);
+      expect(find.textContaining('is a file on this device'), findsOneWidget);
       expect(find.text('Disconnect'), findsOneWidget);
     });
 
@@ -166,7 +237,7 @@ void main() {
       final service = FakeCastService(
         initial: const CastState(
           availability: CastAvailability.error,
-          message: "Couldn't search for cast devices. Check your Wi-Fi.",
+          notice: CastNotice.searchFailed,
         ),
       );
       await _pumpSheet(tester, service);
@@ -180,6 +251,36 @@ void main() {
       await tester.tap(find.text('Search again'));
       await tester.pump();
 
+      expect(service.discoveryStarts, before + 1);
+    });
+
+    testWidgets('no local network access: the way to it is offered',
+        (tester) async {
+      final service = FakeCastService(
+        initial: const CastState(
+          availability: CastAvailability.error,
+          notice: CastNotice.localNetworkOff,
+        ),
+      );
+      await _pumpSheet(tester, service);
+
+      expect(find.textContaining('Nearby devices'), findsOneWidget);
+      expect(find.text('Open Android settings'), findsOneWidget);
+      expect(find.text('Search again'), findsOneWidget);
+    });
+
+    testWidgets('a search that is over can be started again from the list',
+        (tester) async {
+      final service = FakeCastService(
+        initial: const CastState(
+          availability: CastAvailability.idle,
+          devices: <CastDevice>[CastDevice(id: 'd1', name: 'Living Room')],
+        ),
+      );
+      await _pumpSheet(tester, service);
+
+      final before = service.discoveryStarts;
+      await tester.tap(find.text('Search again'));
       expect(service.discoveryStarts, before + 1);
     });
   });
@@ -303,21 +404,14 @@ void main() {
     });
   });
 
-  /// Layer 3 of docs/design/cast-hardened.md reaches the user here. A receiver
-  /// that authenticated but is not the one this device was pinned to gets
-  /// refused with [CastTrustFailureKind.changedReceiver], whose message tells
-  /// the user to forget the device "in the cast list". These tests are about
-  /// that sentence being true: the list has to still be on screen, and it has
-  /// to carry the action.
+  /// A device that is genuine and not the one remembered under its name is
+  /// refused, and the message tells the user to forget it "below". So the list
+  /// has to still be there, and it has to carry that action.
   group('CastDevicesSheet forgetting a receiver', () {
-    const String changedReceiver =
-        "This isn't the same device Linthra cast to before, so it stopped. If "
-        'you replaced it, forget it in the cast list and try again.';
-
     CastState refused() => const CastState(
           availability: CastAvailability.error,
           devices: <CastDevice>[_device],
-          message: changedReceiver,
+          notice: CastNotice.changedDevice,
         );
 
     Future<CastReceiverPinStore> pinned() async {
@@ -334,10 +428,11 @@ void main() {
         pins: await pinned(),
       );
 
-      expect(find.text(changedReceiver), findsOneWidget);
+      expect(find.textContaining("isn't the device you cast to before"),
+          findsOneWidget);
       expect(find.text('Living Room'), findsOneWidget);
       // The empty state would have replaced the one place the message names.
-      expect(find.text('No cast devices'), findsNothing);
+      expect(find.text('No devices found'), findsNothing);
     });
 
     testWidgets('the device can still be retried from the refusal',

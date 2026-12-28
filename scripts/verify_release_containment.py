@@ -16,9 +16,9 @@ three things:
     through the contained production wiring, so it is compiled into the snapshot
     when containment holds and folded away when it does not;
   * `UnavailableCastService`, the service the contained wiring binds; and
-  * the absence of `DefaultCastService`, `ChromecastCastTransport`, and the Cast
-    protocol namespaces the live transport talks - none of which survive tree
-    shaking when nothing constructs them.
+  * the absence of `DefaultCastService`, `AgentCastTransport`,
+    `BonsoirCastDiscovery`, and of what the earlier Dart transport left - none
+    of which survive tree shaking when nothing constructs them.
 
 WHAT THIS IS NOT
 ----------------
@@ -31,8 +31,9 @@ cannot see:
   * a bypass that keeps every string in place - a second cast implementation
     under a different name, a live path reached through code this script has no
     string for, or a receiver socket opened from platform code rather than Dart;
-  * anything outside the Dart snapshot: platform channels, native libraries,
-    the Android manifest, or a plugin's own Java/Kotlin;
+  * anything outside the Dart snapshot: platform channels, native libraries (the
+    Rust core has the Cast agent in it, which only Dart can start), the Android
+    manifest, or a plugin's own Java/Kotlin;
   * whether the absent strings are absent because the code is gone or because
     the compiler happened to store them differently in this build.
 
@@ -105,6 +106,8 @@ REQUIRED_MARKERS = ("UnavailableCastService",)
 # them along with the code.
 FORBIDDEN_MARKERS = (
     "DefaultCastService",
+    "AgentCastTransport",
+    "BonsoirCastDiscovery",
     "ChromecastCastTransport",
     "urn:x-cast:com.google.cast.media",
     "urn:x-cast:com.google.cast.receiver",

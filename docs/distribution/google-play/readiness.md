@@ -301,8 +301,9 @@ Notes:
   shared storage on Android 9 and older, and shared photos, videos and audio on
   Android 10 to 12. Linthra only uses it to query MediaStore's audio
   collection. `READ_MEDIA_AUDIO` on Android 13+ is the audio-only grant.
-- **Cast uses no Google Play Services / Google Cast SDK.** It is a pure-Dart
-  Cast v2 implementation (`cast` + `bonsoir` over AOSP `NsdManager`). The
+- **Cast uses no Google Play Services / Google Cast SDK.** It is
+  Linthra's own Cast v2 client in Rust, with `bonsoir` over AOSP `NsdManager` to
+  find devices. The
   manifest's `com.google.android.gms.car.application` entry is **only a
   metadata declaration** that tells Android Auto Linthra is a media app
   (pointing at `automotive_app_desc.xml`); it does **not** link the GMS Cast or

@@ -15,11 +15,11 @@ import '../../models/cast_state.dart';
 ///  1. **Production wiring** - the production override binds
 ///     [UnavailableCastService]; the real service is not constructed at all, on
 ///     any platform, so there is nothing to discover or connect with.
-///  2. **Transport** - [ChromecastCastTransport] refuses to discover or connect
-///     while [isActive], so re-wiring the service in isolation (a test-only
-///     injection reaching production, a revert of the provider) still cannot
-///     open a receiver socket.
-///  3. **Media handoff** - the session handle refuses to hand media to a
+///  2. **Search and connection** - [BonsoirCastDiscovery] refuses to search and
+///     [AgentCastTransport] refuses to open a session while [isActive], so
+///     re-wiring the service in isolation (a test-only injection reaching
+///     production, a revert of the provider) still cannot reach a receiver.
+///  3. **Media handoff** - the session refuses to hand media to a
 ///     receiver, so a session obtained some other way is still given nothing.
 ///
 /// [isActive] is a compile-time constant on purpose. There is deliberately no
@@ -31,7 +31,7 @@ import '../../models/cast_state.dart';
 /// What actually demonstrates the containment is the test suite -
 /// `test/app/production_cast_containment_test.dart` and
 /// `test/core/services/cast/cast_containment_test.dart` exercise the real
-/// production wiring and the transport at runtime.
+/// production wiring, the search and the transport at runtime.
 /// `scripts/check_cast_containment.py` is a much weaker source-pattern tripwire
 /// on top of that, and its own limitations are written down in it.
 ///

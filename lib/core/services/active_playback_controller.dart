@@ -176,16 +176,30 @@ class ActivePlaybackController implements PlaybackController {
     final PlaybackState local = _local.state;
     switch (local.repeatMode) {
       case RepeatMode.one:
-        unawaited(_cast.seek(Duration.zero).then((_) => _cast.play()));
+        unawaited(_replayOnCast());
       case RepeatMode.all:
-        if (local.hasNext) {
-          unawaited(_local.skipToNext());
-        } else {
-          unawaited(_local.restartQueue());
-        }
+        unawaited(_moveOn(
+          local.hasNext ? _local.skipToNext : _local.restartQueue,
+        ));
       case RepeatMode.off:
-        if (local.hasNext) unawaited(_local.skipToNext());
+        if (local.hasNext) unawaited(_moveOn(_local.skipToNext));
     }
+  }
+
+  /// Moves along the queue while casting. The cast service loads the new
+  /// current track, except when that is the same one again (queued twice, or a
+  /// queue of one on repeat): nothing changed for it to notice.
+  Future<void> _moveOn(Future<void> Function() move) async {
+    final String? before = _local.state.currentTrack?.uri;
+    await move();
+    if (_casting && _local.state.currentTrack?.uri == before) {
+      await _replayOnCast();
+    }
+  }
+
+  Future<void> _replayOnCast() async {
+    await _cast.seek(Duration.zero);
+    await _cast.play();
   }
 
   /// Runs a light ticker only while a cast track is actively playing, to push
@@ -286,10 +300,13 @@ class ActivePlaybackController implements PlaybackController {
       _local.playFromHistory(previousIndex);
 
   @override
-  Future<void> skipToNext() => _local.skipToNext();
+  Future<void> skipToNext() => _casting && _local.state.hasNext
+      ? _moveOn(_local.skipToNext)
+      : _local.skipToNext();
 
   @override
-  Future<void> skipToPrevious() => _local.skipToPrevious();
+  Future<void> skipToPrevious() =>
+      _casting ? _moveOn(_local.skipToPrevious) : _local.skipToPrevious();
 
   // Recovery from a failed track is the local engine's business too: the queue
   // and the source candidates live there, and a failure can only have come from

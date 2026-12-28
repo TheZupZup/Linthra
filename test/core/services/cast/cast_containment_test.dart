@@ -1,18 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/cast_state.dart';
+import 'package:linthra/core/services/cast/agent_cast_transport.dart';
+import 'package:linthra/core/services/cast/bonsoir_cast_discovery.dart';
 import 'package:linthra/core/services/cast/cast_containment.dart';
-import 'package:linthra/core/services/cast/chromecast_cast_transport.dart';
+import 'package:linthra/core/services/cast/cast_discovery.dart';
 
 /// The fail-closed half of the Cast security containment.
 ///
 /// Production binds an inert service, so these paths are unreachable in a
 /// shipped build - which is the point of testing them. They are the safety net
 /// under the wiring: if the provider is ever reverted, injected around, or
-/// restored early, the transport itself must still refuse to reach a device.
+/// restored early, the search and the transport must still refuse to reach a
+/// device.
 ///
-/// **A known gap.** The third layer - the session handle's own refusal - has no
-/// test here: the handle is private and only [ChromecastCastTransport.connect]
-/// hands one out, so a test cannot obtain one while contained. That layer is
+/// **A known gap.** The third layer, the session's own refusal, has no test
+/// here: the session is private and only [AgentCastTransport.open] hands one
+/// out, so a test cannot obtain one while contained. That layer is
 /// therefore covered only by reading the code and by the marker check in
 /// `scripts/check_cast_containment.py`, which is a source-pattern tripwire
 /// rather than proof. It is a backstop behind two layers that *are* exercised
@@ -62,35 +65,28 @@ void main() {
     });
   });
 
-  group('ChromecastCastTransport (contained)', () {
-    test('refuses to discover receivers', () async {
-      await expectLater(
-        ChromecastCastTransport().discover(const Duration(seconds: 1)),
-        throwsA(isA<CastContainmentError>()),
-      );
-    });
+  group('Without the production wiring (contained)', () {
+    // The way a reverted provider or a stray injection would call them.
+    const CastReceiver receiver = CastReceiver(
+      device: CastDevice(id: 'receiver-1', name: 'Living room'),
+      host: '192.168.1.40',
+      port: 8009,
+    );
 
-    test('refuses to connect, even to a device it was handed directly',
-        () async {
-      // Bypasses discovery entirely, the way a reverted provider or a stray
-      // injection would: the refusal must not depend on discovery running.
-      await expectLater(
-        ChromecastCastTransport().connect(
-          const CastDevice(id: 'receiver-1', name: 'Living room'),
-        ),
-        throwsA(isA<CastContainmentError>()),
-      );
-    });
-
-    test('repeated attempts keep failing (no first-call-only guard)', () async {
-      final ChromecastCastTransport transport = ChromecastCastTransport();
+    test('the search refuses, every time', () {
       for (int attempt = 0; attempt < 3; attempt++) {
-        await expectLater(
-          transport.discover(const Duration(milliseconds: 1)),
+        expect(
+          () => const BonsoirCastDiscovery().search(),
           throwsA(isA<CastContainmentError>()),
         );
-        await expectLater(
-          transport.connect(const CastDevice(id: 'r', name: 'Receiver')),
+      }
+    });
+
+    test('the transport refuses a device it was handed directly, every time',
+        () {
+      for (int attempt = 0; attempt < 3; attempt++) {
+        expect(
+          () => const AgentCastTransport().open(receiver),
           throwsA(isA<CastContainmentError>()),
         );
       }

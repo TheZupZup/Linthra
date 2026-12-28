@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 /// The volume of a connected cast receiver, as reported by (and set on) the
 /// device - not the phone's media volume.
 ///
-/// Emitted by a [CastSessionHandle] as the receiver's status changes and folded
-/// by [DefaultCastService] into [CastState] (its `volume`, `muted`, and
+/// Emitted by a [CastSession] as the receiver's status changes and folded by
+/// [DefaultCastService] into [CastState] (its `volume`, `muted`, and
 /// `supportsVolumeControl`). [level] is the Cast `0.0–1.0` scale. [controllable]
 /// is false when the receiver reports a fixed volume (Cast `controlType: fixed`),
 /// so the UI can show an honest disabled state instead of a slider that does

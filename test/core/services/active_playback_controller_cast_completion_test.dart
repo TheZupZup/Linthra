@@ -125,4 +125,64 @@ void main() {
     expect(cast.playCount, 1);
     expect(local.skipCount, 0);
   });
+
+  // The cast service loads a track when the current one changes. Nothing does
+  // when the next one is the same track again.
+  group('the same track again', () {
+    test('queued twice, it plays twice', () async {
+      await local.playTracks(const <Track>[_a, _a, _b]);
+      final ActivePlaybackController controller = await casting();
+
+      cast.emitPlayback(_finished);
+      await _settle();
+
+      expect(controller.state.upNext, const <Track>[_b]);
+      expect(cast.seeks, const <Duration>[Duration.zero]);
+      expect(cast.playCount, 1);
+    });
+
+    test('a queue of one on repeat starts over', () async {
+      await local.playTracks(const <Track>[_a]);
+      local.setRepeatMode(RepeatMode.all);
+      await casting();
+
+      cast.emitPlayback(_finished);
+      await _settle();
+
+      expect(cast.seeks, const <Duration>[Duration.zero]);
+      expect(cast.playCount, 1);
+    });
+
+    test('skipping to it and back restarts it', () async {
+      await local.playTracks(const <Track>[_a, _a]);
+      final ActivePlaybackController controller = await casting();
+
+      await controller.skipToNext();
+      expect(cast.seeks, const <Duration>[Duration.zero]);
+      await controller.skipToPrevious();
+      expect(cast.seeks, const <Duration>[Duration.zero, Duration.zero]);
+      expect(cast.playCount, 2);
+    });
+
+    test('a different one is left to the cast service', () async {
+      await local.playTracks(const <Track>[_a, _b]);
+      final ActivePlaybackController controller = await casting();
+
+      await controller.skipToNext();
+      await controller.skipToPrevious();
+
+      expect(cast.seeks, isEmpty);
+      expect(cast.playCount, 0);
+    });
+
+    test('with nothing after it, next does nothing', () async {
+      await local.playTracks(const <Track>[_a]);
+      final ActivePlaybackController controller = await casting();
+
+      await controller.skipToNext();
+
+      expect(cast.seeks, isEmpty);
+      expect(cast.playCount, 0);
+    });
+  });
 }

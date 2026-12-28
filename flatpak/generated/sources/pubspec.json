@@ -254,20 +254,6 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/cast-2.1.0.tar.gz",
-        "sha256": "de1856e1a31aa60a6fed627f827921f7ec6539c67c60d0c899e89646dcbe773e",
-        "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/cast-2.1.0"
-    },
-    {
-        "type": "inline",
-        "contents": "de1856e1a31aa60a6fed627f827921f7ec6539c67c60d0c899e89646dcbe773e",
-        "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "cast-2.1.0.sha256"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
         "url": "https://pub.dev/api/archives/characters-1.4.1.tar.gz",
         "sha256": "faf38497bda5ead2a8c7615f4f7939df04333478bf32e4173fcb06d428b5716b",
         "strip-components": 0,
@@ -1174,20 +1160,6 @@
         "contents": "4242ba3508d37e01808bdf71ad1d5bb93a8d671bf2e7450e6b1b353fb0808891",
         "dest": ".pub-cache/hosted-hashes/pub.dev",
         "dest-filename": "process-5.0.6.sha256"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
-        "url": "https://pub.dev/api/archives/protobuf-3.1.0.tar.gz",
-        "sha256": "68645b24e0716782e58948f8467fd42a880f255096a821f9e7d0ec625b00c84d",
-        "strip-components": 0,
-        "dest": ".pub-cache/hosted/pub.dev/protobuf-3.1.0"
-    },
-    {
-        "type": "inline",
-        "contents": "68645b24e0716782e58948f8467fd42a880f255096a821f9e7d0ec625b00c84d",
-        "dest": ".pub-cache/hosted-hashes/pub.dev",
-        "dest-filename": "protobuf-3.1.0.sha256"
     },
     {
         "type": "archive",

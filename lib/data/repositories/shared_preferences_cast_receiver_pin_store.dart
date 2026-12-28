@@ -8,10 +8,7 @@ import '../../core/services/cast/cast_receiver_pinning.dart';
 ///
 /// [InMemoryCastReceiverPinStore] forgets every pin when the app closes, which
 /// makes each launch a first use: a swapped receiver is only caught within a
-/// single session. Persisting the fingerprint is what turns pinning into the
-/// check docs/design/cast-hardened.md describes, and it is the store a restored
-/// cast feature is expected to be given
-/// ([#575](https://github.com/TheZupZup/Linthra/issues/575)).
+/// single session. See docs/design/cast-agent.md.
 ///
 /// Fingerprints are digests of a certificate the receiver hands to anyone who
 /// connects, so there is nothing here to keep secret and no reason to reach for
@@ -23,7 +20,7 @@ import '../../core/services/cast/cast_receiver_pinning.dart';
 /// preference" because the cost is a default tab or a default theme. Here the
 /// cost is the check itself: "I can't read the pin" resolving to "this device
 /// has no pin" would re-pin whichever receiver answered, and breaking the store
-/// would become the way to erase the check. [TrustGatedCastTransport] turns
+/// would become the way to erase the check. `DefaultCastService` turns
 /// every throw here into a refusal, which is the direction to be wrong in.
 class SharedPreferencesCastReceiverPinStore implements CastReceiverPinStore {
   const SharedPreferencesCastReceiverPinStore();

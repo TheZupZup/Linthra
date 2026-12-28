@@ -23,9 +23,9 @@ inside it (`libapp.so`, one per ABI on Android), and searches those bytes for:
   only through the contained production wiring, so it is compiled into the
   snapshot while containment holds and folded away when it does not;
 - **`UnavailableCastService`**, the service the contained wiring binds; and
-- **the absence** of `DefaultCastService`, `ChromecastCastTransport`, and the
-  Cast protocol namespaces the live transport talks. Nothing constructs them
-  while containment holds, so tree shaking drops them.
+- **the absence** of `DefaultCastService`, `AgentCastTransport`,
+  `BonsoirCastDiscovery`, and of what the earlier Dart transport left. Nothing
+  constructs them while containment holds, so tree shaking drops them.
 
 A `.flatpak` is an OSTree static delta rather than an archive, so the payloads
 are read by unpacking the bundle with the extractor in
@@ -58,7 +58,9 @@ It is a byte search over a compiled snapshot. What a green run really says is
 "this artifact was built from a tree whose containment constants were still
 reachable, and it carries none of the live-cast strings we know to look for". It
 cannot see a bypass that leaves every string in place, anything outside the Dart
-snapshot (platform channels, native libraries, a plugin's own Java/Kotlin), or
+snapshot (platform channels, a plugin's own Java/Kotlin, or native libraries: the
+Rust core has the [cast agent](../design/cast-agent.md) in it, which only Dart can
+start), or
 whether an absent string is absent because the code is gone or because this build
 stored it differently.
 

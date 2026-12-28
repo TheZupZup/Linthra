@@ -69,8 +69,9 @@ automated, so they are only as current as that review.
   declares no network crates or libraries and makes no network calls.
 - **Casting sends nothing.** Casting is switched off in shipped builds (see
   [cast.md](docs/features/cast.md)), so there is no Cast discovery or Cast traffic at
-  all. The release artifact check above confirms the Cast code is absent from
-  the compiled app.
+  all. The release artifact check above confirms that the code which searches
+  for devices and starts the [cast agent](docs/design/cast-agent.md) is absent
+  from the compiled app.
 - **Links are links.** The project, privacy policy, sponsor and bug report links
   open in your browser when tapped, and the support address opens a draft in
   your mail app. Nothing is submitted or sent for you.
