@@ -28,6 +28,7 @@ unreadable, so every one found is a bug to fix, with a regression test.
 | `offline_file_names` | a track id and an extension, named as an offline file: the name must never leave the folder |
 | `lyrics` | lyrics text, as `.lrc` and as plain text: every line a slice of the input |
 | `subsonic_response` | a server's answer: the envelope, then every list read out of it |
+| `webdav_listing` | a WebDAV server's folder listing, which must never lead out of the folder asked for, and the certificate it shows |
 
 ## Running
 

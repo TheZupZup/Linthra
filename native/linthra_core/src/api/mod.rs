@@ -39,3 +39,4 @@ pub mod store_documents;
 pub mod stream_quality;
 pub mod subsonic;
 pub mod transfer_slots;
+pub mod webdav;
