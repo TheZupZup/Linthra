@@ -195,7 +195,7 @@ like from the caller's side anyway.
 
 **Nothing is written, and nothing needs root.** The runner never ejects, never
 locks the tray, never starts playback and never opens the device for writing;
-`test/tooling/optical_toc_channel_contract_test.dart` asserts that it does not
+`test/tooling/guardrails/optical_toc_channel_contract.rs` asserts that it does not
 even name those ioctls. Every command it does issue is on the kernel's
 read-safe list for an unprivileged caller who can open the device - which the
 desktop already grants the logged-in user.

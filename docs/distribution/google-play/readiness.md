@@ -390,7 +390,7 @@ maintainer.**
       [release-process.md §2](../release-process.md#2-tagging)).
 - [ ] Verify **versionName / versionCode** in `pubspec.yaml` match the tag and the
       `versionCode` is **strictly greater** than every code ever uploaded to Play,
-      on any track (§11). Preview with `dart run tool/version_from_tag.dart vX.Y.Z`.
+      on any track (§11). Preview with `cargo run -q --manifest-path test/tooling/Cargo.toml -- vX.Y.Z`.
 - [ ] Build a **release-signed AAB** locally or via the release workflow
       (§3–§4, [release-signing.md](../release-signing.md)). A **debug-signed**
       build must never be uploaded.

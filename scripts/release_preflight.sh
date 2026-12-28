@@ -18,9 +18,8 @@
 # What it does:
 #
 #   1. Encodes the tag to versionName / versionCode using the same rules as
-#      tool/version_from_tag.dart (the canonical Dart encoder, exercised by
-#      test/tooling/version_from_tag_test.dart). The two encodings are kept in
-#      lockstep by test/tooling/release_preflight_test.dart.
+#      test/tooling/src/version.rs (the reference). The two are kept in
+#      lockstep by test/tooling/guardrails/release_preflight.rs.
 #         versionCode = MAJOR*10_000_000 + MINOR*100_000 + PATCH*1_000 + rank
 #         rank: alpha.N=N, beta.N=300+N, rc.N=600+N, stable=999
 #   2. Reads `version: <name>+<code>` from pubspec.yaml.
@@ -106,7 +105,7 @@ display_tag="$TAG"
 [[ "$display_tag" != v* ]] && display_tag="v$display_tag"
 parse="${TAG#v}"
 
-# Mirror tool/version_from_tag.dart's _tagPattern:
+# Mirror test/tooling/src/version.rs's pattern:
 #   ^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$
 re='^([0-9]+)\.([0-9]+)\.([0-9]+)(-(alpha|beta|rc)\.([0-9]+))?$'
 if [[ ! "$parse" =~ $re ]]; then
@@ -123,7 +122,7 @@ patch="${BASH_REMATCH[3]}"
 tier="${BASH_REMATCH[5]}"
 pre_n="${BASH_REMATCH[6]}"
 
-# Bounds mirror tool/version_from_tag.dart: minor/patch ≤ 99, pre-release N ≤ 299.
+# Bounds mirror test/tooling/src/version.rs: minor/patch ≤ 99, pre-release N ≤ 299.
 if [ "$minor" -gt 99 ]; then
   echo "ERROR: Minor version $minor in tag \"$display_tag\" exceeds the supported range (0..99)." >&2
   exit 1

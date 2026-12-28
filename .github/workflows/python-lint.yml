@@ -5,7 +5,7 @@ name: Python lint
 # analysis steps in ci.yml already give Dart.
 #
 # Naming those steps by their literal command strings would trip the guardrail
-# in test/tooling/toolchain_pins_test.dart, which reads every workflow as text
+# in test/tooling/guardrails/toolchain_pins.rs, which reads every workflow as text
 # and requires anything that looks like it runs the Flutter SDK to install it
 # through .github/actions/setup-flutter. That guard is right to be text-based,
 # and this job genuinely does not need the SDK.

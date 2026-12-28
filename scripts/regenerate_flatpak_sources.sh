@@ -123,4 +123,4 @@ info "Checking the generated sources are pinned"
        flatpak-flutter.yml or bump the generator pin deliberately."
 
 info "Done. Review the diff in flatpak/io.github.thezupzup.linthra.yml and flatpak/generated/."
-info "The full offline-build audit needs Flutter: flutter test test/tooling/flatpak_offline_build_test.dart"
+info "The full offline-build audit: cargo test --manifest-path test/tooling/Cargo.toml flatpak_offline"

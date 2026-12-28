@@ -31,7 +31,7 @@ of repeating the values, so a bump is a one-line edit:
 both install the Flutter version from `.flutter-version`; every workflow that
 runs Gradle hands `.java-version` to `actions/setup-java`.
 
-`test/tooling/toolchain_pins_test.dart` fails if a workflow, script or doc -
+`test/tooling/guardrails/toolchain_pins.rs` fails if a workflow, script or doc -
 including the table above - names a version that disagrees with those files.
 Bumping Flutter may also mean reformatting with the newer Dart and widening the
 SDK constraint in `pubspec.yaml`, so keep them in sync to avoid spurious
@@ -91,6 +91,9 @@ exits non-zero if any real check fails:
 1. **Rust** (`native/linthra_core`, mirroring `rust-core.yml`): `cargo fmt
    --check`, `cargo clippy --all-targets` with `-D warnings`, `cargo test`, and
    the `benchmark_200k` binary, which asserts the large-library search budget.
+   Then the same for `test/tooling` (mirroring `ci.yml`): the checks on the
+   scripts, workflows, packaging and version numbers. Two of them read what
+   `flutter pub get` resolved, so they need it to have run.
 2. **C++** (mirroring `cpp-audio-dsp.yml` and `cpp-desktop-window.yml`): a
    CMake configure, build and `ctest` for `native/linthra_audio` and
    `native/linthra_desktop`, in Release and Debug. Debug skips
@@ -107,8 +110,8 @@ could be checked, that is an error rather than a pass. `scripts/doctor.sh`
 reports the same toolchains without running anything.
 
 Nothing it runs writes to a tracked file: Cargo builds into
-`native/linthra_core/target/` and CMake into `build/`, both git-ignored, and
-Ruff runs with `--check`. `test/tooling/verify_native_test.py` holds it to all
+`native/linthra_core/target/` and `test/tooling/target/` and CMake into
+`build/`, all git-ignored, and Ruff runs with `--check`. `test/tooling/verify_native_test.py` holds it to all
 of that, using stub `cargo`/`cmake`/`ctest`/`ruff` binaries, so it needs none of
 those toolchains itself.
 
@@ -258,7 +261,7 @@ Preview what a tag maps to, or reproduce a tag build locally:
 
 ```bash
 # What versionName/versionCode does a tag produce?
-dart run tool/version_from_tag.dart v0.1.0-alpha.16
+cargo run -q --manifest-path test/tooling/Cargo.toml -- v0.1.0-alpha.16
 # LINTHRA_VERSION_NAME=0.1.0-alpha.16
 # LINTHRA_VERSION_CODE=100016
 

@@ -9,7 +9,7 @@
 # rewrites the constraints in pubspec.yaml, which an automatic update must never
 # do. .github/workflows/dart-dependency-updates.yml handles pub instead; adding
 # a `pub` entry here fails
-# test/tooling/dependency_update_guardrails_test.dart so the two cannot end up
+# test/tooling/guardrails/dependency_update_guardrails.rs so the two cannot end up
 # fighting over the same lockfile. See docs/development/dependency-updates.md.
 #
 # Dependabot PRs run the normal CI: ci.yml triggers on `pull_request` with no
@@ -30,7 +30,7 @@ updates:
   # group-by: dependency-name is what makes the two directories safe. Without
   # it a grouped multi-directory update opens one PR per directory, so an action
   # used in both a workflow and the composite action would move in two separate
-  # PRs - and test/tooling/toolchain_pins_test.dart fails the moment the same
+  # PRs - and test/tooling/guardrails/toolchain_pins.rs fails the moment the same
   # action is pinned to two different refs across .github/. Both PRs would be
   # red by construction. With it, each action gets one PR that updates every
   # directory at once, so a ref can never be half-applied. The cost is a PR per
@@ -57,8 +57,13 @@ updates:
   # native/linthra_core/**, so a Cargo PR gets the real checks. The lockfile is
   # committed for the reproducible F-Droid build (#330), which is why updates
   # have to arrive as a reviewable PR rather than a silent resolve.
+  #
+  # test/tooling is the crate of repository checks ci.yml runs. It ships in
+  # nothing.
   - package-ecosystem: "cargo"
-    directory: "/native/linthra_core"
+    directories:
+      - "/native/linthra_core"
+      - "/test/tooling"
     schedule:
       interval: "weekly"
     # flutter_rust_bridge is pinned in lockstep with the Dart package of the

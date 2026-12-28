@@ -6,7 +6,7 @@ description: >-
 # Every workflow that needs Flutter uses this action instead of repeating the
 # version, so a Flutter bump is a one-line edit to .flutter-version. The
 # matching local path is scripts/setup_flutter.sh, which reads the same file.
-# test/tooling/toolchain_pins_test.dart fails if a workflow starts hardcoding a
+# test/tooling/guardrails/toolchain_pins.rs fails if a workflow starts hardcoding a
 # version again.
 inputs:
   cache:
