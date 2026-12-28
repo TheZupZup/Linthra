@@ -20,12 +20,15 @@
 
 #[cfg(target_os = "android")]
 pub mod android;
+mod pace;
 
 use std::io::{self, Read};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
+
+pub use pace::Pace;
 
 /// How long a whole request may take, the same as the Dart clients' timeout.
 pub const TIMEOUT: Duration = Duration::from_secs(20);

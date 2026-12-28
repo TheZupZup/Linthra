@@ -7,15 +7,16 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `failed`, `fetch`, `guarded`
+// These functions are ignored because they are not marked as `pub`: `failed`, `fetch`, `guarded`, `request`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `drop`
 
 /// Sends a request and streams its answer into `sink`, then closes it.
 ///
 /// On a thread of its own, so a server that is slow to answer holds that
 /// thread and not one the bridge's other calls need. The body is read only
-/// as fast as Dart takes it: cancelling the stream stops the read and lets go
-/// of the connection, so a probe that wanted the headers never downloads the
-/// track.
+/// as fast as Dart takes it (see [HttpPace]): pausing the stream slows the
+/// server down, and cancelling it lets go of the connection, so a probe that
+/// wanted the headers never downloads the track.
 ///
 /// A `download` has no overall time or size limit: it must start within a
 /// few minutes, and Dart stops one whose body stalls.
@@ -25,14 +26,27 @@ Stream<HttpPart> httpFetch(
         required List<HttpHeader> headers,
         Uint8List? body,
         required bool followRedirects,
-        required bool download}) =>
+        required bool download,
+        required HttpPace pace}) =>
     LinthraBridge.instance.api.crateApiHttpHttpFetch(
         method: method,
         url: url,
         headers: headers,
         body: body,
         followRedirects: followRedirects,
-        download: download);
+        download: download,
+        pace: pace);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<HttpPace>>
+abstract class HttpPace implements RustOpaqueInterface {
+  /// Dart wants no more of it.
+  void cancel();
+
+  factory HttpPace() => LinthraBridge.instance.api.crateApiHttpHttpPaceNew();
+
+  /// Dart took a part of the body.
+  void taken();
+}
 
 /// Why a request got no answer. Never carries the URL, which can hold
 /// credentials.

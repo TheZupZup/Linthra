@@ -34,12 +34,12 @@ import '../../core/services/track_prefetcher.dart';
 ///    room only by evicting other pre-cached entries, and never the ones that
 ///    are playing or about to play. If that isn't enough it simply doesn't
 ///    cache; the track streams when it's reached.
-///  - **Bounded parallelism.** Several downloads fetch their bytes at once (via
-///    a [DownloadScheduler]) so caching feels fast, but never more than the
-///    scheduler's small limit - the app never opens an unbounded number of
-///    requests. The byte fetch runs in parallel; the cache *commit* (eviction +
-///    write + metadata) is serialized, so the limit is honored even when several
-///    downloads finish at once. A repeated request for a track already
+///  - **Bounded parallelism, after playback.** Several downloads fetch their
+///    bytes at once so caching feels fast, but never more than the
+///    [DownloadScheduler]'s small limit, pre-caches included, and they stop
+///    while a stream waits for sound. The byte fetch runs in parallel; the
+///    cache *commit* (eviction + write + metadata) is serialized, so the limit
+///    is honored even when several downloads finish at once. A repeated request for a track already
 ///    downloading (or queued) is ignored, so a track is never fetched twice.
 ///  - **Source-aware.** A remote (Jellyfin) track has its bytes fetched and
 ///    written to the offline directory; an on-device track is already local, so
@@ -513,7 +513,7 @@ class CacheDownloadRepository
     // meanwhile. One that may no longer run is held like a request made now,
     // still "queued", and starts again when the connection allows it.
     rust.DownloadGate atSlot = rust.DownloadGate.allowed;
-    await _scheduler.schedule(() async {
+    await _scheduler.schedule((TransferSlot slot) async {
       // Removed, cleared or orphaned while it waited for this slot: it spends
       // no data and the slot goes straight to the next one.
       if (!_stillWanted(ticket, track)) return;
@@ -532,6 +532,7 @@ class CacheDownloadRepository
         downloaded = await _download(
           track,
           ticket,
+          slot,
           refuseOver: limit,
           stillWanted: () => _stillWanted(ticket, track),
           onProgress: (int received, int? total) {
@@ -608,13 +609,18 @@ class CacheDownloadRepository
   /// anyway (a removed download, a session that is gone), rather than
   /// pulling the rest of the file first.
   ///
+  /// Stands aside when [slot] says so, which pauses the body and with it the
+  /// server. [_Abandoned] then too, once [worthWaiting] says no.
+  ///
   /// The draft is gone when this throws; otherwise the caller publishes or
   /// discards it.
   Future<_Downloaded> _download(
     Track track,
-    int ticket, {
+    int ticket,
+    TransferSlot slot, {
     required int refuseOver,
     required bool Function() stillWanted,
+    bool Function()? worthWaiting,
     void Function(int received, int? total)? onProgress,
   }) async {
     bool tooBig = false;
@@ -661,6 +667,12 @@ class CacheDownloadRepository
         progress(received, total);
         checkWanted();
         await draft.add(chunk);
+        final Future<void>? turn = slot.next();
+        if (turn != null) {
+          await turn;
+          checkWanted();
+          if (!_passes(worthWaiting)) throw const _Abandoned();
+        }
       }
       // A body that ends cleanly short of the size the server announced was
       // cut off on the way, and is not the whole file.
@@ -796,6 +808,7 @@ class CacheDownloadRepository
     Track track, {
     Iterable<Track> keep = const <Track>[],
     bool Function()? isStillWanted,
+    bool Function()? isStillAhead,
     bool Function()? mayMakeRoom,
   }) async {
     try {
@@ -816,47 +829,54 @@ class CacheDownloadRepository
     if (ticket == null) return;
     bool wanted() => _stillWanted(ticket, track) && _passes(isStillWanted);
     try {
-      // Preload is best-effort and network-heavy, so it honours the mobile-data
-      // policy and simply skips (rather than queueing) when it can't run now.
-      if (await _networkDecision() != rust.DownloadGate.allowed) return;
-      final Set<String> protectKeys = <String>{
-        for (final Track kept in keep) _keyForTrack(kept),
-      };
-      // Respect the cache limit *before* spending data: if the only way to fit
-      // would be evicting a user download, a pinned track, or what is playing
-      // or about to play, a best-effort preload can never fit, so skip the
-      // fetch rather than pull bytes we'd immediately discard.
-      final int room = _ledger.preCacheRoom(
-        maxBytes: await _preferences.maxCacheBytes(),
-        protect: _protected(protectKeys),
-      );
-      if (room <= 0 || !wanted()) return;
-      // Its size isn't known until the server says so, so once it's clear this
-      // track can't fit, the download stops there instead of pulling the rest
-      // just to throw it away. The exact fit is still decided at commit, where
-      // the room may have changed. A queue that has only moved on still keeps
-      // the copy if it fits in free space.
-      final _Downloaded downloaded = await _download(
-        track,
-        ticket,
-        refuseOver: room,
-        stillWanted: wanted,
-      );
-      try {
-        // Share the one commit lock so a preload write can't race a user
-        // download's and overshoot the limit.
-        await _commit(() => _cacheRemote(
-              track,
-              ticket,
-              downloaded,
-              preloaded: true,
-              protectKeys: protectKeys,
-              isStillWanted: isStillWanted,
-              mayMakeRoom: mayMakeRoom,
-            ));
-      } finally {
-        await downloaded.draft.discard();
-      }
+      await _scheduler.schedule(preCache: true, (TransferSlot slot) async {
+        // It may have waited long for its turn, and the queue moved on.
+        if (!wanted() || !_passes(isStillAhead)) return;
+        // Preload is best-effort and network-heavy, so it honours the
+        // mobile-data policy and simply skips (rather than queueing) when it
+        // can't run now.
+        if (await _networkDecision() != rust.DownloadGate.allowed) return;
+        final Set<String> protectKeys = <String>{
+          for (final Track kept in keep) _keyForTrack(kept),
+        };
+        // Respect the cache limit *before* spending data: if the only way to
+        // fit would be evicting a user download, a pinned track, or what is
+        // playing or about to play, a best-effort preload can never fit, so
+        // skip the fetch rather than pull bytes we'd immediately discard.
+        final int room = _ledger.preCacheRoom(
+          maxBytes: await _preferences.maxCacheBytes(),
+          protect: _protected(protectKeys),
+        );
+        if (room <= 0 || !wanted()) return;
+        // Its size isn't known until the server says so, so once it's clear
+        // this track can't fit, the download stops there instead of pulling the
+        // rest just to throw it away. The exact fit is still decided at commit,
+        // where the room may have changed. A queue that has only moved on still
+        // keeps the copy if it fits in free space.
+        final _Downloaded downloaded = await _download(
+          track,
+          ticket,
+          slot,
+          refuseOver: room,
+          stillWanted: wanted,
+          worthWaiting: isStillAhead,
+        );
+        try {
+          // Share the one commit lock so a preload write can't race a user
+          // download's and overshoot the limit.
+          await _commit(() => _cacheRemote(
+                track,
+                ticket,
+                downloaded,
+                preloaded: true,
+                protectKeys: protectKeys,
+                isStillWanted: isStillWanted,
+                mayMakeRoom: mayMakeRoom,
+              ));
+        } finally {
+          await downloaded.draft.discard();
+        }
+      });
     } catch (_) {
       // Best-effort: a failed preload caches nothing and changes no status; the
       // track still streams normally when it's reached.
