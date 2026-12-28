@@ -502,7 +502,7 @@ fn fills(playing: &mut Playing, report: &Report, kbps: f64, now: i64) -> Option<
 
 /// What `bytes` over `duration_ms` takes.
 pub fn kbps_of(bytes: u64, duration_ms: i64) -> Option<f64> {
-    (bytes > 0 && duration_ms > 0).then(|| bytes as f64 * 8.0 / duration_ms as f64)
+    (bytes > 0 && duration_ms > 0).then_some(bytes as f64 * 8.0 / duration_ms as f64)
 }
 
 /// The speed a timed read shows.
