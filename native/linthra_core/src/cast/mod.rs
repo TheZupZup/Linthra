@@ -1,7 +1,8 @@
 //! Casting to a Chromecast, or anything else that speaks Google Cast, without
 //! telling it (or Google) who the user is.
 //!
-//! [agent] is the whole of it: it connects to a receiver, makes it prove it is
+//! [desk] decides what happens when, and [office] has it done. [agent] is who
+//! talks to the device: it connects to a receiver, makes it prove it is
 //! a genuine Cast device ([device_auth]), starts Google's stock player on it,
 //! and hands that player addresses on this device instead of the music
 //! server's ([relay]). No Google library or Play Services is involved.
@@ -12,11 +13,16 @@
 pub mod agent;
 #[cfg(test)]
 mod agent_test;
+mod blanks;
 mod certificate;
 mod der;
+pub mod desk;
+#[cfg(test)]
+mod desk_test;
 mod device_auth;
 #[cfg(test)]
 mod device_auth_test;
+pub mod office;
 mod proto;
 mod relay;
 mod revocation;
@@ -27,10 +33,12 @@ mod session_test;
 mod testing;
 mod wire;
 
-/// Everything a device can send, for `fuzz/fuzz_targets/cast_device.rs`. Built
-/// only when `cargo fuzz` builds the crate (`--cfg fuzzing`).
+/// Everything a device can send, and a server's music, for `cast_device` and
+/// `cast_file` in `fuzz/fuzz_targets/`. Built only when `cargo fuzz` builds the
+/// crate (`--cfg fuzzing`).
 #[cfg(fuzzing)]
 pub mod fuzz {
+    use super::blanks;
     use super::certificate::Certificate;
     use super::device_auth::{self, GOOGLE};
     use super::revocation::{Revoked, SHIPPED_AT};
@@ -50,6 +58,31 @@ pub mod fuzz {
         let mut session = Session::new(&GOOGLE, peer.to_vec(), [7; 16], None, 0);
         session.received(data, 1);
         while session.next_event().is_some() {}
+    }
+
+    /// `data` as a music file, blanked as the relay does it. Its length says
+    /// how much of it is there at first.
+    pub fn file(data: &[u8]) {
+        let window = data.len() % 97 + 1;
+        let mut read = |at: u64, length: usize| {
+            let from = usize::try_from(at).unwrap_or(usize::MAX).min(data.len());
+            let to = from.saturating_add(length).min(data.len());
+            Ok(Some(data[from..to].to_vec()))
+        };
+        let start = data[..window.min(data.len())].to_vec();
+        let size = Some(data.len() as u64);
+        let Ok(found) = blanks::find(size, start, &mut read) else {
+            return;
+        };
+        let mut whole = data.to_vec();
+        found.apply(0, &mut whole);
+        // In pieces it comes out the same.
+        for (at, piece) in data.chunks(window * 16).enumerate() {
+            let at = at * window * 16;
+            let mut piece = piece.to_vec();
+            found.apply(at as u64, &mut piece);
+            assert_eq!(piece, whole[at..at + piece.len()]);
+        }
     }
 
     /// Each line of `text` as one message from a device that proved itself,

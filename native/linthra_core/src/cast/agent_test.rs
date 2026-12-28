@@ -291,7 +291,8 @@ impl Phone {
         let (tell, reports) = mpsc::channel();
         let agent = Agent::open_here(static_roots(), speaker.address, None, move |report| {
             let _ = tell.send(report);
-        });
+        })
+        .unwrap();
         Phone { agent, reports }
     }
 
@@ -585,7 +586,8 @@ fn a_silent_or_foreign_server_is_not_a_receiver() {
     let address = SocketAddrV4::new([127, 0, 0, 1].into(), music.port);
     let _agent = Agent::open_here(static_roots(), address, None, move |report| {
         let _ = tell.send(report);
-    });
+    })
+    .unwrap();
     // It waits for a request that never ends; closing it is up to us.
     assert!(matches!(
         reports.recv_timeout(Duration::from_secs(15)),

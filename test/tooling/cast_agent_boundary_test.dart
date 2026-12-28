@@ -17,20 +17,19 @@ void main() {
     expect(speaking, isEmpty);
   });
 
-  test('only the transport, which the containment guards, starts the agent',
-      () {
-    final List<String> starting = <String>[
+  test('only the cast service uses the core\'s desk', () {
+    final List<String> using = <String>[
       for (final FileSystemEntity entity
           in Directory('lib').listSync(recursive: true))
         if (entity is File &&
             entity.path.endsWith('.dart') &&
             !entity.path.startsWith('lib/core/native/'))
-          if (entity.readAsStringSync().contains('CastAgent(')) entity.path,
+          if (entity.readAsStringSync().contains('CastDesk(')) entity.path,
     ];
 
     expect(
-      starting,
-      <String>['lib/core/services/cast/agent_cast_transport.dart'],
+      using,
+      <String>['lib/core/services/cast/default_cast_service.dart'],
     );
   });
 

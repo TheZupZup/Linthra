@@ -126,10 +126,12 @@ Cast lives in two places: the seam in `lib/core/services/cast/` and the UI in
 `lib/features/player/cast/`. As with playback, the UI only touches an
 interface - `CastService` (`cast_service.dart`) - and renders a `CastState`.
 
-- **`DefaultCastService`** (`default_cast_service.dart`) decides what plays: the
-  hand-off when connecting, when the track changes, and back to the phone.
-- **The cast agent** (`native/linthra_core/src/cast/`, reached through
-  `AgentCastTransport`) is the only code that talks to a device. It checks that
+- **The desk** (`native/linthra_core/src/cast/desk.rs`) decides everything: what
+  plays, the hand-off when connecting and when the track changes, and back to
+  the phone. **`DefaultCastService`** (`default_cast_service.dart`) tells it what
+  happens and carries out the steps it answers with.
+- **The cast agent** (the same folder) is the only code that talks to a device,
+  and only the desk starts it. It checks that
   the device is genuine and serves it the music, so the server's address and
   the login never leave the phone.
 - **`CastDiscovery`** finds devices (mDNS through `bonsoir`).

@@ -107,9 +107,14 @@ control:
   server configuration.
 - **Casting to a device on your local network.** When you choose to cast,
   Linthra discovers and communicates with Cast/Chromecast-compatible devices on
-  your **local network**. This uses a local-network protocol implementation and
-  does **not** route your media through any Linthra or Google cloud service for
-  this purpose.
+  your **local network**. The device gets your music from the phone, with
+  its length and format. It does **not** get your server's address, account or
+  login. Linthra blanks the title, cover, buyer's name and other details written
+  inside the common file formats, and sends the title, artist, album and cover
+  only if you turn that on in the cast sheet. The device runs Google's software,
+  and Linthra does not know what that reports to Google: a song can also be
+  recognised by its sound. Nothing is routed through
+  any Linthra or Google cloud service for this purpose.
 
 Linthra does **not** phone home, upload your library, or send usage data
 anywhere.
@@ -147,8 +152,9 @@ Linthra requests a minimal set of Android permissions, each tied to a feature:
 - **Notifications** (Android 13+) - to show the media-playback notification and
   its controls. If you deny it, playback still works without the notification.
 - **Local network access** (Android 17+, shown under "Nearby devices"): to
-  reach a music server you set up on your own network. Linthra asks only when
-  you connect to or play from such a server, and uses it for nothing else.
+  reach a music server you set up on your own network, or a Cast device. Linthra
+  asks only when you connect to or play from such a server or open the cast
+  sheet, and uses it for nothing else.
   Denying it leaves your local music and servers on the internet working.
 - **Local-network multicast** - to discover Cast/Chromecast devices on your
   local network when you choose to cast.

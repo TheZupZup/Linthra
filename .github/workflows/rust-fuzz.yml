@@ -49,6 +49,7 @@ jobs:
           - audiobookshelf_response
           - cache_index
           - cast_device
+          - cast_file
           - catalog_file
           - cue_sheet
           - download_records
