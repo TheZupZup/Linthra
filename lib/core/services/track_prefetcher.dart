@@ -28,6 +28,10 @@ abstract interface class TrackPrefetcher {
   /// nothing is written, so stale work can't fill the cache for a session that
   /// no longer exists.
   ///
+  /// [isStillAhead] is asked each time the track had to wait for its turn on
+  /// the network, which can be long. When it answers `false` (the queue no
+  /// longer leads to the track) it is dropped there.
+  ///
   /// [mayMakeRoom] is asked when the bytes are committed. When it answers
   /// `false` (the queue [keep] was taken from has moved on) the copy is kept
   /// only if it fits without evicting anything, since what it would evict may
@@ -36,6 +40,7 @@ abstract interface class TrackPrefetcher {
     Track track, {
     Iterable<Track> keep = const <Track>[],
     bool Function()? isStillWanted,
+    bool Function()? isStillAhead,
     bool Function()? mayMakeRoom,
   });
 }

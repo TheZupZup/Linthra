@@ -43,6 +43,7 @@ import 'api/song_origins.dart';
 import 'api/sponsor.dart';
 import 'api/store_documents.dart';
 import 'api/subsonic.dart';
+import 'api/transfer_slots.dart';
 import 'frb_generated.dart';
 
 abstract class LinthraBridgeApiImplPlatform
@@ -68,6 +69,9 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_FavoritesSyncPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSyncPtr;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_HttpPacePtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPacePtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_JellyfinListingPtr => wire
@@ -127,6 +131,10 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_SyncDeskPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr;
 
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_TransferSlotsPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
@@ -148,6 +156,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   FavoritesSync
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
+          dynamic raw);
+
+  @protected
+  HttpPace
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           dynamic raw);
 
   @protected
@@ -226,6 +239,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  TransferSlots
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          dynamic raw);
+
+  @protected
   DownloadLedger
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           dynamic raw);
@@ -286,6 +304,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  TransferSlots
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          dynamic raw);
+
+  @protected
   CastDesk
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
@@ -298,6 +321,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   FavoritesSync
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
+          dynamic raw);
+
+  @protected
+  HttpPace
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           dynamic raw);
 
   @protected
@@ -341,6 +369,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  TransferSlots
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          dynamic raw);
+
+  @protected
   CastDesk
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
@@ -358,6 +391,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   FavoritesSync
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
+          dynamic raw);
+
+  @protected
+  HttpPace
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           dynamic raw);
 
   @protected
@@ -433,6 +471,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SyncDesk
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          dynamic raw);
+
+  @protected
+  TransferSlots
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
           dynamic raw);
 
   @protected
@@ -1891,10 +1934,16 @@ abstract class LinthraBridgeApiImplPlatform
   TrackGroupIds dco_decode_track_group_ids(dynamic raw);
 
   @protected
+  TransferTurn dco_decode_transfer_turn(dynamic raw);
+
+  @protected
   int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -1929,6 +1978,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   FavoritesSync
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
+          SseDeserializer deserializer);
+
+  @protected
+  HttpPace
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           SseDeserializer deserializer);
 
   @protected
@@ -2007,6 +2061,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  TransferSlots
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          SseDeserializer deserializer);
+
+  @protected
   DownloadLedger
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           SseDeserializer deserializer);
@@ -2067,6 +2126,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  TransferSlots
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          SseDeserializer deserializer);
+
+  @protected
   CastDesk
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
@@ -2079,6 +2143,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   FavoritesSync
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
+          SseDeserializer deserializer);
+
+  @protected
+  HttpPace
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           SseDeserializer deserializer);
 
   @protected
@@ -2122,6 +2191,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  TransferSlots
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          SseDeserializer deserializer);
+
+  @protected
   CastDesk
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
@@ -2139,6 +2213,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   FavoritesSync
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
+          SseDeserializer deserializer);
+
+  @protected
+  HttpPace
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           SseDeserializer deserializer);
 
   @protected
@@ -2214,6 +2293,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   SyncDesk
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
+          SseDeserializer deserializer);
+
+  @protected
+  TransferSlots
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
           SseDeserializer deserializer);
 
   @protected
@@ -3812,10 +3896,16 @@ abstract class LinthraBridgeApiImplPlatform
   TrackGroupIds sse_decode_track_group_ids(SseDeserializer deserializer);
 
   @protected
+  TransferTurn sse_decode_transfer_turn(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -3852,6 +3942,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
           FavoritesSync self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+          HttpPace self, SseSerializer serializer);
 
   @protected
   void
@@ -3930,6 +4025,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          TransferSlots self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadLedger(
           DownloadLedger self, SseSerializer serializer);
 
@@ -3990,6 +4090,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          TransferSlots self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           CastDesk self, SseSerializer serializer);
 
@@ -4002,6 +4107,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
           FavoritesSync self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+          HttpPace self, SseSerializer serializer);
 
   @protected
   void
@@ -4045,6 +4155,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          TransferSlots self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           CastDesk self, SseSerializer serializer);
 
@@ -4062,6 +4177,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync(
           FavoritesSync self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+          HttpPace self, SseSerializer serializer);
 
   @protected
   void
@@ -4137,6 +4257,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk(
           SyncDesk self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          TransferSlots self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_bool_Sse(
@@ -5858,10 +5983,16 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_track_group_ids(TrackGroupIds self, SseSerializer serializer);
 
   @protected
+  void sse_encode_transfer_turn(TransferTurn self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -6016,6 +6147,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSync =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFavoritesSyncPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPacePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPacePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPacePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPacePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
@@ -6496,5 +6659,37 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDesk =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSyncDeskPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

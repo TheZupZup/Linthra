@@ -29,7 +29,8 @@ import 'track_prefetcher.dart';
 ///  - **An obsolete queue stops.** When the queue changes mid-pass (a skip, Play
 ///    Next, a new album, shuffle), the pass stops after the fetch already in
 ///    flight and the new queue's pass starts. That fetch is allowed to finish
-///    rather than being thrown away and fetched again.
+///    rather than being thrown away and fetched again, unless it has to wait
+///    for playback or a download and the new queue doesn't need it.
 ///  - **Network recovery resumes it.** When a [networkChanges] stream is wired
 ///    and the connection comes back (or moves to an unmetered one), the current
 ///    queue is warmed again; there is no polling.
@@ -241,6 +242,9 @@ class SmartPrecacheService {
         track,
         keep: List<Track>.of(keep),
         isStillWanted: () => !_disposed && _scopeOf(track) == scope,
+        isStillAhead: () =>
+            !_disposed &&
+            (_lastJob?.upcoming.any((Track t) => t.uri == track.uri) ?? false),
         // Only while this is still the queue being warmed (a network resume
         // keeps the same one): once another queue replaces it, [keep] no
         // longer says what must stay, so a late copy may only use free space.

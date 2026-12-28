@@ -490,6 +490,54 @@ void main() {
     await expectLater(download(client), throwsA(isA<StateError>()));
   });
 
+  test('a paused download holds the server back, then arrives whole', () async {
+    const int size = 48 * 1024 * 1024;
+    final List<int> chunk = List<int>.filled(256 * 1024, 7);
+    int sent = 0;
+    handle = (HttpRequest request) async {
+      request.response.contentLength = size;
+      while (sent < size) {
+        request.response.add(chunk);
+        await request.response.flush();
+        sent += chunk.length;
+      }
+      await request.response.close();
+    };
+    final http.StreamedResponse response = await RustHttpClient.downloads()
+        .send(http.Request('GET', Uri.parse('$base/track')));
+    int received = 0;
+    final Completer<void> done = Completer<void>();
+    final StreamSubscription<List<int>> body = response.stream.listen(
+      (List<int> part) => received += part.length,
+      onDone: done.complete,
+    )..pause();
+    // Sending until every buffer on the way is full, then no more.
+    int before = -1;
+    while (sent > before) {
+      before = sent;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    expect(sent, lessThan(size ~/ 2));
+
+    body.resume();
+    await done.future;
+    expect(received, size);
+  });
+
+  test('a download cancelled while it is paused lets go of the server',
+      () async {
+    final _EndlessTrack track = await _EndlessTrack.serve();
+    addTearDown(track.close);
+    final http.StreamedResponse response = await RustHttpClient.downloads()
+        .send(http.Request(
+            'GET', Uri.parse('http://127.0.0.1:${track.port}/track')));
+    final StreamSubscription<List<int>> body = response.stream.listen(null)
+      ..pause();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await body.cancel();
+    await track.dropped.timeout(const Duration(seconds: 10));
+  });
+
   test('Linux and Android download tracks through Rust', () {
     http.Client transport(HostPlatform host) {
       final ProviderContainer container = ProviderContainer(
@@ -604,6 +652,8 @@ class _EndlessTrack {
   int _sent = 0;
 
   int get port => _socket.port;
+
+  Future<void> get dropped => _dropped.future;
 
   static Future<_EndlessTrack> serve() async {
     final _EndlessTrack track = _EndlessTrack._(

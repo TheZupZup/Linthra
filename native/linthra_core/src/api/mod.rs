@@ -36,3 +36,4 @@ pub mod song_origins;
 pub mod sponsor;
 pub mod store_documents;
 pub mod subsonic;
+pub mod transfer_slots;

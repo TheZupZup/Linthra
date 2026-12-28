@@ -2,8 +2,12 @@
 //! a `package:http` client whose requests go out through `crate::http`, so
 //! with TLS checked by the platform's trust store.
 
+use std::sync::Arc;
+
+use flutter_rust_bridge::frb;
+
 use crate::frb_generated::StreamSink;
-use crate::http::{self, Failure, Method, Request, Transfer};
+use crate::http::{self, Failure, Method, Pace, Request, Transfer};
 
 pub struct HttpHeader {
     pub name: String,
@@ -38,16 +42,52 @@ pub struct HttpPart {
 /// How much of the body each part carries at most.
 const CHUNK: usize = 64 * 1024;
 
+/// How fast Dart takes one answer. The bridge's streams hold whatever is put
+/// in them, so without this a paused download is read to its end into memory,
+/// at full speed.
+///
+/// Dropping it cancels, so a read never waits for a listener that is gone.
+#[frb(opaque)]
+pub struct HttpPace(Arc<Pace>);
+
+impl HttpPace {
+    #[frb(sync)]
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Self {
+        HttpPace(Arc::default())
+    }
+
+    /// Dart took a part of the body.
+    #[frb(sync)]
+    pub fn taken(&self) {
+        self.0.taken();
+    }
+
+    /// Dart wants no more of it.
+    #[frb(sync)]
+    pub fn cancel(&self) {
+        self.0.cancel();
+    }
+}
+
+impl Drop for HttpPace {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
 /// Sends a request and streams its answer into `sink`, then closes it.
 ///
 /// On a thread of its own, so a server that is slow to answer holds that
 /// thread and not one the bridge's other calls need. The body is read only
-/// as fast as Dart takes it: cancelling the stream stops the read and lets go
-/// of the connection, so a probe that wanted the headers never downloads the
-/// track.
+/// as fast as Dart takes it (see [HttpPace]): pausing the stream slows the
+/// server down, and cancelling it lets go of the connection, so a probe that
+/// wanted the headers never downloads the track.
 ///
 /// A `download` has no overall time or size limit: it must start within a
 /// few minutes, and Dart stops one whose body stalls.
+// Each is a named argument in Dart.
+#[allow(clippy::too_many_arguments)]
 pub fn http_fetch(
     method: String,
     url: String,
@@ -55,19 +95,14 @@ pub fn http_fetch(
     body: Option<Vec<u8>>,
     follow_redirects: bool,
     download: bool,
+    pace: &HttpPace,
     sink: StreamSink<HttpPart>,
 ) {
+    let pace = Arc::clone(&pace.0);
     let run = move || {
         let broke = guarded(|| {
-            fetch(
-                &method,
-                url,
-                headers,
-                body,
-                follow_redirects,
-                download,
-                &sink,
-            )
+            let request = request(&method, url, headers, body, follow_redirects, download);
+            fetch(request, &pace, &sink)
         });
         if let Some(part) = broke {
             let _ = sink.add(part);
@@ -94,26 +129,21 @@ fn guarded(fetch: impl FnOnce()) -> Option<HttpPart> {
         })
 }
 
-fn fetch(
+fn request(
     method: &str,
     url: String,
     headers: Vec<HttpHeader>,
     body: Option<Vec<u8>>,
     follow_redirects: bool,
     download: bool,
-    sink: &StreamSink<HttpPart>,
-) {
-    let method = match method {
-        "GET" => Method::Get,
-        "POST" => Method::Post,
-        "DELETE" => Method::Delete,
-        _ => {
-            let _ = sink.add(failed(Failure::BadRequest));
-            return;
-        }
-    };
-    let request = Request {
-        method,
+) -> Result<Request, Failure> {
+    Ok(Request {
+        method: match method {
+            "GET" => Method::Get,
+            "POST" => Method::Post,
+            "DELETE" => Method::Delete,
+            _ => return Err(Failure::BadRequest),
+        },
         url,
         headers: headers.into_iter().map(|h| (h.name, h.value)).collect(),
         body,
@@ -123,8 +153,11 @@ fn fetch(
         } else {
             Transfer::Answer
         },
-    };
-    let mut opened = match http::open(&request) {
+    })
+}
+
+fn fetch(request: Result<Request, Failure>, pace: &Pace, sink: &StreamSink<HttpPart>) {
+    let mut opened = match request.and_then(|request| http::open(&request)) {
         Ok(opened) => opened,
         Err(failure) => {
             let _ = sink.add(failed(failure));
@@ -149,7 +182,7 @@ fn fetch(
         return;
     }
     let mut buf = vec![0; CHUNK];
-    loop {
+    while pace.room() {
         match opened.read(&mut buf) {
             Ok(0) => return,
             Ok(n) => {
