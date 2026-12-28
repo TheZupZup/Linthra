@@ -29,6 +29,11 @@ abstract class TransferSlots implements RustOpaqueInterface {
       required bool sameTrack,
       required BigInt nowMs});
 
+  bool syncAlone();
+
+  /// Milliseconds, or none while playback waits for sound.
+  int? syncRest({required BigInt tookMs, required BigInt nowMs});
+
   int waiting();
 }
 

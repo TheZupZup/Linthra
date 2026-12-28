@@ -16,6 +16,7 @@ import 'package:http/testing.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
 import 'package:linthra/core/sources/plex/http_plex_client.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_client.dart';
@@ -71,12 +72,14 @@ class _OneSectionFails extends FakePlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
   }) async {
     final List<PlexMetadata> items = await super.fetchSectionItems(
       baseUrl: baseUrl,
       token: token,
       sectionKey: sectionKey,
       itemType: itemType,
+      traffic: traffic,
     );
     if (sectionKey == failingSection) throw failure;
     return items;
@@ -84,7 +87,7 @@ class _OneSectionFails extends FakePlexClient {
 }
 
 /// A real [HttpPlexClient] over a four-track section served two per page,
-/// whose second page answers 503.
+/// whose second page answers 503 both times it is asked for.
 HttpPlexClient _secondPageFails(List<String?> starts) => HttpPlexClient(
       identity: const PlexClientIdentity(
         clientIdentifier: 'install-1',
@@ -94,6 +97,8 @@ HttpPlexClient _secondPageFails(List<String?> starts) => HttpPlexClient(
         device: 'Test',
       ),
       pageSize: 2,
+      maxPageAttempts: 2,
+      retryBackoff: Duration.zero,
       httpClient: MockClient((http.Request request) async {
         final String? start =
             request.url.queryParameters[PlexEndpoints.containerStartParam];
@@ -206,7 +211,7 @@ void main() {
 
     await container.read(plexSyncControllerProvider.notifier).sync();
 
-    expect(starts, <String>['0', '2']);
+    expect(starts, <String>['0', '2', '2']);
     final PlexSyncState state = container.read(plexSyncControllerProvider);
     expect(state.status, PlexSyncStatus.error);
     expect(repo.batches.length, 0);

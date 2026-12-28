@@ -1,5 +1,6 @@
 import '../../models/jellyfin_session.dart';
 import '../../models/lyrics.dart';
+import '../../services/sync_traffic.dart';
 import 'jellyfin_api.dart';
 
 /// The single seam through which Linthra talks HTTP to a Jellyfin server.
@@ -39,10 +40,13 @@ abstract interface class JellyfinClient {
   /// retried a bounded number of times before it surfaces as a
   /// [JellyfinException]; auth (401/403) and other client errors are not
   /// retried. A failure *between* pages throws (so the caller keeps the
-  /// previous catalog) rather than returning a truncated listing.
+  /// previous catalog) rather than returning a truncated listing. A sync sends
+  /// its requests through [traffic], and gets a [SyncCalledOff] once it isn't
+  /// wanted any more.
   Future<JellyfinItemListing> fetchItems(
     JellyfinSession session, {
     required JellyfinItemKind kind,
+    SyncTraffic? traffic,
   });
 
   /// Confirms [session] is still accepted by the server - the token is valid

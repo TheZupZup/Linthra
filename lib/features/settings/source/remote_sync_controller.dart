@@ -9,7 +9,9 @@ import '../../../core/native/linthra_bridge.dart';
 import '../../../core/repositories/catalog_track_counter.dart';
 import '../../../core/repositories/music_library_repository.dart';
 import '../../../core/repositories/reconciling_catalog_writer.dart';
+import '../../../core/services/sync_traffic.dart';
 import '../../../core/sources/music_provider.dart';
+import '../../../data/repositories/download_repository_provider.dart';
 import '../../../data/repositories/music_library_repository_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../language/app_language_controller.dart';
@@ -18,10 +20,14 @@ import '../../library/library_controller.dart';
 /// One run of a sync: the server it reads, who was signed in when it began,
 /// and what it read.
 class SyncRun<M> {
-  SyncRun(this.source, this.live);
+  SyncRun(this.source, this.live, this.traffic);
 
   final M source;
   final SyncLive live;
+
+  /// How its requests go out: after playback, and only while [live] is the
+  /// one signed in.
+  final SyncTraffic traffic;
 
   /// Every uri written: what a prune keeps, and the count of songs saved.
   final Set<String> seen = <String>{};
@@ -64,8 +70,8 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
   /// Who [source] is signed in as.
   SyncLive liveOf(M source);
 
-  /// Reads the library, saving batches through [saveBatch] or leaving it in
-  /// [SyncRun.tracks].
+  /// Reads the library through [SyncRun.traffic], saving batches through
+  /// [saveBatch] or leaving it in [SyncRun.tracks].
   Future<SyncAnswer> fetch(SyncRun<M> run);
 
   /// Asks the server whether it answers. Throws what it says otherwise.
@@ -107,7 +113,15 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
     while (true) {
       if (step.begins) {
         final M source = connected()!;
-        current = SyncRun<M>(source, liveOf(source));
+        final SyncLive live = liveOf(source);
+        current = SyncRun<M>(
+          source,
+          live,
+          SyncTraffic(
+            wanted: () => isLive(live),
+            scheduler: ref.read(downloadSchedulerProvider),
+          ),
+        );
       }
       _show(step, error, lane);
       final SyncAct act = step.act;
@@ -137,7 +151,11 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
   Future<SyncAnswer> _carryOut(SyncStep step, SyncRun<M>? current) async {
     switch (step.act) {
       case SyncAct.fetch:
-        return fetch(current!);
+        try {
+          return await fetch(current!);
+        } on SyncCalledOff {
+          return const SyncAnswer(leftOut: true);
+        }
       case SyncAct.count:
         return SyncAnswer(
           count: await (_library as CatalogTrackCounter)

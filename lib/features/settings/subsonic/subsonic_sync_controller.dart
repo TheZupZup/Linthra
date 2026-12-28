@@ -37,8 +37,8 @@ class SubsonicSyncController
   /// whole "recently added" record (the Recording repository loads and saves
   /// it per write), so small batches make a big library's sync quadratic: at
   /// 80k tracks, 500-track batches measured ~20 s of bookkeeping against
-  /// ~7 s at 2000. An interruption still loses at most one batch of reading
-  /// (a couple of hundred albums).
+  /// ~7 s at 2000. On a slow connection the walk hands over what it has every
+  /// ten seconds instead.
   static const int syncBatchSize = 2000;
 
   /// Counts the sign-outs. Signing out takes the songs out of the library, so
@@ -86,6 +86,7 @@ class SubsonicSyncController
   Future<SyncAnswer> fetch(SyncRun<SubsonicMusicSource> run) async {
     final SubsonicCatalogWalk walk = await run.source.walkTracks(
       batchSize: syncBatchSize,
+      traffic: run.traffic,
       retryDelays: ref.read(subsonicSyncRetryDelaysProvider),
       onBatch: (batch) => saveBatch(run, batch),
     );

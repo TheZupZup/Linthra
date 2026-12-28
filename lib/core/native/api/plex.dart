@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `container`, `fill`, `next`, `of`, `opt16`, `step`, `step`, `utf16`
+// These functions are ignored because they are not marked as `pub`: `container`, `ended`, `fetch`, `fill`, `next`, `of`, `opt16`, `step`, `utf16`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// A body read as a `MediaContainer`, or none when it isn't one (not JSON,
@@ -132,16 +132,30 @@ abstract class PlexAddressProbe implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlexListing>>
 abstract class PlexListing implements RustOpaqueInterface {
-  factory PlexListing({required int pageSize, required int maxPages}) =>
-      LinthraBridge.instance.api
-          .crateApiPlexPlexListingNew(pageSize: pageSize, maxPages: maxPages);
+  /// The page failed in passing.
+  PlexListingStep lost();
+
+  factory PlexListing(
+          {required int pageSize,
+          required int maxPages,
+          required int attempts,
+          required int answeredAttempts,
+          required int backoffMs}) =>
+      LinthraBridge.instance.api.crateApiPlexPlexListingNew(
+          pageSize: pageSize,
+          maxPages: maxPages,
+          attempts: attempts,
+          answeredAttempts: answeredAttempts,
+          backoffMs: backoffMs);
 
   /// A page read: how many entries it had (its `size`, or its items when
-  /// it gave none), its `totalSize`, and its items' rating keys.
+  /// it gave none), its `totalSize`, its items' rating keys, and how long
+  /// it took to come.
   PlexListingStep pageRead(
       {required PlatformInt64 received,
       PlatformInt64? total,
-      required List<String> ids});
+      required List<String> ids,
+      required int tookMs});
 
   PlexListingStep start();
 }
@@ -360,11 +374,15 @@ class PlexHomeUserRead {
 
 /// What a section listing asks for next.
 enum PlexListingAction {
+  /// The page at `start`, `size` items, after `wait_ms` when it is set.
   fetch,
   done,
 
   /// Cut short of the server's own total.
   short,
+
+  /// The last failure stands.
+  fail,
   ;
 }
 
@@ -372,6 +390,7 @@ class PlexListingStep {
   final PlexListingAction action;
   final int start;
   final int size;
+  final int? waitMs;
 
   /// For a page read: which of its items to keep.
   final List<bool> keep;
@@ -380,12 +399,17 @@ class PlexListingStep {
     required this.action,
     required this.start,
     required this.size,
+    this.waitMs,
     required this.keep,
   });
 
   @override
   int get hashCode =>
-      action.hashCode ^ start.hashCode ^ size.hashCode ^ keep.hashCode;
+      action.hashCode ^
+      start.hashCode ^
+      size.hashCode ^
+      waitMs.hashCode ^
+      keep.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -395,6 +419,7 @@ class PlexListingStep {
           action == other.action &&
           start == other.start &&
           size == other.size &&
+          waitMs == other.waitMs &&
           keep == other.keep;
 }
 

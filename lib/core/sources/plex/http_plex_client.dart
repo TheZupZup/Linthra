@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../models/lyrics.dart';
 import '../../native/api/plex.dart' as rust;
 import '../../native/linthra_bridge.dart';
+import '../../services/sync_traffic.dart';
 import 'plex_api.dart';
 import 'plex_client.dart';
 import 'plex_endpoints.dart';
@@ -39,6 +40,8 @@ class HttpPlexClient implements PlexClient {
     required PlexClientIdentity identity,
     http.Client? httpClient,
     int pageSize = _defaultPageSize,
+    int? maxPageAttempts,
+    Duration retryBackoff = const Duration(seconds: 1),
     int backgroundParseThreshold = _defaultBackgroundParseThreshold,
     @visibleForTesting
     Future<PlexMediaContainer?> Function(Uint8List bytes)? backgroundParser,
@@ -47,6 +50,8 @@ class HttpPlexClient implements PlexClient {
             'backgroundParseThreshold must not be negative'),
         _identity = identity,
         _pageSize = pageSize,
+        _maxPageAttempts = maxPageAttempts,
+        _retryBackoff = retryBackoff,
         _backgroundParseThreshold = backgroundParseThreshold,
         _backgroundParser = backgroundParser ?? readPlexContainerInBackground,
         _client = httpClient ?? http.Client();
@@ -56,11 +61,23 @@ class HttpPlexClient implements PlexClient {
 
   static const Duration _timeout = Duration(seconds: 20);
 
-  /// A page is requested this large; large libraries are walked page by page.
-  /// Overridable via the constructor (mainly so tests can exercise the paged
-  /// walk without 200-item fixtures).
-  static const int _defaultPageSize = 200;
+  /// A page is requested this large at most; large libraries are walked page by
+  /// page, each as long as the connection carries in good time
+  /// (native/linthra_core/src/sync_pace.rs). Overridable via the constructor
+  /// (mainly so tests can exercise the paged walk without 200-item fixtures).
+  static const int _defaultPageSize = 500;
   final int _pageSize;
+
+  /// How many times a page is asked for when it fails in passing. Null for
+  /// [_attempts], then [_answeredAttempts] once the server has answered, as
+  /// for Jellyfin.
+  final int? _maxPageAttempts;
+  static const int _attempts = 3;
+  static const int _answeredAttempts = 8;
+
+  /// The wait before the first retry; each one after it waits twice as long,
+  /// up to 15 seconds.
+  final Duration _retryBackoff;
 
   /// A `MediaContainer` body at least this many bytes is read on a background
   /// thread; smaller ones are read inline. 64 KiB comfortably clears tiny
@@ -78,6 +95,10 @@ class HttpPlexClient implements PlexClient {
   /// A generous page-count cap stops a runaway loop if a server ever ignores the
   /// `X-Plex-Container-Start` offset.
   static const int _maxPages = 1000;
+
+  static bool _inPassing(PlexException error) =>
+      error.kind == PlexErrorKind.notReachable ||
+      error.kind == PlexErrorKind.serverError;
 
   @override
   Future<PlexServerIdentity> fetchIdentity({
@@ -111,16 +132,24 @@ class HttpPlexClient implements PlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
   }) async {
+    final SyncTraffic way = traffic ?? SyncTraffic();
     final List<PlexMetadata> items = <PlexMetadata>[];
     // Walk pages until the server reports the whole set is fetched, or, when
     // it reports no total, hands back a short (final) page. The Rust core
     // decides each next page (`MediaContainer.totalSize` is the authoritative
     // total; a step back when the section shrank between pages; an item read
-    // again listed once), up to [_maxPages] pages.
+    // again listed once; one that failed in passing asked for again), up to
+    // [_maxPages] full pages.
     await LinthraBridgeLoader.ensureReady();
-    final rust.PlexListing listing =
-        rust.PlexListing(pageSize: _pageSize, maxPages: _maxPages);
+    final rust.PlexListing listing = rust.PlexListing(
+      pageSize: _pageSize,
+      maxPages: _maxPages,
+      attempts: _maxPageAttempts ?? _attempts,
+      answeredAttempts: _maxPageAttempts ?? _answeredAttempts,
+      backoffMs: _retryBackoff.inMilliseconds,
+    );
     rust.PlexListingStep step = listing.start();
     while (step.action == rust.PlexListingAction.fetch) {
       final Uri uri = PlexEndpoints.sectionItems(
@@ -130,12 +159,25 @@ class HttpPlexClient implements PlexClient {
         start: step.start,
         size: step.size,
       );
-      final PlexMediaContainer container = await _getContainer(uri, token);
+      final PlexMediaContainer container;
+      final int tookMs;
+      try {
+        (container, tookMs) = await way.send(
+          () => _getContainer(uri, token),
+          waitMs: step.waitMs,
+        );
+      } on PlexException catch (error) {
+        if (!_inPassing(error)) rethrow;
+        step = listing.lost();
+        if (step.action == rust.PlexListingAction.fail) rethrow;
+        continue;
+      }
       final List<PlexMetadata> page = container.metadata;
       step = listing.pageRead(
         received: container.size ?? page.length,
         total: container.totalSize,
         ids: <String>[for (final PlexMetadata item in page) item.ratingKey],
+        tookMs: tookMs,
       );
       for (int i = 0; i < page.length && i < step.keep.length; i++) {
         if (step.keep[i]) items.add(page[i]);

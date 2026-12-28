@@ -188,6 +188,8 @@ Future<Map<String, Object?>> runPlexListing(int seed) async {
     identity: _identity,
     httpClient: mock,
     pageSize: pageSize,
+    // Each failure ends the listing: retries have their own tests.
+    maxPageAttempts: 1,
     backgroundParseThreshold: 1 << 30,
   );
   Object? outcome;

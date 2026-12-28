@@ -11,6 +11,10 @@ import 'subsonic_walk_scenarios.dart';
 /// stopping mid-walk, each with what the Dart walk did before the walk moved
 /// to the Rust core: every request in order, every batch, how it ended.
 ///
+/// 142 of those with failures were recorded again since: an album that failed
+/// is asked for once more after the ping, and a walk that ends with an error
+/// hands over what it had read first.
+///
 /// A change here is a sync that asks a server for something else, retries
 /// differently, or prunes (or keeps) rows it didn't before.
 void main() {

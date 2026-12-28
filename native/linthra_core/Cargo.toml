@@ -29,8 +29,9 @@ flutter_rust_bridge = "=2.11.1"
 # HTTP for the server clients (docs/development/rust-backend.md, Phase 2).
 # TLS is rustls with ring, verified against the platform's own trust store
 # (rustls-platform-verifier), never a bundled root list: a server behind a
-# private CA the user installed must keep working.
-ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+# private CA the user installed must keep working. gzip: a page of a library
+# travels in a sixth of its size (src/http/mod.rs says for which requests).
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "platform-verifier", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Proves the certificate of a Cast device (src/cast/certificate.rs). The one
 # rustls itself checks certificates with, so nothing new in the build.

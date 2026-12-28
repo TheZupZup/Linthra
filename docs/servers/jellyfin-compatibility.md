@@ -103,8 +103,8 @@ between call sites and the full surface is auditable here.
 | Sign in | `POST /Users/AuthenticateByName` | Body `{Username, Pw}`; returns the access token. |
 | Verify session | `GET /Users/Me` | Tiny authenticated check before streaming (401 ⇒ expired). |
 | List tracks | `GET /Items?IncludeItemTypes=Audio&Recursive=true&…` | Sorted; `Fields=RunTimeTicks`. Paged via `StartIndex`/`Limit`. |
-| List albums | `GET /Items?IncludeItemTypes=MusicAlbum&Recursive=true&…` | `Fields=ProductionYear,ChildCount`. Paged. Best-effort (a failure doesn't sink the track sync). |
-| List artists | `GET /Artists?…` | Dedicated artists endpoint. Paged. Best-effort. |
+| List albums | `GET /Items?IncludeItemTypes=MusicAlbum&Recursive=true&…` | `Fields=ProductionYear,ChildCount`. Paged. Not part of a sync: the library builds its albums from the tracks. |
+| List artists | `GET /Artists?…` | Dedicated artists endpoint. Paged. Not part of a sync either. |
 | Favourite ids | `GET /Items?Filters=IsFavorite&IncludeItemTypes=Audio&…` | `EnableImages=false`. |
 | Toggle favourite | `POST` / `DELETE /Users/{userId}/FavoriteItems/{itemId}` | POST marks, DELETE clears. |
 | Lyrics | `GET /Audio/{itemId}/Lyrics` | 404 = "no lyrics", a normal outcome. |
@@ -175,9 +175,12 @@ error:
 - **Paginated, bounded reads.** Library listings are pulled in bounded pages
   (`StartIndex`/`Limit`) with a brief yield between them, so a large/slow
   library can't time out one unbounded request or hammer the server, and
-  playback/UI stay responsive during a sync. A transient page failure (timeout,
+  playback/UI stay responsive during a sync. How long a page is follows how
+  long the last ones took: up to 1000 items on a fast connection, down to 25 on
+  one that would time out on more. A transient page failure (timeout,
   dropped connection, 5xx/408/429) is retried a **bounded** number of times with
-  exponential backoff; auth (401/403) and other client errors are never retried.
+  exponential backoff, in smaller pages, for about a minute once the server has
+  answered; auth (401/403) and other client errors are never retried.
   A page that ultimately fails aborts the sync (the previous catalog is kept)
   rather than committing a truncated library.
 - **`static=true` direct play** is the safest streaming path: it serves the

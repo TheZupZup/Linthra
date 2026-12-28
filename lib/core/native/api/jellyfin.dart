@@ -71,19 +71,22 @@ abstract class JellyfinListing implements RustOpaqueInterface {
   factory JellyfinListing(
           {required int pageSize,
           required int maxPages,
-          required int maxAttempts,
+          required int attempts,
+          required int answeredAttempts,
           required int backoffMs}) =>
       LinthraBridge.instance.api.crateApiJellyfinJellyfinListingNew(
           pageSize: pageSize,
           maxPages: maxPages,
-          maxAttempts: maxAttempts,
+          attempts: attempts,
+          answeredAttempts: answeredAttempts,
           backoffMs: backoffMs);
 
   JellyfinListingStep pageRead(
       {required bool listed,
       required int received,
       PlatformInt64? total,
-      required List<String> ids});
+      required List<String> ids,
+      required int tookMs});
 
   JellyfinListingStep start();
 

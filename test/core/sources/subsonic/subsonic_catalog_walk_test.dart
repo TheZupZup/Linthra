@@ -14,8 +14,11 @@ const _session = SubsonicSession(
   token: 'secret-token',
 );
 
-/// The production retry count, without the waits.
+/// Two retries, without the waits.
 const List<Duration> _noWait = <Duration>[Duration.zero, Duration.zero];
+
+/// The most albums read at once (native/linthra_core/src/sync_pace.rs).
+const int _together = 6;
 
 /// Walks [server]'s library, collecting every batch handed out.
 Future<(SubsonicCatalogWalk, List<List<Track>>)> _walk(
@@ -65,15 +68,16 @@ void main() {
       expect(walk.albumCount, 3000);
       expect(walk.trackCount, 30000);
       _expectSameSet(_uris(batches), server.urisFor('alice'));
-      // Every batch but the last is between batchSize and one album over it.
+      // Every batch but the last is batchSize, or over it by what came in with
+      // its last album.
       for (final List<Track> batch in batches.take(batches.length - 1)) {
-        expect(batch.length, inInclusiveRange(2000, 2000 + 10));
+        expect(batch.length, inInclusiveRange(2000, 2000 + _together * 10));
       }
-      expect(batches.last.length, lessThanOrEqualTo(2000 + 10));
-      // Six full pages plus the empty one that ends the list, read twice (the
-      // second time to catch an album that moved during the first, #752), and
-      // one getAlbum per album. No artist pass.
-      expect(server.albumListCalls, 2 * 7);
+      expect(batches.last.length, lessThanOrEqualTo(2000 + _together * 10));
+      // Pages of 200, 400, then 500: the seventh is short, which ends the
+      // list. Read again to catch an album that moved during the first (#752):
+      // six of 500 plus an empty one. One getAlbum per album, no artist pass.
+      expect(server.albumListCalls, 7 + 7);
       expect(server.albumCalls, 3000);
       expect(server.calls.containsKey('getArtists'), isFalse);
     });
@@ -84,7 +88,7 @@ void main() {
 
       final (SubsonicCatalogWalk walk, _) = await _walk(server);
 
-      // 500, 500, then an empty page; twice.
+      // 200, 400, then a short page; 500, 500, then an empty one.
       expect(server.albumListCalls, 2 * 3);
       expect(walk.truncated, isFalse);
       expect(walk.isComplete, isTrue);
@@ -111,7 +115,8 @@ void main() {
 
       final (SubsonicCatalogWalk walk, _) = await _walk(server);
 
-      expect(server.albumListCalls, SubsonicMusicSource.maxAlbumPages);
+      // The cap counts albums, and the first pages are shorter.
+      expect(server.albumListCalls, SubsonicMusicSource.maxAlbumPages + 1);
       expect(walk.truncated, isTrue);
       expect(walk.isComplete, isFalse);
       // The repeated first page is de-duplicated by album id.
@@ -186,12 +191,12 @@ void main() {
           SubsonicErrorKind.notReachable,
         )),
       );
-      // 29 albums read: five full batches of 50 went out, the partial one
-      // (40 tracks) was still being filled.
-      expect(_uris(batches).length, 250);
-      // The failing call plus its two retries, then a ping (and its retries)
-      // that found the server gone too, so it isn't one album's fault.
-      expect(server.albumCalls, 29 + 3);
+      // Every one of the 29 albums read was handed over, the batch that was
+      // still filling included.
+      expect(_uris(batches).length, 290);
+      // Up to three attempts at each album that was out, then a ping (and its
+      // retries) that found the server gone too, so it isn't one album's fault.
+      expect(server.albumCalls, inInclusiveRange(29 + 3, 29 + 3 * _together));
       expect(server.calls['ping'], 3);
     });
 
@@ -221,7 +226,8 @@ void main() {
           SubsonicErrorKind.unauthorized,
         )),
       );
-      expect(server.albumCalls, 4);
+      // Nothing new is asked for: only what was already out goes on.
+      expect(server.albumCalls, lessThan(4 + _together));
     });
 
     test(
@@ -239,13 +245,13 @@ void main() {
       expect(walk.worthResuming, isFalse);
       _expectSameSet(
           _uris(batches), server.urisFor('alice', exceptAlbums: <int>{25}));
-      // The broken album with its two retries, and one ping to make sure the
-      // server itself still answers.
-      expect(server.albumCalls, 50 + 2);
-      expect(server.calls['ping'], 1);
+      // The broken album with its two retries, then once more after a ping
+      // found the server answering, and a last ping to be sure.
+      expect(server.albumCalls, 50 + 3);
+      expect(server.calls['ping'], 2);
     });
 
-    test('once three albums have failed, the rest get one attempt each',
+    test('once three albums have failed, the rest are retried no more',
         () async {
       final SyntheticNavidrome server = SyntheticNavidrome(
         albums: 50,
@@ -260,7 +266,9 @@ void main() {
         _uris(batches),
         hasLength(server.urisFor('alice').length - 5 * 10),
       );
-      expect(server.albumCalls, 50 + 3 * 2);
+      // Three times three more, and what the other two were retried before the
+      // third was given up on, as they are read at once.
+      expect(server.albumCalls, inInclusiveRange(50 + 3 * 3, 50 + 5 * 3));
     });
 
     test(
@@ -389,7 +397,7 @@ void main() {
       expect(walk.stopped, isTrue);
       expect(walk.isComplete, isFalse);
       expect(batches, hasLength(1));
-      expect(server.albumCalls, 5);
+      expect(server.albumCalls, lessThan(5 + _together));
     });
   });
 }

@@ -414,12 +414,13 @@ pub enum SubsonicWalkAction {
     ReadAlbum,
     /// A ping.
     Ping,
+    /// Nothing until a request under way comes back.
+    Wait,
     /// Hand the tracks read so far to the sync.
     DeliverBatch,
-    /// End with the error the last request failed with.
-    FailWithLast,
-    /// End with the error the album being read failed with.
-    FailWithAlbum,
+    /// End with the error album `album_id` failed with, or when that is empty,
+    /// the last page or ping.
+    Fail,
     /// Over: see `summary`.
     Done,
 }
@@ -448,11 +449,13 @@ pub struct SubsonicWalkStep {
     pub summary: Option<SubsonicWalkSummary>,
 }
 
-/// A Subsonic library walk in progress (see `subsonic::walk`): each call
-/// reports what the last request got and returns the next step. A panic
-/// ends the walk on the last error.
+/// A Subsonic library walk in progress (see `subsonic::walk`). A panic ends
+/// the walk on the last error.
 #[frb(opaque)]
-pub struct SubsonicWalk(Walk);
+pub struct SubsonicWalk {
+    walk: Walk,
+    broke: bool,
+}
 
 impl SubsonicWalk {
     #[frb(sync)]
@@ -461,49 +464,74 @@ impl SubsonicWalk {
         max_pages: u32,
         batch_size: u32,
         retry_ms: Vec<u32>,
+        unanswered_retries: u32,
     ) -> SubsonicWalk {
-        SubsonicWalk(Walk::new(
-            page_size,
-            max_pages,
-            u64::from(batch_size),
-            retry_ms,
-        ))
+        SubsonicWalk {
+            walk: Walk::new(
+                page_size,
+                max_pages,
+                u64::from(batch_size),
+                retry_ms,
+                unanswered_retries,
+            ),
+            broke: false,
+        }
     }
 
     #[frb(sync)]
-    pub fn start(&mut self) -> SubsonicWalkStep {
-        self.step(Walk::start)
-    }
-
-    #[frb(sync)]
-    pub fn page_read(&mut self, album_ids: Vec<String>, entry_count: u32) -> SubsonicWalkStep {
-        self.step(|w| w.page_read(album_ids, u64::from(entry_count)))
-    }
-
-    #[frb(sync)]
-    pub fn album_read(&mut self, song_count: u32) -> SubsonicWalkStep {
-        self.step(|w| w.album_read(u64::from(song_count)))
-    }
-
-    #[frb(sync)]
-    pub fn pinged(&mut self) -> SubsonicWalkStep {
-        self.step(Walk::pinged)
-    }
-
-    #[frb(sync)]
-    pub fn batch_delivered(&mut self, keep_going: bool) -> SubsonicWalkStep {
-        self.step(|w| w.batch_delivered(keep_going))
-    }
-
-    #[frb(sync)]
-    pub fn failed(&mut self, kind: SubsonicFailureKind) -> SubsonicWalkStep {
-        self.step(|w| w.failed(kind.into()))
-    }
-
-    fn step(&mut self, f: impl FnOnce(&mut Walk) -> Step) -> SubsonicWalkStep {
-        let walk = &mut self.0;
-        let step = crate::ffi::fail_safe(|| f(walk), || Step::FailWithLast);
+    pub fn next(&mut self, alone: bool, now_ms: u64) -> SubsonicWalkStep {
+        let SubsonicWalk { walk, broke } = self;
+        let step = if *broke {
+            Step::Fail { album: None }
+        } else {
+            crate::ffi::fail_safe(|| walk.next(alone, now_ms), || Step::Fail { album: None })
+        };
         walk_step(step)
+    }
+
+    #[frb(sync)]
+    pub fn page_read(&mut self, album_ids: Vec<String>, entry_count: u32, took_ms: u32) {
+        self.tell(|w| w.page_read(album_ids, u64::from(entry_count), took_ms));
+    }
+
+    #[frb(sync)]
+    pub fn album_read(&mut self, album_id: String, song_count: u32, took_ms: u32) {
+        self.tell(|w| w.album_read(&album_id, u64::from(song_count), took_ms));
+    }
+
+    #[frb(sync)]
+    pub fn pinged(&mut self) {
+        self.tell(Walk::pinged);
+    }
+
+    #[frb(sync)]
+    pub fn batch_delivered(&mut self, keep_going: bool) {
+        self.tell(|w| w.batch_delivered(keep_going));
+    }
+
+    /// The sync is over before the walk is.
+    #[frb(sync)]
+    pub fn stop(&mut self) {
+        self.tell(Walk::stop);
+    }
+
+    /// `album_id` is empty for a page of the list or a ping.
+    #[frb(sync)]
+    pub fn failed(&mut self, album_id: String, kind: SubsonicFailureKind) {
+        let album = (!album_id.is_empty()).then_some(album_id.as_str());
+        self.tell(|w| w.failed(album, kind.into()));
+    }
+
+    fn tell(&mut self, f: impl FnOnce(&mut Walk)) {
+        let walk = &mut self.walk;
+        let told = crate::ffi::fail_safe(
+            || {
+                f(walk);
+                true
+            },
+            || false,
+        );
+        self.broke |= !told;
     }
 }
 
@@ -541,8 +569,11 @@ fn walk_step(step: Step) -> SubsonicWalkStep {
             out.wait_ms = wait_ms;
         }
         Step::DeliverBatch => out.action = SubsonicWalkAction::DeliverBatch,
-        Step::FailWithLast => out.action = SubsonicWalkAction::FailWithLast,
-        Step::FailWithAlbum => out.action = SubsonicWalkAction::FailWithAlbum,
+        Step::Fail { album } => {
+            out.action = SubsonicWalkAction::Fail;
+            out.album_id = album.unwrap_or_default();
+        }
+        Step::Wait => out.action = SubsonicWalkAction::Wait,
         Step::Done(s) => {
             out.summary = Some(SubsonicWalkSummary {
                 album_count: count(s.album_count),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:linthra/core/models/jellyfin_session.dart';
 import 'package:linthra/core/models/lyrics.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_client.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_exception.dart';
@@ -264,6 +265,7 @@ class FakeJellyfinClient implements JellyfinClient {
   Future<JellyfinItemListing> fetchItems(
     JellyfinSession session, {
     required JellyfinItemKind kind,
+    SyncTraffic? traffic,
   }) async {
     requestedKinds.add(kind);
     final Completer<void>? gate = itemsGate;

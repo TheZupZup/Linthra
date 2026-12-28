@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/models/album.dart';
+import '../../../core/models/artist.dart';
 import '../../../core/models/playlist.dart';
 import '../../../core/models/track.dart';
 import '../../../core/native/api/library_sync.dart';
@@ -21,10 +23,10 @@ import 'jellyfin_sync_state.dart';
 
 /// Drives the "Sync Jellyfin library" action (see [RemoteSyncController]).
 ///
-/// One tolerant pull: tracks plus best-effort albums and artists, skipping
-/// entries too broken to read. They replace the library's Jellyfin songs in
-/// one go, so the old ones stay visible until the new ones are ready, and
-/// only when something came back, so an empty answer never wipes a library.
+/// One tolerant pull of the tracks, skipping entries too broken to read. They
+/// replace the library's Jellyfin songs in one go, so the old ones stay
+/// visible until the new ones are ready, and only when something came back,
+/// so an empty answer never wipes a library.
 class JellyfinSyncController
     extends AccountSyncController<JellyfinSyncState, JellyfinMusicSource> {
   JellyfinSyncController()
@@ -70,7 +72,7 @@ class JellyfinSyncController
   @override
   Future<SyncAnswer> fetch(SyncRun<JellyfinMusicSource> run) async {
     final JellyfinLibrarySync library =
-        _library = await run.source.fetchLibraryForSync();
+        _library = await run.source.fetchLibraryForSync(traffic: run.traffic);
     return SyncAnswer(
       count: library.tracks.length,
       skipped: library.skippedCount,
@@ -88,11 +90,11 @@ class JellyfinSyncController
     return write(
       run!,
       () => ref.read(musicLibraryRepositoryProvider).upsertCatalog(
-            sourceId: provider.sourceId,
-            tracks: library.tracks,
-            albums: library.albums,
-            artists: library.artists,
-          ),
+        sourceId: provider.sourceId,
+        tracks: library.tracks,
+        albums: const <Album>[],
+        artists: const <Artist>[],
+      ),
     );
   }
 
