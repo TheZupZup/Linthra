@@ -140,6 +140,7 @@ fn request(
     Ok(Request {
         method: match method {
             "GET" => Method::Get,
+            "HEAD" => Method::Head,
             "POST" => Method::Post,
             "DELETE" => Method::Delete,
             _ => return Err(Failure::BadRequest),

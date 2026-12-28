@@ -33,6 +33,18 @@ class FakeSubsonicClient implements SubsonicClient {
   SubsonicStreamProbe? streamProbe;
   SubsonicException? probeError;
 
+  /// What a timed read reports, bytes by milliseconds. Nothing by default, as
+  /// when the connection can't be timed.
+  Map<int, int> measureBytes = const <int, int>{};
+
+  /// What each look at a converted stream answers, the last one for good. By
+  /// default the server never gets anywhere.
+  List<SubsonicStreamProbe> peeks = <SubsonicStreamProbe>[
+    const SubsonicStreamProbe(statusCode: 200, contentType: 'audio/ogg'),
+  ];
+  SubsonicException? peekError;
+  final List<Uri> peekedUrls = <Uri>[];
+
   /// Canned lyrics for [fetchLyrics]; `null` models "no lyrics".
   Lyrics? lyrics;
   SubsonicException? lyricsError;
@@ -186,6 +198,23 @@ class FakeSubsonicClient implements SubsonicClient {
     if (error != null) throw error;
     return streamProbe ??
         const SubsonicStreamProbe(statusCode: 200, contentType: 'audio/mpeg');
+  }
+
+  @override
+  Future<SubsonicStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    measureBytes.forEach(onProgress);
+    return probeStream(url);
+  }
+
+  @override
+  Future<SubsonicStreamProbe> peekStream(Uri url) async {
+    peekedUrls.add(url);
+    final SubsonicException? error = peekError;
+    if (error != null) throw error;
+    return peeks.length > 1 ? peeks.removeAt(0) : peeks.single;
   }
 
   @override

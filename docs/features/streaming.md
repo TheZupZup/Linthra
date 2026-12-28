@@ -30,6 +30,45 @@ Android SAF `content://` documents, and remote streams all share one path:
 `static=true` (Jellyfin) requests the original file bytes - the reliable
 "direct play" path - rather than a negotiated transcode/HLS variant.
 
+## Streaming quality
+
+**Settings → Music & playback → Streaming quality** says how much data a streamed
+song may take. It shows up once Navidrome or another Subsonic server is
+connected; Jellyfin and Plex always play the original for now.
+
+| Choice | Asks the server for |
+| --- | --- |
+| Automatic | what the connection carries: 32, 64, 128 or 256 kbps, or the original |
+| Data Saver | at most 64 kbps |
+| Standard | at most 128 kbps |
+| High | at most 256 kbps |
+| Original | the file on the server (direct play) |
+
+A new install starts on Automatic. One that was there before the choice stays on
+Original, which is what it always played.
+
+- **Automatic** times the start of the first song (at most 256 KB, about two
+  seconds), then keeps reading the speed from how fast the player's buffer fills.
+  It asks for something that leaves the connection a good margin, goes back up
+  only with more of it, and leaves a quality that made playback stop alone for a
+  few minutes. All of it is worked out on the device, kept in memory and
+  forgotten when the app closes or the network changes.
+- **The quality changes between songs**, never in the middle of one, except when
+  a lost stream has to be opened again anyway.
+- **A song already smaller than the limit is not converted.**
+- **A converted song is only played once the server has it whole.** Before that
+  it has no length, can't be sought in, and starts over after a drop. The next
+  song is asked for while this one plays; the first can wait up to 12 seconds.
+- **A server that can't convert, or never says it is done, plays the original.**
+  Navidrome is the one this was tried on.
+- **Downloads and smart pre-cache always keep the original file**, and so does
+  casting.
+- "Original" asks for the song without a limit, so a transcoding rule set for
+  this player on the server itself still applies.
+
+The rules are in Rust (`native/linthra_core/src/stream_quality.rs`), with
+`StreamQualityService` keeping the clock and the waits.
+
 ## Friendly errors
 
 The probe turns server problems into precise, secret-free messages instead of the
@@ -249,7 +288,10 @@ behaviour is in [cast.md](cast.md).
   and finally surfaces a friendly error.
 - **Preload warms one track ahead.** Only the immediate next remote track's URL
   is warmed in memory; warming further ahead to *disk* is smart pre-cache's job.
-- **Direct play only** - no server-side transcoding fallback for exotic formats.
+- **Direct play only on Jellyfin and Plex**, and no server-side transcoding
+  fallback for exotic formats on any server.
+- **A slow connection still waits at each song.** The player reads the end of a
+  converted (Ogg) song before it starts, about ten seconds at 64 to 200 kbps.
 - **On-device files can't be cast** yet.
 - **Connectivity is optimistic** - the Wi-Fi / mobile-data gate (for downloads)
   relies on a placeholder detector until real detection lands; it does **not**

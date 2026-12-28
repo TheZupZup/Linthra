@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/playback_state.dart';
+import 'package:linthra/core/models/streaming_quality.dart';
 import 'package:linthra/core/repositories/playback_preferences.dart';
 import 'package:linthra/core/services/playback_volume_persistence.dart';
 import 'package:linthra/data/repositories/in_memory_playback_preferences.dart';
@@ -44,6 +45,12 @@ class _RawPreferences implements PlaybackPreferences {
 
   @override
   Future<void> setShowAudioQuality(bool value) async {}
+
+  @override
+  Future<StreamingQuality?> streamingQuality() async => null;
+
+  @override
+  Future<void> setStreamingQuality(StreamingQuality value) async {}
 
   @override
   Future<void> setVolume(double value) async {

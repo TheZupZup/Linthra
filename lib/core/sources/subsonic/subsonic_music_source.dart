@@ -2,10 +2,13 @@ import '../../models/album.dart';
 import '../../models/artist.dart';
 import '../../models/subsonic_session.dart';
 import '../../models/track.dart';
+import '../../native/api/stream_quality.dart' show StreamPick;
 import '../../native/api/subsonic.dart' as rust;
 import '../../native/linthra_bridge.dart';
 import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
+import '../../services/stream_quality_service.dart';
+import 'subsonic_account_fingerprint.dart';
 import 'subsonic_api.dart';
 import 'subsonic_auth.dart';
 import 'subsonic_catalog_walk.dart';
@@ -35,7 +38,8 @@ import 'subsonic_track_mapper.dart';
 /// album (`getAlbumList2` then `getAlbum`) and flattens the songs - the standard
 /// ID3 enumeration. The library sync uses [walkTracks], the same walk handed
 /// out in batches, so a large library never has to fit in memory at once.
-class SubsonicMusicSource implements MusicSource, SubsonicStreamSource {
+class SubsonicMusicSource
+    implements MusicSource, SubsonicStreamSource, AdaptiveStreamSource {
   const SubsonicMusicSource({
     required this.session,
     required SubsonicClient client,
@@ -273,13 +277,90 @@ class SubsonicMusicSource implements MusicSource, SubsonicStreamSource {
   /// play time, never stored on the track.
   @override
   Future<Uri?> resolvePlayableUri(Track track) async {
-    final Uri url = SubsonicEndpoints.stream(
-      session.baseUrl,
-      username: session.username,
-      credentials: _credentials,
-      songId: _songId(track),
+    final Uri url = _streamUrl(track);
+    _checkStream(track, await _client.probeStream(url));
+    return url;
+  }
+
+  /// The stream to play [track] from at the quality [quality] picks.
+  ///
+  /// A song the server has to convert is only used once it is all converted:
+  /// until then it has no length and can't be sought in, and a connection lost
+  /// halfway would start it over. The next song is asked for while this one
+  /// plays, so that wait is only ever heard on the first. A server that can't
+  /// convert it, or takes too long, plays the original.
+  @override
+  Future<AdaptiveStream?> resolveStream(
+    Track track,
+    StreamQualityService quality,
+  ) async {
+    quality.useServer(subsonicAccountFingerprint(session));
+    final Uri original = _streamUrl(track);
+    SubsonicStreamProbe? probe;
+    if (quality.weighsOriginal) {
+      probe = await quality.measureIfNeeded(
+            (void Function(int, int) onProgress) =>
+                _client.measureStream(original, onProgress),
+          ) ??
+          await _client.probeStream(original);
+      _checkStream(track, probe);
+    }
+    final StreamPick pick = quality.pick(
+      originalBytes: probe?.totalBytes,
+      duration: track.duration,
     );
-    final SubsonicStreamProbe probe = await _client.probeStream(url);
+    final int? maxKbps = pick.maxKbps;
+    if (maxKbps != null) {
+      final Uri converted = _streamUrl(track, maxKbps: maxKbps);
+      if (await quality.waitForConversion(
+        pick,
+        track.duration,
+        () => _convertedBytes(converted),
+      )) {
+        return AdaptiveStream(converted, stream: pick.stream);
+      }
+      quality.fellBack(
+        pick,
+        originalBytes: probe?.totalBytes,
+        duration: track.duration,
+      );
+    }
+    if (probe == null) {
+      _checkStream(track, await _client.probeStream(original));
+    }
+    return AdaptiveStream(
+      original,
+      stream: pick.stream,
+      provisional: maxKbps != null,
+    );
+  }
+
+  /// How large the stream at [url] is once the server is done converting it,
+  /// null until then, and 0 when it answers with anything but audio (the
+  /// original then gets to say what is wrong, if anything is).
+  Future<int?> _convertedBytes(Uri url) async {
+    final SubsonicStreamProbe probe;
+    try {
+      probe = await _client.peekStream(url);
+    } on SubsonicException {
+      return 0;
+    }
+    final rust.SubsonicStreamVerdict verdict = rust.judgeSubsonicStream(
+      status: probe.statusCode,
+      contentType: probe.contentType,
+    );
+    return verdict.problem == null ? probe.totalBytes : 0;
+  }
+
+  Uri _streamUrl(Track track, {int? maxKbps}) => SubsonicEndpoints.stream(
+        session.baseUrl,
+        username: session.username,
+        credentials: _credentials,
+        songId: _songId(track),
+        maxKbps: maxKbps,
+      );
+
+  void _checkStream(Track track, SubsonicStreamProbe probe) {
     PlaybackDiagnostics.resolved(
       source: 'subsonic',
       resolver: 'SubsonicPlayableUriResolver',
@@ -288,7 +369,6 @@ class SubsonicMusicSource implements MusicSource, SubsonicStreamSource {
       contentType: probe.contentType,
     );
     _ensurePlayableAudio(probe);
-    return url;
   }
 
   /// Mints the original-file download URL for [track] on demand. No probe: the

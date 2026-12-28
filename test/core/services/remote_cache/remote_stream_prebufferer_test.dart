@@ -33,6 +33,15 @@ class _SigningOutResolver extends FakeStreamResolver {
   }
 }
 
+/// Answers with a stream that is only good for right now.
+class _ProvisionalResolver extends FakeStreamResolver {
+  @override
+  Future<ResolvedPlayable> resolve(Track track) async {
+    final ResolvedPlayable answer = await super.resolve(track);
+    return ResolvedPlayable(answer.uri, answer.source, provisional: true);
+  }
+}
+
 void main() {
   final DateTime now = DateTime(2026, 1, 1, 12, 0, 0);
 
@@ -50,6 +59,18 @@ void main() {
 
       expect(inner.resolved, <String>['a']);
       expect(cache.contains(RemoteCacheKey.forUri('jellyfin:a')!, now), isTrue);
+    });
+
+    test('does not keep an answer that is only good for right now', () async {
+      final RemotePlaybackCache cache = RemotePlaybackCache();
+      await RemoteStreamPrebufferer(
+        resolver: _ProvisionalResolver(),
+        cache: cache,
+        clock: () => now,
+      ).preload(_subsonic('a'));
+
+      expect(
+          cache.contains(RemoteCacheKey.forUri('subsonic:a')!, now), isFalse);
     });
 
     test('stamps each warm with the account it was minted for', () async {

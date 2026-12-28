@@ -69,7 +69,11 @@ class RemoteCacheResolver implements PlayableUriResolver {
             now,
             accountScope: accountScopeFor(_accountScopeOf, track),
           )) {
-        return ResolvedPlayable(entry.streamUri, entry.source);
+        return ResolvedPlayable(
+          entry.streamUri,
+          entry.source,
+          stream: entry.stream,
+        );
       }
     }
     return _inner.resolve(track);

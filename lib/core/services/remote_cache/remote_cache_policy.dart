@@ -48,6 +48,7 @@ class RemoteCachePolicy {
         resolvedAt: now,
         expiresAt: now.add(ttl),
         accountScope: accountScope,
+        stream: resolved.stream,
       );
 
   /// Whether a stored [entry] may still be served at [now] to whoever is

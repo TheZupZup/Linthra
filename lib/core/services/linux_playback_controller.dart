@@ -14,6 +14,7 @@ import 'local_playable_uri_resolver.dart';
 import 'playable_uri_resolver.dart';
 import 'playback_candidate_source.dart';
 import 'playback_recovery_policy.dart';
+import 'stream_quality_service.dart';
 
 typedef LinuxPlaybackBackendRegistration = void Function();
 
@@ -250,6 +251,7 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
     PlaybackRecoveryPolicy? automaticRecovery,
     LinuxPlaybackBackendInitializer? backend,
     SystemSleepWatcher? sleepWatcher,
+    void Function(StreamEngineReport report)? onStreamReport,
   }) {
     // The production path registers media_kit before the superclass can
     // construct its AudioPlayer. Tests inject an AudioPlayer instead, which is
@@ -278,6 +280,7 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
       random: random,
       onTrackCompleted: onTrackCompleted,
       automaticRecovery: automaticRecovery,
+      onStreamReport: onStreamReport,
     );
   }
 
@@ -291,6 +294,7 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
     super.onTrackCompleted,
     super.automaticRecovery,
     super.sleepWatcher,
+    super.onStreamReport,
   }) : _backend = backend;
 
   /// The backend this controller is responsible for, or null when it was

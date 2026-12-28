@@ -74,6 +74,9 @@ pub enum Transfer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
     Get,
+    /// The headers a GET would answer with, and nothing else: how far along
+    /// a server is with a stream it prepares.
+    Head,
     Post,
     /// Jellyfin clears a favourite and deletes a playlist or its entries
     /// with one.
@@ -178,6 +181,13 @@ pub fn open(request: &Request) -> Result<Opened, Failure> {
     let result = match request.method {
         Method::Get => {
             let mut builder = agent.get(&request.url);
+            for (name, value) in &request.headers {
+                builder = builder.header(name, value);
+            }
+            limits!(builder, request, redirects).call()
+        }
+        Method::Head => {
+            let mut builder = agent.head(&request.url);
             for (name, value) in &request.headers {
                 builder = builder.header(name, value);
             }
@@ -360,6 +370,42 @@ mod tests {
         assert!(seen
             .to_ascii_lowercase()
             .contains("authorization: mediabrowser token=\"t\""));
+    }
+
+    #[test]
+    fn a_head_goes_out_as_one_and_has_no_body() {
+        use std::io::Write;
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let n = io::Read::read(&mut socket, &mut request).unwrap();
+            // The length of what a GET would get: none of it follows.
+            socket
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\naccept-ranges: bytes\r\ncontent-length: 9000\r\n\r\n",
+                )
+                .unwrap();
+            String::from_utf8_lossy(&request[..n]).into_owned()
+        });
+        let mut opened = open(&Request {
+            method: Method::Head,
+            url: format!("http://127.0.0.1:{port}/stream"),
+            headers: Vec::new(),
+            body: None,
+            follow_redirects: true,
+            transfer: Transfer::Answer,
+        })
+        .unwrap();
+        assert_eq!(opened.head.header("content-length"), Some("9000"));
+        assert_eq!(opened.read(&mut [0u8; 16]), Ok(0));
+        assert!(server
+            .join()
+            .unwrap()
+            .starts_with("HEAD /stream HTTP/1.1\r\n"));
     }
 
     /// Serves one answer of `size` bytes, in 64 KiB writes.

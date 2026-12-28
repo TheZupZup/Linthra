@@ -38,6 +38,7 @@ import '../../core/services/routing_playable_uri_resolver.dart';
 import '../../core/services/routing_server_playback_reporter.dart';
 import '../../core/services/server_playback_reporter.dart';
 import '../../core/services/smart_precache_service.dart';
+import '../../core/services/stream_quality_service.dart';
 import '../../core/services/unsupported_playback_controller.dart';
 import '../../core/sources/jellyfin/jellyfin_account_fingerprint.dart';
 import '../../core/sources/jellyfin/jellyfin_playable_uri_resolver.dart';
@@ -152,7 +153,10 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
           .noteReachability(status),
     ),
     reachabilityAware(
-      SubsonicPlayableUriResolver(() => ref.read(subsonicMusicSourceProvider)),
+      SubsonicPlayableUriResolver(
+        () => ref.read(subsonicMusicSourceProvider),
+        quality: ref.read(streamQualityServiceProvider),
+      ),
       () => _subsonicAccountKey(ref),
       serverUrl: () => ref.read(subsonicMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(subsonicMusicSourceProvider)?.session,
@@ -229,6 +233,28 @@ String? _accountKeyForTrack(Ref ref, Track track) {
   return null;
 }
 
+/// [_accountKeyForTrack] and the round of quality picks a prepared stream was
+/// made in, so one prepared at a quality that no longer holds isn't played.
+String? _streamScopeForTrack(Ref ref, Track track) {
+  final String? account = _accountKeyForTrack(ref, track);
+  return account == null
+      ? null
+      : '$account:${ref.read(streamQualityServiceProvider).round}';
+}
+
+/// Picks how much data each streamed song may take, from the listener's choice
+/// (pushed in by `bootstrapApplication`) and what the connection carries.
+/// Pinned for the session: what it measured is worth keeping.
+final streamQualityServiceProvider = Provider<StreamQualityService>((ref) {
+  final StreamQualityService service = StreamQualityService(
+    networkChanges: hostReportsNetworkChanges(ref.read(hostPlatformProvider))
+        ? ref.read(connectivityServiceProvider).statusStream
+        : null,
+  );
+  ref.onDisposeAsync(service.dispose);
+  return service;
+});
+
 /// The seam that answers whether an on-device file is still at the path the
 /// catalog holds for it, so a track whose file was moved, deleted or unplugged
 /// fails with a message that says so instead of a generic engine error.
@@ -250,7 +276,7 @@ final remoteCacheResolverProvider = Provider<RemoteCacheResolver>((ref) {
     // A warmed URL carries the credentials of the account it was minted for:
     // it is only served while that account is still the one signed in. Read
     // live at each play.
-    accountScopeOf: (Track track) => _accountKeyForTrack(ref, track),
+    accountScopeOf: (Track track) => _streamScopeForTrack(ref, track),
   );
 });
 
@@ -267,7 +293,7 @@ final remoteStreamPrebuffererProvider =
     index: ref.watch(remoteCacheIndexProvider),
     // Each warm is stamped with the account it was minted for, and dropped
     // if that account signs out or changes while it resolves.
-    accountScopeOf: (Track track) => _accountKeyForTrack(ref, track),
+    accountScopeOf: (Track track) => _streamScopeForTrack(ref, track),
   );
 });
 
@@ -356,6 +382,7 @@ final localPlaybackControllerProvider =
           ),
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
           sleepWatcher: ref.read(linuxSleepWatcherProvider),
+          onStreamReport: ref.read(streamQualityServiceProvider).onEngine,
         )
       : JustAudioPlaybackController(
           resolver: ref.read(playableUriResolverProvider),
@@ -376,6 +403,7 @@ final localPlaybackControllerProvider =
           onTrackCompleted: (track) => unawaited(
               ref.read(playHistoryRepositoryProvider).recordCompletion(track)),
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
+          onStreamReport: ref.read(streamQualityServiceProvider).onEngine,
         );
   ref.onDisposeAsync(controller.dispose);
   return controller;

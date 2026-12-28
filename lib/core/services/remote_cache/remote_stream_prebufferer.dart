@@ -118,8 +118,9 @@ class RemoteStreamPrebufferer implements StreamPreloader {
       // carries credentials that are no longer the listener's to use.
       if (accountScopeFor(_accountScopeOf, track) != scope) return;
       // Only retain a fresh direct-stream URL; a local path or offline-cache hit
-      // carries no benefit and must not be held here.
-      if (_policy.isStorable(resolved.source)) {
+      // carries no benefit and must not be held here. Nor may an answer that
+      // is only good for right now.
+      if (!resolved.provisional && _policy.isStorable(resolved.source)) {
         final RemoteCacheEntry entry = _policy.buildEntry(
           key: key,
           resolved: resolved,
