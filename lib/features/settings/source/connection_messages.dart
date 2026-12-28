@@ -1,3 +1,4 @@
+import '../../../core/native/api/webdav.dart';
 import '../../../core/repositories/secure_storage_exception.dart';
 import '../../../core/services/local_network/local_network_access.dart';
 import '../../../core/services/local_network/local_network_permission.dart';
@@ -6,6 +7,7 @@ import '../../../core/sources/jellyfin/jellyfin_exception.dart';
 import '../../../core/sources/plex/plex_exception.dart';
 import '../../../core/sources/server_url_normalizer.dart';
 import '../../../core/sources/subsonic/subsonic_exception.dart';
+import '../../../core/sources/webdav/webdav_exception.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// The words the connection controllers show for failures that the core layer
@@ -281,5 +283,59 @@ String audiobookshelfErrorMessage(
       return status == null ? error.message : l10n.ctrlAbsServerError(status);
     case AudiobookshelfErrorKind.unexpected:
       return error.message;
+  }
+}
+
+/// Why a WebDAV server couldn't be used, in the app language. [error] can be
+/// anything the attempt threw: what isn't a [WebDavException] gets a plain
+/// "try again", and never its own text.
+String webDavErrorMessage(AppLocalizations l10n, Object error) {
+  if (error is! WebDavException) {
+    return localNetworkBlockedMessageFor(l10n, error) ??
+        l10n.ctrlWebDavUnexpected;
+  }
+  if (error.passwordInAddress) return l10n.ctrlWebDavPasswordInAddress;
+  switch (error.problem) {
+    case WebdavProblem.badAddress:
+      return serverUrlProblemMessage(
+        l10n,
+        error.urlProblem ?? ServerUrlErrorKind.unparseable,
+        exampleUrl: 'https://music.example.com/dav',
+        exampleHost: 'music.example.com',
+        examplePort: ':5006',
+      );
+    case WebdavProblem.unreachable:
+      return l10n.ctrlWebDavUnreachable;
+    case WebdavProblem.timedOut:
+      return l10n.ctrlWebDavTimedOut;
+    case WebdavProblem.insecure:
+      return l10n.ctrlWebDavInsecure;
+    case WebdavProblem.certificateChanged:
+      return l10n.ctrlWebDavCertificateChanged;
+    case WebdavProblem.cleartext:
+      return l10n.ctrlWebDavCleartext;
+    case WebdavProblem.loginNeeded:
+      return l10n.ctrlWebDavLoginNeeded;
+    case WebdavProblem.loginRefused:
+      return l10n.ctrlWebDavLoginRefused;
+    case WebdavProblem.loginUnsupported:
+      return l10n.ctrlWebDavLoginUnsupported;
+    case WebdavProblem.forbidden:
+      return l10n.ctrlWebDavForbidden;
+    case WebdavProblem.missing:
+      return l10n.ctrlWebDavMissing;
+    case WebdavProblem.notWebdav:
+      return l10n.ctrlWebDavNotWebDav;
+    case WebdavProblem.redirected:
+      return l10n.ctrlWebDavRedirected;
+    case WebdavProblem.serverError:
+      final int? status = error.status;
+      return status == null
+          ? l10n.ctrlWebDavServerErrorUnknown
+          : l10n.ctrlWebDavServerError(status);
+    case WebdavProblem.badAnswer:
+      return l10n.ctrlWebDavBadAnswer;
+    case WebdavProblem.internal:
+      return l10n.ctrlWebDavUnexpected;
   }
 }

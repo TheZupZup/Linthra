@@ -40,6 +40,7 @@ import '../data/repositories/subsonic_auto_sync_store_provider.dart';
 import '../data/repositories/subsonic_session_store_provider.dart';
 import '../data/repositories/subsonic_sync_pending_store_provider.dart';
 import '../data/repositories/theme_mode_store_provider.dart';
+import '../data/repositories/webdav_session_store_provider.dart';
 import '../features/appearance/theme_mode_controller.dart';
 import '../features/downloads/download_providers.dart';
 import '../features/language/app_language_controller.dart';
@@ -122,6 +123,7 @@ List<Override> productionApplicationOverrides({
     sharedPreferencesRemoteCatalogOwnerStoreOverride,
     securePlexSessionStoreOverride,
     sharedPreferencesPlexSyncCacheStoreOverride,
+    secureWebDavSessionStoreOverride,
     // The audiobook seam's own credential, stored the same encrypted way as
     // the music providers' but entirely separate from them.
     secureAudiobookshelfSessionStoreOverride,
