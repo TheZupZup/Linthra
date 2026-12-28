@@ -1,6 +1,5 @@
-//! Replays test/fixtures/queue_edits_cases.txt, the cases the Dart queue
-//! (test/core/models/queue_edits_cases_test.dart) replays too. See the file's
-//! header for the format.
+//! Replays test/fixtures/queue_edits_cases.txt. See the file's header for the
+//! format.
 
 use crate::queue_edits::{edit_queue, QueueIds, QueueOp};
 

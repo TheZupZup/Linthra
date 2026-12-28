@@ -1,5 +1,4 @@
-//! Replays test/fixtures/search_rank_cases.txt, the cases the Dart rule
-//! (test/core/catalog/search_rank_cases_test.dart) replays too.
+//! Replays test/fixtures/search_rank_cases.txt.
 
 use crate::search_rank::{rank_results, ResultKind};
 

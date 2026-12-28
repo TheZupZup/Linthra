@@ -16,7 +16,7 @@ void main() {
       final cap = PlaybackSourceCapability.fromTrack(_track('j', 'jellyfin:j'));
       expect(cap.providerType, SourceProviderType.jellyfin);
       expect(cap.sourceId, 'jellyfin');
-      expect(cap.isRemoteStream, isTrue);
+      expect(cap.delivery, SourceDelivery.remoteStream);
       expect(cap.isLocalFile, isFalse);
     });
 
@@ -24,7 +24,7 @@ void main() {
       final cap = PlaybackSourceCapability.fromTrack(_track('s', 'subsonic:s'));
       expect(cap.providerType, SourceProviderType.subsonic);
       expect(cap.providerType.displayName, 'Navidrome / Subsonic');
-      expect(cap.isRemoteStream, isTrue);
+      expect(cap.delivery, SourceDelivery.remoteStream);
     });
 
     test('a Plex candidate gets provider type plex and streams remotely', () {
@@ -32,7 +32,7 @@ void main() {
       expect(cap.providerType, SourceProviderType.plex);
       expect(cap.providerType.displayName, 'Plex');
       expect(cap.sourceId, 'plex');
-      expect(cap.isRemoteStream, isTrue);
+      expect(cap.delivery, SourceDelivery.remoteStream);
       expect(cap.isLocalFile, isFalse);
     });
 
@@ -42,7 +42,6 @@ void main() {
       expect(cap.providerType, SourceProviderType.local);
       expect(cap.isLocalFile, isTrue);
       expect(cap.delivery, SourceDelivery.localFile);
-      expect(cap.isRemoteStream, isFalse);
       expect(cap.isCachedOffline, isFalse);
     });
 
@@ -75,7 +74,6 @@ void main() {
         _track('s', 'subsonic:s'),
         PlaybackSource.streamingDirect,
       );
-      expect(cap.isRemoteStream, isTrue);
       expect(cap.delivery, SourceDelivery.remoteStream);
     });
 
@@ -95,14 +93,11 @@ void main() {
       expect(cap.codec, isNull);
       expect(cap.bitrateKbps, isNull);
       expect(cap.fileSizeBytes, isNull);
-      expect(cap.qualityKnown, isFalse);
-      expect(cap.dataCostKnown, isFalse);
     });
 
     test('transcoding and LAN-vs-remote are unknown, not guessed', () {
       final cap = PlaybackSourceCapability.fromTrack(_track('j', 'jellyfin:j'));
       expect(cap.transcoded, isNull);
-      expect(cap.transcodingKnown, isFalse);
       expect(cap.isLikelyLan, isNull);
     });
 
@@ -116,21 +111,6 @@ void main() {
         _track('u', 'jellyfin:u', duration: Duration.zero),
       );
       expect(unknown.duration, isNull);
-    });
-
-    test('a known signal flips the *known* getters', () {
-      const cap = PlaybackSourceCapability(
-        sourceId: 'jellyfin',
-        providerType: SourceProviderType.jellyfin,
-        delivery: SourceDelivery.remoteStream,
-        codec: 'flac',
-        bitrateKbps: 1024,
-        fileSizeBytes: 30000000,
-        transcoded: false,
-      );
-      expect(cap.qualityKnown, isTrue);
-      expect(cap.dataCostKnown, isTrue);
-      expect(cap.transcodingKnown, isTrue);
     });
   });
 

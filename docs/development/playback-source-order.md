@@ -26,12 +26,11 @@ source candidate. It is derived from existing data only and **decides nothing**.
 | ----- | ------- | ------------ |
 | `sourceId` / `providerType` | Owning provider (`jellyfin` / `subsonic` / `local` / unknown) | the track URI scheme |
 | `delivery` | How bytes arrive: `localFile` / `cache` / `remoteStream` / unknown | URI scheme, or the resolver's `PlaybackSource` |
-| `isLocalFile` / `isCachedOffline` / `isRemoteStream` | Convenience flags over `delivery` | derived |
+| `isLocalFile` / `isCachedOffline` | Convenience flags over `delivery` | derived |
 | `duration` | Track length when known | `Track.duration` |
 | `codec`, `bitrateKbps`, `fileSizeBytes` | Audio quality / data cost | **not captured yet → `null` (unknown)** |
 | `transcoded` | Whether the server would transcode | **unknown (`null`)** |
 | `isLikelyLan` | LAN vs. public internet | **unknown (`null`)** - never guessed from a URL/IP |
-| `transcodingKnown` / `qualityKnown` / `dataCostKnown` | Whether those are known at all | derived |
 
 It is built two ways, both pure (no network, no disk, no background work):
 

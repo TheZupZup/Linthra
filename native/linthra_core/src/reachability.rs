@@ -43,8 +43,7 @@ pub enum ErrorKind {
     PlaybackEngineUnavailable,
 }
 
-/// `reachabilityFromPlaybackError`: what a track's failure says about its
-/// server, or nothing when it is about the track (or no server was asked).
+/// What a track's failure says about its server, or nothing when it is about the track (or no server was asked).
 pub fn status_for_error(kind: ErrorKind) -> Option<Status> {
     match kind {
         ErrorKind::ServerUnreachable => Some(Status::ServerUnreachable),
@@ -332,6 +331,30 @@ mod tests {
             l.settle("k", newer, Outcome::Resolved, false),
             Verdict::default()
         );
+    }
+
+    #[test]
+    fn only_a_server_failure_says_anything_about_the_server() {
+        use ErrorKind::*;
+        assert_eq!(
+            status_for_error(ServerUnreachable),
+            Some(Status::ServerUnreachable)
+        );
+        // Not an outage: signing in again has to work right away.
+        assert_eq!(status_for_error(SessionExpired), Some(Status::AuthFailure));
+        // These are about the track, or no server was asked. Taking them for
+        // an outage would skip good copies of the next one.
+        for kind in [
+            NotSignedIn,
+            InvalidStream,
+            ServerReturnedWebPage,
+            StreamUnavailable,
+            LocalFileMissing,
+            MediaUnsupported,
+            PlaybackEngineUnavailable,
+        ] {
+            assert_eq!(status_for_error(kind), None, "{kind:?}");
+        }
     }
 
     #[test]

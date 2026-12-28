@@ -1,6 +1,5 @@
 //! Replays test/fixtures/stream_probe_cases.txt, what the Dart rules made of
-//! each `Content-Type` and of each stream probe, as
-//! test/core/sources/stream_probe_cases_test.dart does through the app.
+//! each `Content-Type` and of each stream probe before they moved here.
 
 use crate::media::is_document;
 use crate::subsonic::json::{self, Value};

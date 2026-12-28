@@ -13,11 +13,6 @@ use crate::library_grouping::{group, GroupingTrack, LibraryGroups};
 /// A track index field that names no track.
 pub const GROUPING_NO_TRACK: u32 = u32::MAX;
 
-/// Per album: title track, album artist track, artist track, track count.
-pub const GROUPING_ALBUM_FIELDS: usize = 4;
-/// Per artist: name track, album count, track count.
-pub const GROUPING_ARTIST_FIELDS: usize = 3;
-
 /// The grouping, laid out for Dart to read without a call per group.
 pub struct GroupingResult {
     /// Every album id, then every artist id, back to back (all ASCII).
@@ -42,9 +37,10 @@ pub struct LibraryGroupsView {
     pub ids: *const u8,
     pub album_ids: *const u32,
     pub artist_ids: *const u32,
-    /// [GROUPING_ALBUM_FIELDS] values per album.
+    /// Four values per album: its title track, album artist track, artist
+    /// track and track count.
     pub album_fields: *const u32,
-    /// [GROUPING_ARTIST_FIELDS] values per artist.
+    /// Three values per artist: its name track, album count and track count.
     pub artist_fields: *const u32,
     /// One value per input track: its album's position.
     pub track_album: *const u32,

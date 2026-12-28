@@ -1,7 +1,3 @@
-import '../native/api/reachability.dart' as rust;
-import 'playable_uri_resolver.dart';
-import 'reachability_rules.dart';
-
 /// Why a provider (Jellyfin, Plex, Subsonic/Navidrome) could or couldn't be
 /// reached, at a finer grain than a bare "online/offline".
 ///
@@ -35,15 +31,8 @@ enum ReachabilityStatus {
   authFailure,
   timeout;
 
-  /// The server answered and accepted the session.
-  bool get isReachable => this == ReachabilityStatus.reachable;
-
   /// The device has no usable network at all.
   bool get isOffline => this == ReachabilityStatus.networkUnavailable;
-
-  /// The server was reached but rejected the session - a sign-in problem, not a
-  /// connectivity one.
-  bool get isAuthFailure => this == ReachabilityStatus.authFailure;
 
   /// A *server-level* outage worth remembering briefly so the next track skips a
   /// doomed probe: this server was found unreachable, or a probe ran past its
@@ -61,32 +50,3 @@ enum ReachabilityStatus {
       this == ReachabilityStatus.serverUnreachable ||
       this == ReachabilityStatus.timeout;
 }
-
-/// Classifies a [PlaybackResolutionException] into the reachability signal it
-/// implies about the *provider* (not the individual track), or `null` when the
-/// failure says nothing reliable about whether the server is reachable.
-///
-/// This is the single bridge between the playback layer's per-track resolution
-/// errors and the provider-wide reachability cache.
-///
-/// Returns `null` for track-specific or content failures
-/// ([PlaybackResolutionErrorKind.streamUnavailable],
-/// [PlaybackResolutionErrorKind.invalidStream],
-/// [PlaybackResolutionErrorKind.serverReturnedWebPage],
-/// [PlaybackResolutionErrorKind.mediaUnsupported]) and for
-/// [PlaybackResolutionErrorKind.notSignedIn]: the server may well be fine for
-/// the *next* track, so caching "unreachable" off one of these would wrongly
-/// suppress good copies.
-///
-/// Decided by the Rust core (native/linthra_core/src/reachability.rs). If
-/// the core breaks, no failure says anything about a server: nothing is
-/// remembered from it.
-ReachabilityStatus? reachabilityFromPlaybackError(
-  PlaybackResolutionErrorKind kind,
-) =>
-    ReachabilityCore.run(
-      () => ReachabilityCore.fromRust(
-        rust.reachabilityForError(kind: ReachabilityCore.kindToRust(kind)),
-      ),
-      () => null,
-    );

@@ -2,9 +2,8 @@
 # reads back, and how it pages a big section.
 #
 # Recorded from the Dart MediaId / MediaBrowseOptions / MediaBrowserTree code
-# before it moved to Rust, and replayed by both sides, so they cannot drift:
-#   - native/linthra_core/src/media_browser_cases_test.rs (Rust)
-#   - test/core/services/media_browser_cases_test.dart (Dart, through the app)
+# before it moved to Rust, and replayed by
+# native/linthra_core/src/media_browser_cases_test.rs.
 #
 # One case per line, fields separated by a single TAB. `#` starts a comment.
 # Inside a field `|` separates parts, and `-` stands for "none".

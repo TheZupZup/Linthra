@@ -1,6 +1,6 @@
 //! Replays test/fixtures/sha256_cases.txt: what Dart's `sha256.convert` made of
 //! each text, and of each list of rows hashed as lines (the Plex library
-//! signature), as test/core/native/native_hash_test.dart does through the app.
+//! signature).
 
 use crate::hash::sha256_hex;
 use crate::subsonic::json::{self, Value};

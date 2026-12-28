@@ -9,6 +9,10 @@
 .packages
 build/
 
+# Generated from the ARB files by every `flutter pub get` (see
+# docs/development/localization.md). lib/l10n/l10n_context.dart is ours.
+/lib/l10n/app_localizations*.dart
+
 # The android/ and linux/ platform scaffolds are committed — both are real
 # build targets with CI behind them, and linux/ carries Linthra's own edits
 # (window identity, the offline SQLite seam) that a regeneration would drop.

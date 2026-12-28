@@ -8,8 +8,8 @@
 //! `.` stops at line terminators, and a TITLE whose quotes don't close the
 //! line can still match by giving back a space it had already taken.
 //! `test/fixtures/cue_sheet_cases.json` holds what the Dart reader gave for
-//! tricky and random sheets before it was removed, and
-//! `cue_sheet_cases_test.dart` replays it.
+//! tricky and random sheets before it was removed;
+//! scan/documents_cases_test.rs replays it.
 
 use crate::dart_str;
 use crate::scan::files::normalize;

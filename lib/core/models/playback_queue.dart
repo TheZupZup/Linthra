@@ -128,9 +128,6 @@ class PlaybackQueue {
     return <int>[for (final int id in _entryIds) slotOf[id] ?? -1];
   }
 
-  /// Whether the queue is currently in shuffled order.
-  bool get isShuffled => originalOrder != null;
-
   /// The track playing now, or null when the queue is empty.
   Track? get current {
     if (currentIndex < 0 || currentIndex >= tracks.length) return null;

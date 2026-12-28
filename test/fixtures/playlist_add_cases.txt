@@ -1,4 +1,4 @@
-# source, playlist songs, offered uris (| separated, ~ an empty uri, - none), addable and new offered positions (- none): tab separated, recorded from the Dart PlaylistAddPlan (see playlist_add_cases_test.dart)
+# source, playlist songs, offered uris (| separated, ~ an empty uri, - none), addable and new offered positions (- none): tab separated, recorded from the Dart PlaylistAddPlan; replayed by native/linthra_core/src/playlist_add_cases_test.rs
 local	-	-	-	-
 local	-	~	0	0
 local	~	~	0	-
