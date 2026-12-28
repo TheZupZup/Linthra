@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/catalog/source_priority.dart';
 import '../../core/catalog/track_unifier.dart';
 import '../../core/models/play_history.dart';
-import '../../core/models/smart_playlist.dart';
 import '../../core/models/track.dart';
+import '../../core/native/api/library.dart' show Positions;
+import '../../core/native/api/smart_mixes.dart';
 import '../../core/repositories/download_repository.dart';
-import '../../core/services/smart_playlist_resolver.dart';
+import '../../core/repositories/download_store.dart';
+import '../../core/repositories/library_added_store.dart';
 import '../../data/repositories/download_repository_provider.dart';
 import '../../data/repositories/library_added_store_provider.dart';
 import '../../data/repositories/music_library_repository_provider.dart';
@@ -17,10 +19,6 @@ import '../library/library_controller.dart';
 import '../library/library_state.dart';
 import '../library/source_preference_controller.dart';
 import '../player/favorites_providers.dart';
-
-/// The shared resolver. Stateless and const, so every mix is computed the same
-/// way; the random seed is supplied per call by the providers below.
-const SmartPlaylistResolver _resolver = SmartPlaylistResolver();
 
 /// Streams the on-device play history for the UI; emits on every recorded play
 /// so "Recently played" / "Most played" / "Never played" stay live.
@@ -45,7 +43,7 @@ final _downloadedTrackKeysProvider = StreamProvider<Set<String>>((ref) {
 /// The signals every (non-random) mix is derived from, gathered once. Re-runs
 /// when favourites, play history, or the downloaded set change so the mixes and
 /// their counts stay live; the catalog and added-timestamps are read on demand.
-typedef SmartPlaylistInputs = ({
+typedef SmartMixInputs = ({
   List<Track> allTracks,
   PlayHistory history,
   Map<String, DateTime> addedAt,
@@ -53,8 +51,7 @@ typedef SmartPlaylistInputs = ({
   Set<String> downloadedKeys,
 });
 
-final smartPlaylistInputsProvider =
-    FutureProvider<SmartPlaylistInputs>((ref) async {
+final smartMixInputsProvider = FutureProvider<SmartMixInputs>((ref) async {
   // Establish every dependency synchronously, before any await, so the provider
   // reacts to all of them (Riverpod tracks watches made during the sync phase).
   final library = ref.watch(musicLibraryRepositoryProvider);
@@ -82,67 +79,77 @@ final smartPlaylistInputsProvider =
 });
 
 /// A mix paired with how many tracks it currently holds, for the list screen.
-typedef SmartMixSummary = ({SmartPlaylist mix, int trackCount});
+typedef SmartMixSummary = ({MixKind kind, int trackCount});
 
 /// Every smart mix with its live track count, in display order. Shows all mixes
 /// (even empty ones) so the section is stable and discoverable; an empty mix
 /// presents a friendly empty state when opened.
 final smartMixesProvider = FutureProvider<List<SmartMixSummary>>((ref) async {
   final SourcePriority priority = ref.watch(librarySourcePriorityProvider);
-  final SmartPlaylistInputs inputs =
-      await ref.watch(smartPlaylistInputsProvider.future);
+  final SmartMixInputs inputs = await ref.watch(smartMixInputsProvider.future);
+  final List<List<Track>> mixes = _pick(MixKind.values, inputs, priority);
   return <SmartMixSummary>[
-    for (final SmartPlaylist mix in SmartPlaylist.all)
-      (mix: mix, trackCount: _resolve(mix.kind, inputs, priority).length),
+    for (final MixKind kind in MixKind.values)
+      (kind: kind, trackCount: mixes[kind.index].length),
   ];
 });
 
-/// The resolved tracks for one mix. Auto-disposed so each visit recomputes -
-/// which gives the random mix a fresh shuffle every time it's opened while
-/// keeping it stable for the duration of that visit.
-final smartPlaylistTracksProvider = FutureProvider.autoDispose
-    .family<List<Track>, SmartPlaylistKind>(
-        (ref, SmartPlaylistKind kind) async {
+/// The tracks of one mix. Auto-disposed so each visit recomputes - which gives
+/// the random mix a fresh shuffle every time it's opened while keeping it
+/// stable for the duration of that visit.
+final smartMixTracksProvider = FutureProvider.autoDispose
+    .family<List<Track>, MixKind>((ref, MixKind kind) async {
+  final SourcePriority priority = ref.watch(librarySourcePriorityProvider);
   // The random mix needs only the catalog; not watching the other signals
   // keeps it from reshuffling when an unrelated favourite or play is recorded.
-  final SourcePriority priority = ref.watch(librarySourcePriorityProvider);
-  if (kind == SmartPlaylistKind.random) {
-    final library = ref.watch(musicLibraryRepositoryProvider);
-    final List<Track> allTracks = await library.getAllTracks();
-    return oneCopyPerSong(
-      _resolver.resolve(
-        kind,
-        allTracks: allTracks,
-        history: PlayHistory.empty,
-        addedAt: const <String, DateTime>{},
-        favoriteIds: const <String>{},
-        downloadedKeys: const <String>{},
-        random: Random(),
-      ),
-      priority,
-    );
-  }
-  final SmartPlaylistInputs inputs =
-      await ref.watch(smartPlaylistInputsProvider.future);
-  return _resolve(kind, inputs, priority);
+  final SmartMixInputs inputs = kind == MixKind.random
+      ? (
+          allTracks:
+              await ref.watch(musicLibraryRepositoryProvider).getAllTracks(),
+          history: PlayHistory.empty,
+          addedAt: const <String, DateTime>{},
+          favoriteIds: const <String>{},
+          downloadedKeys: const <String>{},
+        )
+      : await ref.watch(smartMixInputsProvider.future);
+  return _pick(<MixKind>[kind], inputs, priority).single;
 });
 
-/// The mix's tracks, a song held by a main server and its backup once.
-List<Track> _resolve(
-  SmartPlaylistKind kind,
-  SmartPlaylistInputs inputs,
+/// The tracks of each of [kinds], which the Rust core picks
+/// (native/linthra_core/src/smart_mixes.rs), a song held by a main server and
+/// its backup once.
+///
+/// Each signal is looked up by the key it is stored under, which names the
+/// provider, so a play or a heart never counts for another provider's track
+/// that happens to have the same id.
+List<List<Track>> _pick(
+  List<MixKind> kinds,
+  SmartMixInputs inputs,
   SourcePriority priority,
 ) {
-  return oneCopyPerSong(
-    _resolver.resolve(
-      kind,
-      allTracks: inputs.allTracks,
-      history: inputs.history,
-      addedAt: inputs.addedAt,
-      favoriteIds: inputs.favoriteIds,
-      downloadedKeys: inputs.downloadedKeys,
-      random: Random(),
-    ),
-    priority,
+  final List<Track> tracks = inputs.allTracks;
+  final List<Positions> mixes = smartMixes(
+    kinds: kinds,
+    songs: <MixSong>[
+      for (final Track track in tracks)
+        MixSong(
+          favorite: inputs.favoriteIds.contains(track.uri),
+          downloaded: inputs.downloadedKeys
+              .contains(CachedTrack.cacheKeyForTrack(track)),
+          addedMicros:
+              libraryAddedAt(track, inputs.addedAt)?.microsecondsSinceEpoch,
+          plays: inputs.history.playCountFor(track.uri),
+          playedMicros:
+              inputs.history.lastPlayedFor(track.uri)?.microsecondsSinceEpoch,
+        ),
+    ],
+    seed: Random().nextInt(1 << 32),
   );
+  return <List<Track>>[
+    for (final Positions mix in mixes)
+      oneCopyPerSong(
+        <Track>[for (final int i in mix.positions) tracks[i]],
+        priority,
+      ),
+  ];
 }

@@ -1,8 +1,9 @@
 import '../../core/models/album.dart';
 import '../../core/models/artist.dart';
 import '../../core/models/track.dart';
-import '../../core/repositories/incremental_catalog_writer.dart';
+import '../../core/repositories/catalog_track_counter.dart';
 import '../../core/repositories/music_library_repository.dart';
+import '../../core/repositories/reconciling_catalog_writer.dart';
 import '../../core/repositories/source_catalog_reader.dart';
 
 /// An in-memory [MusicLibraryRepository] for development and tests.
@@ -19,8 +20,9 @@ import '../../core/repositories/source_catalog_reader.dart';
 class InMemoryMusicLibraryRepository
     implements
         MusicLibraryRepository,
-        IncrementalCatalogWriter,
-        SourceCatalogReader {
+        ReconcilingCatalogWriter,
+        SourceCatalogReader,
+        CatalogTrackCounter {
   // Per-source catalogs. Keyed by sourceId so a re-scan of one source can
   // replace just its slice without disturbing the others. `upsertCatalog` is
   // the only writer, which keeps the three maps in sync.
@@ -87,26 +89,35 @@ class InMemoryMusicLibraryRepository
   }
 
   @override
-  Future<void> beginCatalogReplacement({
-    required String sourceId,
-    required List<Track> tracks,
-  }) async {
-    // Mirror upsertCatalog's "replace this source" semantics, but only for the
-    // tracks an incremental sync streams; the album/artist slices are derived
-    // from tracks by readers, so they're dropped to stay consistent.
-    _tracksBySource[sourceId] = List<Track>.of(tracks);
-    _albumsBySource.remove(sourceId);
-    _artistsBySource.remove(sourceId);
-  }
-
-  @override
-  Future<void> appendToCatalog({
+  Future<void> upsertTracks({
     required String sourceId,
     required List<Track> tracks,
   }) async {
     if (tracks.isEmpty) return;
-    (_tracksBySource[sourceId] ??= <Track>[]).addAll(tracks);
+    _tracksBySource[sourceId] = <String, Track>{
+      for (final Track track in _tracksBySource[sourceId] ?? const <Track>[])
+        track.uri: track,
+      for (final Track track in tracks) track.uri: track,
+    }.values.toList();
   }
+
+  @override
+  Future<List<String>> removeTracksNotIn({
+    required String sourceId,
+    required Set<String> keepUris,
+  }) async {
+    final List<String> gone = <String>[
+      for (final Track track in _tracksBySource[sourceId] ?? const <Track>[])
+        if (!keepUris.contains(track.uri)) track.uri,
+    ];
+    await removeTracks(gone);
+    return gone;
+  }
+
+  @override
+  Future<int> countTracks({String? sourceId}) async => sourceId == null
+      ? (await getAllTracks()).length
+      : (_tracksBySource[sourceId] ?? const <Track>[]).length;
 
   @override
   Future<void> removeTracks(List<String> trackUris) async {

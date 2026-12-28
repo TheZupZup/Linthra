@@ -922,7 +922,6 @@
   "ctrlSubsonicSavedRetry": "{message} {saved, plural, =1{1 titre a été enregistré} other{{saved} titres ont été enregistrés}} ; Linthra réessaiera à votre retour dans l’app.",
   "ctrlSubsonicSyncing": "Synchronisation de votre bibliothèque…",
   "ctrlSubsonicSyncEmpty": "Votre bibliothèque semble vide. Rien à synchroniser pour l’instant.",
-  "ctrlSubsonicSyncedLibrary": "Bibliothèque synchronisée.",
   "ctrlSubsonicSynced": "Synchronisé : {parts}.",
   "ctrlSubsonicUnreadAlbums": "{count, plural, =1{1 album n’a pas pu être lu, donc rien n’a été supprimé cette fois. Synchronisez à nouveau pour le réessayer.} other{{count} albums n’ont pas pu être lus, donc rien n’a été supprimé cette fois. Synchronisez à nouveau pour les réessayer.}}",
   "ctrlSubsonicIncomplete": "Linthra n’a pas pu confirmer qu’elle avait lu toute votre bibliothèque, donc rien n’a été supprimé cette fois.",

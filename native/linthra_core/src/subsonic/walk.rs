@@ -465,6 +465,17 @@ mod tests {
         assert_eq!(walk.failed(ErrorKind::NotReachable), Step::FailWithLast);
     }
 
+    /// Albums that were listed but not read yet are no part of a library.
+    #[test]
+    fn a_later_page_that_keeps_failing_ends_the_walk_before_any_album() {
+        let mut walk = Walk::new(2, 10, 100, vec![2000, 5000]);
+        assert_eq!(walk.start(), list(0, None));
+        assert_eq!(walk.page_read(ids(&["a", "b"]), 2), list(2, None));
+        assert_eq!(walk.failed(ErrorKind::ServerError), list(2, Some(2000)));
+        assert_eq!(walk.failed(ErrorKind::ServerError), list(2, Some(5000)));
+        assert_eq!(walk.failed(ErrorKind::ServerError), Step::FailWithLast);
+    }
+
     #[test]
     fn credentials_end_the_walk_at_once() {
         let mut walk = Walk::new(2, 10, 100, vec![0, 0]);

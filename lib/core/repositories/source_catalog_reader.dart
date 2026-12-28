@@ -3,7 +3,7 @@ import '../models/track.dart';
 /// Reads back the catalog slice one source owns.
 ///
 /// An optional capability beside [MusicLibraryRepository], in the same shape as
-/// `IncrementalCatalogWriter`: the repositories that can answer it implement it,
+/// `ReconcilingCatalogWriter`: the repositories that can answer it implement it,
 /// and a caller checks with `is SourceCatalogReader` before relying on it.
 /// Keeping it separate means a test fake or a future repository is not forced
 /// to grow a method it has no use for.

@@ -3,7 +3,6 @@ import '../../core/models/artist.dart';
 import '../../core/models/local_file_stamp.dart';
 import '../../core/models/track.dart';
 import '../../core/repositories/catalog_track_counter.dart';
-import '../../core/repositories/incremental_catalog_writer.dart';
 import '../../core/repositories/library_added_store.dart';
 import '../../core/repositories/local_store_write_exception.dart';
 import '../../core/repositories/music_library_repository.dart';
@@ -38,12 +37,6 @@ import '../../core/sources/music_provider.dart';
 /// non-secret, namespaced track uris and timestamps; it never carries a token or
 /// an authenticated URL.
 ///
-/// Incremental writes ([beginCatalogReplacement] / [appendToCatalog]) stamp each
-/// streamed batch the same way [upsertCatalog] does, so a progressively-synced
-/// library still feeds "Recently added" correctly; they delegate to the wrapped
-/// repository's [IncrementalCatalogWriter] when it has one (the production catalog
-/// repository does) and otherwise fall back to a whole-slice write.
-///
 /// Reconciling writes ([upsertTracks] / [removeTracksNotIn]) and
 /// [countTracks] pass through to the wrapped repository's
 /// [ReconcilingCatalogWriter] / [CatalogTrackCounter]. They have no safe
@@ -53,7 +46,6 @@ import '../../core/sources/music_provider.dart';
 class RecordingMusicLibraryRepository
     implements
         MusicLibraryRepository,
-        IncrementalCatalogWriter,
         ReconcilingCatalogWriter,
         CatalogTrackCounter,
         SourceCatalogReader,
@@ -193,44 +185,9 @@ class RecordingMusicLibraryRepository
     await _stampFirstSeen(tracks);
   }
 
-  @override
-  Future<void> beginCatalogReplacement({
-    required String sourceId,
-    required List<Track> tracks,
-  }) async {
-    await _migrateLegacyAddedKeysOnce();
-    final MusicLibraryRepository delegate = _delegate;
-    if (delegate is IncrementalCatalogWriter) {
-      await (delegate as IncrementalCatalogWriter)
-          .beginCatalogReplacement(sourceId: sourceId, tracks: tracks);
-    } else {
-      await delegate.upsertCatalog(
-        sourceId: sourceId,
-        tracks: tracks,
-        albums: const <Album>[],
-        artists: const <Artist>[],
-      );
-    }
-    await _stampFirstSeen(tracks);
-  }
-
-  @override
-  Future<void> appendToCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-  }) async {
-    await _migrateLegacyAddedKeysOnce();
-    final MusicLibraryRepository delegate = _delegate;
-    if (delegate is IncrementalCatalogWriter) {
-      await (delegate as IncrementalCatalogWriter)
-          .appendToCatalog(sourceId: sourceId, tracks: tracks);
-    }
-    await _stampFirstSeen(tracks);
-  }
-
-  /// Upserts one batch through the wrapped repository and stamps its new tracks,
-  /// exactly like an incremental append, so a reconciling sync still feeds
-  /// "Recently added".
+  /// Upserts one batch through the wrapped repository and stamps its new
+  /// tracks, the same way [upsertCatalog] does, so a reconciling sync still
+  /// feeds "Recently added".
   @override
   Future<void> upsertTracks({
     required String sourceId,
@@ -279,7 +236,7 @@ class RecordingMusicLibraryRepository
 
   /// Records `now` as the first-seen time for any track not seen before,
   /// preserving earlier timestamps so a routine re-sync never resets "recently
-  /// added". Shared by the whole-catalog and incremental write paths.
+  /// added". Shared by the whole-catalog and batched write paths.
   ///
   /// Entries are keyed by [Track.uri]. Legacy bare-`id`-keyed timestamps are
   /// re-keyed to the owning uri by [_migrateLegacyAddedKeysOnce] (which runs

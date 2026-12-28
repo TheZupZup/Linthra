@@ -67,7 +67,7 @@ class is bound to its interface, and where tests swap in fakes.
 | Search | `lib/features/library/library_search.dart` |
 | Albums / artists grouping, search and orders | `lib/core/catalog/library_grouping.dart`, `lib/core/catalog/library_rules.dart` (shared by the Library UI and the Android Auto browse tree; rules in `native/linthra_core/src/library_search.rs`) |
 | Playlists & favorites | `lib/features/playlists/`, `lib/features/favorites/` |
-| Smart mixes | `lib/features/smart_mixes/`, `lib/core/services/smart_playlist_resolver.dart` |
+| Smart mixes | `lib/features/smart_mixes/`, `native/linthra_core/src/smart_mixes.rs` |
 | Diagnostics & "Report a bug" | `lib/core/diagnostics/`, `lib/features/settings/bug_report/` |
 | Settings UI | `lib/features/settings/settings_screen.dart` + section folders beside it |
 | Stored preferences vs. secrets | `lib/data/repositories/shared_preferences_*.dart` vs. `secure_*_session_store.dart` |
@@ -253,9 +253,8 @@ reads the local catalog through `MusicLibraryRepository`
   optimistically and token-free.
 - **Smart mixes** (`lib/features/smart_mixes/`) are automatic collections
   (recently added/played, most played, favorites, downloaded, random, never
-  played) computed on-device by the pure `SmartPlaylistResolver`
-  (`core/services/smart_playlist_resolver.dart`) from signals that stay on the
-  device.
+  played) picked by the Rust core (`native/linthra_core/src/smart_mixes.rs`)
+  from signals that stay on the device.
 
 Reusable list rows (`widgets/track_tile.dart`, `album_tile.dart`,
 `artist_tile.dart`, `alphabet_track_list.dart`) keep these screens consistent.
