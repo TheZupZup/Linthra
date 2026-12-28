@@ -283,12 +283,13 @@ void main() {
       expect(await app.subsonicRows(), 80000);
       _expectSameSet(await app.subsonicUris(), app.server.urisFor('alice'));
       // Written as it was read: 40 batches, none larger than one batch plus
-      // one album, and the one prune after the walk proved complete.
+      // the albums that came in together, and the one prune after the walk
+      // proved complete.
       expect(app.repository.upserts, hasLength(40));
       for (final List<Track> batch in app.repository.upserts) {
         expect(
           batch.length,
-          lessThanOrEqualTo(SubsonicSyncController.syncBatchSize + 10),
+          lessThanOrEqualTo(SubsonicSyncController.syncBatchSize + 60),
         );
       }
       expect(app.repository.prunes, 1);
@@ -315,9 +316,9 @@ void main() {
       expect(state.errorKind, 'notReachable');
       // Before #680 this was 0: nothing was written until the very end.
       final int rows = await app.subsonicRows();
-      expect(rows, 22000); // 11 full batches out of 2,399 albums read.
+      expect(rows, 23990); // Every one of the 2,399 albums read.
       expect(state.savedTrackCount, rows);
-      expect(state.message, contains('22000 tracks were saved'));
+      expect(state.message, contains('23990 tracks were saved'));
       expect(app.server.urisFor('alice').containsAll(await app.subsonicUris()),
           isTrue);
       expect(app.repository.prunes, 0);
@@ -498,6 +499,23 @@ void main() {
       expect(await app.autoSync.read(), _account('alice'));
     });
 
+    test('signing out stops the requests of a sync under way', () async {
+      final SyntheticNavidrome server =
+          SyntheticNavidrome(albums: 1000, stallAtAlbumCall: 500);
+      final _App app = _App(server);
+      await app.signIn();
+      final Future<void> running = app.sync.sync();
+      await server.stalled;
+
+      await app.signOut();
+      final int asked = server.albumCalls;
+      server.releaseStall();
+      await running;
+
+      expect(asked, lessThan(510));
+      expect(server.albumCalls, asked);
+    });
+
     test(
         'an interrupted sync is resumed on the next launch and clears its '
         'marker', () async {
@@ -505,7 +523,7 @@ void main() {
           _App(SyntheticNavidrome(albums: 1000, failAlbumCallsFrom: 500));
       await killed.signIn();
       await killed.sync.sync();
-      expect(await killed.subsonicRows(), 4000);
+      expect(await killed.subsonicRows(), 4990);
       expect(await killed.pending.read(), _account('alice'));
 
       // Relaunch: same catalog database and preferences, session restored.
@@ -586,8 +604,8 @@ void main() {
       await app.sync.sync();
 
       final SubsonicSyncDiagnostics live = await app.diagnostics();
-      expect(live.label, 'failed: notReachable (4000 saved, will retry)');
-      expect(live.trackCount, 4000);
+      expect(live.label, 'failed: notReachable (4990 saved, will retry)');
+      expect(live.trackCount, 4990);
       expect(live.errorKind, 'notReachable');
 
       // After the process died, only the marker and the rows remain; the
@@ -601,19 +619,19 @@ void main() {
       await relaunch.restore();
       final SubsonicSyncDiagnostics later = await relaunch.diagnostics();
       expect(later.label, 'interrupted, will retry');
-      expect(later.trackCount, 4000);
+      expect(later.trackCount, 4990);
 
       final String report = AppDiagnostics.report(AppDiagnosticsData(
         appVersion: 'test',
         subsonicState: 'connected',
         subsonicSyncState: live.label,
         subsonicTrackCount: live.trackCount,
-        libraryTrackCount: 4000,
+        libraryTrackCount: 4990,
         lastErrorKind: live.errorKind,
       ));
       expect(report, contains('Subsonic sync: failed: notReachable'));
-      expect(report, contains('Subsonic tracks: 4000'));
-      expect(report, contains('Library tracks: 4000'));
+      expect(report, contains('Subsonic tracks: 4990'));
+      expect(report, contains('Library tracks: 4990'));
       expect(report, contains('Last error: notReachable'));
     });
   });
@@ -913,7 +931,7 @@ void main() {
           _App(SyntheticNavidrome(albums: 1000, failAlbumCallsFrom: 500));
       await killed.signIn();
       await killed.sync.sync();
-      expect(await killed.subsonicRows(), 4000);
+      expect(await killed.subsonicRows(), 4990);
 
       final SyntheticNavidrome server =
           SyntheticNavidrome(albums: 1000, stallAtAlbumCall: 1);
@@ -930,7 +948,7 @@ void main() {
       await server.stalled;
 
       // Nothing of hers was cleared before the walk started again.
-      expect(await relaunch.subsonicRows(), 4000);
+      expect(await relaunch.subsonicRows(), 4990);
       server.releaseStall();
       await resumed;
       expect(relaunch.state.status, SubsonicSyncStatus.success);

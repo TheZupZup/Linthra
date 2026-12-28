@@ -1,4 +1,5 @@
 import '../../models/lyrics.dart';
+import '../../services/sync_traffic.dart';
 import 'plex_api.dart';
 import 'plex_exception.dart';
 
@@ -107,12 +108,15 @@ abstract interface class PlexClient {
   /// Lists every item of one music [itemType] (artist 8 / album 9 / track 10)
   /// in the section [sectionKey], walking **all pages** internally via
   /// `X-Plex-Container-Start` / `X-Plex-Container-Size` so the caller gets the
-  /// complete set in one call.
+  /// complete set in one call. A page that fails in passing is asked for again a
+  /// bounded number of times. A sync sends its requests through [traffic], and
+  /// gets a [SyncCalledOff] once it isn't wanted any more.
   Future<List<PlexMetadata>> fetchSectionItems({
     required String baseUrl,
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
   });
 
   /// Fetches a single item from `GET /library/metadata/{ratingKey}`, including

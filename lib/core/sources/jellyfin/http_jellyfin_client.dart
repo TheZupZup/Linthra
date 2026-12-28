@@ -9,6 +9,7 @@ import '../../models/jellyfin_session.dart';
 import '../../models/lyrics.dart';
 import '../../native/api/jellyfin.dart' as rust;
 import '../../native/linthra_bridge.dart';
+import '../../services/sync_traffic.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_auth_header.dart';
 import 'jellyfin_client.dart';
@@ -30,12 +31,12 @@ import 'jellyfin_sync_diagnostics.dart';
 class HttpJellyfinClient implements JellyfinClient {
   HttpJellyfinClient({
     http.Client? httpClient,
-    int maxItemFetchAttempts = 3,
-    Duration retryBackoff = const Duration(milliseconds: 400),
-    int itemPageSize = 500,
+    int? maxItemFetchAttempts,
+    Duration retryBackoff = const Duration(seconds: 1),
+    int itemPageSize = 1000,
     Duration pageGap = const Duration(milliseconds: 30),
     int maxItemPages = 10000,
-  })  : assert(maxItemFetchAttempts >= 1),
+  })  : assert(maxItemFetchAttempts == null || maxItemFetchAttempts >= 1),
         assert(itemPageSize >= 1),
         assert(maxItemPages >= 1),
         _client = httpClient ?? http.Client(),
@@ -50,17 +51,21 @@ class HttpJellyfinClient implements JellyfinClient {
   static const Duration _timeout = Duration(seconds: 20);
 
   /// How many times a single library page is attempted before its transient
-  /// failure surfaces - bounded, so a flaky network/server is ridden out but a
-  /// genuinely down one fails in finite time rather than retrying forever.
-  final int _maxItemFetchAttempts;
+  /// failure surfaces. Null for [_attempts], then [_answeredAttempts] once the
+  /// server has answered: one that is off is reported within seconds, and a
+  /// connection that drops for a minute is waited for.
+  final int? _maxItemFetchAttempts;
+  static const int _attempts = 3;
+  static const int _answeredAttempts = 8;
 
-  /// Base backoff between page retries; the wait grows exponentially per
-  /// attempt. Injectable (and `Duration.zero` in tests) so the retry path is
+  /// Base backoff between page retries; the wait doubles per attempt, up to 15
+  /// seconds. Injectable (and `Duration.zero` in tests) so the retry path is
   /// covered without slowing the suite.
   final Duration _retryBackoff;
 
-  /// How many items a single library page requests. Bounds each request so a
-  /// large/slow server can't time out one unbounded fetch of the whole library.
+  /// The most items a single library page requests. How many one does ask for
+  /// follows how long the last ones took
+  /// (native/linthra_core/src/sync_pace.rs).
   final int _itemPageSize;
 
   /// A brief yield between library pages, to keep playback/UI responsive and
@@ -131,6 +136,7 @@ class HttpJellyfinClient implements JellyfinClient {
   Future<JellyfinItemListing> fetchItems(
     JellyfinSession session, {
     required JellyfinItemKind kind,
+    SyncTraffic? traffic,
   }) async {
     // Paged by the Rust core (native/linthra_core/src/jellyfin/listing.rs):
     // which page to ask for next, a page that failed in passing asked for
@@ -140,10 +146,13 @@ class HttpJellyfinClient implements JellyfinClient {
     // catalog with part of it. A single unusable item is skipped and counted,
     // never thrown.
     await LinthraBridgeLoader.ensureReady();
+    final SyncTraffic way = traffic ?? SyncTraffic();
+    final int attempts = _maxItemFetchAttempts ?? _attempts;
     final rust.JellyfinListing listing = rust.JellyfinListing(
       pageSize: _itemPageSize,
       maxPages: _maxItemPages,
-      maxAttempts: _maxItemFetchAttempts,
+      attempts: attempts,
+      answeredAttempts: _maxItemFetchAttempts ?? _answeredAttempts,
       backoffMs: _retryBackoff.inMilliseconds,
     );
     try {
@@ -158,15 +167,11 @@ class HttpJellyfinClient implements JellyfinClient {
               JellyfinSyncDiagnostics.retry(
                 kind: kind,
                 attempt: step.attempt,
-                maxAttempts: _maxItemFetchAttempts,
+                maxAttempts: _maxItemFetchAttempts ?? _answeredAttempts,
               );
             } else if (pages++ > 0) {
               // A brief yield between pages, not before a page's retry.
               await _pageDelay();
-            }
-            final int? wait = step.waitMs;
-            if (wait != null) {
-              await Future<void>.delayed(Duration(milliseconds: wait));
             }
             final Uri uri = JellyfinEndpoints.items(
               session.baseUrl,
@@ -176,12 +181,18 @@ class HttpJellyfinClient implements JellyfinClient {
               limit: step.limit,
             );
             final http.Response response;
+            final int tookMs;
             try {
-              response = await _client.get(uri, headers: <String, String>{
-                'Accept': 'application/json',
-                'Authorization': JellyfinAuthHeader.forToken(
-                    session.deviceId, session.accessToken),
-              }).timeout(_timeout);
+              (response, tookMs) = await way.send(
+                () => _client.get(uri, headers: <String, String>{
+                  'Accept': 'application/json',
+                  'Authorization': JellyfinAuthHeader.forToken(
+                      session.deviceId, session.accessToken),
+                }).timeout(_timeout),
+                waitMs: step.waitMs,
+              );
+            } on SyncCalledOff {
+              rethrow;
             } on Exception {
               // A timeout, a dropped connection: never the low-level text.
               step = listing.transportFailed();
@@ -199,6 +210,7 @@ class HttpJellyfinClient implements JellyfinClient {
               ids: <String>[
                 for (final rust.JellyfinItem item in reply.items) item.id,
               ],
+              tookMs: tookMs,
             );
             for (int i = 0; i < reply.items.length; i++) {
               if (step.keep[i]) items.add(itemDto(reply.items[i]));

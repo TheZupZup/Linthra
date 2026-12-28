@@ -127,12 +127,6 @@ void main() {
         source: _source(
           items: <JellyfinItemKind, List<JellyfinItemDto>>{
             JellyfinItemKind.audio: <JellyfinItemDto>[_audio('a'), _audio('b')],
-            JellyfinItemKind.album: <JellyfinItemDto>[
-              const JellyfinItemDto(id: 'alb', name: 'Album'),
-            ],
-            JellyfinItemKind.artist: <JellyfinItemDto>[
-              const JellyfinItemDto(id: 'art', name: 'Artist'),
-            ],
           },
         ),
       );
@@ -145,8 +139,6 @@ void main() {
       expect(state.message, contains('2 tracks'));
       expect(repository.lastSourceId, 'jellyfin');
       expect(repository.tracks, hasLength(2));
-      expect(await repository.getAllAlbums(), hasLength(1));
-      expect(await repository.getAllArtists(), hasLength(1));
     });
 
     test('never stores the access token in a synced track uri', () async {

@@ -106,6 +106,8 @@ Linthra speaks the **Subsonic-compatible REST API**, so it works with
 - **Sync library** (“Sync Navidrome library”): tracks are read by walking the
   ID3 album lists and saved into the local catalog under the `subsonic` source
   id in batches as they arrive, so a large library fills in progressively.
+  Several albums are read at once when the connection carries them, one at a
+  time while a song streams.
   Tracks removed on the server are dropped only after a sync that read the
   whole library; an interrupted sync keeps everything already saved (and the
   previous catalog), and is retried the next time the app opens or comes back

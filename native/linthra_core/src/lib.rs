@@ -141,6 +141,7 @@ pub mod stream_quality;
 mod stream_quality_test;
 pub mod stream_recovery;
 pub mod subsonic;
+pub mod sync_pace;
 pub mod tags;
 pub mod track_availability;
 #[cfg(test)]

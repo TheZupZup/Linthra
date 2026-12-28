@@ -698,7 +698,7 @@
 {"seed":187,"config":[2,50,3,4],"trace":["get 0+2","get 2+2"],"outcome":{"ids":["it-0","it-1"],"skipped":1}}
 {"seed":188,"config":[2,1,1,0],"trace":["get 0+2"],"outcome":{"ids":["it-0"],"skipped":1}}
 {"seed":189,"config":[4,50,1,2],"trace":["get 0+4","get 3+4"],"outcome":{"error":"unsupportedResponse","status":null}}
-{"seed":190,"config":[4,1,1,2],"trace":["get 0+4","  (library grew)"],"outcome":{"ids":["it-0","new-0"],"skipped":1}}
+{"seed":190,"config":[4,1,1,2],"trace":["get 0+4","  (library grew)","get 3+1","  -> 429"],"outcome":{"error":"serverError","status":429}}
 {"seed":191,"config":[4,50,2,4],"trace":["get 0+4","get 4+4"],"outcome":{"ids":["it-0","it-1","it-2","it-3"],"skipped":1}}
 {"seed":192,"config":[1,50,1,1],"trace":["get 0+1","get 1+1","get 2+1","  (library grew)","get 3+1","  (library shrank)","get 2+1","get 3+1","  (library grew)","get 4+1","get 5+1","  (library shrank)","get 4+1"],"outcome":{"ids":["it-0","it-1","it-2","it-3","it-4","new-2","it-6"],"skipped":0}}
 {"seed":193,"config":[1,50,2,4],"trace":["get 0+1","  (library grew)","get 1+1","  (library shrank)"],"outcome":{"ids":[],"skipped":1}}
@@ -797,7 +797,7 @@
 {"seed":286,"config":[5,50,1,3],"trace":["get 0+5"],"outcome":{"ids":["it-0","it-1"],"skipped":0}}
 {"seed":287,"config":[3,50,2,1],"trace":["get 0+3"],"outcome":{"ids":["it-0","it-1"],"skipped":0}}
 {"seed":288,"config":[5,50,2,0],"trace":["get 0+5"],"outcome":{"ids":[],"skipped":0}}
-{"seed":289,"config":[4,2,2,2],"trace":["get 0+4","get 4+4"],"outcome":{"ids":["it-0","it-1","it-2","it-3","it-4"],"skipped":0}}
+{"seed":289,"config":[4,2,2,2],"trace":["get 0+4","get 4+4","get 5+3","  (library grew)","get 6+2"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":290,"config":[5,50,3,3],"trace":["get 0+5"],"outcome":{"ids":["it-0","it-1"],"skipped":0}}
 {"seed":291,"config":[1,50,3,3],"trace":["get 0+1","  (library shrank)","get 1+1"],"outcome":{"ids":["it-0","it-2"],"skipped":0}}
 {"seed":292,"config":[2,50,1,3],"trace":["get 0+2","get 2+2","  (library shrank)"],"outcome":{"ids":["it-1"],"skipped":1}}
@@ -1122,7 +1122,7 @@
 {"seed":611,"config":[5,50,2,2],"trace":["get 0+5","  -> garbage"],"outcome":{"error":"notJellyfin","status":null}}
 {"seed":612,"config":[4,50,1,4],"trace":["get 0+4"],"outcome":{"ids":["it-0"],"skipped":0}}
 {"seed":613,"config":[1,50,2,1],"trace":["get 0+1"],"outcome":{"ids":["it-0"],"skipped":0}}
-{"seed":614,"config":[4,2,3,2],"trace":["get 0+4","get 4+4"],"outcome":{"ids":["it-0","it-1","it-3","it-4","it-5"],"skipped":1}}
+{"seed":614,"config":[4,2,3,2],"trace":["get 0+4","get 4+4","get 6+2"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":615,"config":[2,50,3,0],"trace":["get 0+2","get 2+2","  (library shrank)"],"outcome":{"ids":["it-0","it-1"],"skipped":0}}
 {"seed":616,"config":[4,50,3,2],"trace":["get 0+4","get 1+4"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":617,"config":[5,50,2,1],"trace":["get 0+5"],"outcome":{"ids":["it-0","it-1","it-2","it-3","it-4"],"skipped":0}}
@@ -1226,7 +1226,7 @@
 {"seed":715,"config":[4,4,2,1],"trace":["get 0+4"],"outcome":{"ids":[],"skipped":0}}
 {"seed":716,"config":[1,50,2,4],"trace":["get 0+1","get 1+1","  (library shrank)"],"outcome":{"ids":["it-0"],"skipped":0}}
 {"seed":717,"config":[5,4,3,4],"trace":["get 0+5","  (library shrank)"],"outcome":{"ids":[],"skipped":0}}
-{"seed":718,"config":[5,1,1,2],"trace":["get 0+5"],"outcome":{"ids":["it-0","it-1","it-2","it-3"],"skipped":0}}
+{"seed":718,"config":[5,1,1,2],"trace":["get 0+5","get 4+1"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":719,"config":[4,2,1,2],"trace":["get 0+4","  (library grew)","get 3+4"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":720,"config":[2,50,1,2],"trace":["get 0+2","get 1+2","  (library grew)","get 2+2"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":721,"config":[4,2,2,3],"trace":["get 0+4"],"outcome":{"ids":["it-0","it-1","it-2","it-3"],"skipped":0}}
@@ -1318,7 +1318,7 @@
 {"seed":807,"config":[1,50,1,0],"trace":["get 0+1","  -> 429"],"outcome":{"error":"serverError","status":429}}
 {"seed":808,"config":[4,1,1,2],"trace":["get 0+4"],"outcome":{"ids":["it-0","it-1","it-2","it-3"],"skipped":0}}
 {"seed":809,"config":[1,50,2,3],"trace":["get 0+1","  (library shrank)"],"outcome":{"ids":[],"skipped":1}}
-{"seed":810,"config":[1,4,3,3],"trace":["get 0+1","get 1+1","  (library shrank)","get 0+1","get 1+1","  (library shrank)"],"outcome":{"ids":["it-0","it-2","it-1"],"skipped":0}}
+{"seed":810,"config":[1,4,3,3],"trace":["get 0+1","get 1+1","  (library shrank)","get 0+1","get 1+1","  (library shrank)","get 0+1","get 1+1","  (library shrank)"],"outcome":{"ids":["it-0","it-2","it-1"],"skipped":0}}
 {"seed":811,"config":[5,50,2,3],"trace":["get 0+5"],"outcome":{"ids":["it-0","it-1"],"skipped":0}}
 {"seed":812,"config":[1,50,1,2],"trace":["get 0+1","  (library shrank)","get 1+1","  (library shrank)"],"outcome":{"error":"unsupportedResponse","status":null}}
 {"seed":813,"config":[1,50,2,2],"trace":["get 0+1","  (library grew)","get 1+1","get 2+1","get 3+1","get 4+1","get 5+1","get 6+1","get 7+1","get 8+1","get 9+1","  (library grew)","get 10+1"],"outcome":{"error":"unsupportedResponse","status":null}}

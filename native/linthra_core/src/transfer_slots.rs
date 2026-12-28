@@ -10,6 +10,11 @@
 //!   slow for all of them: one runs then, and one more after each minute of
 //!   playback without another wait.
 //!
+//! A library sync takes none of the places, so a long queue of downloads
+//! can't keep it from running. It only gives way to playback: its requests
+//! stop while a stream waits for sound, go out one at a time while a song
+//! streams, and leave the connection alone in between when it is slow.
+//!
 //! Nothing here runs on a timer. The limit is worked out when a transfer
 //! starts, ends or asks to go on, or when playback changes, and each answer
 //! says who may go on now. Dart holds the waits and the sockets. Times are
@@ -25,6 +30,13 @@ const HOLD_AGAIN_MS: u64 = 30_000;
 
 /// How long playback goes well before one more transfer may run.
 const EASE_MS: u64 = 60_000;
+
+/// A sync's request that takes this long beside a stream takes a share of the
+/// connection the stream may miss.
+const SLOW_REQUEST_MS: u64 = 1_000;
+
+/// The longest a sync leaves the connection to a stream between two requests.
+const LONGEST_REST_MS: u64 = 10_000;
 
 /// What a transfer is for, first come first served within each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -198,6 +210,27 @@ impl TransferSlots {
             _ => {}
         }
         self.settle(now)
+    }
+
+    /// Whether a sync has to send its requests one at a time.
+    pub fn sync_alone(&self) -> bool {
+        self.streaming
+    }
+
+    /// How long a sync whose last request took `took_ms` leaves the
+    /// connection alone before the next: as long again where that counts, so
+    /// a stream has it to itself half of the time. None while playback waits
+    /// for sound.
+    pub fn sync_rest(&self, took_ms: u64, now: u64) -> Option<u64> {
+        if self.held_since.is_some() {
+            return None;
+        }
+        let slow = self.limit(now) < self.most || took_ms >= SLOW_REQUEST_MS;
+        Some(if self.streaming && slow {
+            took_ms.min(LONGEST_REST_MS)
+        } else {
+            0
+        })
     }
 
     fn answer(&mut self, id: u32, now: u64) -> Answer {

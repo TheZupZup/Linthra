@@ -1,4 +1,5 @@
 import 'package:linthra/core/models/lyrics.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_client.dart';
 import 'package:linthra/core/sources/plex/plex_exception.dart';
@@ -108,6 +109,7 @@ class FakePlexClient implements PlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
   }) async {
     lastBaseUrl = baseUrl;
     lastToken = token;

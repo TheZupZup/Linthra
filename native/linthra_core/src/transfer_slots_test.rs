@@ -66,6 +66,43 @@ fn a_download_under_way_is_never_stopped_for_another() {
 }
 
 #[test]
+fn a_sync_runs_beside_any_number_of_downloads() {
+    let mut slots = TransferSlots::new(1);
+    enter(&mut slots, Download, 0);
+    enter(&mut slots, Download, 0);
+    assert!(!slots.sync_alone());
+    assert_eq!(slots.sync_rest(5_000, 0), Some(0));
+}
+
+#[test]
+fn a_sync_stops_while_a_stream_waits_and_gives_it_half_a_slow_connection() {
+    let mut slots = TransferSlots::new(3);
+    slots.playback(WAITS, 0);
+    assert_eq!(slots.sync_rest(10, 100), None);
+    // It played soon: the connection is good until a request says otherwise.
+    slots.playback(PLAYS, 500);
+    assert!(slots.sync_alone());
+    assert_eq!(slots.sync_rest(300, 600), Some(0));
+    assert_eq!(slots.sync_rest(2_500, 600), Some(2_500));
+    assert_eq!(slots.sync_rest(19_000, 600), Some(10_000));
+    // It ran dry for long: slow, until it has played well for a while.
+    slots.playback(WAITS, 1_000);
+    slots.playback(PLAYS, 5_000);
+    assert_eq!(slots.sync_rest(300, 5_000), Some(300));
+    assert_eq!(slots.sync_rest(300, 125_000), Some(0));
+    // Paused, or a song on this device: nothing to give way to.
+    slots.playback(
+        Playback {
+            wanted: false,
+            ..PLAYS
+        },
+        6_000,
+    );
+    assert!(!slots.sync_alone());
+    assert_eq!(slots.sync_rest(2_500, 6_000), Some(0));
+}
+
+#[test]
 fn everything_stops_while_a_stream_waits_for_sound() {
     let mut slots = TransferSlots::new(2);
     let (a, _) = enter(&mut slots, Download, 0);

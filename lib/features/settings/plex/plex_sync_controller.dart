@@ -85,7 +85,9 @@ class PlexSyncController
   Future<SyncAnswer> fetch(SyncRun<PlexMusicSource> run) async {
     final List<String> sections = run.source.session.selectedSectionKeys;
     // Nothing picked is an empty library, and asks the server nothing.
-    if (sections.isNotEmpty) run.tracks = await run.source.fetchTracks();
+    if (sections.isNotEmpty) {
+      run.tracks = await run.source.fetchTracks(traffic: run.traffic);
+    }
     return SyncAnswer(
       count: run.tracks.length,
       text: plexLibrarySignature(sections, run.tracks),

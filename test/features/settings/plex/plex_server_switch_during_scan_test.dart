@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_music_source.dart';
 import 'package:linthra/data/repositories/in_memory_plex_sync_cache_store.dart';
@@ -66,6 +67,7 @@ class _GatedPlexClient extends FakePlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
   }) async {
     if (!reached.isCompleted) reached.complete();
     await gate.future;
@@ -74,6 +76,7 @@ class _GatedPlexClient extends FakePlexClient {
       token: token,
       sectionKey: sectionKey,
       itemType: itemType,
+      traffic: traffic,
     );
   }
 }

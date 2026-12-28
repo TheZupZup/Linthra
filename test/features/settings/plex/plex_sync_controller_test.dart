@@ -6,6 +6,7 @@ import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
 import 'package:linthra/core/repositories/plex_sync_cache_store.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_exception.dart';
 import 'package:linthra/data/database/catalog_database.dart';
@@ -94,6 +95,7 @@ class _GatedPlexClient extends FakePlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
   }) async {
     await gate.future;
     return super.fetchSectionItems(
@@ -101,6 +103,7 @@ class _GatedPlexClient extends FakePlexClient {
       token: token,
       sectionKey: sectionKey,
       itemType: itemType,
+      traffic: traffic,
     );
   }
 }

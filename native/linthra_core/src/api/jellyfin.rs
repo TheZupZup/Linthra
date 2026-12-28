@@ -7,6 +7,7 @@ use flutter_rust_bridge::frb;
 use crate::jellyfin::listing::{Listing, Step as ListingStep};
 use crate::jellyfin::verdict::{self, Problem};
 use crate::jellyfin::{message, request, response};
+use crate::paging::Limits;
 
 /// What to read out of an answer, by the request it answers.
 pub enum JellyfinRead {
@@ -393,8 +394,20 @@ pub struct JellyfinListing(Listing);
 
 impl JellyfinListing {
     #[frb(sync)]
-    pub fn new(page_size: u32, max_pages: u32, max_attempts: u32, backoff_ms: u32) -> Self {
-        JellyfinListing(Listing::new(page_size, max_pages, max_attempts, backoff_ms))
+    pub fn new(
+        page_size: u32,
+        max_pages: u32,
+        attempts: u32,
+        answered_attempts: u32,
+        backoff_ms: u32,
+    ) -> Self {
+        JellyfinListing(Listing::new(Limits {
+            page_size,
+            max_pages,
+            attempts,
+            answered_attempts,
+            backoff_ms,
+        }))
     }
 
     #[frb(sync)]
@@ -431,10 +444,11 @@ impl JellyfinListing {
         received: u32,
         total: Option<i64>,
         ids: Vec<String>,
+        took_ms: u32,
     ) -> JellyfinListingStep {
         let l = &mut self.0;
         let (keep, step) = crate::ffi::fail_safe(
-            || l.page_read(listed, u64::from(received), total, &ids),
+            || l.page_read(listed, u64::from(received), total, &ids, took_ms),
             || (Vec::new(), listing_failed()),
         );
         listing_step(step, keep)
@@ -462,17 +476,12 @@ fn listing_step(step: ListingStep, keep: Vec<bool>) -> JellyfinListingStep {
         keep,
     };
     match step {
-        ListingStep::Fetch {
-            start,
-            limit,
-            attempt,
-            wait_ms,
-        } => {
+        ListingStep::Fetch(page) => {
             out.action = JellyfinListingAction::Fetch;
-            out.start = u32::try_from(start).unwrap_or(u32::MAX);
-            out.limit = limit;
-            out.attempt = attempt;
-            out.wait_ms = wait_ms;
+            out.start = u32::try_from(page.start).unwrap_or(u32::MAX);
+            out.limit = page.limit;
+            out.attempt = page.attempt;
+            out.wait_ms = page.wait_ms;
         }
         ListingStep::Read => {}
         ListingStep::Fail(r) => {

@@ -12,7 +12,9 @@ import 'jellyfin_flow_cases.dart';
 /// unusable entries, dropped connections, server errors, rate limits,
 /// non-Jellyfin pages, a page cap, retries running out), with what the Dart
 /// client did before those decisions moved to the Rust core: what it
-/// returned or threw, and for a listing every request it sent.
+/// returned or threw, and for a listing every request it sent. Five listings
+/// that run into the page cap were recorded again when it began to count items
+/// instead of pages.
 void main() {
   test('every recorded answer and listing goes the same way', () async {
     final List<String> lines =

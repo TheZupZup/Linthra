@@ -84,6 +84,19 @@ impl TransferSlots {
     }
 
     #[frb(sync)]
+    pub fn sync_alone(&self) -> bool {
+        self.0.sync_alone()
+    }
+
+    /// Milliseconds, or none while playback waits for sound.
+    #[frb(sync)]
+    pub fn sync_rest(&self, took_ms: u64, now_ms: u64) -> Option<u32> {
+        let slots = &self.0;
+        fail_safe(|| slots.sync_rest(took_ms, now_ms), || Some(0))
+            .map(|ms| u32::try_from(ms).unwrap_or(u32::MAX))
+    }
+
+    #[frb(sync)]
     pub fn going(&self) -> u32 {
         self.0.going() as u32
     }

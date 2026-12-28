@@ -4,6 +4,7 @@ import '../../models/plex_session.dart';
 import '../../models/track.dart';
 import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
+import '../../services/sync_traffic.dart';
 import 'plex_api.dart';
 import 'plex_client.dart';
 import 'plex_download_source.dart';
@@ -63,9 +64,9 @@ class PlexMusicSource
   }
 
   @override
-  Future<List<Track>> fetchTracks() async {
+  Future<List<Track>> fetchTracks({SyncTraffic? traffic}) async {
     final List<PlexMetadata> items =
-        await _fetchSelectedSections(PlexMetadataType.track);
+        await _fetchSelectedSections(PlexMetadataType.track, traffic);
     return <Track>[
       for (final PlexMetadata item in items) PlexTrackMapper.toTrack(item),
     ];
@@ -94,8 +95,9 @@ class PlexMusicSource
   /// touching the server: "nothing chosen yet" is an empty library, not an
   /// error.
   Future<List<PlexMetadata>> _fetchSelectedSections(
-    PlexMetadataType itemType,
-  ) async {
+    PlexMetadataType itemType, [
+    SyncTraffic? traffic,
+  ]) async {
     final List<PlexMetadata> items = <PlexMetadata>[];
     for (final String sectionKey in session.selectedSectionKeys) {
       items.addAll(await _client.fetchSectionItems(
@@ -103,6 +105,7 @@ class PlexMusicSource
         token: session.token,
         sectionKey: sectionKey,
         itemType: itemType,
+        traffic: traffic,
       ));
     }
     return items;

@@ -16,6 +16,7 @@ import 'package:linthra/core/sources/plex/plex_exception.dart';
 void main() {
   for (final int status in <int>[429, 408]) {
     test('a $status on a section page is a transient server error', () async {
+      int requests = 0;
       final HttpPlexClient client = HttpPlexClient(
         identity: const PlexClientIdentity(
           clientIdentifier: 'install-1',
@@ -24,7 +25,11 @@ void main() {
           platform: 'Linux',
           device: 'Test',
         ),
-        httpClient: MockClient((_) async => http.Response('slow down', status)),
+        retryBackoff: Duration.zero,
+        httpClient: MockClient((_) async {
+          requests++;
+          return http.Response('slow down', status);
+        }),
       );
 
       await expectLater(
@@ -40,6 +45,8 @@ void main() {
           PlexErrorKind.serverError,
         )),
       );
+      // Tried again, but not for long: the server never answered.
+      expect(requests, 3);
     });
   }
 }
