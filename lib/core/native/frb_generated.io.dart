@@ -40,6 +40,7 @@ import 'api/session.dart';
 import 'api/song_origins.dart';
 import 'api/sponsor.dart';
 import 'api/store_documents.dart';
+import 'api/stream_quality.dart';
 import 'api/subsonic.dart';
 import 'frb_generated.dart';
 
@@ -117,6 +118,10 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_ReachabilityMemoryPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemoryPtr;
+
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_StreamPlannerPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlannerPtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_SubsonicWalkPtr => wire
@@ -211,6 +216,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  StreamPlanner
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+          dynamic raw);
+
+  @protected
   SubsonicWalk
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
           dynamic raw);
@@ -263,6 +273,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlexPinPoll
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexPinPoll(
+          dynamic raw);
+
+  @protected
+  StreamPlanner
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
           dynamic raw);
 
   @protected
@@ -408,6 +423,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   ReachabilityMemory
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemory(
+          dynamic raw);
+
+  @protected
+  StreamPlanner
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
           dynamic raw);
 
   @protected
@@ -648,6 +668,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   SponsorFailure dco_decode_box_autoadd_sponsor_failure(dynamic raw);
+
+  @protected
+  StreamReport dco_decode_box_autoadd_stream_report(dynamic raw);
 
   @protected
   SubsonicLogin dco_decode_box_autoadd_subsonic_login(dynamic raw);
@@ -1125,6 +1148,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<StoredTrackMove> dco_decode_list_stored_track_move(dynamic raw);
+
+  @protected
+  List<StreamProgress> dco_decode_list_stream_progress(dynamic raw);
 
   @protected
   List<SubsonicAlbum> dco_decode_list_subsonic_album(dynamic raw);
@@ -1745,6 +1771,18 @@ abstract class LinthraBridgeApiImplPlatform
   StoredTrackMove dco_decode_stored_track_move(dynamic raw);
 
   @protected
+  StreamPick dco_decode_stream_pick(dynamic raw);
+
+  @protected
+  StreamProgress dco_decode_stream_progress(dynamic raw);
+
+  @protected
+  StreamQualityChoice dco_decode_stream_quality_choice(dynamic raw);
+
+  @protected
+  StreamReport dco_decode_stream_report(dynamic raw);
+
+  @protected
   SubsonicAlbum dco_decode_subsonic_album(dynamic raw);
 
   @protected
@@ -1911,6 +1949,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  StreamPlanner
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+          SseDeserializer deserializer);
+
+  @protected
   SubsonicWalk
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
           SseDeserializer deserializer);
@@ -1963,6 +2006,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlexPinPoll
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexPinPoll(
+          SseDeserializer deserializer);
+
+  @protected
+  StreamPlanner
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
           SseDeserializer deserializer);
 
   @protected
@@ -2108,6 +2156,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   ReachabilityMemory
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemory(
+          SseDeserializer deserializer);
+
+  @protected
+  StreamPlanner
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
           SseDeserializer deserializer);
 
   @protected
@@ -2371,6 +2424,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   SponsorFailure sse_decode_box_autoadd_sponsor_failure(
+      SseDeserializer deserializer);
+
+  @protected
+  StreamReport sse_decode_box_autoadd_stream_report(
       SseDeserializer deserializer);
 
   @protected
@@ -2894,6 +2951,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<StoredTrackMove> sse_decode_list_stored_track_move(
+      SseDeserializer deserializer);
+
+  @protected
+  List<StreamProgress> sse_decode_list_stream_progress(
       SseDeserializer deserializer);
 
   @protected
@@ -3578,6 +3639,19 @@ abstract class LinthraBridgeApiImplPlatform
   StoredTrackMove sse_decode_stored_track_move(SseDeserializer deserializer);
 
   @protected
+  StreamPick sse_decode_stream_pick(SseDeserializer deserializer);
+
+  @protected
+  StreamProgress sse_decode_stream_progress(SseDeserializer deserializer);
+
+  @protected
+  StreamQualityChoice sse_decode_stream_quality_choice(
+      SseDeserializer deserializer);
+
+  @protected
+  StreamReport sse_decode_stream_report(SseDeserializer deserializer);
+
+  @protected
   SubsonicAlbum sse_decode_subsonic_album(SseDeserializer deserializer);
 
   @protected
@@ -3751,6 +3825,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+          StreamPlanner self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSubsonicWalk(
           SubsonicWalk self, SseSerializer serializer);
 
@@ -3803,6 +3882,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPlexPinPoll(
           PlexPinPoll self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+          StreamPlanner self, SseSerializer serializer);
 
   @protected
   void
@@ -3948,6 +4032,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemory(
           ReachabilityMemory self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+          StreamPlanner self, SseSerializer serializer);
 
   @protected
   void
@@ -4239,6 +4328,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_sponsor_failure(
       SponsorFailure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_stream_report(
+      StreamReport self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_subsonic_login(
@@ -4805,6 +4898,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_stored_track_move(
       List<StoredTrackMove> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_stream_progress(
+      List<StreamProgress> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_subsonic_album(
@@ -5532,6 +5629,20 @@ abstract class LinthraBridgeApiImplPlatform
       StoredTrackMove self, SseSerializer serializer);
 
   @protected
+  void sse_encode_stream_pick(StreamPick self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stream_progress(
+      StreamProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stream_quality_choice(
+      StreamQualityChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stream_report(StreamReport self, SseSerializer serializer);
+
+  @protected
   void sse_encode_subsonic_album(SubsonicAlbum self, SseSerializer serializer);
 
   @protected
@@ -6175,6 +6286,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemory');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemory =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReachabilityMemoryPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlannerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlannerPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlannerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlanner =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStreamPlannerPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

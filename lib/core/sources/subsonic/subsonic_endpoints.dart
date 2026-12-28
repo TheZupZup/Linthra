@@ -262,7 +262,9 @@ abstract final class SubsonicEndpoints {
   /// The audio stream URL for a song: `/rest/stream.view?id=…` plus auth.
   ///
   /// The server serves a playable stream (transcoding to a broadly compatible
-  /// format when its policy says so). The salt+token ride in the query; they
+  /// format when its policy says so). With [maxKbps] it is asked for at most
+  /// that much, in whatever format the server converts to; a song that is
+  /// already smaller comes as it is. The salt+token ride in the query; they
   /// are woven in here, on demand, and never stored on the track or in the
   /// catalog.
   static Uri stream(
@@ -270,9 +272,12 @@ abstract final class SubsonicEndpoints {
     required String username,
     required SubsonicCredentials credentials,
     required String songId,
+    int? maxKbps,
   }) =>
-      _build(baseUrl, 'stream', username, credentials,
-          <_Param>[(idParam, songId)]);
+      _build(baseUrl, 'stream', username, credentials, <_Param>[
+        (idParam, songId),
+        if (maxKbps != null) ('maxBitRate', '$maxKbps'),
+      ]);
 
   /// The original-file download URL: `/rest/download.view?id=…` plus auth, so
   /// the offline copy is the real source file rather than a transcode. Like

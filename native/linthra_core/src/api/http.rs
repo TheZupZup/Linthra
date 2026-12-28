@@ -105,6 +105,7 @@ fn fetch(
 ) {
     let method = match method {
         "GET" => Method::Get,
+        "HEAD" => Method::Head,
         "POST" => Method::Post,
         "DELETE" => Method::Delete,
         _ => {

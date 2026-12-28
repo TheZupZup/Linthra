@@ -79,6 +79,19 @@ abstract interface class SubsonicClient {
   /// caller to classify).
   Future<SubsonicStreamProbe> probeStream(Uri url);
 
+  /// [probeStream], reading on for a moment to time the connection:
+  /// [onProgress] hears how many bytes had come in how long after the request.
+  /// Reads at most 256 KB, for at most about two seconds.
+  Future<SubsonicStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  );
+
+  /// Asks for the headers of [url] only. On Navidrome this also has the server
+  /// convert the whole song when that is what [url] asks for, without sending
+  /// any of it. [SubsonicStreamProbe.totalBytes] is there once it is done.
+  Future<SubsonicStreamProbe> peekStream(Uri url);
+
   /// Registers playback of the song [songId] with the server's `scrobble`
   /// endpoint: `submission: false` marks it as "now playing" (so Navidrome's
   /// activity panel shows this client), `submission: true` records a completed

@@ -129,6 +129,9 @@ mod store_documents_cases2_test;
 mod store_documents_cases_test;
 #[cfg(test)]
 mod stream_probe_cases_test;
+pub mod stream_quality;
+#[cfg(test)]
+mod stream_quality_test;
 pub mod stream_recovery;
 pub mod subsonic;
 pub mod tags;

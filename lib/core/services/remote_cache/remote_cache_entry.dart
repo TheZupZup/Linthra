@@ -22,6 +22,7 @@ class RemoteCacheEntry {
     required this.resolvedAt,
     required this.expiresAt,
     this.accountScope,
+    this.stream = 0,
   });
 
   /// The credential-free identity of the cached track.
@@ -35,6 +36,9 @@ class RemoteCacheEntry {
   /// stored (see `RemoteCachePolicy.isStorable`); the field is kept so the
   /// player can badge the source without re-deriving it.
   final PlaybackSource source;
+
+  /// See `ResolvedPlayable.stream`.
+  final int stream;
 
   /// When this resolution was minted.
   final DateTime resolvedAt;

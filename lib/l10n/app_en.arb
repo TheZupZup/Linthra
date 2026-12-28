@@ -348,6 +348,23 @@
   "settingsAudioNone": "No outputs were reported by the audio backend. Playback uses the system default.",
   "settingsAudioLooking": "Looking for audio outputs…",
   "settingsAudioDevice": "Output device",
+  "streamingQualityTitle": "Streaming quality",
+  "streamingQualityIntro": "For songs streamed from Navidrome or Subsonic, from the next song on. Downloads always keep the original. A server that can't convert a song plays the original.",
+  "streamingQualityAutomatic": "Automatic",
+  "streamingQualityAutomaticHint": "As good as your connection can play without stopping",
+  "streamingQualityDataSaver": "Data Saver",
+  "streamingQualityStandard": "Standard",
+  "streamingQualityHigh": "High",
+  "streamingQualityKbps": "Up to {kbps} kbps",
+  "@streamingQualityKbps": {
+    "placeholders": {
+      "kbps": {
+        "type": "int"
+      }
+    }
+  },
+  "streamingQualityOriginal": "Original",
+  "streamingQualityOriginalHint": "The file on your server, unchanged",
   "settingsNormalizeIntro": "Normalize volume evens out loudness between tracks using ReplayGain tags when a track has them. It only turns loud tracks down (never up) and never changes the files themselves.",
   "settingsNormalize": "Normalize volume",
   "settingsNormalizeHint": "Play tracks at a more even loudness using their ReplayGain tags. Off by default.",

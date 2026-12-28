@@ -33,4 +33,5 @@ pub mod session;
 pub mod song_origins;
 pub mod sponsor;
 pub mod store_documents;
+pub mod stream_quality;
 pub mod subsonic;

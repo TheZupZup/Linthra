@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/playback_state.dart';
+import '../../core/models/streaming_quality.dart';
 import '../../core/repositories/playback_preferences.dart';
 
 /// A [PlaybackPreferences] backed by `shared_preferences`. The choices are a
@@ -13,6 +14,7 @@ class SharedPreferencesPlaybackPreferences implements PlaybackPreferences {
   static const String _volumeKey = 'playback_volume';
   static const String _audioOutputDeviceKey = 'playback_audio_output_device';
   static const String _showAudioQualityKey = 'playback_show_audio_quality';
+  static const String _streamingQualityKey = 'playback_streaming_quality';
 
   @override
   Future<bool> normalizeVolume() async {
@@ -75,5 +77,17 @@ class SharedPreferencesPlaybackPreferences implements PlaybackPreferences {
   Future<void> setShowAudioQuality(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_showAudioQualityKey, value);
+  }
+
+  @override
+  Future<StreamingQuality?> streamingQuality() async {
+    final prefs = await SharedPreferences.getInstance();
+    return StreamingQuality.fromName(prefs.get(_streamingQualityKey));
+  }
+
+  @override
+  Future<void> setStreamingQuality(StreamingQuality value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_streamingQualityKey, value.name);
   }
 }
