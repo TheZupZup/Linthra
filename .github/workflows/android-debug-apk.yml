@@ -27,7 +27,7 @@ jobs:
       # cache: gradle keeps ~/.gradle between runs, keyed on the Gradle files,
       # so a PR does not fetch every plugin from Maven Central again and fail
       # when it rate-limits us (a 429 on the Kotlin BOM). Release builds stay
-      # uncached: test/tooling/toolchain_pins_test.dart holds that.
+      # uncached: test/tooling/guardrails/toolchain_pins.rs holds that.
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
@@ -95,7 +95,7 @@ jobs:
       # libflacJNI.so, for all three ABIs: no GNU build ID, which F-Droid's
       # byte-for-byte comparison cannot match across build machines (#703), and
       # the hardening its CMakeLists.txt asks for. The source-level tests in
-      # test/tooling/media3_flac_fallback_build_test.dart cannot see either.
+      # test/tooling/guardrails/media3_flac_fallback_build.rs cannot see either.
       - name: Check libflacJNI.so (reproducible, hardened)
         run: scripts/check_flac_jni_elf.sh build/app/outputs/flutter-apk/app-debug.apk
 

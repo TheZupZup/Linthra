@@ -142,7 +142,7 @@ are worse than waiting:
 It is turned on in
 [#628](https://github.com/TheZupZup/Linthra/issues/628), together with the
 screenshots that let it pass. A guardrail in
-`test/tooling/flathub_metadata_guardrails_test.dart` fails if it is wired in
+`test/tooling/guardrails/flathub_metadata_guardrails.rs` fails if it is wired in
 without that, so switching it on is a decision someone makes rather than
 something that drifts in.
 
@@ -202,7 +202,7 @@ file would only record that we would rather not see it.
 
 ## Cheap checks that do not need a build
 
-`test/tooling/flathub_metadata_guardrails_test.dart` holds the handful of
+`test/tooling/guardrails/flathub_metadata_guardrails.rs` holds the handful of
 Flathub quality rules that are stable, textual and free to check: the 35-
 character summary cap, no trailing period, no leading article, no repeated app
 name, the 20-character name cap, the required metainfo elements, and the desktop

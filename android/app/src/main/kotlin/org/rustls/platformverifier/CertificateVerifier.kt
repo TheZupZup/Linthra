@@ -9,7 +9,7 @@
 // at, so the APK is built from source end to end (F-Droid) and the build
 // fetches nothing from GitHub. It must match the rustls-platform-verifier
 // version in native/linthra_core/Cargo.lock, which is pinned with `=` in
-// Cargo.toml; test/tooling/vendored_tls_verifier_test.dart checks both.
+// Cargo.toml; test/tooling/guardrails/vendored_tls_verifier.rs checks both.
 
 package org.rustls.platformverifier
 

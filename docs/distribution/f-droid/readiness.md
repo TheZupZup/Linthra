@@ -66,7 +66,7 @@ pinned and matches CI (`.github/workflows/ci.yml`, `android-debug-apk.yml`).
 | **Signing keys required to build?** | **No.** A from-source build needs no signing material; F-Droid signs its own builds. Linthra's release signing is optional and supplied at build time via env vars / `android/key.properties`, falling back to the debug key when absent (see [release-signing.md](../release-signing.md)). No keystore or secret is committed. |
 | **Build commands** | `flutter pub get` then `flutter build apk --release` (or `--debug`; split-per-ABI is fine - appbundle is for Play, not F-Droid). |
 | **Generated files: committed or generated?** | **No code generator to run.** There is no `build_runner` step: the music catalog is SQLite in the Rust core, with no generated database code. |
-| **How version tags work** | A `v*` git tag is the source of truth; `tool/version_from_tag.dart` derives `versionName`/`versionCode` for GitHub-Release builds. F-Droid builds from source and runs a plain `flutter build`, which takes the version from `pubspec.yaml` - see §6 for the reconciliation caveat. |
+| **How version tags work** | A `v*` git tag is the source of truth; `test/tooling/src/version.rs` derives `versionName`/`versionCode` for GitHub-Release builds. F-Droid builds from source and runs a plain `flutter build`, which takes the version from `pubspec.yaml` - see §6 for the reconciliation caveat. |
 | **Native components** | The Rust core (see [rust.md](rust.md)), which compiles SQLite **from source** (the amalgamation `libsqlite3-sys` ships, public domain); and `libflacJNI.so`, Media3's FLAC decoder built from the vendored `third_party/libflac` (BSD-3-Clause) and `third_party/media3_decoder_flac` (Apache-2.0) sources with the same NDK + CMake (#674). No prebuilt closed blob. The playback engine is AndroidX Media3 (Apache-2.0 Maven AAR), not GMS. |
 | **F-Droid build-server constraint** | All dependencies must be free software and buildable from source (no proprietary SDKs, no Google/Firebase binaries, no prebuilt closed blobs). The dependency/license audit confirms this for the full resolved tree - see §4. |
 
@@ -221,7 +221,7 @@ including the GitHub-Release flow - is in
 2. Tag releases as `vX.Y.Z[-suffix.N]` (annotated tag) on the commit to be built,
    matching `pubspec.yaml`'s `versionName`.
 3. `versionCode` is the **strictly monotonic** canonical encoding of the version
-   (`tool/version_from_tag.dart`); never reuse or decrease it.
+   (`test/tooling/src/version.rs`); never reuse or decrease it.
 4. Add a matching changelog file at
    `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, named by the
    code (e.g. `100030.txt` for `0.1.0-alpha.30+100030`).

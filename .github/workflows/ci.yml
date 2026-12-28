@@ -70,6 +70,17 @@ jobs:
       - name: Test the vendored package check
         run: python3 test/tooling/check_vendored_packages_test.py
 
+      # What Linthra promises outside its own code: that the workflows, release
+      # scripts, packaging, permissions and version numbers still say what they
+      # should. They read the checkout and run its scripts, offline. In this job
+      # because two of them look at the packages and the SDK that `pub get`
+      # resolved above. Local twin: scripts/verify_native.sh.
+      - name: Check the scripts, workflows and packaging
+        run: |
+          cargo fmt --manifest-path test/tooling/Cargo.toml -- --check
+          cargo clippy --locked --manifest-path test/tooling/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path test/tooling/Cargo.toml
+
       # hook/build.dart builds the Rust core with the runner's preinstalled
       # cargo, and fails the run without it.
       - name: Run tests

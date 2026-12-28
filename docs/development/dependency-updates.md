@@ -132,7 +132,7 @@ code. It cannot meet two of Linthra's requirements:
   - rewrite the constraints in `pubspec.yaml`.
 
 Dependabot keeps GitHub Actions and Cargo, where neither problem exists.
-`test/tooling/dependency_update_guardrails_test.dart` fails if a `pub` ecosystem
+`test/tooling/guardrails/dependency_update_guardrails.rs` fails if a `pub` ecosystem
 is ever added to `.github/dependabot.yml`, so the two cannot start fighting over
 the same lockfile.
 
@@ -243,7 +243,7 @@ nothing else. It is the single source of truth for the SDK: CI installs from it
 through [`.github/actions/setup-flutter`](../../.github/actions/setup-flutter/action.yml),
 contributors install from it through `scripts/setup_flutter.sh`, the Dart
 package updater resolves the lockfile with it, and the F-Droid recipe reads the
-same file. `test/tooling/toolchain_pins_test.dart` fails if a workflow or a
+same file. `test/tooling/guardrails/toolchain_pins.rs` fails if a workflow or a
 document starts naming a version instead of reading this one.
 
 A Flutter SDK update is therefore a one-line change - and that is exactly what
@@ -294,7 +294,7 @@ the scheduled run: same detection, same classification, same safety checks.
 
 The comparison lives in `scripts/check_flutter_sdk_update.py`, not in the
 workflow YAML, so it can be tested offline against fixture manifests
-(`test/tooling/flutter_sdk_update_guardrails_test.dart`). It uses no
+(`test/tooling/guardrails/flutter_sdk_update_guardrails.rs`). It uses no
 third-party semantic-version package; three integers and a tuple comparison are
 the whole algorithm.
 
@@ -446,7 +446,7 @@ android/gradle/wrapper/gradle-wrapper.properties   the Gradle distribution
 android/settings.gradle                            AGP and the Kotlin plugin
 ```
 
-`test/tooling/toolchain_pins_test.dart` already requires each of those to be an
+`test/tooling/guardrails/toolchain_pins.rs` already requires each of those to be an
 exact `MAJOR.MINOR.PATCH` - the F-Droid build resolves them offline from these
 files, so a range or a `+` wildcard is not allowed. That means every update here
 is, like the Flutter SDK one, a single version string.
@@ -517,7 +517,7 @@ the line Linthra actually ships.
 
 The comparison lives in `scripts/check_android_toolchain_update.py`, not in the
 workflow YAML, so it can be tested offline against fixture indexes
-(`test/tooling/android_toolchain_update_guardrails_test.dart` end to end, and
+(`test/tooling/guardrails/android_toolchain_update_guardrails.rs` end to end, and
 `test/tooling/android_toolchain_update_test.py` for the parsers). It uses no
 third-party semantic-version package; three integers and a tuple comparison are
 the whole algorithm.
@@ -692,7 +692,7 @@ job. Everything else in the workflow stays `contents: read`.
 ### Running the tests
 
 ```bash
-flutter test test/tooling/android_toolchain_update_guardrails_test.dart
+cargo test --manifest-path test/tooling/Cargo.toml android_toolchain
 python3 test/tooling/android_toolchain_update_test.py
 ```
 
@@ -773,7 +773,7 @@ refresh can move everything else.
 
 | Package | Held at | Why | To lift it |
 | --- | --- | --- | --- |
-| `path_provider_android` | `<2.3.0` | 2.3 moves to JNI and depends on `jni`, whose native library would ship in the APK and which is a Linux FFI plugin. On Linux, CMake builds it only where the build machine has a JDK, linking that machine's JVM, so a CI-built bundle and a Flatpak would differ. This is what stopped the Dart updater for eight weeks (#681). | Check `libdartjni.so` against the reproducible F-Droid build (build IDs, as `libflacJNI.so` needed in #703), decide what the Linux build and the Flatpak do with the plugin, then raise the constraint in a human PR that also commits the regenerated `linux/flutter/generated_plugins.cmake` and adds `jni` to the reviewed FFI plugins in `test/tooling/dependency_update_guardrails_test.dart`. |
+| `path_provider_android` | `<2.3.0` | 2.3 moves to JNI and depends on `jni`, whose native library would ship in the APK and which is a Linux FFI plugin. On Linux, CMake builds it only where the build machine has a JDK, linking that machine's JVM, so a CI-built bundle and a Flatpak would differ. This is what stopped the Dart updater for eight weeks (#681). | Check `libdartjni.so` against the reproducible F-Droid build (build IDs, as `libflacJNI.so` needed in #703), decide what the Linux build and the Flatpak do with the plugin, then raise the constraint in a human PR that also commits the regenerated `linux/flutter/generated_plugins.cmake` and adds `jni` to the reviewed FFI plugins in `test/tooling/guardrails/dependency_update_guardrails.rs`. |
 | `shared_preferences_android` | `<2.5.0` | 2.5 depends on `jni` too, for the same reasons as above. Once `path_provider_android` was held, this was what still put `jni` into `linux/flutter/generated_plugins.cmake` and stopped the updater again (#681). | Lift it in the same human PR as `path_provider_android`: both bring the same `jni` plugin. |
 
 ## Automatic merging, and why there is none

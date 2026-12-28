@@ -19,7 +19,7 @@
 
 // The channel, method, argument, reply-key and error-code strings Dart's
 // MethodChannelCdromTocSource mirrors.
-// test/tooling/optical_toc_channel_contract_test.dart holds the two sides to
+// test/tooling/guardrails/optical_toc_channel_contract.rs holds the two sides to
 // the same values, so a rename on one side fails a check instead of silently
 // turning every disc into "this build cannot read discs".
 static constexpr const char* kChannelName =

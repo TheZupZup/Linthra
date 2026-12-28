@@ -12,7 +12,8 @@
 #
 #   Rust    .github/workflows/rust-core.yml, over native/linthra_core:
 #           cargo fmt --check, clippy with -D warnings, cargo test, and the
-#           200k-track benchmark binary.
+#           200k-track benchmark binary. Then .github/workflows/ci.yml's checks
+#           on the scripts, workflows and packaging, over test/tooling.
 #   C++     .github/workflows/cpp-audio-dsp.yml (native/linthra_audio) and
 #           .github/workflows/cpp-desktop-window.yml (native/linthra_desktop):
 #           cmake configure, cmake --build, ctest, in Release and Debug.
@@ -28,8 +29,8 @@
 # checked at all, that is an error rather than a pass: nothing was verified.
 #
 # Nothing here writes to tracked files. Cargo builds into
-# native/linthra_core/target/ and CMake into build/, both git-ignored, and Ruff
-# runs with --check so it reports formatting instead of rewriting it.
+# native/linthra_core/target/ and test/tooling/target/ and CMake into build/, all
+# git-ignored, and Ruff runs with --check so it reports formatting instead of rewriting it.
 #
 # scripts/doctor.sh reports the same toolchains without running anything, which
 # is the quicker way to find out what a skip message is asking you to install.
@@ -43,6 +44,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 # command line identical to the workflow's, and keeps a checkout living under a
 # directory with spaces in its name out of the arguments entirely.
 RUST_MANIFEST="native/linthra_core/Cargo.toml"
+GUARDRAILS_MANIFEST="test/tooling/Cargo.toml"
 
 # The two CMake projects, in the order their workflows appear. They build
 # identically; only the Debug ctest exclusion below tells them apart.
@@ -88,7 +90,7 @@ skip() {
 }
 
 rust_section() {
-  section "Rust: native/linthra_core"
+  section "Rust: native/linthra_core and test/tooling"
 
   if ! command -v cargo >/dev/null 2>&1; then
     skip "Rust checks" "cargo not found" \
@@ -105,6 +107,8 @@ rust_section() {
   if cargo fmt --version >/dev/null 2>&1; then
     run_step "cargo fmt --check" \
       cargo fmt --manifest-path "$RUST_MANIFEST" -- --check
+    run_step "cargo fmt --check (test/tooling)" \
+      cargo fmt --manifest-path "$GUARDRAILS_MANIFEST" -- --check
   else
     skip "cargo fmt --check" "the rustfmt component is not installed" \
       "rustup component add rustfmt"
@@ -113,6 +117,9 @@ rust_section() {
   if cargo clippy --version >/dev/null 2>&1; then
     run_step "cargo clippy (warnings are errors)" \
       cargo clippy --locked --manifest-path "$RUST_MANIFEST" \
+      --all-targets -- -D warnings
+    run_step "cargo clippy (test/tooling)" \
+      cargo clippy --locked --manifest-path "$GUARDRAILS_MANIFEST" \
       --all-targets -- -D warnings
   else
     skip "cargo clippy" "the clippy component is not installed" \
@@ -129,6 +136,16 @@ rust_section() {
   run_step "cargo run --release --bin benchmark_200k" \
     cargo run --locked --release --manifest-path "$RUST_MANIFEST" \
     --bin benchmark_200k
+
+  # Two of these read what `flutter pub get` resolved, so without it they would
+  # fail for a reason that has nothing to do with the change.
+  if [ -f .dart_tool/package_config.json ]; then
+    run_step "cargo test (scripts, workflows and packaging)" \
+      cargo test --locked --manifest-path "$GUARDRAILS_MANIFEST"
+  else
+    skip "cargo test (scripts, workflows and packaging)" \
+      "the Dart packages are not resolved here" "flutter pub get"
+  fi
 }
 
 # Whether CMake found a C++ compiler, set by configure_cpp below.
@@ -337,7 +354,7 @@ run_python_test() {
 
 # The Python unit tests under test/tooling/. CI runs them one `python3
 # test/tooling/<name>.py` step at a time, spread over several workflows (and
-# test/tooling/tooling_tests_in_ci_test.dart fails on one that none of them
+# test/tooling/guardrails/tooling_tests_in_ci.rs fails on one that none of them
 # runs). Repeating that list here would mean maintaining it twice, so this runs
 # whatever the directory holds: a test added to it is picked up without anyone
 # remembering to touch this script.

@@ -3,7 +3,7 @@ name: Android toolchain updater tests
 # Unit tests for the Python behind the Gradle / AGP / Kotlin updater (#362).
 #
 # The end-to-end guardrails live in
-# test/tooling/android_toolchain_update_guardrails_test.dart and run in ci.yml's
+# test/tooling/guardrails/android_toolchain_update_guardrails.rs and run in ci.yml's
 # ordinary Flutter checks job on every PR. These are the layer below: the pin
 # patterns, the two upstream parsers and the classification, exercised directly
 # rather than through a subprocess. They need Python and nothing else, so they

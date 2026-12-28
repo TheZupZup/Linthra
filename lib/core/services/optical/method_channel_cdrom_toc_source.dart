@@ -49,7 +49,7 @@ class MethodChannelCdromTocSource implements CdromTocSource {
         _host = host;
 
   /// Mirrors `kChannelName` in `linux/runner/optical_toc_channel.cc`;
-  /// `test/tooling/optical_toc_channel_contract_test.dart` holds the two to
+  /// `test/tooling/guardrails/optical_toc_channel_contract.rs` holds the two to
   /// the same string.
   static const String channelName =
       'io.github.thezupzup.linthra/linux_optical_toc';
