@@ -136,6 +136,7 @@ void main() {
           Uint8List? body,
           required bool followRedirects,
           required bool download,
+          required rust.HttpPace pace,
         }) {
           rustCalls++;
           return parts();

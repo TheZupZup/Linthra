@@ -318,6 +318,8 @@ Future<ApplicationHandle> bootstrapApplication(
     // They are disposed with the container, and - because each registers with
     // [AsyncDisposalRef.onDisposeAsync] - awaited by [ApplicationHandle].
     container.read(mediaArtworkPrewarmServiceProvider);
+    // Before pre-cache, so the first song's own wait is seen first.
+    container.read(playbackPriorityProvider);
     container.read(smartPrecacheServiceProvider);
     container.read(remotePrebufferServiceProvider);
     // Filesystem watching for the local library. Reading it opens

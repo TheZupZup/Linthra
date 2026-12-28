@@ -12,8 +12,9 @@ import 'rust_rail.dart';
 /// store: the server clients keep their own code and swap only how a request
 /// travels.
 ///
-/// The body streams as Rust reads it, and cancelling the response's stream
-/// stops the read there: a probe that only wants the status and headers of a
+/// The body streams as Rust reads it. Pausing the response's stream pauses
+/// the read (at most 512 KB waits in memory), and cancelling it stops the read
+/// there: a probe that only wants the status and headers of a
 /// track never downloads it, even from a server that ignores the range.
 ///
 /// A failure is a [http.ClientException] that says what kind it was and
@@ -87,6 +88,7 @@ class RustHttpClient extends http.BaseClient {
     Uint8List body,
   ) async {
     await LinthraBridgeLoader.ensureReady();
+    final rust.HttpPace pace = rust.HttpPace();
     final Stream<rust.HttpPart> parts = _fetch(
       method: request.method,
       url: request.url.toString(),
@@ -97,6 +99,7 @@ class RustHttpClient extends http.BaseClient {
       body: body.isEmpty && request.method == 'GET' ? null : body,
       followRedirects: request.followRedirects,
       download: download,
+      pace: pace,
     );
 
     final Completer<http.StreamedResponse> head =
@@ -106,7 +109,10 @@ class RustHttpClient extends http.BaseClient {
       onPause: () => subscription.pause(),
       onResume: () => subscription.resume(),
       // Cancelling the body cancels the Rust stream, which stops the read.
-      onCancel: () => subscription.cancel(),
+      onCancel: () {
+        pace.cancel();
+        return subscription.cancel();
+      },
     );
     subscription = parts.listen(
       (rust.HttpPart part) {
@@ -135,6 +141,7 @@ class RustHttpClient extends http.BaseClient {
           bodyStream.close();
           return;
         }
+        pace.taken();
         bodyStream.add(part.chunk);
       },
       // The bridge itself failed, or Rust closed the stream without a
@@ -202,6 +209,7 @@ typedef RustFetch = Stream<rust.HttpPart> Function({
   Uint8List? body,
   required bool followRedirects,
   required bool download,
+  required rust.HttpPace pace,
 });
 
 /// The Rust core broke on a request (see [RustHttpClient.rail]). Still a

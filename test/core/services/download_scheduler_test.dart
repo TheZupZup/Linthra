@@ -19,7 +19,7 @@ void main() {
 
       for (var i = 0; i < gates.length; i++) {
         final index = i;
-        unawaited(scheduler.schedule<void>(() async {
+        unawaited(scheduler.schedule<void>((_) async {
           started.add(index);
           await gates[index].future;
         }));
@@ -49,10 +49,10 @@ void main() {
       final results = <int>[];
 
       await Future.wait(<Future<void>>[
-        scheduler.schedule<void>(() async {
+        scheduler.schedule<void>((_) async {
           results.add(1);
         }),
-        scheduler.schedule<void>(() async {
+        scheduler.schedule<void>((_) async {
           results.add(2);
         }),
       ]);
@@ -66,7 +66,7 @@ void main() {
       final scheduler = DownloadScheduler(maxConcurrent: 1);
 
       await expectLater(
-        scheduler.schedule<void>(() async {
+        scheduler.schedule<void>((_) async {
           throw StateError('boom');
         }),
         throwsA(isA<StateError>()),
@@ -74,7 +74,7 @@ void main() {
 
       // The failed task released its slot, so the next one still runs.
       var ran = false;
-      await scheduler.schedule<void>(() async {
+      await scheduler.schedule<void>((_) async {
         ran = true;
       });
       expect(ran, isTrue);
@@ -87,7 +87,7 @@ void main() {
 
       final futures = <Future<void>>[
         for (var i = 0; i < 4; i++)
-          scheduler.schedule<void>(() async {
+          scheduler.schedule<void>((_) async {
             order.add(i);
           }),
       ];

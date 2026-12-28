@@ -451,6 +451,19 @@ final smartPrecacheServiceProvider = Provider<SmartPrecacheService>((ref) {
   return service;
 });
 
+/// Playback goes first: downloads and pre-caches stop while the song the
+/// listener wants waits for sound, and slow down on a connection that can't
+/// carry both. Pinned for the session and instantiated once like
+/// [smartPrecacheServiceProvider].
+final playbackPriorityProvider =
+    Provider<StreamSubscription<PlaybackState>>((ref) {
+  final StreamSubscription<PlaybackState> following = ref
+      .read(downloadSchedulerProvider)
+      .follow(ref.read(playbackControllerProvider).stateStream);
+  ref.onDisposeAsync(following.cancel);
+  return following;
+});
+
 /// Remote prebuffer: as playback advances, warms the **current** remote track
 /// and the **next** queue item's stream URL into the shared in-memory cache so a
 /// skip - or the natural roll into the next track - starts faster.

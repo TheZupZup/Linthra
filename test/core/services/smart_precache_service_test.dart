@@ -25,6 +25,7 @@ class _RecordingPrefetcher implements TrackPrefetcher {
     Track track, {
     Iterable<Track> keep = const <Track>[],
     bool Function()? isStillWanted,
+    bool Function()? isStillAhead,
     bool Function()? mayMakeRoom,
   }) async {
     prefetched.add(track.id);
@@ -44,6 +45,7 @@ class _GatedPrefetcher implements TrackPrefetcher {
     Track track, {
     Iterable<Track> keep = const <Track>[],
     bool Function()? isStillWanted,
+    bool Function()? isStillAhead,
     bool Function()? mayMakeRoom,
   }) async {
     started.add(track.id);

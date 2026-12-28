@@ -11,6 +11,7 @@ import '../../core/repositories/offline_file_store.dart';
 import '../../core/services/android_connectivity_service.dart';
 import '../../core/services/cached_track_locator.dart';
 import '../../core/services/connectivity_service.dart';
+import '../../core/services/download_scheduler.dart';
 import '../../core/services/offline_cache_manager.dart';
 import '../../core/services/offline_copy_origins.dart';
 import '../../core/services/portal_connectivity_service.dart';
@@ -113,6 +114,12 @@ final downloadAccountScopeProvider =
 /// `offlineCopyOriginsOverride`).
 final offlineCopyOriginsProvider = Provider<OfflineCopyOrigins?>((ref) => null);
 
+/// The turns downloads and pre-caches take on the network. Apart from the
+/// repository so the app can have it follow the player (see
+/// `playbackPriorityProvider`); left alone, nothing plays.
+final downloadSchedulerProvider =
+    Provider<DownloadScheduler>((ref) => DownloadScheduler());
+
 /// The single [CacheDownloadRepository] the app drives offline downloads
 /// through. It composes the seams above and centralizes the user-initiated,
 /// source-aware, Wi-Fi-respecting, limit-bounded cache policy. Held as the
@@ -127,6 +134,7 @@ final _cacheDownloadRepositoryProvider =
     downloader: ref.watch(remoteTrackDownloaderProvider),
     connectivity: connectivity,
     preferences: ref.watch(downloadPreferencesProvider),
+    scheduler: ref.watch(downloadSchedulerProvider),
     currentlyPlayingTrack: ref.watch(currentlyPlayingTrackProvider),
     // Downloads held for Wi-Fi or a connection start when it changes. Where
     // nothing reports changes they wait for a policy change or a fresh

@@ -27,14 +27,14 @@ void main() {
     Object? aError;
     bool bDone = false;
 
-    unawaited(scheduler.schedule<void>(() async {
+    unawaited(scheduler.schedule<void>((_) async {
       activeWhileRunning.add(scheduler.activeCount);
       await aGate.future;
       throw StateError('Jellyfin download failed.');
     }).catchError((Object error) {
       aError = error;
     }));
-    unawaited(scheduler.schedule<void>(() async {
+    unawaited(scheduler.schedule<void>((_) async {
       bStarted = true;
       activeWhileRunning.add(scheduler.activeCount);
       await bGate.future;
