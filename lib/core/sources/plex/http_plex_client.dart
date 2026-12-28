@@ -135,9 +135,20 @@ class HttpPlexClient implements PlexClient {
     required String sectionKey,
     required PlexMetadataType itemType,
     SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   }) async {
     final SyncTraffic way = traffic ?? SyncTraffic();
-    final List<PlexMetadata> items = <PlexMetadata>[];
+    List<PlexMetadata> items = <PlexMetadata>[];
+    int position = from;
+    Future<void> handOver() async {
+      final List<PlexMetadata> batch = items;
+      if (onBatch == null || batch.isEmpty) return;
+      items = <PlexMetadata>[];
+      if (!await onBatch(batch, position)) throw const SyncCalledOff();
+    }
+
     // Walk pages until the server reports the whole set is fetched, or, when
     // it reports no total, hands back a short (final) page. The Rust core
     // decides each next page (`MediaContainer.totalSize` is the authoritative
@@ -151,6 +162,7 @@ class HttpPlexClient implements PlexClient {
       attempts: _maxPageAttempts ?? _attempts,
       answeredAttempts: _maxPageAttempts ?? _answeredAttempts,
       backoffMs: _retryBackoff.inMilliseconds,
+      from: from,
     );
     rust.PlexListingStep step = listing.start();
     while (step.action == rust.PlexListingAction.fetch) {
@@ -169,10 +181,12 @@ class HttpPlexClient implements PlexClient {
           waitMs: step.waitMs,
         );
       } on PlexException catch (error) {
-        if (!_inPassing(error)) rethrow;
-        step = listing.lost();
-        if (step.action == rust.PlexListingAction.fail) rethrow;
-        continue;
+        if (_inPassing(error)) {
+          step = listing.lost();
+          if (step.action != rust.PlexListingAction.fail) continue;
+        }
+        await handOver();
+        rethrow;
       }
       final List<PlexMetadata> page = container.metadata;
       step = listing.pageRead(
@@ -184,7 +198,11 @@ class HttpPlexClient implements PlexClient {
       for (int i = 0; i < page.length && i < step.keep.length; i++) {
         if (step.keep[i]) items.add(page[i]);
       }
+      position = step.position;
+      if (step.batchDue) await handOver();
     }
+    await handOver();
+    onEnd?.call(capped: step.capped, moved: step.moved);
     if (step.action == rust.PlexListingAction.short) {
       // Nothing more, while the server's own total says there is: returned,
       // the part read so far would replace the whole catalog. Thrown, the

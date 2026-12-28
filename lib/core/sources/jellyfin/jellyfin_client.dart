@@ -1,7 +1,15 @@
 import '../../models/jellyfin_session.dart';
 import '../../models/lyrics.dart';
 import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'jellyfin_api.dart';
+
+/// Takes the [items] just read; a later listing can go on from [position].
+/// Answers whether to go on.
+typedef JellyfinItemBatch = Future<bool> Function(
+  List<JellyfinItemDto> items,
+  int position,
+);
 
 /// The single seam through which Linthra talks HTTP to a Jellyfin server.
 ///
@@ -43,9 +51,25 @@ abstract interface class JellyfinClient {
   /// previous catalog) rather than returning a truncated listing. A sync sends
   /// its requests through [traffic], and gets a [SyncCalledOff] once it isn't
   /// wanted any more.
+  ///
+  /// With [onBatch] the items go there as they arrive, with the position a
+  /// later listing can go on [from], instead of being returned: also those read
+  /// before a failure. It answers whether to go on. [changedSince] lists only
+  /// the songs saved on the server since a [LibraryMark].
   Future<JellyfinItemListing> fetchItems(
     JellyfinSession session, {
     required JellyfinItemKind kind,
+    SyncTraffic? traffic,
+    int from = 0,
+    String? changedSince,
+    JellyfinItemBatch? onBatch,
+  });
+
+  /// What the songs of [session]'s library are like now, and how many changed
+  /// since [since]. Null when the server's clock isn't known.
+  Future<LibraryMark?> libraryMark(
+    JellyfinSession session, {
+    String? since,
     SyncTraffic? traffic,
   });
 

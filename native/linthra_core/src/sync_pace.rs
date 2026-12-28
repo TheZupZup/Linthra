@@ -36,6 +36,15 @@ const LONGEST_WAIT_MS: u32 = 15_000;
 /// server.
 const MOST_OUT: u32 = 6;
 
+/// How many songs are handed over to be saved at once. Each batch costs a
+/// transaction and a pass over the whole "recently added" record, so small
+/// ones make a big library's sync quadratic: at 80,000 songs, batches of 500
+/// measured about 20 s of bookkeeping against 7 s at 2,000.
+pub const BATCH_ITEMS: u64 = 2_000;
+
+/// How long songs that were read wait at most for more to come.
+pub const BATCH_EVERY_MS: u64 = 10_000;
+
 /// How many items the next page asks for.
 #[derive(Debug, Clone)]
 pub struct PageSize {

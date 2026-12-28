@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/sources/library_reading.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_catalog_walk.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_exception.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_music_source.dart';
@@ -67,8 +68,8 @@ Future<SubsonicCatalogWalk> _walk(
     SubsonicMusicSource(session: _session, client: server.client()).walkTracks(
       batchSize: 20,
       retryDelays: _noWait,
-      onBatch: (List<Track> batch) async {
-        batches.add(List<Track>.of(batch));
+      onBatch: (LibraryBatch batch) async {
+        batches.add(batch.tracks);
         return true;
       },
     );

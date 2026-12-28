@@ -35,8 +35,23 @@ pub enum Step {
 pub struct Listing(Pages);
 
 impl Listing {
-    pub fn new(limits: Limits) -> Self {
-        Listing(Pages::new(limits))
+    pub fn new(limits: Limits, start: u64) -> Self {
+        Listing(Pages::new(limits, start))
+    }
+
+    /// Where it goes on from (see [Pages::position]).
+    pub fn position(&self) -> u64 {
+        self.0.position()
+    }
+
+    /// See [Pages::moved].
+    pub fn moved(&self) -> bool {
+        self.0.moved()
+    }
+
+    /// See [Pages::batch_due].
+    pub fn batch_due(&mut self) -> bool {
+        self.0.batch_due()
     }
 
     /// The first page.
@@ -128,13 +143,16 @@ mod tests {
     }
 
     fn listing(max_pages: u32, attempts: u32, backoff_ms: u32) -> Listing {
-        Listing::new(Limits {
-            page_size: 2,
-            max_pages,
-            attempts,
-            answered_attempts: attempts,
-            backoff_ms,
-        })
+        Listing::new(
+            Limits {
+                page_size: 2,
+                max_pages,
+                attempts,
+                answered_attempts: attempts,
+                backoff_ms,
+            },
+            0,
+        )
     }
 
     fn ids(names: &[&str]) -> Vec<String> {

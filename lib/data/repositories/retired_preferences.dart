@@ -5,8 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - `playback_source_strategy_v1`: the "Playback source strategy" choice.
 ///   Candidates are always ordered automatically now (downloaded or on-device
 ///   copy first, then the default-source order).
+/// - `plex_sync_cache_v1`: a digest of the last Plex sync. Rows that didn't
+///   change aren't written again by the catalog itself.
 const List<String> retiredPreferenceKeys = <String>[
   'playback_source_strategy_v1',
+  'plex_sync_cache_v1',
 ];
 
 /// Drops [retiredPreferenceKeys] so an old choice can't linger in the

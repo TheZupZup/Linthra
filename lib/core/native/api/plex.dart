@@ -154,13 +154,15 @@ abstract class PlexListing implements RustOpaqueInterface {
           required int maxPages,
           required int attempts,
           required int answeredAttempts,
-          required int backoffMs}) =>
+          required int backoffMs,
+          required int from}) =>
       LinthraBridge.instance.api.crateApiPlexPlexListingNew(
           pageSize: pageSize,
           maxPages: maxPages,
           attempts: attempts,
           answeredAttempts: answeredAttempts,
-          backoffMs: backoffMs);
+          backoffMs: backoffMs,
+          from: from);
 
   /// A page read: how many entries it had (its `size`, or its items when
   /// it gave none), its `totalSize`, its items' rating keys, and how long
@@ -357,17 +359,23 @@ class PlexDirectoryRead {
   final Uint16List title;
   final Uint16List? kind;
   final Uint16List? uuid;
+  final PlatformInt64? changedAt;
 
   const PlexDirectoryRead({
     required this.key,
     required this.title,
     this.kind,
     this.uuid,
+    this.changedAt,
   });
 
   @override
   int get hashCode =>
-      key.hashCode ^ title.hashCode ^ kind.hashCode ^ uuid.hashCode;
+      key.hashCode ^
+      title.hashCode ^
+      kind.hashCode ^
+      uuid.hashCode ^
+      changedAt.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -377,7 +385,8 @@ class PlexDirectoryRead {
           key == other.key &&
           title == other.title &&
           kind == other.kind &&
-          uuid == other.uuid;
+          uuid == other.uuid &&
+          changedAt == other.changedAt;
 }
 
 class PlexHomeUserRead {
@@ -439,15 +448,31 @@ class PlexListingStep {
   final int size;
   final int? waitMs;
 
+  /// Done at the cap: there may be more.
+  final bool capped;
+
   /// For a page read: which of its items to keep.
   final List<bool> keep;
+
+  /// The same: whether what was read is to be handed over now, and where
+  /// a later listing would go on from after that.
+  final bool batchDue;
+  final int position;
+
+  /// The same, once it is over: items moved meanwhile, so some may never
+  /// have come.
+  final bool moved;
 
   const PlexListingStep({
     required this.action,
     required this.start,
     required this.size,
     this.waitMs,
+    required this.capped,
     required this.keep,
+    required this.batchDue,
+    required this.position,
+    required this.moved,
   });
 
   @override
@@ -456,7 +481,11 @@ class PlexListingStep {
       start.hashCode ^
       size.hashCode ^
       waitMs.hashCode ^
-      keep.hashCode;
+      capped.hashCode ^
+      keep.hashCode ^
+      batchDue.hashCode ^
+      position.hashCode ^
+      moved.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -467,7 +496,11 @@ class PlexListingStep {
           start == other.start &&
           size == other.size &&
           waitMs == other.waitMs &&
-          keep == other.keep;
+          capped == other.capped &&
+          keep == other.keep &&
+          batchDue == other.batchDue &&
+          position == other.position &&
+          moved == other.moved;
 }
 
 /// What a lyric stream's body is (see `plex::response::LyricBody`).

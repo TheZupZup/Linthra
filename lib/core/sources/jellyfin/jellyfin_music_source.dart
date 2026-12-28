@@ -10,6 +10,7 @@ import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
 import '../../services/stream_quality_service.dart';
 import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'jellyfin_account_fingerprint.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_client.dart';
@@ -88,30 +89,39 @@ class JellyfinMusicSource
     ];
   }
 
-  /// Pulls the library's [Track]s for a sync, through [traffic], and a count of
-  /// the entries the server returned that were too malformed to map. Albums and
-  /// artists aren't asked for: the library derives them from the tracks, and
+  /// Reads the library's songs for a sync, in batches as they arrive. Albums
+  /// and artists aren't asked for: the library derives them from the songs, and
   /// listing them only kept a slow connection busy.
   ///
   /// Any failure (an expired session, an unreachable server, a 5xx that
-  /// outlived its retries) throws and aborts the sync, leaving the previous
-  /// catalog untouched.
-  Future<JellyfinLibrarySync> fetchLibraryForSync({
-    SyncTraffic? traffic,
-  }) async {
+  /// outlived its retries) throws, after what was read before it.
+  Future<LibraryRead> readLibrary(LibraryReading reading) async {
     final JellyfinItemListing listing = await _client.fetchItems(
       session,
       kind: JellyfinItemKind.audio,
-      traffic: traffic,
+      traffic: reading.traffic,
+      from: int.tryParse(reading.from ?? '') ?? 0,
+      changedSince: reading.since,
+      onBatch: (List<JellyfinItemDto> items, int position) => reading.onBatch(
+        LibraryBatch(
+          <Track>[
+            for (final JellyfinItemDto item in items)
+              JellyfinTrackMapper.toTrack(item, baseUrl: session.baseUrl),
+          ],
+          position: '$position',
+        ),
+      ),
     );
-    return JellyfinLibrarySync(
-      tracks: <Track>[
-        for (final JellyfinItemDto item in listing.items)
-          JellyfinTrackMapper.toTrack(item, baseUrl: session.baseUrl),
-      ],
-      skippedCount: listing.skippedCount,
+    return LibraryRead(
+      skipped: listing.skippedCount,
+      capped: listing.capped,
+      moved: listing.moved,
     );
   }
+
+  /// What the library is like now, and what changed since [since].
+  Future<LibraryMark?> libraryMark(SyncTraffic traffic, {String? since}) =>
+      _client.libraryMark(session, traffic: traffic, since: since);
 
   /// Confirms the session is still valid and the server reachable, so the
   /// player can surface a precise error before attempting to stream. Throws a
@@ -263,21 +273,4 @@ class JellyfinMusicSource
       track.uri.startsWith(JellyfinTrackMapper.uriScheme)
           ? track.uri.substring(JellyfinTrackMapper.uriScheme.length)
           : track.id;
-}
-
-/// The result of [JellyfinMusicSource.fetchLibraryForSync]: the mapped tracks
-/// plus the number of track entries dropped as unparseable, so the sync can
-/// commit the good data and report skips calmly ("some items could not be
-/// synced") instead of failing outright.
-class JellyfinLibrarySync {
-  const JellyfinLibrarySync({
-    required this.tracks,
-    required this.skippedCount,
-  });
-
-  final List<Track> tracks;
-
-  /// How many track entries the server returned that were too malformed to map
-  /// (missing id/name, or not an object). Zero on a clean sync.
-  final int skippedCount;
 }

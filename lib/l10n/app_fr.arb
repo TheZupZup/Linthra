@@ -983,7 +983,6 @@
   "ctrlPlexSyncSaveFailed": "Un problème est survenu lors de l’enregistrement de votre bibliothèque Plex. Réessayez.",
   "ctrlPlexSyncNoLibraries": "Aucune bibliothèque musicale n’est sélectionnée. Choisissez-en au moins une ci-dessus pour synchroniser sa musique.",
   "ctrlPlexSyncNoTracks": "Vos bibliothèques sélectionnées ne contiennent encore aucun titre. Rien à synchroniser.",
-  "ctrlPlexSyncUpToDate": "Votre bibliothèque Plex est déjà à jour ({tracks}).",
   "ctrlPlexSynced": "Synchronisé depuis vos bibliothèques Plex : {tracks}.",
   "ctrlPlexSyncUnreachable": "Impossible de joindre votre serveur Plex. Vérifiez votre connexion et que le serveur est en ligne.",
   "ctrlPlexSyncRejected": "Votre session Plex a été refusée par le serveur. Déconnectez-vous puis reconnectez-vous avec un nouveau jeton.",

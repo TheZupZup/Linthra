@@ -73,13 +73,15 @@ abstract class JellyfinListing implements RustOpaqueInterface {
           required int maxPages,
           required int attempts,
           required int answeredAttempts,
-          required int backoffMs}) =>
+          required int backoffMs,
+          required int from}) =>
       LinthraBridge.instance.api.crateApiJellyfinJellyfinListingNew(
           pageSize: pageSize,
           maxPages: maxPages,
           attempts: attempts,
           answeredAttempts: answeredAttempts,
-          backoffMs: backoffMs);
+          backoffMs: backoffMs,
+          from: from);
 
   JellyfinListingStep pageRead(
       {required bool listed,
@@ -228,6 +230,15 @@ class JellyfinListingStep {
   /// For a page read: which of its usable items to keep.
   final List<bool> keep;
 
+  /// The same: whether what was read is to be handed over now, and where
+  /// a later listing would go on from after that.
+  final bool batchDue;
+  final int position;
+
+  /// The same, once it is over: items moved meanwhile, so some may never
+  /// have come.
+  final bool moved;
+
   const JellyfinListingStep({
     required this.action,
     required this.start,
@@ -239,6 +250,9 @@ class JellyfinListingStep {
     required this.capped,
     required this.pages,
     required this.keep,
+    required this.batchDue,
+    required this.position,
+    required this.moved,
   });
 
   @override
@@ -252,7 +266,10 @@ class JellyfinListingStep {
       problemStatus.hashCode ^
       capped.hashCode ^
       pages.hashCode ^
-      keep.hashCode;
+      keep.hashCode ^
+      batchDue.hashCode ^
+      position.hashCode ^
+      moved.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -268,7 +285,10 @@ class JellyfinListingStep {
           problemStatus == other.problemStatus &&
           capped == other.capped &&
           pages == other.pages &&
-          keep == other.keep;
+          keep == other.keep &&
+          batchDue == other.batchDue &&
+          position == other.position &&
+          moved == other.moved;
 }
 
 class JellyfinLyricLine {

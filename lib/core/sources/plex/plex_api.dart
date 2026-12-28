@@ -148,6 +148,7 @@ class PlexDirectory {
     required this.title,
     this.type,
     this.uuid,
+    this.changedAt,
   });
 
   /// The section id used to build its listing path. A short server-local
@@ -162,6 +163,10 @@ class PlexDirectory {
 
   /// The section's stable UUID, when reported.
   final String? uuid;
+
+  /// Goes up when items are added to the section or leave it, not when one is
+  /// edited.
+  final int? changedAt;
 
   /// Whether this is a music library (PMS types a music section as `artist`).
   bool get isMusic => type == 'artist';

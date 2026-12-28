@@ -11,6 +11,7 @@ import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
 import '../../services/stream_quality_service.dart';
 import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'subsonic_account_fingerprint.dart';
 import 'subsonic_api.dart';
 import 'subsonic_auth.dart';
@@ -107,6 +108,13 @@ class SubsonicMusicSource
   /// most likely off, and the user is told soon.
   static const int unansweredRetries = 2;
 
+  /// What the library is like now, as far as the server says.
+  Future<LibraryMark?> libraryMark(SyncTraffic traffic) async {
+    final (String? mark, _) =
+        await traffic.send(() => _client.getLibraryMark(session));
+    return mark == null ? null : LibraryMark(mark);
+  }
+
   /// Walks the whole library for a sync, handing tracks to [onBatch] in runs of
   /// about [batchSize] (whole albums, so a batch can run over by one album), or
   /// fewer when they come in slowly.
@@ -124,14 +132,18 @@ class SubsonicMusicSource
   /// everything read before it already delivered; any other error does at
   /// once.
   ///
+  /// Each batch comes with how many albums are read, all in a row, and a walk
+  /// given that as [from] leaves them out.
+  ///
   /// The walk stops early (the account changed) when [onBatch] returns false or
   /// [traffic] isn't wanted any more; the result then reports
   /// [SubsonicCatalogWalk.stopped]. [albumPageSize] and [maxAlbumPages] are
   /// overridable only so tests can reach the cap cheaply.
   Future<SubsonicCatalogWalk> walkTracks({
-    required Future<bool> Function(List<Track> batch) onBatch,
+    required Future<bool> Function(LibraryBatch batch) onBatch,
     required int batchSize,
     SyncTraffic? traffic,
+    String? from,
     List<Duration> retryDelays = SubsonicMusicSource.defaultRetryDelays,
     int albumPageSize = SubsonicMusicSource.albumPageSize,
     int maxAlbumPages = SubsonicMusicSource.maxAlbumPages,
@@ -144,6 +156,7 @@ class SubsonicMusicSource
       batchSize: batchSize,
       retryMs: <int>[for (final Duration d in retryDelays) d.inMilliseconds],
       unansweredRetries: unansweredRetries,
+      afterAlbums: int.tryParse(from ?? '') ?? 0,
     );
     final Stopwatch clock = Stopwatch()..start();
     // What came of the requests that are out, told to the walk one after the
@@ -169,7 +182,13 @@ class SubsonicMusicSource
           case rust.SubsonicWalkAction.deliverBatch:
             final List<Track> ready = batch;
             batch = <Track>[];
-            walk.batchDelivered(keepGoing: await onBatch(ready));
+            final int? albums = step.reachedAlbums;
+            final LibraryBatch read = LibraryBatch(
+              ready,
+              position: albums == null ? null : '$albums',
+              upTo: step.reachedSongs,
+            );
+            walk.batchDelivered(keepGoing: await onBatch(read));
           case rust.SubsonicWalkAction.wait:
             if (answers.isEmpty) {
               answered = Completer<void>();

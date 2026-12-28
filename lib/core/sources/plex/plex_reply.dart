@@ -48,6 +48,7 @@ PlexMediaContainer? _container(rust.PlexContainerRead? c) {
           title: _text(d.title),
           type: _optText(d.kind),
           uuid: _optText(d.uuid),
+          changedAt: d.changedAt,
         ),
     ],
     metadata: <PlexMetadata>[

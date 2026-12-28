@@ -8,9 +8,11 @@ import 'package:linthra/core/models/audiobookshelf_session.dart';
 import 'package:linthra/core/models/jellyfin_session.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
 import 'package:linthra/core/sources/audiobookshelf/audiobookshelf_api.dart';
 import 'package:linthra/core/sources/audiobookshelf/audiobookshelf_exception.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_exception.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/plex/plex_exception.dart';
 import 'package:linthra/core/sources/source_availability.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_account_fingerprint.dart';
@@ -20,15 +22,16 @@ import 'package:linthra/data/repositories/in_memory_audiobookshelf_session_store
 import 'package:linthra/data/repositories/in_memory_jellyfin_session_store.dart';
 import 'package:linthra/data/repositories/in_memory_plex_session_store.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_session_store.dart';
-import 'package:linthra/data/repositories/in_memory_subsonic_sync_pending_store.dart';
 import 'package:linthra/data/repositories/jellyfin_session_store_provider.dart';
 import 'package:linthra/data/repositories/plex_session_store_provider.dart';
 import 'package:linthra/data/repositories/subsonic_session_store_provider.dart';
-import 'package:linthra/data/repositories/subsonic_sync_pending_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/settings/audiobookshelf/audiobookshelf_provider_card.dart';
 import 'package:linthra/features/settings/audiobookshelf/audiobookshelf_settings_providers.dart';
 import 'package:linthra/features/settings/jellyfin/jellyfin_availability_controller.dart';
+import 'package:linthra/features/settings/jellyfin/jellyfin_settings_controller.dart';
 import 'package:linthra/features/settings/jellyfin/jellyfin_settings_providers.dart';
+import 'package:linthra/features/settings/plex/plex_settings_controller.dart';
 import 'package:linthra/features/settings/plex/plex_settings_providers.dart';
 import 'package:linthra/features/settings/source/provider_summary_cards.dart';
 import 'package:linthra/features/settings/source/server_check.dart';
@@ -41,6 +44,7 @@ import '../../../core/sources/audiobookshelf/fake_audiobookshelf_client.dart';
 import '../../../core/sources/jellyfin/fake_jellyfin_client.dart';
 import '../../../core/sources/plex/fake_plex_client.dart';
 import '../../../core/sources/subsonic/fake_subsonic_client.dart';
+import '../../../support/sync_records.dart';
 
 const String _address = 'https://music.example.com';
 
@@ -59,15 +63,14 @@ class _Servers {
   final FakeAudiobookshelfClient audiobookshelf = FakeAudiobookshelfClient(
     serverStatus: const AudiobookshelfServerStatus(serverVersion: '2.26.0'),
   );
-  final InMemorySubsonicSyncPendingStore pending =
-      InMemorySubsonicSyncPendingStore();
+  final InMemorySyncRecordStore pending = InMemorySyncRecordStore();
 
   late final List<Override> overrides = <Override>[
     subsonicClientProvider.overrideWithValue(subsonic),
     subsonicSessionStoreProvider.overrideWithValue(
       InMemorySubsonicSessionStore(initialSession: _subsonic),
     ),
-    subsonicSyncPendingStoreProvider.overrideWithValue(pending),
+    syncRecordStoreProvider(MusicProviders.subsonic).overrideWithValue(pending),
     plexClientProvider.overrideWithValue(plex),
     plexSessionStoreProvider.overrideWithValue(
       InMemoryPlexSessionStore(
@@ -293,6 +296,54 @@ void main() {
     await synced.future;
 
     expect(app.read(provider), SourceAvailability.available);
-    expect(await servers.pending.read(), isNull);
+    expect(
+      await cutOff(servers.pending, subsonicAccountFingerprint(_subsonic)),
+      isFalse,
+    );
   });
+
+  test('Jellyfin and Plex are looked at for one too, once back', () async {
+    final _Servers servers = _Servers()..turn(on: false);
+    final Map<CheckedServer, _Watched> records = <CheckedServer, _Watched>{
+      CheckedServer.jellyfin: _Watched(),
+      CheckedServer.plex: _Watched(),
+    };
+    final ProviderContainer app = ProviderContainer(overrides: <Override>[
+      ...servers.overrides,
+      syncRecordStoreProvider(MusicProviders.jellyfin)
+          .overrideWithValue(records[CheckedServer.jellyfin]!),
+      syncRecordStoreProvider(MusicProviders.plex)
+          .overrideWithValue(records[CheckedServer.plex]!),
+    ]);
+    addTearDown(app.dispose);
+    await app.read(plexSettingsControllerProvider.notifier).ensureLoaded();
+    await app.read(jellyfinSettingsControllerProvider.notifier).ensureLoaded();
+
+    for (final MapEntry<CheckedServer, _Watched> entry in records.entries) {
+      servers.turn(on: false);
+      final provider = serverCheckProvider(entry.key);
+      app.listen(provider, (_, __) {});
+      await app.read(provider.notifier).check();
+      // Jellyfin's own first check may be the one that answers.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(app.read(provider), SourceAvailability.unreachable);
+      final int before = entry.value.reads;
+
+      servers.turn(on: true);
+      await app.read(provider.notifier).check();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(entry.value.reads, greaterThan(before), reason: '${entry.key}');
+    }
+  });
+}
+
+/// Counts how often a sync looked for one that was cut off.
+class _Watched extends InMemorySyncRecordStore {
+  int reads = 0;
+
+  @override
+  Future<String?> read() {
+    reads++;
+    return super.read();
+  }
 }

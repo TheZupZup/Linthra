@@ -64,6 +64,20 @@ class PlexClientIdentity {
       };
 }
 
+/// Takes the [items] just read; a later listing can go on from [position].
+/// Answers whether to go on.
+typedef PlexItemBatch = Future<bool> Function(
+  List<PlexMetadata> items,
+  int position,
+);
+
+/// How a listing that went through ended: at the page cap, or with items that
+/// moved about in it meanwhile, so that some may never have come.
+typedef PlexListingEnd = void Function({
+  required bool capped,
+  required bool moved,
+});
+
 /// The single seam through which Linthra talks HTTP to a Plex Media Server.
 ///
 /// Every request to Plex goes through this interface, so the rest of the app
@@ -111,12 +125,20 @@ abstract interface class PlexClient {
   /// complete set in one call. A page that fails in passing is asked for again a
   /// bounded number of times. A sync sends its requests through [traffic], and
   /// gets a [SyncCalledOff] once it isn't wanted any more.
+  ///
+  /// With [onBatch] the items go there as they arrive, with the position a
+  /// later listing can go on [from], instead of being returned: also those read
+  /// before a failure. [onEnd] hears how a listing that
+  /// went through ended.
   Future<List<PlexMetadata>> fetchSectionItems({
     required String baseUrl,
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
     SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   });
 
   /// Fetches a single item from `GET /library/metadata/{ratingKey}`, including

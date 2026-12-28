@@ -307,6 +307,77 @@ impl Link {
     }
 }
 
+/// Reads `a, b, c, d, a` with the answers coming in the order `came`, and says
+/// how far each batch of songs reached.
+fn reached_after(came: &[&str], fails: &str) -> Vec<Option<(u64, u64)>> {
+    let mut walk = Walk::new(10, 10, 1, vec![], 0);
+    walk.next(false, 0);
+    let ids: Vec<String> = ["a", "b", "c", "d", "a"].map(String::from).to_vec();
+    walk.page_read(ids, 5, 10);
+    let mut reached = Vec::new();
+    let mut waiting: Vec<&str> = came.to_vec();
+    let mut out = Vec::new();
+    loop {
+        match walk.next(false, 0) {
+            Step::ReadAlbum { id, .. } => out.push(id),
+            Step::Wait => {
+                let at = waiting.iter().position(|id| out.contains(&(*id).into()));
+                let id = waiting.remove(at.unwrap());
+                out.retain(|o| o != id);
+                if id == fails {
+                    walk.failed(Some(id), StreamUnavailable);
+                } else {
+                    walk.album_read(id, 10, 10);
+                }
+            }
+            Step::DeliverBatch => {
+                reached.push(walk.reached());
+                walk.batch_delivered(true);
+            }
+            Step::ListPage { .. } => return reached,
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_batch_says_how_far_the_listing_is_read_without_a_gap() {
+    let at = |albums, songs| Some((albums, songs));
+    assert_eq!(
+        reached_after(&["a", "b", "c", "d"], ""),
+        [at(1, 10), at(2, 20), at(3, 30), at(5, 40)]
+    );
+    // Albums come back in any order: the ones past a gap don't count yet.
+    assert_eq!(
+        reached_after(&["b", "a", "d", "c"], ""),
+        [at(1, 10), at(2, 20), at(2, 20), at(5, 40)]
+    );
+    // One that left the server is no gap.
+    assert_eq!(
+        reached_after(&["b", "a", "c", "d"], "a"),
+        [at(2, 10), at(3, 20), at(5, 30)]
+    );
+}
+
+#[test]
+fn a_walk_goes_on_from_where_another_was_cut_off() {
+    let mut walk = Turns(Walk::new(2, 10, 1, vec![], 2).after(2));
+    assert_eq!(walk.next(), list(0, None));
+    walk.page(&["a", "b"], 2);
+    walk.page(&["c", "d"], 2);
+    assert_eq!(walk.page(&[], 0), album("c", None));
+    assert_eq!(walk.read("c", 5), Step::DeliverBatch);
+    assert_eq!(walk.0.reached(), Some((3, 5)));
+    assert_eq!(walk.delivered(true), album("d", None));
+    // The second listing doesn't bring back the first two either.
+    assert_eq!(walk.read("d", 0), list(0, None));
+    walk.page(&["a", "b"], 2);
+    walk.page(&["c", "d"], 2);
+    let s = done(walk.page(&[], 0));
+    assert!(s.is_complete());
+    assert_eq!((s.album_count, s.track_count), (4, 5));
+}
+
 struct Sent {
     step: Step,
     /// Waits before it goes out, then for its answer to start.

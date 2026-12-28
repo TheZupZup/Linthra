@@ -104,6 +104,7 @@ abstract final class JellyfinEndpoints {
     required JellyfinItemKind kind,
     int? startIndex,
     int? limit,
+    String? changedSince,
   }) {
     final List<_Param> paging = <_Param>[
       if (startIndex != null) ('StartIndex', '$startIndex'),
@@ -118,6 +119,7 @@ abstract final class JellyfinEndpoints {
           ('SortBy', 'AlbumArtist,Album,IndexNumber,SortName'),
           ('SortOrder', 'Ascending'),
           ('Fields', 'RunTimeTicks,DateCreated'),
+          if (changedSince != null) ('MinDateLastSaved', changedSince),
           ...paging,
         ]);
       case JellyfinItemKind.album:

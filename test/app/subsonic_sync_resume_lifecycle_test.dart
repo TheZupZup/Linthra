@@ -4,12 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/app/linthra_app.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
 import 'package:linthra/core/services/notification_permission.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_account_fingerprint.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_session_store.dart';
-import 'package:linthra/data/repositories/in_memory_subsonic_sync_pending_store.dart';
 import 'package:linthra/data/repositories/subsonic_session_store_provider.dart';
-import 'package:linthra/data/repositories/subsonic_sync_pending_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/player/player_providers.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_controller.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_providers.dart';
@@ -17,6 +18,7 @@ import 'package:linthra/features/settings/subsonic/subsonic_settings_providers.d
 import '../core/sources/subsonic/synthetic_navidrome.dart';
 import '../features/player/fake_playback_controller.dart';
 import '../support/onboarding_test_overrides.dart';
+import '../support/sync_records.dart';
 
 /// Notification-permission seam that never prompts.
 class _SilentNotificationPermission implements NotificationPermission {
@@ -55,7 +57,7 @@ Future<void> _foreground(WidgetTester tester) async {
 Future<void> _pumpApp(
   WidgetTester tester, {
   required SyntheticNavidrome server,
-  required InMemorySubsonicSyncPendingStore pending,
+  required InMemorySyncRecordStore pending,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -70,7 +72,8 @@ Future<void> _pumpApp(
         subsonicSessionStoreProvider.overrideWithValue(
           InMemorySubsonicSessionStore(initialSession: _alice),
         ),
-        subsonicSyncPendingStoreProvider.overrideWithValue(pending),
+        syncRecordStoreProvider(MusicProviders.subsonic)
+            .overrideWithValue(pending),
       ],
       child: const LinthraApp(),
     ),
@@ -86,8 +89,8 @@ void main() {
       (tester) async {
     // #680: Android froze or killed the app partway through a sync.
     final SyntheticNavidrome server = SyntheticNavidrome(albums: 3);
-    final InMemorySubsonicSyncPendingStore pending =
-        InMemorySubsonicSyncPendingStore(subsonicAccountFingerprint(_alice));
+    final InMemorySyncRecordStore pending =
+        InMemorySyncRecordStore(subsonicAccountFingerprint(_alice));
     await _pumpApp(tester, server: server, pending: pending);
 
     await _background(tester);
@@ -95,7 +98,10 @@ void main() {
     await _foreground(tester);
 
     expect(server.albumCalls, 3);
-    expect(await pending.read(), isNull);
+    expect(
+      await cutOff(pending, subsonicAccountFingerprint(_alice)),
+      isFalse,
+    );
   });
 
   testWidgets('coming back to the app syncs nothing when no sync is unfinished',
@@ -104,7 +110,7 @@ void main() {
     await _pumpApp(
       tester,
       server: server,
-      pending: InMemorySubsonicSyncPendingStore(),
+      pending: InMemorySyncRecordStore(),
     );
 
     await _background(tester);

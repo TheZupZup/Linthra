@@ -50,7 +50,14 @@ class FakePlexClient implements PlexClient {
   PlexException? timelineError;
   Object? timelineUnexpectedError;
 
+  /// How many items [fetchSectionItems] hands over at once.
+  int batchItems = 100;
+
+  /// Thrown once the first batch of a section is handed over.
+  PlexException? itemsAfterError;
+
   // Recorded inputs.
+  final List<int> listedFrom = <int>[];
   String? lastBaseUrl;
   String? lastToken;
   final List<({String sectionKey, PlexMetadataType itemType})> itemRequests =
@@ -110,13 +117,28 @@ class FakePlexClient implements PlexClient {
     required String sectionKey,
     required PlexMetadataType itemType,
     SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   }) async {
     lastBaseUrl = baseUrl;
     lastToken = token;
+    listedFrom.add(from);
     itemRequests.add((sectionKey: sectionKey, itemType: itemType));
     final PlexException? error = itemsError;
     if (error != null) throw error;
-    return itemsByType[itemType] ?? const <PlexMetadata>[];
+    List<PlexMetadata> items =
+        (itemsByType[itemType] ?? const <PlexMetadata>[]).skip(from).toList();
+    if (onBatch == null) return items;
+    int position = from;
+    while (items.isNotEmpty) {
+      final List<PlexMetadata> batch = items.take(batchItems).toList();
+      items = items.skip(batchItems).toList();
+      position += batch.length;
+      if (!await onBatch(batch, position)) throw const SyncCalledOff();
+      if (itemsAfterError case final PlexException error) throw error;
+    }
+    return items;
   }
 
   @override

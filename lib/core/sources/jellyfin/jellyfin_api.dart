@@ -197,6 +197,8 @@ class JellyfinItemListing {
   const JellyfinItemListing({
     required this.items,
     this.skippedCount = 0,
+    this.capped = false,
+    this.moved = false,
   });
 
   /// An empty listing (nothing fetched, nothing skipped) - the "valid but empty
@@ -209,6 +211,13 @@ class JellyfinItemListing {
 
   /// How many wire entries were dropped as unparseable across every page.
   final int skippedCount;
+
+  /// The listing stopped at the page cap: there may be more.
+  final bool capped;
+
+  /// Items moved about in the server's list meanwhile, so some may never have
+  /// come.
+  final bool moved;
 }
 
 /// A playlist item from `GET /Users/<userId>/Items?IncludeItemTypes=Playlist`.

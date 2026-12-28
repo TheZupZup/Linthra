@@ -1,20 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/models/album.dart';
-import '../../../core/models/artist.dart';
 import '../../../core/models/playlist.dart';
 import '../../../core/models/track.dart';
 import '../../../core/native/api/library_sync.dart';
 import '../../../core/repositories/account_record_store.dart';
 import '../../../core/repositories/download_store.dart';
+import '../../../core/services/sync_traffic.dart';
 import '../../../core/sources/jellyfin/jellyfin_account_fingerprint.dart';
 import '../../../core/sources/jellyfin/jellyfin_exception.dart';
 import '../../../core/sources/jellyfin/jellyfin_music_source.dart';
 import '../../../core/sources/jellyfin/jellyfin_sync_diagnostics.dart';
+import '../../../core/sources/library_reading.dart';
 import '../../../core/sources/music_provider.dart';
 import '../../../data/repositories/download_repository_provider.dart';
 import '../../../data/repositories/jellyfin_auto_sync_store_provider.dart';
-import '../../../data/repositories/music_library_repository_provider.dart';
 import '../source/account_sync_controller.dart';
 import '../source/connection_messages.dart';
 import '../source/remote_sync_controller.dart';
@@ -23,10 +22,9 @@ import 'jellyfin_sync_state.dart';
 
 /// Drives the "Sync Jellyfin library" action (see [RemoteSyncController]).
 ///
-/// One tolerant pull of the tracks, skipping entries too broken to read. They
-/// replace the library's Jellyfin songs in one go, so the old ones stay
-/// visible until the new ones are ready, and only when something came back,
-/// so an empty answer never wipes a library.
+/// Entries too broken to read are skipped, and an empty answer never wipes a
+/// library. Jellyfin says what was saved since a given time, so a library read
+/// before only has its changes read.
 class JellyfinSyncController
     extends AccountSyncController<JellyfinSyncState, JellyfinMusicSource> {
   JellyfinSyncController()
@@ -67,34 +65,26 @@ class JellyfinSyncController
   Future<void> askServer(JellyfinMusicSource source) =>
       source.verifyReachable();
 
-  JellyfinLibrarySync? _library;
+  @override
+  Future<LibraryMark?> look(
+    JellyfinMusicSource source,
+    SyncTraffic traffic,
+    String? since,
+  ) =>
+      source.libraryMark(traffic, since: since);
 
   @override
-  Future<SyncAnswer> fetch(SyncRun<JellyfinMusicSource> run) async {
-    final JellyfinLibrarySync library =
-        _library = await run.source.fetchLibraryForSync(traffic: run.traffic);
-    return SyncAnswer(
-      count: library.tracks.length,
-      skipped: library.skippedCount,
-    );
-  }
-
-  @override
-  Future<SyncAnswer> carryOut(
-    SyncStep step,
-    SyncRun<JellyfinMusicSource>? run,
+  Future<SyncAnswer> fetch(
+    SyncRun<JellyfinMusicSource> run,
+    LibraryReading reading,
   ) async {
-    if (step.act != SyncAct.replace) return super.carryOut(step, run);
-    final JellyfinLibrarySync library = _library!;
-    _library = null;
-    return write(
-      run!,
-      () => ref.read(musicLibraryRepositoryProvider).upsertCatalog(
-        sourceId: provider.sourceId,
-        tracks: library.tracks,
-        albums: const <Album>[],
-        artists: const <Artist>[],
-      ),
+    final LibraryRead read = await run.source.readLibrary(reading);
+    return SyncAnswer(
+      count: run.seen.length,
+      total: run.ever.length,
+      skipped: read.skipped,
+      complete: !read.capped,
+      moved: read.moved,
     );
   }
 
@@ -122,10 +112,8 @@ class JellyfinSyncController
       case SyncShows.connectFirst:
         return JellyfinSyncState.error(l10n.ctrlJellyfinSyncConnectFirst);
       case SyncShows.reading:
-      case SyncShows.saving:
         return JellyfinSyncState.syncing(message: l10n.ctrlJellyfinSyncing);
       case SyncShows.synced:
-      case SyncShows.upToDate:
         return JellyfinSyncState.success(
           trackCount: step.tracks,
           skippedCount: step.skipped,
@@ -137,7 +125,9 @@ class JellyfinSyncController
         );
       case SyncShows.failed:
         if (error is! JellyfinException) {
-          return JellyfinSyncState.error(l10n.ctrlJellyfinSyncSaveFailed);
+          return JellyfinSyncState.error(
+            withSaved(l10n.ctrlJellyfinSyncSaveFailed, step),
+          );
         }
         JellyfinSyncDiagnostics.failure(
           category: error.kind.name,
@@ -169,7 +159,10 @@ class JellyfinSyncController
               jellyfinErrorMessage(l10n, error),
             ),
         };
-        return JellyfinSyncState.error(message, reason: reason);
+        return JellyfinSyncState.error(
+          withSaved(message, step),
+          reason: reason,
+        );
     }
   }
 

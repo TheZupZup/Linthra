@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/services/sync_traffic.dart';
+import 'package:linthra/core/sources/library_reading.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_api.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_catalog_walk.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_client.dart';
@@ -163,10 +164,10 @@ Future<Map<String, Object?>> runWalkScenario(int seed) async {
       retryDelays: delays,
       albumPageSize: pageSize,
       maxAlbumPages: maxPages,
-      onBatch: (List<Track> batch) async {
+      onBatch: (LibraryBatch batch) async {
         final bool keepGoing = batches++ != stopAtBatch;
         server.trace.add(
-          'batch ${batch.map((Track t) => t.id).join(',')}'
+          'batch ${batch.tracks.map((Track t) => t.id).join(',')}'
           '${keepGoing ? '' : ' (stop)'}',
         );
         return keepGoing;

@@ -388,6 +388,13 @@ pub struct JellyfinListingStep {
     pub pages: u32,
     /// For a page read: which of its usable items to keep.
     pub keep: Vec<bool>,
+    /// The same: whether what was read is to be handed over now, and where
+    /// a later listing would go on from after that.
+    pub batch_due: bool,
+    pub position: u32,
+    /// The same, once it is over: items moved meanwhile, so some may never
+    /// have come.
+    pub moved: bool,
 }
 
 /// An item listing in progress (see `jellyfin::listing`). A panic ends it
@@ -403,14 +410,18 @@ impl JellyfinListing {
         attempts: u32,
         answered_attempts: u32,
         backoff_ms: u32,
+        from: u32,
     ) -> Self {
-        JellyfinListing(Listing::new(Limits {
-            page_size,
-            max_pages,
-            attempts,
-            answered_attempts,
-            backoff_ms,
-        }))
+        JellyfinListing(Listing::new(
+            Limits {
+                page_size,
+                max_pages,
+                attempts,
+                answered_attempts,
+                backoff_ms,
+            },
+            u64::from(from),
+        ))
     }
 
     #[frb(sync)]
@@ -454,7 +465,12 @@ impl JellyfinListing {
             || l.page_read(listed, u64::from(received), total, &ids, took_ms),
             || (Vec::new(), listing_failed()),
         );
-        listing_step(step, keep)
+        JellyfinListingStep {
+            batch_due: l.batch_due(),
+            position: u32::try_from(l.position()).unwrap_or(u32::MAX),
+            moved: l.moved(),
+            ..listing_step(step, keep)
+        }
     }
 }
 
@@ -477,6 +493,9 @@ fn listing_step(step: ListingStep, keep: Vec<bool>) -> JellyfinListingStep {
         capped: false,
         pages: 0,
         keep,
+        batch_due: false,
+        position: 0,
+        moved: false,
     };
     match step {
         ListingStep::Fetch(page) => {

@@ -10,9 +10,12 @@ import 'package:linthra/core/repositories/favorites_repository.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
 import 'package:linthra/core/repositories/playlist_repository.dart';
 import 'package:linthra/core/repositories/remote_sync_gateway.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_exception.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_music_source.dart';
+import 'package:linthra/core/sources/library_reading.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_api.dart';
 import 'package:linthra/data/repositories/favorites_repository_provider.dart';
 import 'package:linthra/data/repositories/in_memory_favorites_store.dart';
@@ -23,6 +26,7 @@ import 'package:linthra/data/repositories/music_library_repository_provider.dart
 import 'package:linthra/data/repositories/playlist_repository_provider.dart';
 import 'package:linthra/data/repositories/subsonic_favorites_gateway.dart';
 import 'package:linthra/data/repositories/subsonic_playlist_gateway.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/data/repositories/synced_favorites_repository.dart';
 import 'package:linthra/data/repositories/synced_playlist_repository.dart';
 import 'package:linthra/features/settings/jellyfin/jellyfin_settings_controller.dart';
@@ -81,11 +85,15 @@ ProviderContainer _container({
   JellyfinMusicSource? source,
   PlaylistRepository? playlists,
   FavoritesRepository? favorites,
+  SyncRecordStore? records,
 }) {
   final container = ProviderContainer(
     overrides: <Override>[
       musicLibraryRepositoryProvider.overrideWithValue(repository),
       jellyfinMusicSourceProvider.overrideWithValue(source),
+      if (records != null)
+        syncRecordStoreProvider(MusicProviders.jellyfin)
+            .overrideWithValue(records),
       if (playlists != null)
         playlistRepositoryProvider.overrideWithValue(playlists),
       if (favorites != null)
@@ -372,6 +380,84 @@ void main() {
       final state = container.read(jellyfinSyncControllerProvider);
       expect(state.status, JellyfinSyncStatus.idle);
       expect(state.isSyncing, isFalse);
+    });
+  });
+
+  group('JellyfinSyncController reads as little as it can', () {
+    late FakeJellyfinClient client;
+    late RecordingCatalog library;
+    late InMemorySyncRecordStore records;
+    setUp(() {
+      client = FakeJellyfinClient(
+        itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
+          JellyfinItemKind.audio: <JellyfinItemDto>[
+            for (int i = 0; i < 250; i++) _audio('$i'),
+          ],
+        },
+      )..mark = const LibraryMark('noon', total: 250);
+      library = RecordingCatalog();
+      records = InMemorySyncRecordStore();
+    });
+
+    /// As after a restart: only the library and the record are left.
+    JellyfinSyncController launch() => _container(
+          repository: library,
+          source: _sourceOver(client),
+          records: records,
+        ).read(jellyfinSyncControllerProvider.notifier);
+
+    test('only what changed since the last sync', () async {
+      await launch().sync();
+      expect(library.tracks, hasLength(250));
+
+      client
+        ..mark = const LibraryMark('one', total: 251)
+        ..changedItems = <JellyfinItemDto>[
+          _audio('new'),
+          const JellyfinItemDto(id: '7', name: 'Renamed'),
+        ];
+      await launch().sync();
+
+      expect(client.listings, <(int, String?)>[(0, null), (0, 'noon')]);
+      expect(library.tracks, hasLength(251));
+      expect(
+        library.tracks.firstWhere((Track t) => t.id == '7').title,
+        'Renamed',
+      );
+      expect(library.prunes, 1);
+    });
+
+    test('everything, once a song left the server', () async {
+      await launch().sync();
+
+      client
+        ..mark = const LibraryMark('one', total: 249)
+        ..itemsByKind[JellyfinItemKind.audio]!.removeLast();
+      await launch().sync();
+
+      expect(
+        client.listings,
+        <(int, String?)>[(0, null), (0, 'noon'), (0, null)],
+      );
+      expect(library.tracks, hasLength(249));
+    });
+
+    test('the rest, after a sync that was cut off', () async {
+      final RecordingCatalog fullDisk = RecordingCatalog(failBatchAt: 3);
+      library = fullDisk;
+      await launch().sync();
+      expect(fullDisk.tracks, hasLength(200));
+
+      client.mark = const LibraryMark('one', total: 250, changed: 0);
+      await launch().resumeIncompleteSync();
+
+      expect(client.listings, <(int, String?)>[(0, null), (200, null)]);
+      expect(library.tracks, hasLength(250));
+      expect(await records.read(), isNot(contains('secret-token')));
+
+      // Nothing is left to go on with.
+      await launch().resumeIncompleteSync();
+      expect(client.listings, hasLength(2));
     });
   });
 

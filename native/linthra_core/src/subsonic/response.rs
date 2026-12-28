@@ -267,6 +267,17 @@ pub fn legacy_lyrics(root: &Value) -> Option<String> {
     )
 }
 
+/// When the library was last scanned (`getScanStatus`), which is when it can
+/// have changed. None while it is being scanned, and from a server that
+/// doesn't say when (`lastScan` is an OpenSubsonic addition).
+pub fn last_scan(root: &Value) -> Option<String> {
+    let status = root.get("scanStatus")?;
+    match (status.get("scanning"), status.get("lastScan")?.as_str()?) {
+        (Some(Value::Bool(false)), last) if !last.is_empty() => Some(last.to_owned()),
+        _ => None,
+    }
+}
+
 /// `musicFolders.musicFolder[]` (`getMusicFolders`): a list only, names
 /// and ids trimmed.
 pub fn music_folders(root: &Value) -> Vec<Folder> {
@@ -414,6 +425,26 @@ fn loose_int(value: &Value) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_scan_says_when_it_ended_unless_one_runs() {
+        let read = |json: &str| last_scan(&json::parse(json).unwrap());
+        assert_eq!(
+            read(
+                r#"{"scanStatus":{"scanning":false,"count":3,"lastScan":"2026-12-28T22:50:02.015Z"}}"#
+            ),
+            Some("2026-12-28T22:50:02.015Z".into())
+        );
+        for unsure in [
+            r#"{"scanStatus":{"scanning":true,"lastScan":"2026-12-28T22:50:02.015Z"}}"#,
+            r#"{"scanStatus":{"scanning":false,"count":3}}"#,
+            r#"{"scanStatus":{"scanning":false,"lastScan":""}}"#,
+            r#"{"scanStatus":{"lastScan":"x"}}"#,
+            "{}",
+        ] {
+            assert_eq!(read(unsure), None, "{unsure}");
+        }
+    }
 
     #[test]
     fn numeric_strings_read_as_num_try_parse_reads_them() {

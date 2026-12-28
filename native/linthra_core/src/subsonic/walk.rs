@@ -32,11 +32,13 @@
 //!
 //! Tracks are handed over in batches of whole albums: when enough have come,
 //! when the last batch was [BATCH_EVERY_MS] ago, and when the walk ends,
-//! however it ends. The sync can stop the walk at any batch.
+//! however it ends. The sync can stop the walk at any batch. With each comes
+//! how far the first listing was read without a gap, so a walk that was cut
+//! off can go on from there, as long as the server lists the same.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
-use crate::sync_pace::{PageSize, Patience, Together};
+use crate::sync_pace::{PageSize, Patience, Together, BATCH_EVERY_MS};
 
 /// How many albums may fail (each after its retries) before the rest get a
 /// single attempt each: a server that fails several albums while answering
@@ -48,10 +50,6 @@ const ALBUM_RETRIES: usize = 2;
 
 /// How often a server that comes and goes gets another try at one album.
 const MOST_PINGS: u32 = 4;
-
-/// How long songs that were read wait at most for more to come. Each batch
-/// costs a pass over the whole library, so it isn't after every album.
-pub const BATCH_EVERY_MS: u64 = 10_000;
 
 /// How many albums the first page asks for.
 const FIRST_PAGE: u32 = 200;
@@ -112,7 +110,7 @@ pub enum Step {
     Ping { wait_ms: Option<u32> },
     /// Nothing until a request under way comes back.
     Wait,
-    /// Hand the tracks read so far to the sync.
+    /// Hand the tracks read so far to the sync ([Walk::reached]).
     DeliverBatch,
     /// End the walk with the error this album failed with, or without one, the
     /// last page of the list or ping.
@@ -200,6 +198,8 @@ impl Ask {
 #[derive(Debug, Clone)]
 struct Read {
     id: String,
+    /// Its place in the listing.
+    place: usize,
     ask: Ask,
     /// How often the server was found answering after this album failed.
     pings: u32,
@@ -225,6 +225,10 @@ pub struct Walk {
     queue: Vec<String>,
     next: usize,
     queue_is_second: bool,
+    /// How many albums of the first listing are read, all in a row, how many
+    /// songs those had, and the songs of those read past a gap.
+    reached: (usize, u64),
+    ahead: BTreeMap<usize, u64>,
     reads: Vec<Read>,
     /// Albums that failed and may be to blame for it, and the ping that
     /// tells, for the first of them.
@@ -269,6 +273,8 @@ impl Walk {
             queue: Vec::new(),
             next: 0,
             queue_is_second: false,
+            reached: (0, 0),
+            ahead: BTreeMap::new(),
             reads: Vec::new(),
             doubts: Vec::new(),
             ping: Ask::default(),
@@ -282,6 +288,33 @@ impl Walk {
                 listing_confirmed: true,
                 ..Summary::default()
             },
+        }
+    }
+
+    /// Leaves out the first `albums` of the listing: an earlier walk read
+    /// them, and the server lists what it did then.
+    pub fn after(mut self, albums: u64) -> Self {
+        self.reached.0 = usize::try_from(albums).unwrap_or(usize::MAX);
+        self
+    }
+
+    /// How many albums of the first listing are read, all in a row, and how
+    /// many songs those had since this walk began. None in the second one: a
+    /// walk can't be gone on with from there.
+    pub fn reached(&self) -> Option<(u64, u64)> {
+        let (albums, songs) = self.reached;
+        (!self.queue_is_second).then_some((albums as u64, songs))
+    }
+
+    /// The album at `place` needs no more reading.
+    fn passed(&mut self, place: usize, songs: u64) {
+        if self.queue_is_second {
+            return;
+        }
+        self.ahead.insert(place, songs);
+        while let Some(songs) = self.ahead.remove(&self.reached.0) {
+            self.reached.0 += 1;
+            self.reached.1 += songs;
         }
     }
 
@@ -356,17 +389,20 @@ impl Walk {
     /// The next album of the queue not read yet, or what follows the queue.
     fn next_album(&mut self, now_ms: u64, alone: bool) -> Step {
         while let Some(id) = self.queue.get(self.next).cloned() {
+            let place = self.next;
             self.next += 1;
             if self.walked.insert(id.clone()) {
                 let mut ask = Ask::default();
                 let wait_ms = ask.send();
                 self.reads.push(Read {
                     id: id.clone(),
+                    place,
                     ask,
                     pings: 0,
                 });
                 return Step::ReadAlbum { id, wait_ms };
             }
+            self.passed(place, 0);
         }
         if !self.reads.is_empty() {
             return Step::Wait;
@@ -406,9 +442,10 @@ impl Walk {
     /// Album `id` came back after `took_ms` with `song_count` songs, which
     /// Dart keeps for the next batch.
     pub fn album_read(&mut self, id: &str, song_count: u64, took_ms: u32) {
-        if self.take(id).is_none() {
+        let Some(read) = self.take(id) else {
             return self.misuse();
-        }
+        };
+        self.passed(read.place, song_count);
         self.together.read(took_ms);
         self.pending_tracks += song_count;
     }
@@ -500,6 +537,7 @@ impl Walk {
         }
         if kind == ErrorKind::StreamUnavailable {
             self.summary.missing_album_count += 1;
+            self.passed(read.place, 0);
         } else if kind.may_be_this_album() {
             self.doubts.push(read);
         } else {
@@ -550,6 +588,10 @@ impl Walk {
         }
         self.queue = ids;
         self.next = 0;
+        if !second {
+            self.next = self.reached.0.min(self.queue.len());
+            self.walked.extend(self.queue[..self.next].iter().cloned());
+        }
         self.queue_is_second = second;
         self.stage = Stage::Albums;
     }

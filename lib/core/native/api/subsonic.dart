@@ -74,13 +74,15 @@ abstract class SubsonicWalk implements RustOpaqueInterface {
           required int maxPages,
           required int batchSize,
           required List<int> retryMs,
-          required int unansweredRetries}) =>
+          required int unansweredRetries,
+          required int afterAlbums}) =>
       LinthraBridge.instance.api.crateApiSubsonicSubsonicWalkNew(
           pageSize: pageSize,
           maxPages: maxPages,
           batchSize: batchSize,
           retryMs: retryMs,
-          unansweredRetries: unansweredRetries);
+          unansweredRetries: unansweredRetries,
+          afterAlbums: afterAlbums);
 
   SubsonicWalkStep next({required bool alone, required BigInt nowMs});
 
@@ -330,6 +332,10 @@ enum SubsonicRead {
   structuredLyrics,
   legacyLyrics,
   musicFolders,
+
+  /// `getScanStatus`: `text` tells one state of the library from the next,
+  /// none when the server is scanning or doesn't say.
+  scanStatus,
   indexes,
   directory,
   ;
@@ -540,6 +546,11 @@ class SubsonicWalkStep {
 
   /// Set on a retry: wait this long before the request.
   final int? waitMs;
+
+  /// For a batch: how many albums, and songs, are read with it, all in a
+  /// row. None where a later walk couldn't go on from there.
+  final int? reachedAlbums;
+  final int? reachedSongs;
   final SubsonicWalkSummary? summary;
 
   const SubsonicWalkStep({
@@ -548,6 +559,8 @@ class SubsonicWalkStep {
     required this.size,
     required this.albumId,
     this.waitMs,
+    this.reachedAlbums,
+    this.reachedSongs,
     this.summary,
   });
 
@@ -558,6 +571,8 @@ class SubsonicWalkStep {
       size.hashCode ^
       albumId.hashCode ^
       waitMs.hashCode ^
+      reachedAlbums.hashCode ^
+      reachedSongs.hashCode ^
       summary.hashCode;
 
   @override
@@ -570,6 +585,8 @@ class SubsonicWalkStep {
           size == other.size &&
           albumId == other.albumId &&
           waitMs == other.waitMs &&
+          reachedAlbums == other.reachedAlbums &&
+          reachedSongs == other.reachedSongs &&
           summary == other.summary;
 }
 

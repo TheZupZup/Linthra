@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -10,6 +11,7 @@ import '../../models/lyrics.dart';
 import '../../native/api/jellyfin.dart' as rust;
 import '../../native/linthra_bridge.dart';
 import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import '../stream_reading.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_auth_header.dart';
@@ -138,6 +140,9 @@ class HttpJellyfinClient implements JellyfinClient {
     JellyfinSession session, {
     required JellyfinItemKind kind,
     SyncTraffic? traffic,
+    int from = 0,
+    String? changedSince,
+    JellyfinItemBatch? onBatch,
   }) async {
     // Paged by the Rust core (native/linthra_core/src/jellyfin/listing.rs):
     // which page to ask for next, a page that failed in passing asked for
@@ -155,9 +160,19 @@ class HttpJellyfinClient implements JellyfinClient {
       attempts: attempts,
       answeredAttempts: _maxItemFetchAttempts ?? _answeredAttempts,
       backoffMs: _retryBackoff.inMilliseconds,
+      from: from,
     );
     try {
-      final List<JellyfinItemDto> items = <JellyfinItemDto>[];
+      List<JellyfinItemDto> items = <JellyfinItemDto>[];
+      int kept = 0;
+      int position = from;
+      Future<void> handOver() async {
+        final List<JellyfinItemDto> batch = items;
+        if (onBatch == null || batch.isEmpty) return;
+        items = <JellyfinItemDto>[];
+        if (!await onBatch(batch, position)) throw const SyncCalledOff();
+      }
+
       int skipped = 0;
       int pages = 0;
       rust.JellyfinListingStep step = listing.start();
@@ -180,6 +195,7 @@ class HttpJellyfinClient implements JellyfinClient {
               kind: kind,
               startIndex: step.start,
               limit: step.limit,
+              changedSince: changedSince,
             );
             final http.Response response;
             final int tookMs;
@@ -214,26 +230,89 @@ class HttpJellyfinClient implements JellyfinClient {
               tookMs: tookMs,
             );
             for (int i = 0; i < reply.items.length; i++) {
-              if (step.keep[i]) items.add(itemDto(reply.items[i]));
+              if (!step.keep[i]) continue;
+              items.add(itemDto(reply.items[i]));
+              kept++;
             }
+            position = step.position;
+            if (step.batchDue) await handOver();
           case rust.JellyfinListingAction.read:
             throw StateError('the listing asked to read without an answer');
           case rust.JellyfinListingAction.fail:
+            await handOver();
             throw jellyfinExceptionFor(step.problem!, step.problemStatus);
           case rust.JellyfinListingAction.done:
+            await handOver();
             if (step.capped) {
               JellyfinSyncDiagnostics.capped(kind: kind, pages: step.pages);
             }
             JellyfinSyncDiagnostics.skipped(
               kind: kind,
               skipped: skipped,
-              kept: items.length,
+              kept: kept,
             );
-            return JellyfinItemListing(items: items, skippedCount: skipped);
+            return JellyfinItemListing(
+              items: items,
+              skippedCount: skipped,
+              capped: step.capped,
+              moved: step.moved,
+            );
         }
       }
     } finally {
       listing.dispose();
+    }
+  }
+
+  @override
+  Future<LibraryMark?> libraryMark(
+    JellyfinSession session, {
+    String? since,
+    SyncTraffic? traffic,
+  }) async {
+    final SyncTraffic way = traffic ?? SyncTraffic();
+    Future<(int?, String?)> count(String? changedSince) async {
+      final Uri uri = JellyfinEndpoints.items(
+        session.baseUrl,
+        userId: session.userId,
+        kind: JellyfinItemKind.audio,
+        limit: 0,
+        changedSince: changedSince,
+      );
+      final (http.Response response, _) = await way.send(
+        () => _send(
+          () => _client.get(uri, headers: <String, String>{
+            'Accept': 'application/json',
+            'Authorization': JellyfinAuthHeader.forToken(
+                session.deviceId, session.accessToken),
+          }),
+        ),
+      );
+      _checkStatus(response);
+      final JellyfinReply reply =
+          await readJellyfinAnswer(response.bodyBytes, JellyfinRead.itemPage);
+      return (reply.total, response.headers['date']);
+    }
+
+    // The time first: what changes from now on is after it.
+    final (int? total, String? date) = await count(null);
+    final String? now = _aMinuteBefore(date);
+    if (total == null || now == null) return null;
+    final int? changed = since == null ? null : (await count(since)).$1;
+    return LibraryMark(now, total: total, changed: changed);
+  }
+
+  /// The time in a `Date` header, less a minute: an item can be saved with the
+  /// time its scan reached it, a little before others can see it.
+  static String? _aMinuteBefore(String? date) {
+    if (date == null) return null;
+    try {
+      return HttpDate.parse(date)
+          .subtract(const Duration(minutes: 1))
+          .toUtc()
+          .toIso8601String();
+    } on Exception {
+      return null;
     }
   }
 

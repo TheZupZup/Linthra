@@ -7,7 +7,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ask`, `core`, `core`, `new`, `of`, `show`
+// These functions are ignored because they are not marked as `pub`: `ask`, `core`, `core`, `new`, `now_ms`, `of`, `show`
+
+/// Whether `record`, as a sync left it, says that one for `account` was cut
+/// off.
+bool syncWasCutOff({required String record, required String account}) =>
+    LinthraBridge.instance.api
+        .crateApiLibrarySyncSyncWasCutOff(record: record, account: account);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SyncDesk>>
 abstract class SyncDesk implements RustOpaqueInterface {
@@ -25,15 +31,19 @@ abstract class SyncDesk implements RustOpaqueInterface {
 enum SyncAct {
   over,
   adopt,
-  markPending,
-  clearPending,
-  readPending,
-  readSignature,
-  saveSignature,
+  readRecord,
+  saveRecord,
+  look,
+
+  /// Everything.
   fetch,
+
+  /// The rest, from the position in `text`.
+  fetchFrom,
+
+  /// What changed since the time in `text`.
+  fetchSince,
   count,
-  saveAll,
-  replace,
   prune,
   showLibrary,
   loadExtras,
@@ -52,9 +62,12 @@ class SyncAnswer {
   final bool leftOut;
   final String? text;
   final PlatformInt64 count;
+  final PlatformInt64? total;
+  final PlatformInt64? changed;
   final PlatformInt64 skipped;
   final PlatformInt64 unreadAlbums;
   final bool complete;
+  final bool moved;
   final bool worthResuming;
 
   /// None when they couldn't be loaded.
@@ -66,9 +79,12 @@ class SyncAnswer {
     this.leftOut = false,
     this.text,
     this.count = 0,
+    this.total,
+    this.changed,
     this.skipped = 0,
     this.unreadAlbums = 0,
     this.complete = true,
+    this.moved = false,
     this.worthResuming = false,
     this.playlists,
     this.favorites,
@@ -80,9 +96,12 @@ class SyncAnswer {
       leftOut.hashCode ^
       text.hashCode ^
       count.hashCode ^
+      total.hashCode ^
+      changed.hashCode ^
       skipped.hashCode ^
       unreadAlbums.hashCode ^
       complete.hashCode ^
+      moved.hashCode ^
       worthResuming.hashCode ^
       playlists.hashCode ^
       favorites.hashCode;
@@ -96,9 +115,12 @@ class SyncAnswer {
           leftOut == other.leftOut &&
           text == other.text &&
           count == other.count &&
+          total == other.total &&
+          changed == other.changed &&
           skipped == other.skipped &&
           unreadAlbums == other.unreadAlbums &&
           complete == other.complete &&
+          moved == other.moved &&
           worthResuming == other.worthResuming &&
           playlists == other.playlists &&
           favorites == other.favorites;
@@ -168,9 +190,7 @@ enum SyncShows {
   idle,
   connectFirst,
   reading,
-  saving,
   synced,
-  upToDate,
   failed,
   ;
 }
@@ -181,13 +201,17 @@ class SyncStep {
   final bool begins;
   final SyncAct act;
 
-  /// The signature to save, or the account to record or to sync.
+  /// The record to save (none to forget it), the time or position to read
+  /// from, or the account to record or to sync.
   final String? text;
+
+  /// After a batch: the record to save.
+  final String? record;
 
   /// What the card shows from now on, none when that doesn't change.
   final SyncShows? shows;
 
-  /// The songs saved so far, being saved, or synced.
+  /// The songs saved so far, or synced.
   final PlatformInt64 tracks;
   final PlatformInt64 skipped;
   final PlatformInt64 unreadAlbums;
@@ -205,6 +229,7 @@ class SyncStep {
     required this.begins,
     required this.act,
     this.text,
+    this.record,
     this.shows,
     required this.tracks,
     required this.skipped,
@@ -223,6 +248,7 @@ class SyncStep {
       begins.hashCode ^
       act.hashCode ^
       text.hashCode ^
+      record.hashCode ^
       shows.hashCode ^
       tracks.hashCode ^
       skipped.hashCode ^
@@ -243,6 +269,7 @@ class SyncStep {
           begins == other.begins &&
           act == other.act &&
           text == other.text &&
+          record == other.record &&
           shows == other.shows &&
           tracks == other.tracks &&
           skipped == other.skipped &&

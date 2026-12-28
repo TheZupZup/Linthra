@@ -130,6 +130,29 @@ class HttpSubsonicClient implements SubsonicClient {
   }
 
   @override
+  Future<String?> getLibraryMark(SubsonicSession session) async {
+    final SubsonicReply scan = await _get(
+      SubsonicEndpoints.getScanStatus(
+        session.baseUrl,
+        username: session.username,
+        credentials: _credentials(session),
+      ),
+      SubsonicRead.scanStatus,
+    );
+    final String? lastScan = scan.text;
+    if (lastScan == null) return null;
+    final SubsonicReply folders = await _get(
+      SubsonicEndpoints.getMusicFolders(
+        session.baseUrl,
+        username: session.username,
+        credentials: _credentials(session),
+      ),
+      SubsonicRead.musicFolders,
+    );
+    return <String>[lastScan, for (final f in folders.named) f.id].join(' ');
+  }
+
+  @override
   Future<List<SubsonicSongDto>> getAlbumSongs(
     SubsonicSession session,
     String albumId,

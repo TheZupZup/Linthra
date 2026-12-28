@@ -107,7 +107,7 @@ class LinthraBridge extends BaseEntrypoint<LinthraBridgeApi,
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -577589259;
+  int get rustContentHash => 1265780483;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -503,7 +503,8 @@ abstract class LinthraBridgeApi extends BaseApi {
       required int maxPages,
       required int attempts,
       required int answeredAttempts,
-      required int backoffMs});
+      required int backoffMs,
+      required int from});
 
   JellyfinListingStep crateApiJellyfinJellyfinListingPageRead(
       {required JellyfinListing that,
@@ -1006,7 +1007,8 @@ abstract class LinthraBridgeApi extends BaseApi {
       required int maxPages,
       required int attempts,
       required int answeredAttempts,
-      required int backoffMs});
+      required int backoffMs,
+      required int from});
 
   PlexListingStep crateApiPlexPlexListingPageRead(
       {required PlexListing that,
@@ -1139,7 +1141,8 @@ abstract class LinthraBridgeApi extends BaseApi {
       required int maxPages,
       required int batchSize,
       required List<int> retryMs,
-      required int unansweredRetries});
+      required int unansweredRetries,
+      required int afterAlbums});
 
   SubsonicWalkStep crateApiSubsonicSubsonicWalkNext(
       {required SubsonicWalk that, required bool alone, required BigInt nowMs});
@@ -1734,6 +1737,9 @@ abstract class LinthraBridgeApi extends BaseApi {
       required String method,
       required SubsonicLogin login,
       required List<SubsonicParam> params});
+
+  bool crateApiLibrarySyncSyncWasCutOff(
+      {required String record, required String account});
 
   TimelinePlay crateApiPlayReportsTimelinePlayFresh();
 
@@ -4941,7 +4947,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       required int maxPages,
       required int attempts,
       required int answeredAttempts,
-      required int backoffMs}) {
+      required int backoffMs,
+      required int from}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
@@ -4950,6 +4957,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_u_32(attempts, serializer);
         sse_encode_u_32(answeredAttempts, serializer);
         sse_encode_u_32(backoffMs, serializer);
+        sse_encode_u_32(from, serializer);
         return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 106)!;
       },
       codec: SseCodec(
@@ -4958,7 +4966,14 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         decodeErrorData: null,
       ),
       constMeta: kCrateApiJellyfinJellyfinListingNewConstMeta,
-      argValues: [pageSize, maxPages, attempts, answeredAttempts, backoffMs],
+      argValues: [
+        pageSize,
+        maxPages,
+        attempts,
+        answeredAttempts,
+        backoffMs,
+        from
+      ],
       apiImpl: this,
     ));
   }
@@ -4971,7 +4986,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
           "maxPages",
           "attempts",
           "answeredAttempts",
-          "backoffMs"
+          "backoffMs",
+          "from"
         ],
       );
 
@@ -8807,7 +8823,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       required int maxPages,
       required int attempts,
       required int answeredAttempts,
-      required int backoffMs}) {
+      required int backoffMs,
+      required int from}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
@@ -8816,6 +8833,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_u_32(attempts, serializer);
         sse_encode_u_32(answeredAttempts, serializer);
         sse_encode_u_32(backoffMs, serializer);
+        sse_encode_u_32(from, serializer);
         return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 244)!;
       },
       codec: SseCodec(
@@ -8824,7 +8842,14 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         decodeErrorData: null,
       ),
       constMeta: kCrateApiPlexPlexListingNewConstMeta,
-      argValues: [pageSize, maxPages, attempts, answeredAttempts, backoffMs],
+      argValues: [
+        pageSize,
+        maxPages,
+        attempts,
+        answeredAttempts,
+        backoffMs,
+        from
+      ],
       apiImpl: this,
     ));
   }
@@ -8836,7 +8861,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
           "maxPages",
           "attempts",
           "answeredAttempts",
-          "backoffMs"
+          "backoffMs",
+          "from"
         ],
       );
 
@@ -9778,7 +9804,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       required int maxPages,
       required int batchSize,
       required List<int> retryMs,
-      required int unansweredRetries}) {
+      required int unansweredRetries,
+      required int afterAlbums}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
@@ -9787,6 +9814,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_u_32(batchSize, serializer);
         sse_encode_list_prim_u_32_loose(retryMs, serializer);
         sse_encode_u_32(unansweredRetries, serializer);
+        sse_encode_u_32(afterAlbums, serializer);
         return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 278)!;
       },
       codec: SseCodec(
@@ -9795,7 +9823,14 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         decodeErrorData: null,
       ),
       constMeta: kCrateApiSubsonicSubsonicWalkNewConstMeta,
-      argValues: [pageSize, maxPages, batchSize, retryMs, unansweredRetries],
+      argValues: [
+        pageSize,
+        maxPages,
+        batchSize,
+        retryMs,
+        unansweredRetries,
+        afterAlbums
+      ],
       apiImpl: this,
     ));
   }
@@ -9808,7 +9843,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
           "maxPages",
           "batchSize",
           "retryMs",
-          "unansweredRetries"
+          "unansweredRetries",
+          "afterAlbums"
         ],
       );
 
@@ -14375,11 +14411,37 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       );
 
   @override
+  bool crateApiLibrarySyncSyncWasCutOff(
+      {required String record, required String account}) {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_String(record, serializer);
+        sse_encode_String(account, serializer);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 446)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_bool,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiLibrarySyncSyncWasCutOffConstMeta,
+      argValues: [record, account],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiLibrarySyncSyncWasCutOffConstMeta =>
+      const TaskConstMeta(
+        debugName: "sync_was_cut_off",
+        argNames: ["record", "account"],
+      );
+
+  @override
   TimelinePlay crateApiPlayReportsTimelinePlayFresh() {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 446)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 447)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_timeline_play,
@@ -14416,7 +14478,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_i_64(positionUs, serializer);
         sse_encode_i_64(durationUs, serializer);
         sse_encode_opt_String(owner, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 447)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 448)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_timeline_step,
@@ -14450,7 +14512,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_timeline_play(play, serializer);
         sse_encode_String(uri, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 448)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 449)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_stop_at,
@@ -14479,7 +14541,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_list_remote_cache_stamp(records, serializer);
         sse_encode_i_64(nowMs, serializer);
         sse_encode_i_64(maxEntries, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 449)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 450)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_prim_u_32_strict,
@@ -14506,7 +14568,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(folder, serializer);
         sse_encode_u_32(stallLimitMs, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 450, port: port_);
+            funcId: 451, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_folder_walk,
@@ -14533,7 +14595,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(name, serializer);
         sse_encode_list_prim_u_8_loose(bytes, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 451, port: port_);
+            funcId: 452, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -16698,8 +16760,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   JellyfinListingStep dco_decode_jellyfin_listing_step(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return JellyfinListingStep(
       action: dco_decode_jellyfin_listing_action(arr[0]),
       start: dco_decode_u_32(arr[1]),
@@ -16711,6 +16773,9 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       capped: dco_decode_bool(arr[7]),
       pages: dco_decode_u_32(arr[8]),
       keep: dco_decode_list_bool(arr[9]),
+      batchDue: dco_decode_bool(arr[10]),
+      position: dco_decode_u_32(arr[11]),
+      moved: dco_decode_bool(arr[12]),
     );
   }
 
@@ -18776,13 +18841,14 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   PlexDirectoryRead dco_decode_plex_directory_read(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return PlexDirectoryRead(
       key: dco_decode_list_prim_u_16_strict(arr[0]),
       title: dco_decode_list_prim_u_16_strict(arr[1]),
       kind: dco_decode_opt_list_prim_u_16_strict(arr[2]),
       uuid: dco_decode_opt_list_prim_u_16_strict(arr[3]),
+      changedAt: dco_decode_opt_box_autoadd_i_64(arr[4]),
     );
   }
 
@@ -18812,14 +18878,18 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   PlexListingStep dco_decode_plex_listing_step(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return PlexListingStep(
       action: dco_decode_plex_listing_action(arr[0]),
       start: dco_decode_u_32(arr[1]),
       size: dco_decode_u_32(arr[2]),
       waitMs: dco_decode_opt_box_autoadd_u_32(arr[3]),
-      keep: dco_decode_list_bool(arr[4]),
+      capped: dco_decode_bool(arr[4]),
+      keep: dco_decode_list_bool(arr[5]),
+      batchDue: dco_decode_bool(arr[6]),
+      position: dco_decode_u_32(arr[7]),
+      moved: dco_decode_bool(arr[8]),
     );
   }
 
@@ -19731,15 +19801,17 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   SubsonicWalkStep dco_decode_subsonic_walk_step(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return SubsonicWalkStep(
       action: dco_decode_subsonic_walk_action(arr[0]),
       offset: dco_decode_u_32(arr[1]),
       size: dco_decode_u_32(arr[2]),
       albumId: dco_decode_String(arr[3]),
       waitMs: dco_decode_opt_box_autoadd_u_32(arr[4]),
-      summary: dco_decode_opt_box_autoadd_subsonic_walk_summary(arr[5]),
+      reachedAlbums: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      reachedSongs: dco_decode_opt_box_autoadd_u_32(arr[6]),
+      summary: dco_decode_opt_box_autoadd_subsonic_walk_summary(arr[7]),
     );
   }
 
@@ -19772,19 +19844,22 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   SyncAnswer dco_decode_sync_answer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return SyncAnswer(
       fault: dco_decode_opt_box_autoadd_sync_fault(arr[0]),
       leftOut: dco_decode_bool(arr[1]),
       text: dco_decode_opt_String(arr[2]),
       count: dco_decode_i_64(arr[3]),
-      skipped: dco_decode_i_64(arr[4]),
-      unreadAlbums: dco_decode_i_64(arr[5]),
-      complete: dco_decode_bool(arr[6]),
-      worthResuming: dco_decode_bool(arr[7]),
-      playlists: dco_decode_opt_box_autoadd_i_64(arr[8]),
-      favorites: dco_decode_opt_box_autoadd_i_64(arr[9]),
+      total: dco_decode_opt_box_autoadd_i_64(arr[4]),
+      changed: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      skipped: dco_decode_i_64(arr[6]),
+      unreadAlbums: dco_decode_i_64(arr[7]),
+      complete: dco_decode_bool(arr[8]),
+      moved: dco_decode_bool(arr[9]),
+      worthResuming: dco_decode_bool(arr[10]),
+      playlists: dco_decode_opt_box_autoadd_i_64(arr[11]),
+      favorites: dco_decode_opt_box_autoadd_i_64(arr[12]),
     );
   }
 
@@ -19834,23 +19909,24 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   SyncStep dco_decode_sync_step(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 14)
-      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return SyncStep(
       begins: dco_decode_bool(arr[0]),
       act: dco_decode_sync_act(arr[1]),
       text: dco_decode_opt_String(arr[2]),
-      shows: dco_decode_opt_box_autoadd_sync_shows(arr[3]),
-      tracks: dco_decode_i_64(arr[4]),
-      skipped: dco_decode_i_64(arr[5]),
-      unreadAlbums: dco_decode_i_64(arr[6]),
-      complete: dco_decode_bool(arr[7]),
-      playlists: dco_decode_opt_box_autoadd_i_64(arr[8]),
-      favorites: dco_decode_opt_box_autoadd_i_64(arr[9]),
-      reason: dco_decode_sync_reason(arr[10]),
-      retried: dco_decode_bool(arr[11]),
-      reachable: dco_decode_opt_box_autoadd_bool(arr[12]),
-      signedIn: dco_decode_opt_box_autoadd_bool(arr[13]),
+      record: dco_decode_opt_String(arr[3]),
+      shows: dco_decode_opt_box_autoadd_sync_shows(arr[4]),
+      tracks: dco_decode_i_64(arr[5]),
+      skipped: dco_decode_i_64(arr[6]),
+      unreadAlbums: dco_decode_i_64(arr[7]),
+      complete: dco_decode_bool(arr[8]),
+      playlists: dco_decode_opt_box_autoadd_i_64(arr[9]),
+      favorites: dco_decode_opt_box_autoadd_i_64(arr[10]),
+      reason: dco_decode_sync_reason(arr[11]),
+      retried: dco_decode_bool(arr[12]),
+      reachable: dco_decode_opt_box_autoadd_bool(arr[13]),
+      signedIn: dco_decode_opt_box_autoadd_bool(arr[14]),
     );
   }
 
@@ -22096,6 +22172,9 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_capped = sse_decode_bool(deserializer);
     final var_pages = sse_decode_u_32(deserializer);
     final var_keep = sse_decode_list_bool(deserializer);
+    final var_batchDue = sse_decode_bool(deserializer);
+    final var_position = sse_decode_u_32(deserializer);
+    final var_moved = sse_decode_bool(deserializer);
     return JellyfinListingStep(
         action: var_action,
         start: var_start,
@@ -22106,7 +22185,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         problemStatus: var_problemStatus,
         capped: var_capped,
         pages: var_pages,
-        keep: var_keep);
+        keep: var_keep,
+        batchDue: var_batchDue,
+        position: var_position,
+        moved: var_moved);
   }
 
   @protected
@@ -25043,8 +25125,13 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_title = sse_decode_list_prim_u_16_strict(deserializer);
     final var_kind = sse_decode_opt_list_prim_u_16_strict(deserializer);
     final var_uuid = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    final var_changedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
     return PlexDirectoryRead(
-        key: var_key, title: var_title, kind: var_kind, uuid: var_uuid);
+        key: var_key,
+        title: var_title,
+        kind: var_kind,
+        uuid: var_uuid,
+        changedAt: var_changedAt);
   }
 
   @protected
@@ -25081,13 +25168,21 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_start = sse_decode_u_32(deserializer);
     final var_size = sse_decode_u_32(deserializer);
     final var_waitMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    final var_capped = sse_decode_bool(deserializer);
     final var_keep = sse_decode_list_bool(deserializer);
+    final var_batchDue = sse_decode_bool(deserializer);
+    final var_position = sse_decode_u_32(deserializer);
+    final var_moved = sse_decode_bool(deserializer);
     return PlexListingStep(
         action: var_action,
         start: var_start,
         size: var_size,
         waitMs: var_waitMs,
-        keep: var_keep);
+        capped: var_capped,
+        keep: var_keep,
+        batchDue: var_batchDue,
+        position: var_position,
+        moved: var_moved);
   }
 
   @protected
@@ -26015,6 +26110,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_size = sse_decode_u_32(deserializer);
     final var_albumId = sse_decode_String(deserializer);
     final var_waitMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    final var_reachedAlbums = sse_decode_opt_box_autoadd_u_32(deserializer);
+    final var_reachedSongs = sse_decode_opt_box_autoadd_u_32(deserializer);
     final var_summary =
         sse_decode_opt_box_autoadd_subsonic_walk_summary(deserializer);
     return SubsonicWalkStep(
@@ -26023,6 +26120,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         size: var_size,
         albumId: var_albumId,
         waitMs: var_waitMs,
+        reachedAlbums: var_reachedAlbums,
+        reachedSongs: var_reachedSongs,
         summary: var_summary);
   }
 
@@ -26065,9 +26164,12 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_leftOut = sse_decode_bool(deserializer);
     final var_text = sse_decode_opt_String(deserializer);
     final var_count = sse_decode_i_64(deserializer);
+    final var_total = sse_decode_opt_box_autoadd_i_64(deserializer);
+    final var_changed = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_skipped = sse_decode_i_64(deserializer);
     final var_unreadAlbums = sse_decode_i_64(deserializer);
     final var_complete = sse_decode_bool(deserializer);
+    final var_moved = sse_decode_bool(deserializer);
     final var_worthResuming = sse_decode_bool(deserializer);
     final var_playlists = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_favorites = sse_decode_opt_box_autoadd_i_64(deserializer);
@@ -26076,9 +26178,12 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         leftOut: var_leftOut,
         text: var_text,
         count: var_count,
+        total: var_total,
+        changed: var_changed,
         skipped: var_skipped,
         unreadAlbums: var_unreadAlbums,
         complete: var_complete,
+        moved: var_moved,
         worthResuming: var_worthResuming,
         playlists: var_playlists,
         favorites: var_favorites);
@@ -26133,6 +26238,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_begins = sse_decode_bool(deserializer);
     final var_act = sse_decode_sync_act(deserializer);
     final var_text = sse_decode_opt_String(deserializer);
+    final var_record = sse_decode_opt_String(deserializer);
     final var_shows = sse_decode_opt_box_autoadd_sync_shows(deserializer);
     final var_tracks = sse_decode_i_64(deserializer);
     final var_skipped = sse_decode_i_64(deserializer);
@@ -26148,6 +26254,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         begins: var_begins,
         act: var_act,
         text: var_text,
+        record: var_record,
         shows: var_shows,
         tracks: var_tracks,
         skipped: var_skipped,
@@ -28203,6 +28310,9 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_bool(self.capped, serializer);
     sse_encode_u_32(self.pages, serializer);
     sse_encode_list_bool(self.keep, serializer);
+    sse_encode_bool(self.batchDue, serializer);
+    sse_encode_u_32(self.position, serializer);
+    sse_encode_bool(self.moved, serializer);
   }
 
   @protected
@@ -30627,6 +30737,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_list_prim_u_16_strict(self.title, serializer);
     sse_encode_opt_list_prim_u_16_strict(self.kind, serializer);
     sse_encode_opt_list_prim_u_16_strict(self.uuid, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.changedAt, serializer);
   }
 
   @protected
@@ -30656,7 +30767,11 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_u_32(self.start, serializer);
     sse_encode_u_32(self.size, serializer);
     sse_encode_opt_box_autoadd_u_32(self.waitMs, serializer);
+    sse_encode_bool(self.capped, serializer);
     sse_encode_list_bool(self.keep, serializer);
+    sse_encode_bool(self.batchDue, serializer);
+    sse_encode_u_32(self.position, serializer);
+    sse_encode_bool(self.moved, serializer);
   }
 
   @protected
@@ -31339,6 +31454,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_u_32(self.size, serializer);
     sse_encode_String(self.albumId, serializer);
     sse_encode_opt_box_autoadd_u_32(self.waitMs, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.reachedAlbums, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.reachedSongs, serializer);
     sse_encode_opt_box_autoadd_subsonic_walk_summary(self.summary, serializer);
   }
 
@@ -31370,9 +31487,12 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_bool(self.leftOut, serializer);
     sse_encode_opt_String(self.text, serializer);
     sse_encode_i_64(self.count, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.total, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.changed, serializer);
     sse_encode_i_64(self.skipped, serializer);
     sse_encode_i_64(self.unreadAlbums, serializer);
     sse_encode_bool(self.complete, serializer);
+    sse_encode_bool(self.moved, serializer);
     sse_encode_bool(self.worthResuming, serializer);
     sse_encode_opt_box_autoadd_i_64(self.playlists, serializer);
     sse_encode_opt_box_autoadd_i_64(self.favorites, serializer);
@@ -31421,6 +31541,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_bool(self.begins, serializer);
     sse_encode_sync_act(self.act, serializer);
     sse_encode_opt_String(self.text, serializer);
+    sse_encode_opt_String(self.record, serializer);
     sse_encode_opt_box_autoadd_sync_shows(self.shows, serializer);
     sse_encode_i_64(self.tracks, serializer);
     sse_encode_i_64(self.skipped, serializer);

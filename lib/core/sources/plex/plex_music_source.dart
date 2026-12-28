@@ -9,6 +9,7 @@ import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
 import '../../services/stream_quality_service.dart';
 import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'plex_api.dart';
 import 'plex_client.dart';
 import 'plex_download_source.dart';
@@ -72,12 +73,73 @@ class PlexMusicSource
   }
 
   @override
-  Future<List<Track>> fetchTracks({SyncTraffic? traffic}) async {
+  Future<List<Track>> fetchTracks() async {
     final List<PlexMetadata> items =
-        await _fetchSelectedSections(PlexMetadataType.track, traffic);
+        await _fetchSelectedSections(PlexMetadataType.track);
     return <Track>[
       for (final PlexMetadata item in items) PlexTrackMapper.toTrack(item),
     ];
+  }
+
+  /// Reads the songs of the sections picked for a sync, in batches as they
+  /// arrive. A position is a section's place among those picked, and one in
+  /// its listing.
+  Future<LibraryRead> readLibrary(LibraryReading reading) async {
+    final List<String> sections = session.selectedSectionKeys;
+    final List<int> from = <int>[
+      for (final String part in (reading.from ?? '').split(':'))
+        int.tryParse(part) ?? 0,
+    ];
+    bool anyCapped = false;
+    bool anyMoved = false;
+    for (int i = from.first; i < sections.length; i++) {
+      await _client.fetchSectionItems(
+        baseUrl: session.baseUrl,
+        token: session.token,
+        sectionKey: sections[i],
+        itemType: PlexMetadataType.track,
+        traffic: reading.traffic,
+        from: i == from.first ? from.last : 0,
+        onBatch: (List<PlexMetadata> items, int position) => reading.onBatch(
+          LibraryBatch(
+            <Track>[
+              for (final PlexMetadata item in items)
+                PlexTrackMapper.toTrack(item),
+            ],
+            position: '$i:$position',
+          ),
+        ),
+        onEnd: ({required bool capped, required bool moved}) {
+          anyCapped |= capped;
+          anyMoved |= moved;
+        },
+      );
+    }
+    return LibraryRead(capped: anyCapped, moved: anyMoved);
+  }
+
+  /// What the sections picked are like now, in the order they are read. Null
+  /// when the server doesn't say.
+  ///
+  /// It tells of songs added and removed, not of one that was edited, so it
+  /// only says whether a listing that was cut off can be gone on with.
+  Future<LibraryMark?> libraryMark(SyncTraffic traffic) async {
+    final List<String> picked = session.selectedSectionKeys;
+    if (picked.isEmpty) return null;
+    final (List<PlexDirectory> sections, _) = await traffic.send(
+      () => _client.fetchSections(
+        baseUrl: session.baseUrl,
+        token: session.token,
+      ),
+    );
+    final Map<String, int?> changedAt = <String, int?>{
+      for (final PlexDirectory section in sections)
+        section.key: section.changedAt,
+    };
+    if (picked.any((String key) => changedAt[key] == null)) return null;
+    return LibraryMark(
+      picked.map((String key) => '$key:${changedAt[key]}').join(','),
+    );
   }
 
   @override
@@ -103,9 +165,8 @@ class PlexMusicSource
   /// touching the server: "nothing chosen yet" is an empty library, not an
   /// error.
   Future<List<PlexMetadata>> _fetchSelectedSections(
-    PlexMetadataType itemType, [
-    SyncTraffic? traffic,
-  ]) async {
+    PlexMetadataType itemType,
+  ) async {
     final List<PlexMetadata> items = <PlexMetadata>[];
     for (final String sectionKey in session.selectedSectionKeys) {
       items.addAll(await _client.fetchSectionItems(
@@ -113,7 +174,6 @@ class PlexMusicSource
         token: session.token,
         sectionKey: sectionKey,
         itemType: itemType,
-        traffic: traffic,
       ));
     }
     return items;

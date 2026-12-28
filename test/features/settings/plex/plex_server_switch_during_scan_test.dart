@@ -18,17 +18,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
 import 'package:linthra/core/services/sync_traffic.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
+import 'package:linthra/core/sources/plex/plex_client.dart';
 import 'package:linthra/core/sources/plex/plex_music_source.dart';
-import 'package:linthra/data/repositories/in_memory_plex_sync_cache_store.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
-import 'package:linthra/data/repositories/plex_sync_cache_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/settings/plex/plex_settings_controller.dart';
 import 'package:linthra/features/settings/plex/plex_sync_controller.dart';
 import 'package:linthra/features/settings/plex/plex_sync_state.dart';
 
 import '../../../core/sources/plex/fake_plex_client.dart';
+import '../../../support/sync_records.dart';
 import '../source/recording_catalog.dart';
 
 const PlexSession _home = PlexSession(
@@ -68,6 +71,9 @@ class _GatedPlexClient extends FakePlexClient {
     required String sectionKey,
     required PlexMetadataType itemType,
     SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   }) async {
     if (!reached.isCompleted) reached.complete();
     await gate.future;
@@ -77,6 +83,9 @@ class _GatedPlexClient extends FakePlexClient {
       sectionKey: sectionKey,
       itemType: itemType,
       traffic: traffic,
+      from: from,
+      onBatch: onBatch,
+      onEnd: onEnd,
     );
   }
 }
@@ -84,18 +93,19 @@ class _GatedPlexClient extends FakePlexClient {
 List<Override> _overrides({
   required PlexMusicSource source,
   required MusicLibraryRepository repository,
-  required InMemoryPlexSyncCacheStore cacheStore,
+  required InMemorySyncRecordStore cacheStore,
 }) =>
     <Override>[
       plexMusicSourceProvider.overrideWithValue(source),
       musicLibraryRepositoryProvider.overrideWithValue(repository),
-      plexSyncCacheStoreProvider.overrideWithValue(cacheStore),
+      syncRecordStoreProvider(MusicProviders.plex)
+          .overrideWithValue(cacheStore),
     ];
 
 void main() {
   test(
       'a scan that finishes after a switch to another server writes nothing '
-      'and saves no signature', () async {
+      'and leaves the new server nothing to go on with', () async {
     final _GatedPlexClient client = _GatedPlexClient(
       itemsByType: const <PlexMetadataType, List<PlexMetadata>>{
         PlexMetadataType.track: <PlexMetadata>[
@@ -105,7 +115,7 @@ void main() {
       },
     );
     final RecordingCatalog repo = RecordingCatalog(existing: _existing);
-    final InMemoryPlexSyncCacheStore cache = InMemoryPlexSyncCacheStore();
+    final InMemorySyncRecordStore cache = InMemorySyncRecordStore();
     final ProviderContainer container = ProviderContainer(
       overrides: _overrides(
         source: PlexMusicSource(session: _home, client: client),
@@ -134,8 +144,7 @@ void main() {
     expect(repo.prunes, 0);
     expect(repo.wholeWrites, 0);
     expect(repo.tracks.map((Track t) => t.uri), <String>['plex:r0', 'plex:r1']);
-    expect(await cache.readSignature(_home.machineIdentifier), isNull);
-    expect(await cache.readSignature(_other.machineIdentifier), isNull);
+    expect(await cutOff(cache, _other.machineIdentifier), isFalse);
     // Dropped quietly: not "done" for a library that was never written, and
     // not an error on the new server's card.
     expect(

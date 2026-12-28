@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,10 +8,13 @@ import '../../../core/native/linthra_bridge.dart';
 import '../../../core/repositories/catalog_track_counter.dart';
 import '../../../core/repositories/music_library_repository.dart';
 import '../../../core/repositories/reconciling_catalog_writer.dart';
+import '../../../core/repositories/sync_record_store.dart';
 import '../../../core/services/sync_traffic.dart';
+import '../../../core/sources/library_reading.dart';
 import '../../../core/sources/music_provider.dart';
 import '../../../data/repositories/download_repository_provider.dart';
 import '../../../data/repositories/music_library_repository_provider.dart';
+import '../../../data/repositories/sync_record_store_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../language/app_language_controller.dart';
 import '../../library/library_controller.dart';
@@ -29,11 +31,12 @@ class SyncRun<M> {
   /// one signed in.
   final SyncTraffic traffic;
 
-  /// Every uri written: what a prune keeps, and the count of songs saved.
+  /// Every uri the fetch under way wrote: what a prune keeps, and the count of
+  /// songs saved.
   final Set<String> seen = <String>{};
 
-  /// What a fetch that comes whole brought.
-  List<Track> tracks = const <Track>[];
+  /// The same for all fetches of this sync together.
+  final Set<String> ever = <String>{};
 }
 
 /// "Sync library" for one server.
@@ -42,8 +45,11 @@ class SyncRun<M> {
 /// (native/linthra_core/src/library_sync.rs): which requests start a sync or
 /// wait behind one, what follows each step, when a sync must stop because its
 /// sign-in is over, and what the settings card shows. This carries out one
-/// step at a time (the fetch, the writes, the saved records) and answers how
-/// it went. Subclasses say how their server is read and put the card in words.
+/// step at a time (the fetch, the writes, the saved record) and answers how
+/// it went. Songs are saved as they arrive, over those already there, and what
+/// the server no longer lists goes only after a reading that saw everything: a
+/// sync cut off halfway never leaves the library shorter than it was, and the
+/// next one goes on from there where the server allows it. Subclasses say how their server is read and put the card in words.
 ///
 /// Riverpod keeps a notifier across `ref.invalidate` (a sign-out does that),
 /// so the core's desk and the queue of writes outlive the account they began
@@ -70,12 +76,15 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
   /// Who [source] is signed in as.
   SyncLive liveOf(M source);
 
-  /// Reads the library through [SyncRun.traffic], saving batches through
-  /// [saveBatch] or leaving it in [SyncRun.tracks].
-  Future<SyncAnswer> fetch(SyncRun<M> run);
+  /// What the library of [source] is like now, and what changed since the mark
+  /// [since]. Null when the server doesn't say.
+  Future<LibraryMark?> look(M source, SyncTraffic traffic, String? since);
+
+  /// Reads the library, saving it through [reading].
+  Future<SyncAnswer> fetch(SyncRun<M> run, LibraryReading reading);
 
   /// Asks the server whether it answers. Throws what it says otherwise.
-  Future<void> askServer(M source) async {}
+  Future<void> askServer(M source);
 
   /// What [error], thrown by a step, means.
   SyncFault faultOf(Object error);
@@ -90,6 +99,13 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
 
   /// The manual "Sync library" action. Never throws.
   Future<void> sync() => run(why: SyncWhy.asked);
+
+  /// Runs a sync that started for the signed-in account but never ended again:
+  /// the app was frozen or killed partway, or the server dropped out. Called on
+  /// launch and on every return to the app; nothing happens unless one is on
+  /// record for this account and the server answers. Never throws.
+  Future<void> resumeIncompleteSync() =>
+      run(why: SyncWhy.back, lane: SyncLane.resume);
 
   /// Asks the core for a sync and sees it through. Never throws.
   Future<void> run({
@@ -126,9 +142,7 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
       _show(step, error, lane);
       final SyncAct act = step.act;
       if (act == SyncAct.over) return;
-      if (act == SyncAct.resume) {
-        return run(why: SyncWhy.back, lane: SyncLane.resume);
-      }
+      if (act == SyncAct.resume) return resumeIncompleteSync();
       SyncAnswer answer;
       try {
         answer = await _carryOut(step, current);
@@ -150,9 +164,34 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
 
   Future<SyncAnswer> _carryOut(SyncStep step, SyncRun<M>? current) async {
     switch (step.act) {
+      case SyncAct.readRecord:
+        return SyncAnswer(text: await _records.read());
+      case SyncAct.saveRecord:
+        final String? record = step.text;
+        await (record == null ? _records.clear() : _records.write(record));
+      case SyncAct.look:
+        final LibraryMark? mark =
+            await look(current!.source, current.traffic, step.text);
+        return SyncAnswer(
+          text: mark?.text,
+          total: mark?.total,
+          changed: mark?.changed,
+        );
       case SyncAct.fetch:
+      case SyncAct.fetchFrom:
+      case SyncAct.fetchSince:
+        final SyncRun<M> run = current!;
+        run.seen.clear();
         try {
-          return await fetch(current!);
+          return await fetch(
+            run,
+            LibraryReading(
+              traffic: run.traffic,
+              from: step.act == SyncAct.fetchFrom ? step.text : null,
+              since: step.act == SyncAct.fetchSince ? step.text : null,
+              onBatch: (LibraryBatch batch) => _saveBatch(run, batch),
+            ),
+          );
         } on SyncCalledOff {
           return const SyncAnswer(leftOut: true);
         }
@@ -161,14 +200,6 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
           count: await (_library as CatalogTrackCounter)
               .countTracks(sourceId: provider.sourceId),
         );
-      case SyncAct.saveAll:
-        final List<Track> tracks = current!.tracks;
-        for (int i = 0; i < tracks.length; i += _batchSize) {
-          final int end = math.min(i + _batchSize, tracks.length);
-          if (!await saveBatch(current, tracks.sublist(i, end))) {
-            return const SyncAnswer(leftOut: true);
-          }
-        }
       case SyncAct.prune:
         return write(current!, () async {
           await (_library as ReconcilingCatalogWriter).removeTracksNotIn(
@@ -189,31 +220,43 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
     return const SyncAnswer();
   }
 
-  /// How many songs a fetch that came whole is written in at once: each step
-  /// on the main isolate stays small, and the library fills as it goes.
-  static const int _batchSize = 100;
-
   /// Writes [batch] over what is there, and shows the first one at once.
   /// False when the sync must stop.
-  Future<bool> saveBatch(SyncRun<M> run, List<Track> batch) async {
+  Future<bool> _saveBatch(SyncRun<M> run, LibraryBatch batch) async {
     final SyncAnswer wrote = await write(
       run,
       () => (_library as ReconcilingCatalogWriter)
-          .upsertTracks(sourceId: provider.sourceId, tracks: batch),
+          .upsertTracks(sourceId: provider.sourceId, tracks: batch.tracks),
     );
     if (wrote.leftOut) return false;
-    for (final Track track in batch) {
+    for (final Track track in batch.tracks) {
       run.seen.add(track.uri);
+      run.ever.add(track.uri);
     }
     final SyncStep step = _desk.answer(
       lane: SyncLane.batch,
       live: _live(),
-      answer: SyncAnswer(count: run.seen.length),
+      answer: SyncAnswer(
+        count: run.seen.length,
+        text: batch.position,
+        total: batch.upTo,
+      ),
     );
+    final String? record = step.record;
+    if (record != null) {
+      // In turn, like the songs it speaks of: a sign-out takes both.
+      await quietly(() => write(run, () => _records.write(record)));
+    }
     _show(step, null, SyncLane.batch);
     if (step.act == SyncAct.showLibrary) await refreshLibrary();
     return step.act != SyncAct.stop;
   }
+
+  /// Forgets what the last sync left, which described songs that are gone.
+  /// Best-effort: what it says is checked against the songs the library holds.
+  Future<void> forgetRecord() => quietly(() => inTurn(_records.clear));
+
+  SyncRecordStore get _records => ref.read(syncRecordStoreProvider(provider));
 
   /// [write], in turn, unless [run]'s sign-in is over by then.
   Future<SyncAnswer> write(SyncRun<M> run, Future<void> Function() write) =>
@@ -251,6 +294,13 @@ abstract class RemoteSyncController<S, M extends Object> extends Notifier<S> {
 
   MusicLibraryRepository get _library =>
       ref.read(musicLibraryRepositoryProvider);
+
+  /// Why a sync failed, and what of it was saved.
+  String withSaved(String message, SyncStep step) => step.tracks == 0
+      ? message
+      : step.retried
+          ? l10n.ctrlSubsonicSavedRetry(message, step.tracks)
+          : l10n.ctrlSubsonicSavedKept(message, step.tracks);
 
   Future<void> refreshLibrary() =>
       ref.read(libraryControllerProvider.notifier).refresh();

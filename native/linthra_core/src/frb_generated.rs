@@ -55,7 +55,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -577589259;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1265780483;
 
 // Section: executor
 
@@ -5400,6 +5400,7 @@ fn wire__crate__api__jellyfin__JellyfinListing_new_impl(
             let api_attempts = <u32>::sse_decode(&mut deserializer);
             let api_answered_attempts = <u32>::sse_decode(&mut deserializer);
             let api_backoff_ms = <u32>::sse_decode(&mut deserializer);
+            let api_from = <u32>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Result::<_, ()>::Ok(crate::api::jellyfin::JellyfinListing::new(
@@ -5408,6 +5409,7 @@ fn wire__crate__api__jellyfin__JellyfinListing_new_impl(
                     api_attempts,
                     api_answered_attempts,
                     api_backoff_ms,
+                    api_from,
                 ))?;
                 Ok(output_ok)
             })())
@@ -12355,6 +12357,7 @@ fn wire__crate__api__plex__PlexListing_new_impl(
             let api_attempts = <u32>::sse_decode(&mut deserializer);
             let api_answered_attempts = <u32>::sse_decode(&mut deserializer);
             let api_backoff_ms = <u32>::sse_decode(&mut deserializer);
+            let api_from = <u32>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Result::<_, ()>::Ok(crate::api::plex::PlexListing::new(
@@ -12363,6 +12366,7 @@ fn wire__crate__api__plex__PlexListing_new_impl(
                     api_attempts,
                     api_answered_attempts,
                     api_backoff_ms,
+                    api_from,
                 ))?;
                 Ok(output_ok)
             })())
@@ -14013,6 +14017,7 @@ fn wire__crate__api__subsonic__SubsonicWalk_new_impl(
             let api_batch_size = <u32>::sse_decode(&mut deserializer);
             let api_retry_ms = <Vec<u32>>::sse_decode(&mut deserializer);
             let api_unanswered_retries = <u32>::sse_decode(&mut deserializer);
+            let api_after_albums = <u32>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Result::<_, ()>::Ok(crate::api::subsonic::SubsonicWalk::new(
@@ -14021,6 +14026,7 @@ fn wire__crate__api__subsonic__SubsonicWalk_new_impl(
                     api_batch_size,
                     api_retry_ms,
                     api_unanswered_retries,
+                    api_after_albums,
                 ))?;
                 Ok(output_ok)
             })())
@@ -20063,6 +20069,40 @@ fn wire__crate__api__subsonic__subsonic_url_impl(
         },
     )
 }
+fn wire__crate__api__library_sync__sync_was_cut_off_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "sync_was_cut_off",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_record = <String>::sse_decode(&mut deserializer);
+            let api_account = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::library_sync::sync_was_cut_off(
+                    api_record,
+                    api_account,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__play_reports__timeline_play_fresh_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -22149,6 +22189,9 @@ impl SseDecode for crate::api::jellyfin::JellyfinListingStep {
         let mut var_capped = <bool>::sse_decode(deserializer);
         let mut var_pages = <u32>::sse_decode(deserializer);
         let mut var_keep = <Vec<bool>>::sse_decode(deserializer);
+        let mut var_batchDue = <bool>::sse_decode(deserializer);
+        let mut var_position = <u32>::sse_decode(deserializer);
+        let mut var_moved = <bool>::sse_decode(deserializer);
         return crate::api::jellyfin::JellyfinListingStep {
             action: var_action,
             start: var_start,
@@ -22160,6 +22203,9 @@ impl SseDecode for crate::api::jellyfin::JellyfinListingStep {
             capped: var_capped,
             pages: var_pages,
             keep: var_keep,
+            batch_due: var_batchDue,
+            position: var_position,
+            moved: var_moved,
         };
     }
 }
@@ -25640,11 +25686,13 @@ impl SseDecode for crate::api::plex::PlexDirectoryRead {
         let mut var_title = <Vec<u16>>::sse_decode(deserializer);
         let mut var_kind = <Option<Vec<u16>>>::sse_decode(deserializer);
         let mut var_uuid = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_changedAt = <Option<i64>>::sse_decode(deserializer);
         return crate::api::plex::PlexDirectoryRead {
             key: var_key,
             title: var_title,
             kind: var_kind,
             uuid: var_uuid,
+            changed_at: var_changedAt,
         };
     }
 }
@@ -25690,13 +25738,21 @@ impl SseDecode for crate::api::plex::PlexListingStep {
         let mut var_start = <u32>::sse_decode(deserializer);
         let mut var_size = <u32>::sse_decode(deserializer);
         let mut var_waitMs = <Option<u32>>::sse_decode(deserializer);
+        let mut var_capped = <bool>::sse_decode(deserializer);
         let mut var_keep = <Vec<bool>>::sse_decode(deserializer);
+        let mut var_batchDue = <bool>::sse_decode(deserializer);
+        let mut var_position = <u32>::sse_decode(deserializer);
+        let mut var_moved = <bool>::sse_decode(deserializer);
         return crate::api::plex::PlexListingStep {
             action: var_action,
             start: var_start,
             size: var_size,
             wait_ms: var_waitMs,
+            capped: var_capped,
             keep: var_keep,
+            batch_due: var_batchDue,
+            position: var_position,
+            moved: var_moved,
         };
     }
 }
@@ -26832,8 +26888,9 @@ impl SseDecode for crate::api::subsonic::SubsonicRead {
             8 => crate::api::subsonic::SubsonicRead::StructuredLyrics,
             9 => crate::api::subsonic::SubsonicRead::LegacyLyrics,
             10 => crate::api::subsonic::SubsonicRead::MusicFolders,
-            11 => crate::api::subsonic::SubsonicRead::Indexes,
-            12 => crate::api::subsonic::SubsonicRead::Directory,
+            11 => crate::api::subsonic::SubsonicRead::ScanStatus,
+            12 => crate::api::subsonic::SubsonicRead::Indexes,
+            13 => crate::api::subsonic::SubsonicRead::Directory,
             _ => unreachable!("Invalid variant for SubsonicRead: {}", inner),
         };
     }
@@ -26947,6 +27004,8 @@ impl SseDecode for crate::api::subsonic::SubsonicWalkStep {
         let mut var_size = <u32>::sse_decode(deserializer);
         let mut var_albumId = <String>::sse_decode(deserializer);
         let mut var_waitMs = <Option<u32>>::sse_decode(deserializer);
+        let mut var_reachedAlbums = <Option<u32>>::sse_decode(deserializer);
+        let mut var_reachedSongs = <Option<u32>>::sse_decode(deserializer);
         let mut var_summary =
             <Option<crate::api::subsonic::SubsonicWalkSummary>>::sse_decode(deserializer);
         return crate::api::subsonic::SubsonicWalkStep {
@@ -26955,6 +27014,8 @@ impl SseDecode for crate::api::subsonic::SubsonicWalkStep {
             size: var_size,
             album_id: var_albumId,
             wait_ms: var_waitMs,
+            reached_albums: var_reachedAlbums,
+            reached_songs: var_reachedSongs,
             summary: var_summary,
         };
     }
@@ -26993,24 +27054,22 @@ impl SseDecode for crate::api::library_sync::SyncAct {
         return match inner {
             0 => crate::api::library_sync::SyncAct::Over,
             1 => crate::api::library_sync::SyncAct::Adopt,
-            2 => crate::api::library_sync::SyncAct::MarkPending,
-            3 => crate::api::library_sync::SyncAct::ClearPending,
-            4 => crate::api::library_sync::SyncAct::ReadPending,
-            5 => crate::api::library_sync::SyncAct::ReadSignature,
-            6 => crate::api::library_sync::SyncAct::SaveSignature,
-            7 => crate::api::library_sync::SyncAct::Fetch,
+            2 => crate::api::library_sync::SyncAct::ReadRecord,
+            3 => crate::api::library_sync::SyncAct::SaveRecord,
+            4 => crate::api::library_sync::SyncAct::Look,
+            5 => crate::api::library_sync::SyncAct::Fetch,
+            6 => crate::api::library_sync::SyncAct::FetchFrom,
+            7 => crate::api::library_sync::SyncAct::FetchSince,
             8 => crate::api::library_sync::SyncAct::Count,
-            9 => crate::api::library_sync::SyncAct::SaveAll,
-            10 => crate::api::library_sync::SyncAct::Replace,
-            11 => crate::api::library_sync::SyncAct::Prune,
-            12 => crate::api::library_sync::SyncAct::ShowLibrary,
-            13 => crate::api::library_sync::SyncAct::LoadExtras,
-            14 => crate::api::library_sync::SyncAct::RecordAccount,
-            15 => crate::api::library_sync::SyncAct::AskServer,
-            16 => crate::api::library_sync::SyncAct::Run,
-            17 => crate::api::library_sync::SyncAct::Resume,
-            18 => crate::api::library_sync::SyncAct::GoOn,
-            19 => crate::api::library_sync::SyncAct::Stop,
+            9 => crate::api::library_sync::SyncAct::Prune,
+            10 => crate::api::library_sync::SyncAct::ShowLibrary,
+            11 => crate::api::library_sync::SyncAct::LoadExtras,
+            12 => crate::api::library_sync::SyncAct::RecordAccount,
+            13 => crate::api::library_sync::SyncAct::AskServer,
+            14 => crate::api::library_sync::SyncAct::Run,
+            15 => crate::api::library_sync::SyncAct::Resume,
+            16 => crate::api::library_sync::SyncAct::GoOn,
+            17 => crate::api::library_sync::SyncAct::Stop,
             _ => unreachable!("Invalid variant for SyncAct: {}", inner),
         };
     }
@@ -27023,9 +27082,12 @@ impl SseDecode for crate::api::library_sync::SyncAnswer {
         let mut var_leftOut = <bool>::sse_decode(deserializer);
         let mut var_text = <Option<String>>::sse_decode(deserializer);
         let mut var_count = <i64>::sse_decode(deserializer);
+        let mut var_total = <Option<i64>>::sse_decode(deserializer);
+        let mut var_changed = <Option<i64>>::sse_decode(deserializer);
         let mut var_skipped = <i64>::sse_decode(deserializer);
         let mut var_unreadAlbums = <i64>::sse_decode(deserializer);
         let mut var_complete = <bool>::sse_decode(deserializer);
+        let mut var_moved = <bool>::sse_decode(deserializer);
         let mut var_worthResuming = <bool>::sse_decode(deserializer);
         let mut var_playlists = <Option<i64>>::sse_decode(deserializer);
         let mut var_favorites = <Option<i64>>::sse_decode(deserializer);
@@ -27034,9 +27096,12 @@ impl SseDecode for crate::api::library_sync::SyncAnswer {
             left_out: var_leftOut,
             text: var_text,
             count: var_count,
+            total: var_total,
+            changed: var_changed,
             skipped: var_skipped,
             unread_albums: var_unreadAlbums,
             complete: var_complete,
+            moved: var_moved,
             worth_resuming: var_worthResuming,
             playlists: var_playlists,
             favorites: var_favorites,
@@ -27121,10 +27186,8 @@ impl SseDecode for crate::api::library_sync::SyncShows {
             0 => crate::api::library_sync::SyncShows::Idle,
             1 => crate::api::library_sync::SyncShows::ConnectFirst,
             2 => crate::api::library_sync::SyncShows::Reading,
-            3 => crate::api::library_sync::SyncShows::Saving,
-            4 => crate::api::library_sync::SyncShows::Synced,
-            5 => crate::api::library_sync::SyncShows::UpToDate,
-            6 => crate::api::library_sync::SyncShows::Failed,
+            3 => crate::api::library_sync::SyncShows::Synced,
+            4 => crate::api::library_sync::SyncShows::Failed,
             _ => unreachable!("Invalid variant for SyncShows: {}", inner),
         };
     }
@@ -27136,6 +27199,7 @@ impl SseDecode for crate::api::library_sync::SyncStep {
         let mut var_begins = <bool>::sse_decode(deserializer);
         let mut var_act = <crate::api::library_sync::SyncAct>::sse_decode(deserializer);
         let mut var_text = <Option<String>>::sse_decode(deserializer);
+        let mut var_record = <Option<String>>::sse_decode(deserializer);
         let mut var_shows = <Option<crate::api::library_sync::SyncShows>>::sse_decode(deserializer);
         let mut var_tracks = <i64>::sse_decode(deserializer);
         let mut var_skipped = <i64>::sse_decode(deserializer);
@@ -27151,6 +27215,7 @@ impl SseDecode for crate::api::library_sync::SyncStep {
             begins: var_begins,
             act: var_act,
             text: var_text,
+            record: var_record,
             shows: var_shows,
             tracks: var_tracks,
             skipped: var_skipped,
@@ -27442,8 +27507,8 @@ fn pde_ffi_dispatcher_primary_impl(
         ),
         442 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
         443 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
-        450 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
-        451 => {
+        451 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
+        452 => {
             wire__crate__api__caches__write_artwork_cover_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -28594,12 +28659,13 @@ fn pde_ffi_dispatcher_sync_impl(
         441 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
         444 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
         445 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
-        446 => {
+        446 => wire__crate__api__library_sync__sync_was_cut_off_impl(ptr, rust_vec_len, data_len),
+        447 => {
             wire__crate__api__play_reports__timeline_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        447 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
-        448 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
-        449 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        448 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
+        449 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
+        450 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -30662,6 +30728,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::jellyfin::JellyfinListingStep
             self.capped.into_into_dart().into_dart(),
             self.pages.into_into_dart().into_dart(),
             self.keep.into_into_dart().into_dart(),
+            self.batch_due.into_into_dart().into_dart(),
+            self.position.into_into_dart().into_dart(),
+            self.moved.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -32821,6 +32890,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::plex::PlexDirectoryRead {
             self.title.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
             self.uuid.into_into_dart().into_dart(),
+            self.changed_at.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -32892,7 +32962,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::plex::PlexListingStep {
             self.start.into_into_dart().into_dart(),
             self.size.into_into_dart().into_dart(),
             self.wait_ms.into_into_dart().into_dart(),
+            self.capped.into_into_dart().into_dart(),
             self.keep.into_into_dart().into_dart(),
+            self.batch_due.into_into_dart().into_dart(),
+            self.position.into_into_dart().into_dart(),
+            self.moved.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -34499,8 +34573,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::subsonic::SubsonicRead {
             Self::StructuredLyrics => 8.into_dart(),
             Self::LegacyLyrics => 9.into_dart(),
             Self::MusicFolders => 10.into_dart(),
-            Self::Indexes => 11.into_dart(),
-            Self::Directory => 12.into_dart(),
+            Self::ScanStatus => 11.into_dart(),
+            Self::Indexes => 12.into_dart(),
+            Self::Directory => 13.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -34636,6 +34711,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::subsonic::SubsonicWalkStep {
             self.size.into_into_dart().into_dart(),
             self.album_id.into_into_dart().into_dart(),
             self.wait_ms.into_into_dart().into_dart(),
+            self.reached_albums.into_into_dart().into_dart(),
+            self.reached_songs.into_into_dart().into_dart(),
             self.summary.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -34686,24 +34763,22 @@ impl flutter_rust_bridge::IntoDart for crate::api::library_sync::SyncAct {
         match self {
             Self::Over => 0.into_dart(),
             Self::Adopt => 1.into_dart(),
-            Self::MarkPending => 2.into_dart(),
-            Self::ClearPending => 3.into_dart(),
-            Self::ReadPending => 4.into_dart(),
-            Self::ReadSignature => 5.into_dart(),
-            Self::SaveSignature => 6.into_dart(),
-            Self::Fetch => 7.into_dart(),
+            Self::ReadRecord => 2.into_dart(),
+            Self::SaveRecord => 3.into_dart(),
+            Self::Look => 4.into_dart(),
+            Self::Fetch => 5.into_dart(),
+            Self::FetchFrom => 6.into_dart(),
+            Self::FetchSince => 7.into_dart(),
             Self::Count => 8.into_dart(),
-            Self::SaveAll => 9.into_dart(),
-            Self::Replace => 10.into_dart(),
-            Self::Prune => 11.into_dart(),
-            Self::ShowLibrary => 12.into_dart(),
-            Self::LoadExtras => 13.into_dart(),
-            Self::RecordAccount => 14.into_dart(),
-            Self::AskServer => 15.into_dart(),
-            Self::Run => 16.into_dart(),
-            Self::Resume => 17.into_dart(),
-            Self::GoOn => 18.into_dart(),
-            Self::Stop => 19.into_dart(),
+            Self::Prune => 9.into_dart(),
+            Self::ShowLibrary => 10.into_dart(),
+            Self::LoadExtras => 11.into_dart(),
+            Self::RecordAccount => 12.into_dart(),
+            Self::AskServer => 13.into_dart(),
+            Self::Run => 14.into_dart(),
+            Self::Resume => 15.into_dart(),
+            Self::GoOn => 16.into_dart(),
+            Self::Stop => 17.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -34727,9 +34802,12 @@ impl flutter_rust_bridge::IntoDart for crate::api::library_sync::SyncAnswer {
             self.left_out.into_into_dart().into_dart(),
             self.text.into_into_dart().into_dart(),
             self.count.into_into_dart().into_dart(),
+            self.total.into_into_dart().into_dart(),
+            self.changed.into_into_dart().into_dart(),
             self.skipped.into_into_dart().into_dart(),
             self.unread_albums.into_into_dart().into_dart(),
             self.complete.into_into_dart().into_dart(),
+            self.moved.into_into_dart().into_dart(),
             self.worth_resuming.into_into_dart().into_dart(),
             self.playlists.into_into_dart().into_dart(),
             self.favorites.into_into_dart().into_dart(),
@@ -34869,10 +34947,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::library_sync::SyncShows {
             Self::Idle => 0.into_dart(),
             Self::ConnectFirst => 1.into_dart(),
             Self::Reading => 2.into_dart(),
-            Self::Saving => 3.into_dart(),
-            Self::Synced => 4.into_dart(),
-            Self::UpToDate => 5.into_dart(),
-            Self::Failed => 6.into_dart(),
+            Self::Synced => 3.into_dart(),
+            Self::Failed => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -34895,6 +34971,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::library_sync::SyncStep {
             self.begins.into_into_dart().into_dart(),
             self.act.into_into_dart().into_dart(),
             self.text.into_into_dart().into_dart(),
+            self.record.into_into_dart().into_dart(),
             self.shows.into_into_dart().into_dart(),
             self.tracks.into_into_dart().into_dart(),
             self.skipped.into_into_dart().into_dart(),
@@ -36519,6 +36596,9 @@ impl SseEncode for crate::api::jellyfin::JellyfinListingStep {
         <bool>::sse_encode(self.capped, serializer);
         <u32>::sse_encode(self.pages, serializer);
         <Vec<bool>>::sse_encode(self.keep, serializer);
+        <bool>::sse_encode(self.batch_due, serializer);
+        <u32>::sse_encode(self.position, serializer);
+        <bool>::sse_encode(self.moved, serializer);
     }
 }
 
@@ -39285,6 +39365,7 @@ impl SseEncode for crate::api::plex::PlexDirectoryRead {
         <Vec<u16>>::sse_encode(self.title, serializer);
         <Option<Vec<u16>>>::sse_encode(self.kind, serializer);
         <Option<Vec<u16>>>::sse_encode(self.uuid, serializer);
+        <Option<i64>>::sse_encode(self.changed_at, serializer);
     }
 }
 
@@ -39325,7 +39406,11 @@ impl SseEncode for crate::api::plex::PlexListingStep {
         <u32>::sse_encode(self.start, serializer);
         <u32>::sse_encode(self.size, serializer);
         <Option<u32>>::sse_encode(self.wait_ms, serializer);
+        <bool>::sse_encode(self.capped, serializer);
         <Vec<bool>>::sse_encode(self.keep, serializer);
+        <bool>::sse_encode(self.batch_due, serializer);
+        <u32>::sse_encode(self.position, serializer);
+        <bool>::sse_encode(self.moved, serializer);
     }
 }
 
@@ -40200,8 +40285,9 @@ impl SseEncode for crate::api::subsonic::SubsonicRead {
                 crate::api::subsonic::SubsonicRead::StructuredLyrics => 8,
                 crate::api::subsonic::SubsonicRead::LegacyLyrics => 9,
                 crate::api::subsonic::SubsonicRead::MusicFolders => 10,
-                crate::api::subsonic::SubsonicRead::Indexes => 11,
-                crate::api::subsonic::SubsonicRead::Directory => 12,
+                crate::api::subsonic::SubsonicRead::ScanStatus => 11,
+                crate::api::subsonic::SubsonicRead::Indexes => 12,
+                crate::api::subsonic::SubsonicRead::Directory => 13,
                 _ => {
                     unimplemented!("");
                 }
@@ -40286,6 +40372,8 @@ impl SseEncode for crate::api::subsonic::SubsonicWalkStep {
         <u32>::sse_encode(self.size, serializer);
         <String>::sse_encode(self.album_id, serializer);
         <Option<u32>>::sse_encode(self.wait_ms, serializer);
+        <Option<u32>>::sse_encode(self.reached_albums, serializer);
+        <Option<u32>>::sse_encode(self.reached_songs, serializer);
         <Option<crate::api::subsonic::SubsonicWalkSummary>>::sse_encode(self.summary, serializer);
     }
 }
@@ -40312,24 +40400,22 @@ impl SseEncode for crate::api::library_sync::SyncAct {
             match self {
                 crate::api::library_sync::SyncAct::Over => 0,
                 crate::api::library_sync::SyncAct::Adopt => 1,
-                crate::api::library_sync::SyncAct::MarkPending => 2,
-                crate::api::library_sync::SyncAct::ClearPending => 3,
-                crate::api::library_sync::SyncAct::ReadPending => 4,
-                crate::api::library_sync::SyncAct::ReadSignature => 5,
-                crate::api::library_sync::SyncAct::SaveSignature => 6,
-                crate::api::library_sync::SyncAct::Fetch => 7,
+                crate::api::library_sync::SyncAct::ReadRecord => 2,
+                crate::api::library_sync::SyncAct::SaveRecord => 3,
+                crate::api::library_sync::SyncAct::Look => 4,
+                crate::api::library_sync::SyncAct::Fetch => 5,
+                crate::api::library_sync::SyncAct::FetchFrom => 6,
+                crate::api::library_sync::SyncAct::FetchSince => 7,
                 crate::api::library_sync::SyncAct::Count => 8,
-                crate::api::library_sync::SyncAct::SaveAll => 9,
-                crate::api::library_sync::SyncAct::Replace => 10,
-                crate::api::library_sync::SyncAct::Prune => 11,
-                crate::api::library_sync::SyncAct::ShowLibrary => 12,
-                crate::api::library_sync::SyncAct::LoadExtras => 13,
-                crate::api::library_sync::SyncAct::RecordAccount => 14,
-                crate::api::library_sync::SyncAct::AskServer => 15,
-                crate::api::library_sync::SyncAct::Run => 16,
-                crate::api::library_sync::SyncAct::Resume => 17,
-                crate::api::library_sync::SyncAct::GoOn => 18,
-                crate::api::library_sync::SyncAct::Stop => 19,
+                crate::api::library_sync::SyncAct::Prune => 9,
+                crate::api::library_sync::SyncAct::ShowLibrary => 10,
+                crate::api::library_sync::SyncAct::LoadExtras => 11,
+                crate::api::library_sync::SyncAct::RecordAccount => 12,
+                crate::api::library_sync::SyncAct::AskServer => 13,
+                crate::api::library_sync::SyncAct::Run => 14,
+                crate::api::library_sync::SyncAct::Resume => 15,
+                crate::api::library_sync::SyncAct::GoOn => 16,
+                crate::api::library_sync::SyncAct::Stop => 17,
                 _ => {
                     unimplemented!("");
                 }
@@ -40346,9 +40432,12 @@ impl SseEncode for crate::api::library_sync::SyncAnswer {
         <bool>::sse_encode(self.left_out, serializer);
         <Option<String>>::sse_encode(self.text, serializer);
         <i64>::sse_encode(self.count, serializer);
+        <Option<i64>>::sse_encode(self.total, serializer);
+        <Option<i64>>::sse_encode(self.changed, serializer);
         <i64>::sse_encode(self.skipped, serializer);
         <i64>::sse_encode(self.unread_albums, serializer);
         <bool>::sse_encode(self.complete, serializer);
+        <bool>::sse_encode(self.moved, serializer);
         <bool>::sse_encode(self.worth_resuming, serializer);
         <Option<i64>>::sse_encode(self.playlists, serializer);
         <Option<i64>>::sse_encode(self.favorites, serializer);
@@ -40444,10 +40533,8 @@ impl SseEncode for crate::api::library_sync::SyncShows {
                 crate::api::library_sync::SyncShows::Idle => 0,
                 crate::api::library_sync::SyncShows::ConnectFirst => 1,
                 crate::api::library_sync::SyncShows::Reading => 2,
-                crate::api::library_sync::SyncShows::Saving => 3,
-                crate::api::library_sync::SyncShows::Synced => 4,
-                crate::api::library_sync::SyncShows::UpToDate => 5,
-                crate::api::library_sync::SyncShows::Failed => 6,
+                crate::api::library_sync::SyncShows::Synced => 3,
+                crate::api::library_sync::SyncShows::Failed => 4,
                 _ => {
                     unimplemented!("");
                 }
@@ -40463,6 +40550,7 @@ impl SseEncode for crate::api::library_sync::SyncStep {
         <bool>::sse_encode(self.begins, serializer);
         <crate::api::library_sync::SyncAct>::sse_encode(self.act, serializer);
         <Option<String>>::sse_encode(self.text, serializer);
+        <Option<String>>::sse_encode(self.record, serializer);
         <Option<crate::api::library_sync::SyncShows>>::sse_encode(self.shows, serializer);
         <i64>::sse_encode(self.tracks, serializer);
         <i64>::sse_encode(self.skipped, serializer);

@@ -27,6 +27,7 @@ pub struct PlexDirectoryRead {
     pub title: Vec<u16>,
     pub kind: Option<Vec<u16>>,
     pub uuid: Option<Vec<u16>>,
+    pub changed_at: Option<i64>,
 }
 
 pub struct PlexPartRead {
@@ -95,6 +96,7 @@ fn container(body: &[u8]) -> Option<PlexContainerRead> {
                 title: utf16(&d.title),
                 kind: opt16(d.kind),
                 uuid: opt16(d.uuid),
+                changed_at: d.changed_at,
             })
             .collect(),
         metadata: c
@@ -368,8 +370,17 @@ pub struct PlexListingStep {
     pub start: u32,
     pub size: u32,
     pub wait_ms: Option<u32>,
+    /// Done at the cap: there may be more.
+    pub capped: bool,
     /// For a page read: which of its items to keep.
     pub keep: Vec<bool>,
+    /// The same: whether what was read is to be handed over now, and where
+    /// a later listing would go on from after that.
+    pub batch_due: bool,
+    pub position: u32,
+    /// The same, once it is over: items moved meanwhile, so some may never
+    /// have come.
+    pub moved: bool,
 }
 
 /// A section listing in progress, paged and retried as Jellyfin's is
@@ -385,14 +396,18 @@ impl PlexListing {
         attempts: u32,
         answered_attempts: u32,
         backoff_ms: u32,
+        from: u32,
     ) -> Self {
-        PlexListing(Pages::new(Limits {
-            page_size,
-            max_pages,
-            attempts,
-            answered_attempts,
-            backoff_ms,
-        }))
+        PlexListing(Pages::new(
+            Limits {
+                page_size,
+                max_pages,
+                attempts,
+                answered_attempts,
+                backoff_ms,
+            },
+            u64::from(from),
+        ))
     }
 
     #[frb(sync)]
@@ -426,17 +441,29 @@ impl PlexListing {
             || pages.read(received, total, &ids, took_ms),
             || (Vec::new(), Next::Short),
         );
-        match next {
+        let batch_due = pages.batch_due();
+        let position = u32::try_from(pages.position()).unwrap_or(u32::MAX);
+        let moved = pages.moved();
+        let step = match next {
             Next::Fetch(_) => self.next(keep),
             Next::Done => ended(PlexListingAction::Done, keep),
             Next::Short => ended(PlexListingAction::Short, keep),
+        };
+        PlexListingStep {
+            batch_due,
+            position,
+            moved,
+            ..step
         }
     }
 
     fn next(&mut self, keep: Vec<bool>) -> PlexListingStep {
         match self.0.ask() {
             Some(page) => fetch(page, keep),
-            None => ended(PlexListingAction::Done, keep),
+            None => PlexListingStep {
+                capped: true,
+                ..ended(PlexListingAction::Done, keep)
+            },
         }
     }
 }
@@ -447,7 +474,11 @@ fn fetch(page: Page, keep: Vec<bool>) -> PlexListingStep {
         start: u32::try_from(page.start).unwrap_or(u32::MAX),
         size: page.limit,
         wait_ms: page.wait_ms,
+        capped: false,
         keep,
+        batch_due: false,
+        position: 0,
+        moved: false,
     }
 }
 
@@ -457,7 +488,11 @@ fn ended(action: PlexListingAction, keep: Vec<bool>) -> PlexListingStep {
         start: 0,
         size: 0,
         wait_ms: None,
+        capped: false,
         keep,
+        batch_due: false,
+        position: 0,
+        moved: false,
     }
 }
 
@@ -814,7 +849,7 @@ mod tests {
 
     #[test]
     fn a_listing_stops_at_its_page_cap() {
-        let mut listing = PlexListing::new(1, 2, 1, 1, 0);
+        let mut listing = PlexListing::new(1, 2, 1, 1, 0, 0);
         let mut fetches = 0;
         let mut step = listing.start();
         while matches!(step.action, PlexListingAction::Fetch) {

@@ -10,14 +10,20 @@
 //! * A page with nothing in it while the server's total says there are more
 //!   is a listing cut short: returned, the part read would replace the whole
 //!   catalog.
+//! * A listing is sorted by what its items say, so a server that is reading
+//!   their files meanwhile moves them about: some come twice, and as many
+//!   never. A listing that ends that way says so ([Pages::moved]).
 //! * How long a page is follows how long the server takes for one, and a page
 //!   that failed in passing is asked for again, shorter, after a wait
 //!   ([crate::sync_pace]).
+//! * What was read is handed over now and then, so it is saved, and on screen,
+//!   long before the end, and a listing that was cut off can go on from
+//!   there.
 //! * A cap stops a server that ignores paging from looping forever.
 
 use std::collections::HashSet;
 
-use crate::sync_pace::{PageSize, Patience};
+use crate::sync_pace::{PageSize, Patience, BATCH_EVERY_MS, BATCH_ITEMS};
 
 /// What follows a page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,7 +38,10 @@ pub enum Next {
 /// Where a listing is.
 #[derive(Debug, Clone, Default)]
 struct Pager {
+    from: u64,
     start: u64,
+    /// The entries that had no usable item in them.
+    unusable: u64,
     previous_total: Option<i64>,
     listed: HashSet<String>,
 }
@@ -60,6 +69,7 @@ impl Pager {
             return (keep, self.empty(total));
         }
         let page_start = self.start;
+        self.unusable += received.saturating_sub(ids.len() as u64);
         self.start = self.start.saturating_add(received);
         if let (Some(previous), Some(now)) = (self.previous_total, total) {
             if now < previous {
@@ -80,6 +90,14 @@ impl Pager {
                 Next::Fetch(self.start)
             },
         )
+    }
+
+    /// Whether the server has more items than were listed, though every place
+    /// was read.
+    fn moved(&self) -> bool {
+        let listed = self.from + self.listed.len() as u64 + self.unusable;
+        let total = self.previous_total.and_then(|t| u64::try_from(t).ok());
+        total.is_some_and(|total| listed < total)
     }
 
     /// An empty page: the end, unless it came after part of a listing the
@@ -133,12 +151,20 @@ pub struct Pages {
     most_items: u64,
     asked: Page,
     count: u32,
+    /// The items read since the last batch, and how long that took.
+    waiting: u64,
+    waited_ms: u64,
 }
 
 impl Pages {
-    pub fn new(limits: Limits) -> Self {
+    /// A listing from its beginning, or on from `start`.
+    pub fn new(limits: Limits, start: u64) -> Self {
         Pages {
-            pager: Pager::default(),
+            pager: Pager {
+                from: start,
+                start,
+                ..Pager::default()
+            },
             size: PageSize::new(FIRST_PAGE, limits.page_size),
             patience: Patience::doubling(
                 limits.backoff_ms,
@@ -153,7 +179,32 @@ impl Pages {
                 wait_ms: None,
             },
             count: 0,
+            waiting: 0,
+            waited_ms: 0,
         }
+    }
+
+    /// Where the listing goes on from: everything before it was read.
+    pub fn position(&self) -> u64 {
+        self.pager.start
+    }
+
+    /// For a listing that is over: whether items moved while it was read, so
+    /// that some may never have come.
+    pub fn moved(&self) -> bool {
+        self.pager.moved()
+    }
+
+    /// Whether the items read since the last batch are to be handed over now.
+    /// Whatever is left when the listing ends, however it ends, is too.
+    pub fn batch_due(&mut self) -> bool {
+        let due =
+            self.waiting >= BATCH_ITEMS || self.waiting > 0 && self.waited_ms >= BATCH_EVERY_MS;
+        if due {
+            self.waiting = 0;
+            self.waited_ms = 0;
+        }
+        due
     }
 
     /// How many pages were asked for, retries aside.
@@ -183,6 +234,7 @@ impl Pages {
         self.size.lost();
         let retry = self.asked.attempt.saturating_sub(1) as usize;
         let wait = self.patience.wait(retry)?;
+        self.waited_ms += u64::from(wait);
         self.asked = Page {
             limit: self.size.now().min(self.asked.limit),
             attempt: self.asked.attempt + 1,
@@ -203,7 +255,10 @@ impl Pages {
     ) -> (Vec<bool>, Next) {
         self.patience.answered();
         self.size.read(took_ms);
-        self.pager.page(self.asked.limit, received, total, ids)
+        let (keep, next) = self.pager.page(self.asked.limit, received, total, ids);
+        self.waiting += keep.iter().filter(|kept| **kept).count() as u64;
+        self.waited_ms += u64::from(took_ms);
+        (keep, next)
     }
 }
 
@@ -229,7 +284,7 @@ mod tests {
         with_total: bool,
         down: impl Fn(u64) -> bool,
     ) -> Option<(Vec<usize>, u32, u64)> {
-        let mut pages = Pages::new(LIMITS);
+        let mut pages = Pages::new(LIMITS, 0);
         let (mut kept, mut lost, mut now) = (Vec::new(), 0, 0u64);
         let mut page = pages.ask()?;
         loop {
@@ -283,7 +338,7 @@ mod tests {
 
     #[test]
     fn one_that_never_answers_is_given_up_on_within_seconds() {
-        let mut pages = Pages::new(LIMITS);
+        let mut pages = Pages::new(LIMITS, 0);
         pages.ask();
         assert_eq!(pages.lost().map(|p| p.wait_ms), Some(Some(1_000)));
         assert_eq!(pages.lost().map(|p| p.wait_ms), Some(Some(2_000)));
@@ -295,14 +350,39 @@ mod tests {
         assert_eq!(list_over(50_000, 1.0, true, |now| now > 2_000), None);
     }
 
+    /// The server renames item 1 between two pages, and it now sorts last.
+    #[test]
+    fn a_listing_whose_items_moved_says_so() {
+        let ids = |ns: &[u32]| ns.iter().map(u32::to_string).collect::<Vec<_>>();
+        for (from, first, second, moved) in [
+            (0, vec![0, 1, 2], vec![4, 5, 1], true),
+            (0, vec![0, 1, 2], vec![3, 4, 5], false),
+            (10, vec![0, 1, 2], vec![4, 5, 1], true),
+            (10, vec![0, 1, 2], vec![3, 4, 5], false),
+            // One entry can't be used: it isn't missing.
+            (0, vec![0, 1, 2], vec![3, 4], false),
+        ] {
+            let mut pages = Pages::new(LIMITS, from);
+            let total = Some(from as i64 + 6);
+            pages.ask();
+            pages.read(3, total, &ids(&first), 100);
+            pages.ask();
+            let (_, next) = pages.read(3, total, &ids(&second), 100);
+            assert_eq!((next, pages.moved()), (Next::Done, moved), "{second:?}");
+        }
+    }
+
     /// The cap counts items: short pages must not end a long library early,
     /// or the rest of it would look removed from the server.
     #[test]
     fn short_pages_dont_reach_the_cap_sooner() {
-        let mut pages = Pages::new(Limits {
-            max_pages: 2,
-            ..LIMITS
-        });
+        let mut pages = Pages::new(
+            Limits {
+                max_pages: 2,
+                ..LIMITS
+            },
+            0,
+        );
         let mut start = 0u64;
         while let Some(page) = pages.ask() {
             assert_eq!(page.start, start);
@@ -312,5 +392,31 @@ mod tests {
         }
         assert_eq!(start, 2_000);
         assert!(pages.count() > 2);
+    }
+
+    /// A quick listing hands over few big batches, a slow one a batch about
+    /// every ten seconds; going on from the last one reads the rest.
+    #[test]
+    fn what_was_read_is_handed_over_and_gone_on_from() {
+        for (took_ms, batches) in [(50, 2), (4_000, 7)] {
+            let mut pages = Pages::new(LIMITS, 0);
+            let mut positions = Vec::new();
+            loop {
+                let page = pages.ask().unwrap();
+                let end = (page.start + u64::from(page.limit)).min(5_000);
+                let ids: Vec<String> = (page.start..end).map(|n| n.to_string()).collect();
+                let (_, next) = pages.read(ids.len() as i64, Some(5_000), &ids, took_ms);
+                if pages.batch_due() {
+                    positions.push(pages.position());
+                    assert_eq!(pages.position(), end);
+                }
+                if next == Next::Done {
+                    break;
+                }
+            }
+            assert!(positions.len().abs_diff(batches) <= 1, "{positions:?}");
+            let mut rest = Pages::new(LIMITS, positions[0]);
+            assert_eq!(rest.ask().unwrap().start, positions[0]);
+        }
     }
 }

@@ -78,6 +78,9 @@ pub enum SubsonicRead {
     StructuredLyrics,
     LegacyLyrics,
     MusicFolders,
+    /// `getScanStatus`: `text` tells one state of the library from the next,
+    /// none when the server is scanning or doesn't say.
+    ScanStatus,
     Indexes,
     Directory,
 }
@@ -309,6 +312,7 @@ fn read(
                 .map(named)
                 .collect()
         }
+        SubsonicRead::ScanStatus => reply.text = response::last_scan(root),
         SubsonicRead::Indexes => {
             reply.named = response::indexes(root).into_iter().map(named).collect()
         }
@@ -446,6 +450,10 @@ pub struct SubsonicWalkStep {
     pub album_id: String,
     /// Set on a retry: wait this long before the request.
     pub wait_ms: Option<u32>,
+    /// For a batch: how many albums, and songs, are read with it, all in a
+    /// row. None where a later walk couldn't go on from there.
+    pub reached_albums: Option<u32>,
+    pub reached_songs: Option<u32>,
     pub summary: Option<SubsonicWalkSummary>,
 }
 
@@ -465,6 +473,7 @@ impl SubsonicWalk {
         batch_size: u32,
         retry_ms: Vec<u32>,
         unanswered_retries: u32,
+        after_albums: u32,
     ) -> SubsonicWalk {
         SubsonicWalk {
             walk: Walk::new(
@@ -473,7 +482,8 @@ impl SubsonicWalk {
                 u64::from(batch_size),
                 retry_ms,
                 unanswered_retries,
-            ),
+            )
+            .after(u64::from(after_albums)),
             broke: false,
         }
     }
@@ -486,7 +496,14 @@ impl SubsonicWalk {
         } else {
             crate::ffi::fail_safe(|| walk.next(alone, now_ms), || Step::Fail { album: None })
         };
-        walk_step(step)
+        let mut out = walk_step(step);
+        if let (SubsonicWalkAction::DeliverBatch, Some((albums, songs))) =
+            (&out.action, self.walk.reached())
+        {
+            out.reached_albums = Some(count(albums));
+            out.reached_songs = Some(count(songs));
+        }
+        out
     }
 
     #[frb(sync)]
@@ -546,6 +563,8 @@ fn walk_step(step: Step) -> SubsonicWalkStep {
         size: 0,
         album_id: String::new(),
         wait_ms: None,
+        reached_albums: None,
+        reached_songs: None,
         summary: None,
     };
     match step {

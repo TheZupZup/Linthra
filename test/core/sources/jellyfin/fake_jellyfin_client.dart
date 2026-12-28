@@ -6,6 +6,7 @@ import 'package:linthra/core/services/sync_traffic.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_client.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_exception.dart';
+import 'package:linthra/core/sources/library_reading.dart';
 
 /// A configurable [JellyfinClient] that returns canned responses (or throws)
 /// and records what it was asked, so the source/authenticator can be tested
@@ -22,6 +23,18 @@ class FakeJellyfinClient implements JellyfinClient {
     this.streamProbe,
     this.probeError,
   });
+
+  /// What [libraryMark] says. Null as from a server whose clock isn't known.
+  LibraryMark? mark;
+
+  /// The songs a listing of the changes gives.
+  List<JellyfinItemDto> changedItems = const <JellyfinItemDto>[];
+
+  /// How many items [fetchItems] hands over at once.
+  int batchItems = 100;
+
+  /// Where each listing went on from, and since when it asked for changes.
+  final List<(int, String?)> listings = <(int, String?)>[];
 
   JellyfinServerInfo? serverInfo;
   JellyfinAuthResult? authResult;
@@ -266,19 +279,43 @@ class FakeJellyfinClient implements JellyfinClient {
     JellyfinSession session, {
     required JellyfinItemKind kind,
     SyncTraffic? traffic,
+    int from = 0,
+    String? changedSince,
+    JellyfinItemBatch? onBatch,
   }) async {
     requestedKinds.add(kind);
+    listings.add((from, changedSince));
     final Completer<void>? gate = itemsGate;
     if (gate != null) await gate.future;
     final JellyfinException? error = errorByKind[kind] ?? itemsError;
     if (error != null) {
       throw error;
     }
+    List<JellyfinItemDto> items = changedSince == null
+        ? (itemsByKind[kind] ?? const <JellyfinItemDto>[]).skip(from).toList()
+        : changedItems;
+    if (onBatch != null) {
+      int position = from;
+      while (items.isNotEmpty) {
+        final List<JellyfinItemDto> batch = items.take(batchItems).toList();
+        items = items.skip(batchItems).toList();
+        position += batch.length;
+        if (!await onBatch(batch, position)) throw const SyncCalledOff();
+      }
+    }
     return JellyfinItemListing(
-      items: itemsByKind[kind] ?? const <JellyfinItemDto>[],
+      items: items,
       skippedCount: skippedByKind[kind] ?? 0,
     );
   }
+
+  @override
+  Future<LibraryMark?> libraryMark(
+    JellyfinSession session, {
+    String? since,
+    SyncTraffic? traffic,
+  }) async =>
+      mark;
 
   @override
   Future<void> verifySession(JellyfinSession session) async {

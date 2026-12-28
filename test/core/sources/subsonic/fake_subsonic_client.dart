@@ -21,6 +21,9 @@ class FakeSubsonicClient implements SubsonicClient {
     this.probeError,
   });
 
+  /// What [getLibraryMark] says. Null as from a server that can't.
+  String? libraryMark;
+
   SubsonicServerInfo? serverInfo;
   SubsonicException? pingError;
   SubsonicException? verifyError;
@@ -152,6 +155,9 @@ class FakeSubsonicClient implements SubsonicClient {
     if (error != null) throw error;
     return albums;
   }
+
+  @override
+  Future<String?> getLibraryMark(SubsonicSession session) async => libraryMark;
 
   @override
   Future<SubsonicAlbumPage> getAlbumListPage(

@@ -2087,14 +2087,6 @@
   "ctrlPlexSyncSaveFailed": "Something went wrong saving your Plex library. Please try again.",
   "ctrlPlexSyncNoLibraries": "No music libraries are selected - choose at least one above to sync its music.",
   "ctrlPlexSyncNoTracks": "Your selected libraries have no tracks yet - nothing to sync.",
-  "ctrlPlexSyncUpToDate": "Your Plex library is already up to date ({tracks}).",
-  "@ctrlPlexSyncUpToDate": {
-    "placeholders": {
-      "tracks": {
-        "type": "String"
-      }
-    }
-  },
   "ctrlPlexSynced": "Synced {tracks} from your Plex libraries.",
   "@ctrlPlexSynced": {
     "placeholders": {

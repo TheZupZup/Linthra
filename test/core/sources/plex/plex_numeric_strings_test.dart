@@ -21,6 +21,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/plex/http_plex_client.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_client.dart';
@@ -28,10 +30,9 @@ import 'package:linthra/core/sources/plex/plex_music_source.dart';
 import 'package:linthra/core/sources/plex/plex_playable_uri_resolver.dart';
 import 'package:linthra/data/repositories/in_memory_music_library_repository.dart';
 import 'package:linthra/data/repositories/in_memory_plex_session_store.dart';
-import 'package:linthra/data/repositories/in_memory_plex_sync_cache_store.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
 import 'package:linthra/data/repositories/plex_session_store_provider.dart';
-import 'package:linthra/data/repositories/plex_sync_cache_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/settings/plex/plex_settings_controller.dart';
 import 'package:linthra/features/settings/plex/plex_settings_providers.dart';
 import 'package:linthra/features/settings/plex/plex_sync_controller.dart';
@@ -187,8 +188,8 @@ void main() {
           InMemoryPlexSessionStore(initialSession: _session),
         ),
         musicLibraryRepositoryProvider.overrideWithValue(repo),
-        plexSyncCacheStoreProvider
-            .overrideWithValue(InMemoryPlexSyncCacheStore()),
+        syncRecordStoreProvider(MusicProviders.plex)
+            .overrideWithValue(InMemorySyncRecordStore()),
       ],
     );
     addTearDown(container.dispose);

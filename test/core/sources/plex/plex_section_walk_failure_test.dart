@@ -91,6 +91,51 @@ void main() {
       expect(starts, <String>['0', for (int i = 0; i < 8; i++) '2']);
     });
 
+    test('what was read before it went is handed over, with where to go on',
+        () async {
+      final List<String?> starts = <String?>[];
+      bool up = false;
+      final HttpPlexClient client = _sectionClient(starts, () async {
+        if (!up) throw http.ClientException('Connection reset by peer');
+        return http.Response(
+          jsonEncode(<String, dynamic>{
+            'MediaContainer': <String, dynamic>{
+              'size': 2,
+              'totalSize': 4,
+              'offset': 2,
+              'Metadata': <dynamic>[
+                <String, dynamic>{'ratingKey': '3', 'type': 'track'},
+                <String, dynamic>{'ratingKey': '4', 'type': 'track'},
+              ],
+            },
+          }),
+          200,
+          headers: const <String, String>{'content-type': 'application/json'},
+        );
+      });
+      final List<(String, int)> got = <(String, int)>[];
+      Future<void> list({int from = 0}) => client.fetchSectionItems(
+            baseUrl: _base,
+            token: _token,
+            sectionKey: '3',
+            itemType: PlexMetadataType.track,
+            from: from,
+            onBatch: (List<PlexMetadata> items, int position) async {
+              got.add((items.map((i) => i.ratingKey).join(' '), position));
+              return true;
+            },
+          );
+
+      await expectLater(list(), _throwsKind(PlexErrorKind.notReachable));
+      expect(got, <(String, int)>[('1 2', 2)]);
+
+      up = true;
+      starts.clear();
+      await list(from: got.last.$2);
+      expect(starts, <String>['2']);
+      expect(got.last, ('3 4', 4));
+    });
+
     test('a connection that comes back is picked up where it dropped',
         () async {
       final List<String?> starts = <String?>[];

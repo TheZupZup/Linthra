@@ -91,6 +91,9 @@ pub struct Directory {
     pub title: String,
     pub kind: Option<String>,
     pub uuid: Option<String>,
+    /// Goes up when items are added to the section or leave it, not when one
+    /// is edited.
+    pub changed_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,6 +156,7 @@ pub fn container(root: &Value) -> Option<Container> {
                     title: string(d.get("title"))?,
                     kind: string(d.get("type")),
                     uuid: string(d.get("uuid")),
+                    changed_at: int(d.get("contentChangedAt")),
                 })
             })
             .collect(),
