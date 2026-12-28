@@ -9,11 +9,13 @@
 //! ASCII letter, digit, `_` or `-` (a letter or digit for the extension) a
 //! `_` (dropped), so a name never leaves the folder.
 
+use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const TEMP_SUFFIX: &str = ".part";
 
@@ -124,6 +126,62 @@ pub fn remove_abandoned(
     }
 }
 
+/// How long a temp file nothing here writes stays untouched before
+/// [remove_leftovers] takes it: another window of the app may be on it.
+const LEFTOVER_AGE: Duration = Duration::from_secs(10 * 60);
+
+/// Deletes the temp files in `dir` that no draft of this run is writing: what
+/// a crash just before this launch left, or a discard that couldn't delete.
+pub fn remove_leftovers(dir: &Path, now: SystemTime) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let cutoff = now.checked_sub(LEFTOVER_AGE).unwrap_or(UNIX_EPOCH);
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let leftover = entry.file_name().to_string_lossy().ends_with(TEMP_SUFFIX)
+            && !being_written().contains(&path)
+            && entry
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.modified().is_ok_and(|at| at < cutoff));
+        if leftover {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
+/// The bytes the app may still write on the disk `dir` is on; none where the
+/// system doesn't say. The folder is made on the first download, so its
+/// parent answers until then.
+pub fn free_bytes(dir: &Path) -> Option<u64> {
+    dir.ancestors().find(|d| d.exists()).and_then(free_at)
+}
+
+#[cfg(unix)]
+fn free_at(dir: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let path = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    let mut stat = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: `path` ends in NUL, and `stat` is only read once statvfs says
+    // it filled it.
+    let stat = unsafe {
+        if libc::statvfs(path.as_ptr(), stat.as_mut_ptr()) != 0 {
+            return None;
+        }
+        stat.assume_init()
+    };
+    // Their widths differ by platform.
+    #[allow(clippy::useless_conversion, clippy::unnecessary_cast)]
+    let (blocks, size) = (stat.f_bavail as u64, stat.f_frsize as u64);
+    blocks.checked_mul(size)
+}
+
+#[cfg(not(unix))]
+fn free_at(_: &Path) -> Option<u64> {
+    None
+}
+
 /// What can go wrong writing a draft.
 #[derive(Debug)]
 pub enum DraftError {
@@ -158,6 +216,12 @@ pub struct Faults {
 }
 
 const NO_SPACE: i32 = 28;
+const OVER_QUOTA: i32 = 122;
+
+/// Whether the OS error `code` says there is no room left to write.
+pub fn is_full(code: i32) -> bool {
+    matches!(code, NO_SPACE | OVER_QUOTA)
+}
 
 fn no_space() -> io::Error {
     io::Error::from_raw_os_error(NO_SPACE)
@@ -165,6 +229,13 @@ fn no_space() -> io::Error {
 
 static OPEN_DRAFTS: AtomicUsize = AtomicUsize::new(0);
 static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+/// The temp files this run's drafts write, for [remove_leftovers].
+static BEING_WRITTEN: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+fn being_written() -> MutexGuard<'static, BTreeSet<PathBuf>> {
+    BEING_WRITTEN.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// How many drafts have their temp file open: for tests that a failure
 /// doesn't leave one open.
@@ -223,6 +294,7 @@ impl Draft {
             .create(true)
             .truncate(true)
             .open(&temp)?;
+        being_written().insert(temp.clone());
         OPEN_DRAFTS.fetch_add(1, Ordering::SeqCst);
         Ok(Draft {
             dir: dir.to_path_buf(),
@@ -323,6 +395,7 @@ impl Draft {
         let name = file_name_for(&self.track_id, extension);
         fs::rename(&self.temp, self.dir.join(&name))?;
         self.settled = true;
+        being_written().remove(&self.temp);
         Ok(name)
     }
 
@@ -335,11 +408,13 @@ impl Draft {
         self.settled = true;
         let _ = self.close();
         let _ = fs::remove_file(&self.temp);
+        being_written().remove(&self.temp);
     }
 }
 
 impl Drop for Draft {
     fn drop(&mut self) {
+        being_written().remove(&self.temp);
         if self.file.take().is_some() {
             OPEN_DRAFTS.fetch_sub(1, Ordering::SeqCst);
         }
@@ -380,6 +455,44 @@ mod tests {
         assert!(valid_name("/"));
         assert!(!valid_name("a/"));
         assert!(!valid_name(".."));
+    }
+
+    #[test]
+    fn leftovers_go_and_drafts_being_written_stay() {
+        let dir = temp_dir("leftovers");
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        let aged = |name: &str| {
+            let file = File::create(dir.join(name)).unwrap();
+            file.set_modified(old).unwrap();
+        };
+        aged("crashed.1.part");
+        aged("song.mp3");
+        fs::write(dir.join("other_window.2.part"), b"x").unwrap();
+        let mut draft = Draft::create(&dir, &u("t"), Faults::default()).unwrap();
+        draft.add(b"abc").unwrap();
+        let mine = draft.temp.file_name().unwrap().to_string_lossy();
+        aged(&mine);
+
+        remove_leftovers(&dir, SystemTime::now());
+        assert_eq!(names(&dir), ["other_window.2.part", "song.mp3", &*mine]);
+
+        // Dropped without being discarded, it is one too.
+        let mine = mine.into_owned();
+        drop(draft);
+        aged(&mine);
+        remove_leftovers(&dir, SystemTime::now());
+        assert_eq!(names(&dir), ["other_window.2.part", "song.mp3"]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn free_space_is_known_before_the_folder_is_made() {
+        let dir = temp_dir("free");
+        assert!(free_bytes(&dir).is_some());
+        assert!(free_bytes(&dir.join("not/made/yet")).is_some());
+        assert_eq!(free_at(&dir.join("missing")), None);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     /// test/fixtures/offline_file_name_cases.txt: ids, extensions and names

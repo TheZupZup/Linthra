@@ -147,7 +147,7 @@ class BulkDownloader {
             );
           }
           consecutiveRefusals = 0;
-        } on CacheStorageException {
+        } on CacheStorageException catch (error) {
           // This track did not fit. That alone does not condemn the rest: it may
           // simply be larger than the free-able cache while a smaller track
           // after it still fits. So carry on, and give up only once several in
@@ -160,6 +160,7 @@ class BulkDownloader {
             summary = summary.copyWith(
               completed: summary.completed + 1,
               outOfSpace: true,
+              deviceFull: error.fault == CacheStorageFault.deviceFull,
             );
             onProgress?.call(summary);
             stopped = true;

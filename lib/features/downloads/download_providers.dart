@@ -146,6 +146,7 @@ class MaxCacheBytesController extends AsyncNotifier<int> {
     final int clamped = CacheSize.clamp(bytes);
     await ref.read(downloadPreferencesProvider).setMaxCacheBytes(clamped);
     state = AsyncData<int>(clamped);
+    await ref.read(offlineCacheManagerProvider).trimToLimit();
   }
 }
 

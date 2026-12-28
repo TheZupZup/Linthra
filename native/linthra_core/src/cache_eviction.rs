@@ -108,23 +108,45 @@ pub fn plan(cached: &[CachedEntry], request: &EvictionRequest) -> EvictionPlan {
         return EvictionPlan::DOES_NOT_FIT;
     }
 
-    candidates.sort_by(|&a, &b| evict_first(&cached[a], &cached[b]));
-
-    let mut evict = Vec::new();
-    let mut freed: i64 = 0;
-    for index in candidates {
-        if fits_after(freed) {
-            break;
-        }
-        evict.push(index);
-        freed += cached[index].size_bytes;
-    }
-
+    let (evict, freed) = in_order(cached, candidates, fits_after);
     if fits_after(freed) {
         EvictionPlan { evict, fits: true }
     } else {
         EvictionPlan::DOES_NOT_FIT
     }
+}
+
+/// The first of `candidates` to go until `enough` says what they free is, and
+/// the bytes that is: all of them when it never does.
+fn in_order(
+    cached: &[CachedEntry],
+    mut candidates: Vec<usize>,
+    enough: impl Fn(i64) -> bool,
+) -> (Vec<usize>, i64) {
+    candidates.sort_by(|&a, &b| evict_first(&cached[a], &cached[b]));
+    let mut evict = Vec::new();
+    let mut freed: i64 = 0;
+    for index in candidates {
+        if enough(freed) {
+            break;
+        }
+        evict.push(index);
+        freed = freed.saturating_add(cached[index].size_bytes);
+    }
+    (evict, freed)
+}
+
+/// The pre-caches to delete to free `bytes`, in order, and what they free:
+/// less than asked when there aren't enough of them.
+pub fn free_pre_caches(
+    cached: &[CachedEntry],
+    bytes: i64,
+    protected: &HashSet<&[u16]>,
+) -> (Vec<usize>, i64) {
+    let candidates = (0..cached.len())
+        .filter(|&i| is_evictable(&cached[i], protected, true))
+        .collect();
+    in_order(cached, candidates, |freed| freed >= bytes)
 }
 
 /// Eviction order: pre-caches first, then least recently used, then oldest

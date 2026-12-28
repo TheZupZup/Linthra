@@ -25,6 +25,7 @@
   "downloadsOfflineQueued": "Vous êtes hors ligne. Ce téléchargement démarrera automatiquement au retour de la connexion.",
   "downloadsOfflineQueuedMany": "{count, plural, =1{Vous êtes hors ligne. Il démarrera automatiquement au retour de la connexion.} other{Vous êtes hors ligne. Ils démarreront automatiquement au retour de la connexion.}}",
   "downloadsCacheFull": "Pas assez d’espace de cache. Libérez de l’espace ou augmentez la limite du cache dans les Réglages, puis réessayez.",
+  "downloadsDeviceFull": "L’espace de stockage de votre appareil est presque plein. Libérez de l’espace, puis réessayez.",
   "downloadsRecordNotSaved": "Impossible d’enregistrer le téléchargement. L’espace de stockage de votre appareil est peut-être plein. Libérez de l’espace, puis réessayez.",
   "downloadsNothingToDownload": "Rien à télécharger.",
   "downloadsAllAlreadyOffline": "Tous les titres de « {label} » sont déjà disponibles hors ligne.",

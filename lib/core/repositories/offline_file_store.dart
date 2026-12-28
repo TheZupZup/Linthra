@@ -1,3 +1,5 @@
+import 'dart:io' show FileSystemException;
+
 /// Stores and retrieves the actual bytes of offline-cached tracks in an
 /// app-controlled directory.
 ///
@@ -49,6 +51,21 @@ abstract interface class OfflineFileStore {
     Set<String> referenced, {
     bool temporaryOnly = false,
   });
+}
+
+/// An [OfflineFileStore] on a real disk, which other things fill too.
+abstract interface class OfflineDisk {
+  /// The bytes the app may still write there, or null when the system
+  /// doesn't say. Never throws.
+  Future<int?> freeBytes();
+
+  /// Deletes the temp files nothing writes any more. Best-effort.
+  Future<void> removeLeftovers();
+}
+
+/// The disk is full.
+class DiskFullException extends FileSystemException {
+  const DiskFullException([super.message, super.path, super.osError]);
 }
 
 /// A cache file being written (see [OfflineFileStore.createDraft]).

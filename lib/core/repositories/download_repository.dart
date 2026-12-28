@@ -26,6 +26,10 @@ enum CacheStorageFault {
   /// The cache is at its limit with nothing safe left to evict.
   cacheFull,
 
+  /// The device itself is out of space, with no pre-cached track left to
+  /// give way.
+  deviceFull,
+
   /// The file was fetched but its record could not be saved (disk full).
   recordNotSaved,
 }
@@ -44,6 +48,13 @@ class CacheStorageException implements Exception {
             'in Settings, then try again.',
     this.fault = CacheStorageFault.cacheFull,
   ]);
+
+  const CacheStorageException.deviceFull()
+      : this(
+          'Your device is almost out of storage space. Free up some space, '
+          'then try again.',
+          CacheStorageFault.deviceFull,
+        );
 
   /// English text for logs and diagnostics. The screens show their own wording
   /// for [fault], in the app's language.

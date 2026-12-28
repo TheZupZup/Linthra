@@ -699,8 +699,8 @@ mod room {
         let me = account("me");
         let mut shown = Shown::with(vec![download("mine", 1), pre_cache("old")]);
         let ticket = shown.ledger.begin_pre_cache(key("x"), &me).unwrap();
-        assert_eq!(shown.ledger.pre_cache_room(&[], 200), 100);
-        assert_eq!(shown.ledger.pre_cache_room(&[key("old")], 200), 0);
+        assert_eq!(shown.ledger.pre_cache_room(&[], 200, None), 100);
+        assert_eq!(shown.ledger.pre_cache_room(&[key("old")], 200, None), 0);
         assert_eq!(
             shown.room_with(ticket, 200, &[key("old")], true),
             RoomStep::Stop
@@ -752,6 +752,212 @@ mod room {
         assert_eq!(shown.room(ticket, 100), RoomStep::Write);
         assert_eq!(shown.copy(&key("a")), None);
         assert_eq!(shown.row(&key("a")), Some(Failed));
+    }
+}
+
+mod the_device_disk {
+    use super::*;
+
+    const MB: i64 = 1 << 20;
+
+    impl Shown {
+        fn disk(&mut self, ticket: u64, free_mb: i64, received_mb: i64, total_mb: i64) -> DiskStep {
+            self.disk_with(ticket, free_mb, received_mb, Some(total_mb), &[], true)
+        }
+
+        fn disk_with(
+            &mut self,
+            ticket: u64,
+            free_mb: i64,
+            received_mb: i64,
+            total_mb: Option<i64>,
+            protect: &[Text],
+            may_evict: bool,
+        ) -> DiskStep {
+            let disk = Disk {
+                free_bytes: free_mb * MB,
+                received: received_mb * MB,
+                total: total_mb.map(|mb| mb * MB),
+                protect: protect.to_vec(),
+                may_evict,
+            };
+            self.ledger.disk_step(ticket, &account("me"), &disk)
+        }
+    }
+
+    fn gone(id: &str) -> DiskStep {
+        DiskStep::Delete(t(&format!("{id}.mp3")))
+    }
+
+    fn sized(copy: Copy, mb: i64) -> Copy {
+        Copy {
+            size_bytes: mb * MB,
+            ..copy
+        }
+    }
+
+    fn with(copies: Vec<Copy>) -> Shown {
+        let mut shown = Shown::default();
+        let saved = copies
+            .into_iter()
+            .map(|copy| Saved {
+                size_on_disk: Some(copy.size_bytes),
+                copy,
+            })
+            .collect();
+        shown.ledger.load(saved, &[], &[]);
+        shown
+    }
+
+    #[test]
+    fn a_download_leaves_a_hundred_megabytes() {
+        let mut shown = Shown::default();
+        let ticket = shown.start("x");
+        assert_eq!(shown.disk(ticket, 140, 0, 40), DiskStep::GoOn(16 * MB));
+        assert_eq!(shown.disk(ticket, 124, 16, 40), DiskStep::GoOn(32 * MB));
+        // Something else filled the disk meanwhile.
+        assert_eq!(shown.disk(ticket, 107, 32, 40), DiskStep::Sweep);
+        assert_eq!(shown.disk(ticket, 107, 32, 40), DiskStep::Full);
+        // Freed again: the leftovers are looked for only once.
+        assert_eq!(shown.disk(ticket, 108, 32, 40), DiskStep::GoOn(48 * MB));
+        assert_eq!(shown.disk(ticket, 107, 32, 40), DiskStep::Full);
+    }
+
+    #[test]
+    fn one_of_unknown_size_goes_on_a_piece_at_a_time() {
+        let mut shown = Shown::default();
+        let ticket = shown.start("x");
+        let mut step = |free| shown.disk_with(ticket, free, 0, None, &[], true);
+        assert_eq!(step(116), DiskStep::GoOn(16 * MB));
+        assert_eq!(step(115), DiskStep::Sweep);
+        assert_eq!(step(115), DiskStep::Full);
+    }
+
+    #[test]
+    fn pre_caches_give_way_and_downloads_never_do() {
+        let mut shown = with(vec![
+            sized(download("mine", 1), 90),
+            sized(pre_cache("a"), 30),
+            sized(pre_cache("b"), 30),
+            sized(pre_cache("c"), 30),
+        ]);
+        let ticket = shown.start("x");
+        assert_eq!(shown.disk(ticket, 100, 0, 50), DiskStep::Sweep);
+        // The free space read before still counts what was deleted since:
+        // some disks are slow to say so.
+        assert_eq!(shown.disk(ticket, 100, 0, 50), gone("a"));
+        assert_eq!(shown.disk(ticket, 100, 0, 50), gone("b"));
+        assert_eq!(shown.disk(ticket, 100, 0, 50), DiskStep::GoOn(16 * MB));
+        assert!(shown.copy(&key("c")).is_some());
+
+        // One that won't fit even so deletes nothing.
+        let ticket = shown.start("y");
+        assert_eq!(shown.disk(ticket, 100, 0, 90), DiskStep::Sweep);
+        assert_eq!(shown.disk(ticket, 100, 0, 90), DiskStep::Full);
+        assert!(shown.copy(&key("c")).is_some());
+        assert!(shown.copy(&key("mine")).is_some());
+    }
+
+    #[test]
+    fn a_pinned_or_protected_pre_cache_stays() {
+        let pinned = Copy {
+            pinned: true,
+            ..pre_cache("pinned")
+        };
+        let mut shown = with(vec![sized(pinned, 50), sized(pre_cache("next"), 50)]);
+        let ticket = shown.start("x");
+        let next = [key("next")];
+        for step in [DiskStep::Sweep, DiskStep::Full] {
+            assert_eq!(shown.disk_with(ticket, 100, 0, Some(20), &next, true), step);
+        }
+        assert_eq!(shown.disk(ticket, 100, 0, 20), gone("next"));
+    }
+
+    #[test]
+    fn downloads_side_by_side_dont_count_on_the_same_space() {
+        let mut shown = Shown::default();
+        let (a, b) = (shown.start("a"), shown.start("b"));
+        assert_eq!(shown.disk(a, 200, 0, 60), DiskStep::GoOn(16 * MB));
+        assert_eq!(shown.disk(b, 200, 0, 60), DiskStep::Sweep);
+        assert_eq!(shown.disk(b, 200, 0, 60), DiskStep::Full);
+        // The first was let in, and keeps its place.
+        assert_eq!(shown.disk(a, 184, 16, 60), DiskStep::GoOn(32 * MB));
+        shown.ledger.finish(b, None);
+        // One that ended leaves its room to others.
+        shown.ledger.finish(a, None);
+        let c = shown.start("c");
+        assert_eq!(shown.disk(c, 200, 0, 60), DiskStep::GoOn(16 * MB));
+    }
+
+    #[test]
+    fn a_pre_cache_leaves_more_and_yields_to_downloads() {
+        let me = account("me");
+        let mut shown = with(vec![sized(pre_cache("old"), 20)]);
+        let warm = shown.ledger.begin_pre_cache(key("x"), &me).unwrap();
+        assert_eq!(shown.disk(warm, 520, 0, 20), DiskStep::GoOn(16 * MB));
+        // A download doesn't wait for it, and it stops for the download.
+        let ticket = shown.start("mine");
+        assert_eq!(shown.disk(ticket, 160, 0, 60), DiskStep::GoOn(16 * MB));
+        assert_eq!(shown.disk(warm, 520, 16, 20), DiskStep::Stop);
+        shown.ledger.finish(ticket, None);
+        // It takes an older one's place, but only for the queue playing.
+        assert_eq!(
+            shown.disk_with(warm, 490, 0, Some(20), &[], false),
+            DiskStep::Stop
+        );
+        assert_eq!(shown.disk(warm, 510, 0, 20), gone("old"));
+        assert_eq!(shown.disk(warm, 510, 0, 20), DiskStep::GoOn(16 * MB));
+    }
+
+    #[test]
+    fn a_pre_cache_isnt_started_on_a_nearly_full_disk() {
+        let shown = with(vec![sized(pre_cache("old"), 20)]);
+        let room = |free: Option<i64>| {
+            shown
+                .ledger
+                .pre_cache_room(&[], 1000 * MB, free.map(|mb| mb * MB))
+        };
+        assert_eq!(room(None), 1000 * MB);
+        assert_eq!(room(Some(600)), 120 * MB);
+        assert_eq!(room(Some(480)), 0);
+        assert_eq!(room(Some(100)), -380 * MB);
+    }
+
+    #[test]
+    fn a_removed_download_stops() {
+        let mut shown = with(vec![sized(pre_cache("a"), 50)]);
+        let ticket = shown.start("x");
+        assert_eq!(shown.disk(ticket, 100, 0, 20), DiskStep::Sweep);
+        assert_eq!(shown.disk(ticket, 100, 0, 20), gone("a"));
+        shown.ledger.remove(&key("x"));
+        assert_eq!(shown.disk(ticket, 100, 0, 20), DiskStep::Stop);
+        assert_eq!(shown.copy(&key("a")), None);
+    }
+}
+
+mod a_lower_limit {
+    use super::*;
+
+    #[test]
+    fn takes_only_pre_caches_and_only_what_is_over() {
+        let shown = Shown::with(vec![
+            download("mine", 1),
+            Copy {
+                last_accessed: Some(5),
+                ..pre_cache("played")
+            },
+            pre_cache("a"),
+            pre_cache("b"),
+        ]);
+        let ids = |protect: &[Text], max| -> Vec<Text> {
+            let victims = shown.ledger.over_limit(protect, max);
+            victims.into_iter().map(|c| c.track_id).collect()
+        };
+        assert_eq!(ids(&[], 400), Vec::<Text>::new());
+        assert_eq!(ids(&[], 250), vec![t("a"), t("b")]);
+        assert_eq!(ids(&[key("a")], 250), vec![t("b"), t("played")]);
+        // Downloads stay, however low it is.
+        assert_eq!(ids(&[], 0), vec![t("a"), t("b"), t("played")]);
     }
 }
 

@@ -52,6 +52,11 @@ abstract interface class OfflineCacheManager {
   /// least-recently-used position. A no-op for a track that isn't cached.
   Future<void> notePlayed(Track track);
 
+  /// Makes room at once when the cache limit was lowered: removes pre-cached
+  /// tracks until the cache fits, or none is left. Downloads stay, even over
+  /// the limit. Best-effort, and never throws.
+  Future<void> trimToLimit();
+
   /// Removes every offline entry: deletes all app-managed cache files and the
   /// metadata, pinned items included. Never touches the user's local source
   /// files (those have no app-managed file).

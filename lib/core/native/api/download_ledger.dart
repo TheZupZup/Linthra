@@ -43,6 +43,16 @@ abstract class DownloadLedger implements RustOpaqueInterface {
 
   void deleted({required OfflineCopy copy});
 
+  /// A panic lets it go on unchecked: a disk that really is full says so.
+  DownloadDiskStep diskStep(
+      {required PlatformInt64 ticket,
+      required DownloadSession now,
+      required PlatformInt64 freeBytes,
+      required PlatformInt64 received,
+      PlatformInt64? total,
+      required List<Uint16List> protect,
+      required bool mayEvict});
+
   void downloading({required PlatformInt64 ticket});
 
   void failed({required PlatformInt64 ticket});
@@ -87,10 +97,15 @@ abstract class DownloadLedger implements RustOpaqueInterface {
   factory DownloadLedger() =>
       LinthraBridge.instance.api.crateApiDownloadLedgerDownloadLedgerNew();
 
+  List<OfflineCopy> overLimit(
+      {required List<Uint16List> protect, required PlatformInt64 maxBytes});
+
   bool played({required List<int> key, required PlatformInt64 nowUs});
 
   PlatformInt64 preCacheRoom(
-      {required List<Uint16List> protect, required PlatformInt64 maxBytes});
+      {required List<Uint16List> protect,
+      required PlatformInt64 maxBytes,
+      PlatformInt64? freeBytes});
 
   bool promote({required PlatformInt64 ticket, required PlatformInt64 nowUs});
 
@@ -206,6 +221,15 @@ class CopyServer {
           current == other.current;
 }
 
+enum DiskStepKind {
+  goOn,
+  sweep,
+  delete,
+  stop,
+  full,
+  ;
+}
+
 class DownloadBegun {
   final PlatformInt64 ticket;
   final bool joined;
@@ -225,6 +249,34 @@ class DownloadBegun {
           runtimeType == other.runtimeType &&
           ticket == other.ticket &&
           joined == other.joined;
+}
+
+class DownloadDiskStep {
+  final DiskStepKind kind;
+
+  /// The file to delete.
+  final Uint16List? file;
+
+  /// How many bytes are there when it is time to ask again.
+  final PlatformInt64 checkAt;
+
+  const DownloadDiskStep({
+    required this.kind,
+    this.file,
+    required this.checkAt,
+  });
+
+  @override
+  int get hashCode => kind.hashCode ^ file.hashCode ^ checkAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DownloadDiskStep &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          file == other.file &&
+          checkAt == other.checkAt;
 }
 
 class DownloadFinished {

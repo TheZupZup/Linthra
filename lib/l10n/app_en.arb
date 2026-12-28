@@ -39,6 +39,7 @@
     }
   },
   "downloadsCacheFull": "Not enough cache space. Free up space or raise the cache limit in Settings, then try again.",
+  "downloadsDeviceFull": "Your device is almost out of storage space. Free up some space, then try again.",
   "downloadsRecordNotSaved": "Couldn't save the download. Your device may be out of storage space. Free up some space, then try again.",
   "downloadsNothingToDownload": "Nothing to download.",
   "downloadsAllAlreadyOffline": "Every song in “{label}” is already available offline.",

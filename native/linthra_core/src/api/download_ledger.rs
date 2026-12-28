@@ -9,7 +9,8 @@ use flutter_rust_bridge::frb;
 
 use crate::download_gate::{self, NetworkStatus};
 use crate::download_ledger::{
-    self as core, Change, Copy, Ledger, Need, Promoted, Room, RoomStep, Saved, Server, Session,
+    self as core, Change, Copy, Disk, DiskStep, Ledger, Need, Promoted, Room, RoomStep, Saved,
+    Server, Session,
 };
 use crate::download_state::DownloadStatus;
 use crate::ffi::fail_safe;
@@ -188,6 +189,22 @@ pub struct DownloadRoomStep {
     pub kind: RoomStepKind,
     /// The file to delete.
     pub file: Option<Vec<u16>>,
+}
+
+pub enum DiskStepKind {
+    GoOn,
+    Sweep,
+    Delete,
+    Stop,
+    Full,
+}
+
+pub struct DownloadDiskStep {
+    pub kind: DiskStepKind,
+    /// The file to delete.
+    pub file: Option<Vec<u16>>,
+    /// How many bytes are there when it is time to ask again.
+    pub check_at: i64,
 }
 
 pub enum DownloadNetwork {
@@ -500,8 +517,59 @@ impl DownloadLedger {
     }
 
     #[frb(sync)]
-    pub fn pre_cache_room(&mut self, protect: Vec<Vec<u16>>, max_bytes: i64) -> i64 {
-        self.ask(|l| l.pre_cache_room(&protect, max_bytes), 0)
+    pub fn pre_cache_room(
+        &mut self,
+        protect: Vec<Vec<u16>>,
+        max_bytes: i64,
+        free_bytes: Option<i64>,
+    ) -> i64 {
+        self.ask(|l| l.pre_cache_room(&protect, max_bytes, free_bytes), 0)
+    }
+
+    /// A panic lets it go on unchecked: a disk that really is full says so.
+    #[frb(sync)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn disk_step(
+        &mut self,
+        ticket: i64,
+        now: DownloadSession,
+        free_bytes: i64,
+        received: i64,
+        total: Option<i64>,
+        protect: Vec<Vec<u16>>,
+        may_evict: bool,
+    ) -> DownloadDiskStep {
+        let now = now.core();
+        let disk = Disk {
+            free_bytes,
+            received,
+            total,
+            protect,
+            may_evict,
+        };
+        let (kind, file, check_at) = match self.ask(
+            |l| l.disk_step(ticket as u64, &now, &disk),
+            DiskStep::GoOn(i64::MAX),
+        ) {
+            DiskStep::GoOn(at) => (DiskStepKind::GoOn, None, at),
+            DiskStep::Sweep => (DiskStepKind::Sweep, None, 0),
+            DiskStep::Delete(file) => (DiskStepKind::Delete, Some(file), 0),
+            DiskStep::Stop => (DiskStepKind::Stop, None, 0),
+            DiskStep::Full => (DiskStepKind::Full, None, 0),
+        };
+        DownloadDiskStep {
+            kind,
+            file,
+            check_at,
+        }
+    }
+
+    #[frb(sync)]
+    pub fn over_limit(&mut self, protect: Vec<Vec<u16>>, max_bytes: i64) -> Vec<OfflineCopy> {
+        self.ask(|l| l.over_limit(&protect, max_bytes), Vec::new())
+            .into_iter()
+            .map(OfflineCopy::of)
+            .collect()
     }
 
     /// A panic names it after nothing but its id, which the file store

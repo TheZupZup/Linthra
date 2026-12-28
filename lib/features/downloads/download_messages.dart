@@ -27,6 +27,8 @@ String cacheStorageMessage(
   switch (error.fault) {
     case CacheStorageFault.cacheFull:
       return l10n.downloadsCacheFull;
+    case CacheStorageFault.deviceFull:
+      return l10n.downloadsDeviceFull;
     case CacheStorageFault.recordNotSaved:
       return l10n.downloadsRecordNotSaved;
   }
@@ -50,6 +52,7 @@ String bulkDownloadMessage(AppLocalizations l10n, BulkDownloadSummary s) {
       l10n.downloadsProgressSentence(s.offlineNow, s.total, s.label);
   final String evicted =
       s.evictedExisting > 0 ? l10n.downloadsEvicted(s.evictedExisting) : '';
+  if (s.deviceFull) return '$progress ${l10n.downloadsDeviceFull}$evicted';
   if (s.outOfSpace) return l10n.downloadsNotEnoughSpace(progress, evicted);
   if (s.canceled) return l10n.downloadsStopped(progress, evicted);
   if (s.offlineNow == s.total) {
