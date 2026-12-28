@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:linthra/core/models/album.dart';
-import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/jellyfin_session.dart';
 import 'package:linthra/core/models/playlist.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
@@ -31,6 +29,7 @@ import 'package:linthra/features/settings/subsonic/subsonic_sync_state.dart';
 
 import '../../../core/sources/jellyfin/fake_jellyfin_client.dart';
 import '../../../core/sources/subsonic/fake_subsonic_client.dart';
+import '../source/recording_catalog.dart';
 
 const _session = SubsonicSession(
   baseUrl: 'https://music.example.com',
@@ -45,47 +44,6 @@ const _jellyfinSession = JellyfinSession(
   accessToken: 'jellyfin-token',
   deviceId: 'device-1',
 );
-
-class _RecordingRepository implements MusicLibraryRepository {
-  _RecordingRepository({
-    this.upsertError,
-    List<Track> existing = const <Track>[],
-  }) : upsertedTracks = existing;
-
-  final Object? upsertError;
-
-  String? upsertedSourceId;
-  List<Track> upsertedTracks;
-  int upsertCount = 0;
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    upsertCount++;
-    if (upsertError != null) throw upsertError!;
-    upsertedSourceId = sourceId;
-    upsertedTracks = tracks;
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => upsertedTracks;
-
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
-}
 
 SubsonicMusicSource _source({
   List<SubsonicAlbumDto> albums = const <SubsonicAlbumDto>[],
@@ -130,7 +88,7 @@ ProviderContainer _container({
 void main() {
   group('SubsonicSyncController', () {
     test('errors with a friendly message when not signed in', () async {
-      final container = _container(repository: _RecordingRepository());
+      final container = _container(repository: RecordingCatalog());
 
       await container.read(subsonicSyncControllerProvider.notifier).sync();
 
@@ -140,7 +98,7 @@ void main() {
     });
 
     test('upserts fetched tracks under the subsonic source id', () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _source(
@@ -161,12 +119,12 @@ void main() {
       final state = container.read(subsonicSyncControllerProvider);
       expect(state.status, SubsonicSyncStatus.success);
       expect(state.trackCount, 2);
-      expect(repository.upsertedSourceId, 'subsonic');
-      expect(repository.upsertedTracks, hasLength(2));
+      expect(repository.lastSourceId, 'subsonic');
+      expect(repository.tracks, hasLength(2));
     });
 
     test('never stores a credential in a synced track uri', () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _source(
@@ -181,14 +139,14 @@ void main() {
 
       await container.read(subsonicSyncControllerProvider.notifier).sync();
 
-      final Track track = repository.upsertedTracks.single;
+      final Track track = repository.tracks.single;
       expect(track.uri, 'subsonic:s1');
       expect(track.uri, isNot(contains('secret-token')));
       expect(track.uri, isNot(contains('salt1')));
     });
 
     test('reports an empty library without wiping the catalog', () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(repository: repository, source: _source());
 
       await container.read(subsonicSyncControllerProvider.notifier).sync();
@@ -196,12 +154,12 @@ void main() {
       final state = container.read(subsonicSyncControllerProvider);
       expect(state.status, SubsonicSyncStatus.success);
       expect(state.trackCount, 0);
-      expect(repository.upsertCount, 0);
+      expect(repository.wholeWrites, 0);
     });
 
     test('maps an unreachable server to a friendly message', () async {
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(listError: SubsonicException.notReachable()),
       );
 
@@ -220,7 +178,7 @@ void main() {
       const existing = <Track>[
         Track(id: 's1', title: 'Old One', uri: 'subsonic:s1'),
       ];
-      final repository = _RecordingRepository(existing: existing);
+      final repository = RecordingCatalog(existing: existing);
       final container = _container(
         repository: repository,
         source: _source(listError: SubsonicException.notReachable()),
@@ -233,13 +191,13 @@ void main() {
         SubsonicSyncStatus.error,
       );
       // The write was never reached, so the existing rows are untouched.
-      expect(repository.upsertCount, 0);
+      expect(repository.wholeWrites, 0);
       expect(await repository.getAllTracks(), existing);
     });
 
     test('does not leak the credential through an error message', () async {
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(listError: SubsonicException.unauthorized()),
       );
 
@@ -278,7 +236,7 @@ void main() {
       );
 
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(
           albums: const <SubsonicAlbumDto>[
             SubsonicAlbumDto(id: 'al', name: 'A')
@@ -322,7 +280,7 @@ void main() {
       );
 
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(
           albums: const <SubsonicAlbumDto>[
             SubsonicAlbumDto(id: 'al', name: 'A')
@@ -382,7 +340,7 @@ void main() {
       );
       addTearDown(favoritesRepo.dispose);
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(
           albums: const <SubsonicAlbumDto>[
             SubsonicAlbumDto(id: 'al', name: 'A')
@@ -411,7 +369,7 @@ void main() {
 
     test('surfaces a generic error when the repository upsert fails', () async {
       final container = _container(
-        repository: _RecordingRepository(upsertError: Exception('disk full')),
+        repository: RecordingCatalog(failure: Exception('disk full')),
         source: _source(
           albums: const <SubsonicAlbumDto>[
             SubsonicAlbumDto(id: 'al', name: 'A')

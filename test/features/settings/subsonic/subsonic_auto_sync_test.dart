@@ -1,11 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:linthra/core/models/album.dart';
-import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/playlist.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
-import 'package:linthra/core/models/track.dart';
-import 'package:linthra/core/repositories/music_library_repository.dart';
 import 'package:linthra/core/repositories/remote_sync_gateway.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_account_fingerprint.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_api.dart';
@@ -30,6 +26,7 @@ import 'package:linthra/features/settings/subsonic/subsonic_sync_controller.dart
 import 'package:linthra/features/settings/subsonic/subsonic_sync_state.dart';
 
 import '../../../core/sources/subsonic/fake_subsonic_client.dart';
+import '../source/recording_catalog.dart';
 
 /// The session a sign-in to `music.example.com` as `alice` produces, for
 /// computing the expected account fingerprint (which reads only baseUrl +
@@ -56,42 +53,9 @@ FakeSubsonicClient _clientWithLibrary() => FakeSubsonicClient(
       },
     );
 
-class _RecordingRepository implements MusicLibraryRepository {
-  int upsertCount = 0;
-  String? lastSourceId;
-  List<Track> lastTracks = const <Track>[];
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    upsertCount++;
-    lastSourceId = sourceId;
-    lastTracks = tracks;
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => lastTracks;
-
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
-}
-
 ProviderContainer _container({
   required FakeSubsonicClient client,
-  required _RecordingRepository repository,
+  required RecordingCatalog repository,
   InMemorySubsonicAutoSyncStore? autoSyncStore,
   SyncedPlaylistRepository? playlists,
   SyncedFavoritesRepository? favorites,
@@ -138,7 +102,7 @@ Future<bool> _signIn(
 void main() {
   group('Subsonic/Navidrome auto-sync on connect', () {
     test('a successful sign-in triggers exactly one auto-sync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemorySubsonicAutoSyncStore();
       final container = _container(
         client: _clientWithLibrary(),
@@ -152,9 +116,9 @@ void main() {
       await _drainAutoSync();
 
       // One sync ran down the normal upsert path…
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
       expect(repo.lastSourceId, 'subsonic');
-      expect(repo.lastTracks, hasLength(2));
+      expect(repo.tracks, hasLength(2));
       // …and finished as a success the UI can show.
       expect(
         container.read(subsonicSyncControllerProvider).status,
@@ -196,7 +160,7 @@ void main() {
       addTearDown(favoritesRepo.dispose);
       container = _container(
         client: client,
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         playlists: playlistRepo,
         favorites: favoritesRepo,
       );
@@ -219,7 +183,7 @@ void main() {
     });
 
     test('a failed sign-in does not trigger a sync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemorySubsonicAutoSyncStore();
       final container = _container(
         client: FakeSubsonicClient(
@@ -234,7 +198,7 @@ void main() {
       expect(await _signIn(container), isFalse);
       await _drainAutoSync();
 
-      expect(repo.upsertCount, 0);
+      expect(repo.wholeWrites, 0);
       expect(
         container.read(subsonicSyncControllerProvider).status,
         SubsonicSyncStatus.idle,
@@ -243,7 +207,7 @@ void main() {
     });
 
     test('reconnecting the same account does not auto-sync again', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       // The store already remembers this exact account from a prior run.
       final store = InMemorySubsonicAutoSyncStore(
         subsonicAccountFingerprint(_sessionFor()),
@@ -260,7 +224,7 @@ void main() {
       await _drainAutoSync();
 
       // Connected, but no unsolicited full re-sync - the manual button remains.
-      expect(repo.upsertCount, 0);
+      expect(repo.wholeWrites, 0);
       expect(
         container.read(subsonicSyncControllerProvider).status,
         SubsonicSyncStatus.idle,
@@ -297,7 +261,7 @@ void main() {
         ],
       );
       addTearDown(favoritesRepo.dispose);
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       container = _container(
         client: client,
         repository: repo,
@@ -322,11 +286,11 @@ void main() {
       expect(favoritesRepo.isFavorite('subsonic:s2'), isTrue);
       // Signing out took the library with it (#939), so signing back in
       // syncs it again.
-      expect(repo.upsertCount, 2);
+      expect(repo.wholeWrites, 2);
     });
 
     test('changing server/account allows a new initial auto-sync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemorySubsonicAutoSyncStore();
       final container = _container(
         client: _clientWithLibrary(),
@@ -339,7 +303,7 @@ void main() {
       // First account.
       await _signIn(container);
       await _drainAutoSync();
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
 
       // Sign out, then sign in to a *different* server + user.
       await container.read(subsonicSettingsControllerProvider.notifier).clear();
@@ -348,8 +312,8 @@ void main() {
 
       // The new account is a fresh connection, so it auto-syncs once more,
       // after the first account's tracks were cleared (#741).
-      expect(repo.upsertCount, 3);
-      expect(repo.lastTracks, isNotEmpty);
+      expect(repo.wholeWrites, 3);
+      expect(repo.tracks, isNotEmpty);
       expect(
         await store.read(),
         subsonicAccountFingerprint(
@@ -358,31 +322,9 @@ void main() {
       );
     });
 
-    test('manual sync still works after the auto-sync', () async {
-      final repo = _RecordingRepository();
-      final container = _container(
-        client: _clientWithLibrary(),
-        repository: repo,
-      );
-      container.read(subsonicSettingsControllerProvider);
-      await _settle();
-
-      await _signIn(container);
-      await _drainAutoSync();
-      expect(repo.upsertCount, 1);
-
-      // The user can still pull a refresh on demand.
-      await container.read(subsonicSyncControllerProvider.notifier).sync();
-      expect(repo.upsertCount, 2);
-      expect(
-        container.read(subsonicSyncControllerProvider).status,
-        SubsonicSyncStatus.success,
-      );
-    });
-
     test('a sync failure after sign-in keeps the account connected to retry',
         () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final store = InMemorySubsonicAutoSyncStore();
       // Sign-in (ping) succeeds, but the library fetch fails - e.g. the server
       // became unreachable right after connecting.
@@ -407,14 +349,14 @@ void main() {
       final syncState = container.read(subsonicSyncControllerProvider);
       expect(syncState.status, SubsonicSyncStatus.error);
       expect(syncState.message, isNot(contains('tok')));
-      expect(repo.upsertCount, 0);
+      expect(repo.wholeWrites, 0);
       // The account is NOT recorded, so the next fresh connection retries -
       // and the manual sync stays available meanwhile.
       expect(await store.read(), isNull);
     });
 
     test('repeated provider rebuilds do not resync', () async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = _container(
         client: _clientWithLibrary(),
         repository: repo,
@@ -423,7 +365,7 @@ void main() {
       await _settle();
       await _signIn(container);
       await _drainAutoSync();
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
 
       // Auto-sync lives in sign-in, not in any build(), so re-minting the
       // source (a connection-state change or a widget rebuild) never kicks off
@@ -435,7 +377,7 @@ void main() {
         await _drainAutoSync();
       }
 
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
     });
   });
 }

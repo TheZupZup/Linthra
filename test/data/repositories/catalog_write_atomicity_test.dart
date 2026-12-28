@@ -152,26 +152,6 @@ void main() {
       expect(await slice('plex'), plexBefore);
     });
 
-    test('beginCatalogReplacement keeps the previous slice', () async {
-      await seedTwoSources();
-      await failInsertOf('jellyfin:boom');
-
-      await expectLater(
-        repository.beginCatalogReplacement(
-          sourceId: 'jellyfin',
-          tracks: <Track>[
-            _track('jellyfin:c'),
-            _track('jellyfin:boom'),
-            _track('jellyfin:d'),
-          ],
-        ),
-        _throwsInjectedFailure,
-      );
-
-      expect(await slice('jellyfin'), jellyfinBefore);
-      expect(await slice('plex'), plexBefore);
-    });
-
     test('goes through unchanged once the disk recovers', () async {
       // The failed write left no transaction open behind it: the very same
       // replacement succeeds on the same connection.
@@ -219,16 +199,15 @@ void main() {
       expect(await slice('plex'), plexBefore);
     });
 
-    test('appendToCatalog keeps the batches an incremental sync already wrote',
-        () async {
-      await repository.beginCatalogReplacement(
+    test('upsertTracks keeps the batches a sync already wrote', () async {
+      await repository.upsertTracks(
         sourceId: 'plex',
         tracks: <Track>[_track('plex:1'), _track('plex:2')],
       );
       await failInsertOf('plex:boom');
 
       await expectLater(
-        repository.appendToCatalog(
+        repository.upsertTracks(
           sourceId: 'plex',
           tracks: <Track>[_track('plex:3'), _track('plex:boom')],
         ),

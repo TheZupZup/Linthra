@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../core/models/smart_playlist.dart';
+import '../../core/native/api/smart_mixes.dart';
 import '../../l10n/l10n_context.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
@@ -55,41 +55,40 @@ class _SmartMixTile extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: accent.withValues(alpha: 0.12),
-        child: Icon(iconFor(summary.mix.kind), color: accent),
+        child: Icon(iconFor(summary.kind), color: accent),
       ),
       title: Text(
-        smartMixTitle(context.l10n, summary.mix.kind),
+        smartMixTitle(context.l10n, summary.kind),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        '${smartMixDescription(context.l10n, summary.mix.kind)} · '
+        '${smartMixDescription(context.l10n, summary.kind)} · '
         '${context.l10n.playlistSongCount(count)}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(AppRoutes.smartMixPath(summary.mix.id)),
+      onTap: () => context.push(AppRoutes.smartMixPath(summary.kind.name)),
     );
   }
 
-  /// The glyph for each mix. Kept with the UI (not the model) so the domain
-  /// stays free of widget concerns.
-  static IconData iconFor(SmartPlaylistKind kind) {
+  /// The glyph for each mix.
+  static IconData iconFor(MixKind kind) {
     switch (kind) {
-      case SmartPlaylistKind.recentlyAdded:
+      case MixKind.recentlyAdded:
         return Icons.library_add_outlined;
-      case SmartPlaylistKind.recentlyPlayed:
+      case MixKind.recentlyPlayed:
         return Icons.history;
-      case SmartPlaylistKind.mostPlayed:
+      case MixKind.mostPlayed:
         return Icons.trending_up;
-      case SmartPlaylistKind.favorites:
+      case MixKind.favorites:
         return Icons.favorite;
-      case SmartPlaylistKind.downloaded:
+      case MixKind.downloaded:
         return Icons.download_done;
-      case SmartPlaylistKind.random:
+      case MixKind.random:
         return Icons.shuffle;
-      case SmartPlaylistKind.neverPlayed:
+      case MixKind.neverPlayed:
         return Icons.auto_awesome;
     }
   }

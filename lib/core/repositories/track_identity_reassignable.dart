@@ -10,7 +10,7 @@
 /// resets the listening history the user built up for it.
 ///
 /// Kept as a separate capability, in the same shape as `SourceCatalogReader`
-/// and `IncrementalCatalogWriter`, so the many stores and test fakes that never
+/// and `ReconcilingCatalogWriter`, so the many stores and test fakes that never
 /// need it stay source-compatible: a caller checks
 /// `store is TrackIdentityReassignable` and skips the ones that are not.
 ///

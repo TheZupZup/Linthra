@@ -51,8 +51,8 @@ abstract final class AppRoutes {
   /// and pops back into that tab.
   static const String smartMixes = '/playlists/smart';
 
-  /// Builds the location for a single smart mix, identified by its kind [id]
-  /// (`SmartPlaylistKind.id`), which rides as a path segment.
+  /// Builds the location for a single smart mix, identified by the name of
+  /// its `MixKind`, which rides as a path segment.
   static String smartMixPath(String id) => '$smartMixes/$id';
 
   static const String downloads = '/downloads';

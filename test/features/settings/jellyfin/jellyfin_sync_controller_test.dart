@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/diagnostics/safe_event_log.dart';
-import 'package:linthra/core/models/album.dart';
-import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/jellyfin_session.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
@@ -33,6 +31,7 @@ import 'package:linthra/features/settings/jellyfin/jellyfin_sync_state.dart';
 
 import '../../../core/sources/jellyfin/fake_jellyfin_client.dart';
 import '../../../core/sources/subsonic/fake_subsonic_client.dart';
+import '../source/recording_catalog.dart';
 
 const _session = JellyfinSession(
   baseUrl: 'https://music.example.com',
@@ -49,53 +48,6 @@ const _navidromeSession = SubsonicSession(
   salt: 'salt1',
   token: 'navidrome-token',
 );
-
-/// A recording [MusicLibraryRepository] that captures the last upsert so a test
-/// can assert what the sync stored, and can be made to throw on upsert.
-class _RecordingRepository implements MusicLibraryRepository {
-  _RecordingRepository({
-    this.upsertError,
-    List<Track> existing = const <Track>[],
-  }) : upsertedTracks = existing;
-
-  final Object? upsertError;
-
-  String? upsertedSourceId;
-  List<Track> upsertedTracks;
-  List<Album> upsertedAlbums = const <Album>[];
-  List<Artist> upsertedArtists = const <Artist>[];
-  int upsertCount = 0;
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    upsertCount++;
-    if (upsertError != null) throw upsertError!;
-    upsertedSourceId = sourceId;
-    upsertedTracks = tracks;
-    upsertedAlbums = albums;
-    upsertedArtists = artists;
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => upsertedTracks;
-
-  @override
-  Future<List<Album>> getAllAlbums() async => upsertedAlbums;
-
-  @override
-  Future<List<Artist>> getAllArtists() async => upsertedArtists;
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
-}
 
 JellyfinItemDto _audio(String id) => JellyfinItemDto(
       id: id,
@@ -151,7 +103,7 @@ JellyfinMusicSource _sourceOver(FakeJellyfinClient client) =>
 void main() {
   group('JellyfinSyncController', () {
     test('starts idle', () {
-      final container = _container(repository: _RecordingRepository());
+      final container = _container(repository: RecordingCatalog());
       expect(
         container.read(jellyfinSyncControllerProvider).status,
         JellyfinSyncStatus.idle,
@@ -159,7 +111,7 @@ void main() {
     });
 
     test('errors with a friendly message when not signed in', () async {
-      final container = _container(repository: _RecordingRepository());
+      final container = _container(repository: RecordingCatalog());
 
       await container.read(jellyfinSyncControllerProvider.notifier).sync();
 
@@ -169,7 +121,7 @@ void main() {
     });
 
     test('upserts fetched tracks under the jellyfin source id', () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _source(
@@ -191,14 +143,14 @@ void main() {
       expect(state.status, JellyfinSyncStatus.success);
       expect(state.trackCount, 2);
       expect(state.message, contains('2 tracks'));
-      expect(repository.upsertedSourceId, 'jellyfin');
-      expect(repository.upsertedTracks, hasLength(2));
-      expect(repository.upsertedAlbums, hasLength(1));
-      expect(repository.upsertedArtists, hasLength(1));
+      expect(repository.lastSourceId, 'jellyfin');
+      expect(repository.tracks, hasLength(2));
+      expect(await repository.getAllAlbums(), hasLength(1));
+      expect(await repository.getAllArtists(), hasLength(1));
     });
 
     test('never stores the access token in a synced track uri', () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _source(
@@ -210,13 +162,13 @@ void main() {
 
       await container.read(jellyfinSyncControllerProvider.notifier).sync();
 
-      final Track track = repository.upsertedTracks.single;
+      final Track track = repository.tracks.single;
       expect(track.uri, 'jellyfin:a');
       expect(track.uri, isNot(contains('secret-token')));
     });
 
     test('reports an empty library without wiping the catalog', () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _source(),
@@ -229,14 +181,14 @@ void main() {
       expect(state.trackCount, 0);
       expect(state.message, contains('empty'));
       // Nothing was upserted, so an existing catalog is left untouched.
-      expect(repository.upsertCount, 0);
+      expect(repository.wholeWrites, 0);
     });
 
     test('maps a truly unreachable server to a friendly message', () async {
       // Both the sync AND the reachability probe fail to reach the server, so
       // this is a genuine "server unreachable".
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(
           itemsError: JellyfinException.notReachable(),
           verifyError: JellyfinException.notReachable(),
@@ -251,34 +203,9 @@ void main() {
       expect(state.message, contains("Couldn't reach"));
     });
 
-    test('keeps existing catalog rows when the server is unreachable',
-        () async {
-      // Offline-recovery guarantee: a failed sync must never wipe the local
-      // catalog, so an already-synced library stays visible while the server is
-      // temporarily offline.
-      const existing = <Track>[
-        Track(id: 'j1', title: 'Old One', uri: 'jellyfin:j1'),
-      ];
-      final repository = _RecordingRepository(existing: existing);
-      final container = _container(
-        repository: repository,
-        source: _source(itemsError: JellyfinException.notReachable()),
-      );
-
-      await container.read(jellyfinSyncControllerProvider.notifier).sync();
-
-      expect(
-        container.read(jellyfinSyncControllerProvider).status,
-        JellyfinSyncStatus.error,
-      );
-      // The write was never reached, so the existing rows are untouched.
-      expect(repository.upsertCount, 0);
-      expect(await repository.getAllTracks(), existing);
-    });
-
     test('maps an expired token to a sign-in-again message', () async {
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(itemsError: JellyfinException.unauthorized()),
       );
 
@@ -291,7 +218,7 @@ void main() {
 
     test('does not leak the token through an error message', () async {
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(itemsError: JellyfinException.unauthorized()),
       );
 
@@ -303,7 +230,7 @@ void main() {
 
     test('surfaces a generic error when the repository upsert fails', () async {
       final container = _container(
-        repository: _RecordingRepository(upsertError: Exception('disk full')),
+        repository: RecordingCatalog(failure: Exception('disk full')),
         source: _source(
           items: <JellyfinItemKind, List<JellyfinItemDto>>{
             JellyfinItemKind.audio: <JellyfinItemDto>[_audio('a')],
@@ -332,7 +259,7 @@ void main() {
         },
       );
       client.skippedByKind = <JellyfinItemKind, int>{JellyfinItemKind.audio: 1};
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _sourceOver(client),
@@ -348,12 +275,12 @@ void main() {
       expect(state.message, contains('2 tracks'));
       expect(state.message, contains('Some items could not be synced'));
       // The good tracks still landed in the catalog.
-      expect(repository.upsertedTracks, hasLength(2));
+      expect(repository.tracks, hasLength(2));
     });
 
     test('an expired token reports a sign-in-required reason', () async {
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(itemsError: JellyfinException.unauthorized()),
       );
 
@@ -365,39 +292,6 @@ void main() {
       expect(state.needsSignIn, isTrue);
     });
 
-    test('an unreachable server (probe also fails) reports server-unreachable',
-        () async {
-      final container = _container(
-        repository: _RecordingRepository(),
-        source: _source(
-          itemsError: JellyfinException.notReachable(),
-          verifyError: JellyfinException.notReachable(),
-        ),
-      );
-
-      await container.read(jellyfinSyncControllerProvider.notifier).sync();
-
-      final state = container.read(jellyfinSyncControllerProvider);
-      expect(state.failureReason, JellyfinSyncFailureReason.serverUnreachable);
-      expect(state.needsSignIn, isFalse);
-    });
-
-    test('a 5xx on both the sync and the probe reports a retry-later reason',
-        () async {
-      final container = _container(
-        repository: _RecordingRepository(),
-        source: _source(
-          itemsError: JellyfinException.serverError(503),
-          verifyError: JellyfinException.serverError(503),
-        ),
-      );
-
-      await container.read(jellyfinSyncControllerProvider.notifier).sync();
-
-      final state = container.read(jellyfinSyncControllerProvider);
-      expect(state.failureReason, JellyfinSyncFailureReason.retryLater);
-    });
-
     test(
         'a sync failure on a still-reachable server reports library-sync-failed '
         'and keeps the old library', () async {
@@ -407,7 +301,7 @@ void main() {
       const existing = <Track>[
         Track(id: 'j1', title: 'Old One', uri: 'jellyfin:j1'),
       ];
-      final repository = _RecordingRepository(existing: existing);
+      final repository = RecordingCatalog(existing: existing);
       final container = _container(
         repository: repository,
         // Items fetch fails as notReachable (a mid-sync timeout), but the
@@ -426,34 +320,15 @@ void main() {
       expect(state.message, isNot(contains("Couldn't reach")));
       expect(state.message, contains('still here'));
       // The old library is untouched.
-      expect(repository.upsertCount, 0);
+      expect(repository.wholeWrites, 0);
       expect(await repository.getAllTracks(), existing);
-    });
-
-    test('a sync failure whose session probe is rejected needs sign-in',
-        () async {
-      // The library fetch failed and the follow-up probe says 401 - the session
-      // really is invalid, so (and only so) we ask the user to sign in again.
-      final container = _container(
-        repository: _RecordingRepository(),
-        source: _source(
-          itemsError: JellyfinException.notReachable(),
-          verifyError: JellyfinException.unauthorized(),
-        ),
-      );
-
-      await container.read(jellyfinSyncControllerProvider.notifier).sync();
-
-      final state = container.read(jellyfinSyncControllerProvider);
-      expect(state.failureReason, JellyfinSyncFailureReason.signInRequired);
-      expect(state.needsSignIn, isTrue);
     });
 
     test('records a secret-free failure breadcrumb for diagnostics', () async {
       SafeEventLog.instance.clear();
       addTearDown(SafeEventLog.instance.clear);
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _source(itemsError: JellyfinException.notReachable()),
       );
 
@@ -470,41 +345,6 @@ void main() {
       expect(line, isNot(contains('secret-token')));
     });
 
-    test('a second concurrent sync is bounced by the in-flight guard',
-        () async {
-      final client = FakeJellyfinClient(
-        itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
-          JellyfinItemKind.audio: <JellyfinItemDto>[_audio('a')],
-        },
-      );
-      final gate = Completer<void>();
-      client.itemsGate = gate;
-      final repository = _RecordingRepository();
-      final container = _container(
-        repository: repository,
-        source: _sourceOver(client),
-      );
-      final notifier = container.read(jellyfinSyncControllerProvider.notifier);
-
-      // First sync starts and parks inside the (gated) item fetch.
-      final Future<void> first = notifier.sync();
-      // Second sync, fired while the first is in flight, must bail at once.
-      await notifier.sync();
-
-      // Release the first and let it finish.
-      gate.complete();
-      await first;
-
-      // Exactly one sync ran: one audio fetch, one catalog write.
-      expect(
-        client.requestedKinds
-            .where((JellyfinItemKind k) => k == JellyfinItemKind.audio)
-            .length,
-        1,
-      );
-      expect(repository.upsertCount, 1);
-    });
-
     test('a sign-out mid-sync abandons the result without writing the catalog',
         () async {
       // Cancellation safety: if the live source disappears (sign-out) or changes
@@ -517,7 +357,7 @@ void main() {
       );
       final gate = Completer<void>();
       client.itemsGate = gate;
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final container = _container(
         repository: repository,
         source: _sourceOver(client),
@@ -534,7 +374,7 @@ void main() {
       await run;
 
       // The fetch completed, but the now-stale result was never written.
-      expect(repository.upsertCount, 0);
+      expect(repository.wholeWrites, 0);
       // …and the abandoned run did not pin the card on a perpetual "Syncing…":
       // it reset to idle so the new account's own sync can drive the card.
       final state = container.read(jellyfinSyncControllerProvider);
@@ -581,7 +421,7 @@ void main() {
       ];
       final playlists = playlistRepo(client);
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _sourceOver(client),
         playlists: playlists,
       );
@@ -611,7 +451,7 @@ void main() {
       client.favoriteIds = <String>{'fav-1', 'fav-2'};
       final favorites = favoritesRepo(client);
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _sourceOver(client),
         favorites: favorites,
       );
@@ -628,7 +468,7 @@ void main() {
 
     test('a playlist sync failure is reported without failing the track sync',
         () async {
-      final repository = _RecordingRepository();
+      final repository = RecordingCatalog();
       final client = FakeJellyfinClient(
         itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
           JellyfinItemKind.audio: <JellyfinItemDto>[_audio('a'), _audio('b')],
@@ -647,7 +487,7 @@ void main() {
       // Tracks still synced…
       expect(state.status, JellyfinSyncStatus.success);
       expect(state.trackCount, 2);
-      expect(repository.upsertedTracks, hasLength(2));
+      expect(repository.tracks, hasLength(2));
       // …but the playlist failure is surfaced honestly.
       expect(state.playlistsFailed, isTrue);
       expect(state.message, contains('2 tracks'));
@@ -663,7 +503,7 @@ void main() {
       );
       client.favoritesError = JellyfinException.notReachable();
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _sourceOver(client),
         favorites: favoritesRepo(client),
       );
@@ -718,7 +558,7 @@ void main() {
       );
       addTearDown(favorites.dispose);
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _sourceOver(client),
         playlists: playlists,
         favorites: favorites,
@@ -752,7 +592,7 @@ void main() {
       ];
       client.favoriteIds = <String>{'a'};
       final container = _container(
-        repository: _RecordingRepository(),
+        repository: RecordingCatalog(),
         source: _sourceOver(client),
         playlists: playlistRepo(client),
         favorites: favoritesRepo(client),

@@ -39,6 +39,7 @@ import '../../../core/services/remote_cache/fake_remote_cache_store.dart';
 import '../../../core/sources/plex/fake_plex_client.dart';
 import '../../../core/sources/plex/fake_plex_tv_client.dart';
 import '../../player/fake_playback_controller.dart';
+import '../source/recording_catalog.dart';
 
 const String _token = 'super-secret-plex-token';
 const String _accountToken = 'super-secret-account-token';
@@ -366,46 +367,6 @@ class _HangingSectionsClient extends FakePlexClient {
     if (error != null) throw error;
     return firstAnswer;
   }
-}
-
-/// Records catalog upserts so the disconnect/connect cleanup paths can be
-/// asserted (and made to fail).
-class _RecordingRepository implements MusicLibraryRepository {
-  _RecordingRepository({this.upsertError});
-
-  final Object? upsertError;
-
-  String? upsertedSourceId;
-  List<Track> upsertedTracks = const <Track>[];
-  int upsertCount = 0;
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    upsertCount++;
-    if (upsertError != null) throw upsertError!;
-    upsertedSourceId = sourceId;
-    upsertedTracks = tracks;
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => upsertedTracks;
-
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
 }
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
@@ -811,7 +772,7 @@ void main() {
           selectedSectionKeys: const <String>['5'],
         ),
       );
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = _container(
         client: FakePlexClient(
           sections: const [_musicSection],
@@ -844,8 +805,8 @@ void main() {
       expect(saved!.selectedSectionKeys, <String>['5']);
       expect(saved.token, 'rotated-token');
       // …and the kept selection was re-synced in the background.
-      expect(repo.upsertedSourceId, 'plex');
-      expect(repo.upsertedTracks.map((Track t) => t.uri), ['plex:101']);
+      expect(repo.lastSourceId, 'plex');
+      expect(repo.tracks.map((Track t) => t.uri), ['plex:101']);
     });
 
     test(
@@ -855,7 +816,7 @@ void main() {
         // A previous session for another machine, with a selection.
         initialSession: _session, // machineIdentifier: machine-abc
       );
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = _container(
         client: FakePlexClient(
           // The new server identifies as a different machine.
@@ -885,8 +846,8 @@ void main() {
       expect((await store.read())!.selectedSectionKeys, isEmpty);
       // …and the old server's synced rows (unplayable ratingKeys from another
       // machine) were cleared quietly.
-      expect(repo.upsertedSourceId, 'plex');
-      expect(repo.upsertedTracks, isEmpty);
+      expect(repo.lastSourceId, 'plex');
+      expect(repo.tracks, isEmpty);
     });
 
     test(
@@ -906,7 +867,7 @@ void main() {
           failure: SecureStorageFailure.locked,
         ),
       );
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = _container(
         client: FakePlexClient(
           sections: const [_musicSection],
@@ -942,8 +903,8 @@ void main() {
       );
       expect((await store.read())!.selectedSectionKeys, <String>['5']);
       // ...and the catalog was brought in step with them, not emptied.
-      expect(repo.upsertedSourceId, 'plex');
-      expect(repo.upsertedTracks.map((Track t) => t.uri), ['plex:101']);
+      expect(repo.lastSourceId, 'plex');
+      expect(repo.tracks.map((Track t) => t.uri), ['plex:101']);
     });
   });
 
@@ -1626,7 +1587,7 @@ void main() {
         () async {
       final container = _container(
         store: InMemoryPlexSessionStore(initialSession: _session),
-        repository: _RecordingRepository(upsertError: StateError('db locked')),
+        repository: RecordingCatalog(failure: StateError('db locked')),
       );
       final notifier = container.read(plexSettingsControllerProvider.notifier);
       await notifier.ensureLoaded();

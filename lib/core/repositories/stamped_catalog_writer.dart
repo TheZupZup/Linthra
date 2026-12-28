@@ -11,7 +11,7 @@ import '../models/local_file_stamp.dart';
 /// rescan from "parse everything again" into "parse what changed".
 ///
 /// Kept as a separate capability, in the same shape as `SourceCatalogReader`
-/// and `IncrementalCatalogWriter`, so the repositories and test fakes that only
+/// and `ReconcilingCatalogWriter`, so the repositories and test fakes that only
 /// ever deal in plain tracks stay source-compatible: a caller checks
 /// `repo is StampedCatalogWriter` and falls back to
 /// [MusicLibraryRepository.upsertCatalog] plus a full parse when it is absent.

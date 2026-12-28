@@ -6,7 +6,6 @@ import '../../core/models/local_file_stamp.dart';
 import '../../core/models/track.dart';
 import '../../core/native/api/catalog.dart';
 import '../../core/repositories/catalog_track_counter.dart';
-import '../../core/repositories/incremental_catalog_writer.dart';
 import '../../core/repositories/music_library_repository.dart';
 import '../../core/repositories/reconciling_catalog_writer.dart';
 import '../../core/repositories/source_catalog_reader.dart';
@@ -20,10 +19,9 @@ import '../mappers/track_mapper.dart';
 /// Albums and artists are not persisted; [getAllAlbums] and [getAllArtists]
 /// return empty lists. Only tracks are stored.
 ///
-/// Also implements [IncrementalCatalogWriter] so a large remote sync (Plex) can
-/// fill a source's slice batch by batch instead of one monolithic write, and
-/// [ReconcilingCatalogWriter] so a long sync (Subsonic) can persist each batch
-/// as it arrives and only prune stale rows once it knows it saw everything.
+/// Also implements [ReconcilingCatalogWriter] so a long sync (Subsonic, Plex)
+/// can persist each batch as it arrives and only prune stale rows once it knows
+/// it saw everything.
 ///
 /// Every write is one transaction: a reader never sees a source with its old
 /// rows gone and the new ones not yet in, and a write SQLite refuses part way
@@ -35,7 +33,6 @@ import '../mappers/track_mapper.dart';
 class CatalogMusicLibraryRepository
     implements
         MusicLibraryRepository,
-        IncrementalCatalogWriter,
         ReconcilingCatalogWriter,
         SourceCatalogReader,
         StampedCatalogWriter,
@@ -103,32 +100,17 @@ class CatalogMusicLibraryRepository
         tracks.map((StampedTrack t) => trackToRow(t.track, stamp: t.stamp)),
       );
 
-  /// Starts an incremental replacement: clears [sourceId]'s slice and writes
-  /// the first batch together.
-  @override
-  Future<void> beginCatalogReplacement({
-    required String sourceId,
-    required List<Track> tracks,
-  }) =>
-      _replace(sourceId, tracks.map(trackToRow));
-
-  /// Appends one more batch to a slice already begun by
-  /// [beginCatalogReplacement]. An empty batch is a no-op.
-  @override
-  Future<void> appendToCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-  }) =>
-      _put(sourceId, tracks);
-
-  /// Inserts or replaces [tracks] by uri, deleting nothing. Same write as
-  /// [appendToCatalog], exposed under the reconciling contract.
+  /// Inserts or replaces [tracks] by uri, deleting nothing. An empty batch is
+  /// a no-op.
   @override
   Future<void> upsertTracks({
     required String sourceId,
     required List<Track> tracks,
-  }) =>
-      _put(sourceId, tracks);
+  }) async {
+    if (tracks.isEmpty) return;
+    final List<CatalogNewRow> rows = tracks.map(trackToRow).toList();
+    await _db.run((s) => s.put(sourceId: _units(sourceId), rows: rows));
+  }
 
   /// Works out which of [sourceId]'s rows were not kept and deletes them, in
   /// one transaction so a reader never sees half a prune. Returns the uris it
@@ -159,12 +141,6 @@ class CatalogMusicLibraryRepository
     final List<CatalogNewRow> list = rows.toList();
     return _db
         .run((s) => s.replaceSource(sourceId: _units(sourceId), rows: list));
-  }
-
-  Future<void> _put(String sourceId, List<Track> tracks) async {
-    if (tracks.isEmpty) return;
-    final List<CatalogNewRow> rows = tracks.map(trackToRow).toList();
-    await _db.run((s) => s.put(sourceId: _units(sourceId), rows: rows));
   }
 
   /// Deletes the catalog rows for [trackUris] only. This touches nothing on

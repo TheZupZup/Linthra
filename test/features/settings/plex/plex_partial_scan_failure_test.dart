@@ -13,12 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:linthra/core/models/album.dart';
-import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
-import 'package:linthra/core/repositories/reconciling_catalog_writer.dart';
 import 'package:linthra/core/sources/plex/http_plex_client.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
 import 'package:linthra/core/sources/plex/plex_client.dart';
@@ -35,6 +32,7 @@ import 'package:linthra/features/settings/plex/plex_sync_controller.dart';
 import 'package:linthra/features/settings/plex/plex_sync_state.dart';
 
 import '../../../core/sources/plex/fake_plex_client.dart';
+import '../source/recording_catalog.dart';
 
 /// `machineIdentifier` matches [FakePlexClient]'s default identity.
 const PlexSession _twoSections = PlexSession(
@@ -54,78 +52,6 @@ const List<Track> _existing = <Track>[
 
 List<String> _rows(List<Track> tracks) =>
     <String>[for (final Track t in tracks) '${t.uri}|${t.title}'];
-
-/// The app's write path (batches upserted over the rows already there, then
-/// one prune), counting both.
-class _ReconcilingRepository
-    implements MusicLibraryRepository, ReconcilingCatalogWriter {
-  _ReconcilingRepository(List<Track> existing) {
-    stored.addAll(existing);
-  }
-
-  final List<Track> stored = <Track>[];
-  int upsertBatches = 0;
-  int pruneCount = 0;
-  int replaceCount = 0;
-
-  @override
-  Future<void> upsertTracks({
-    required String sourceId,
-    required List<Track> tracks,
-  }) async {
-    upsertBatches++;
-    for (final Track track in tracks) {
-      final int at = stored.indexWhere((Track t) => t.uri == track.uri);
-      if (at >= 0) {
-        stored[at] = track;
-      } else {
-        stored.add(track);
-      }
-    }
-  }
-
-  @override
-  Future<List<String>> removeTracksNotIn({
-    required String sourceId,
-    required Set<String> keepUris,
-  }) async {
-    pruneCount++;
-    final List<String> removed = <String>[
-      for (final Track t in stored)
-        if (!keepUris.contains(t.uri)) t.uri,
-    ];
-    stored.removeWhere((Track t) => !keepUris.contains(t.uri));
-    return removed;
-  }
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    replaceCount++;
-    stored
-      ..clear()
-      ..addAll(tracks);
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => List<Track>.of(stored);
-
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
-}
 
 /// A [FakePlexClient] whose listing of one section fails while the others
 /// answer.
@@ -234,7 +160,7 @@ void main() {
         ],
       },
     );
-    final _ReconcilingRepository repo = _ReconcilingRepository(_existing);
+    final RecordingCatalog repo = RecordingCatalog(existing: _existing);
     final InMemoryPlexSyncCacheStore cache = InMemoryPlexSyncCacheStore();
     final ProviderContainer container = await _signedIn(
       client: client,
@@ -252,10 +178,10 @@ void main() {
     );
     final PlexSyncState state = container.read(plexSyncControllerProvider);
     expect(state.status, PlexSyncStatus.error);
-    expect(repo.upsertBatches, 0);
-    expect(repo.pruneCount, 0);
-    expect(repo.replaceCount, 0);
-    expect(_rows(repo.stored), _rows(_existing));
+    expect(repo.batches.length, 0);
+    expect(repo.prunes, 0);
+    expect(repo.wholeWrites, 0);
+    expect(_rows(repo.tracks), _rows(_existing));
     expect(await cache.readSignature(_twoSections.machineIdentifier), isNull);
   });
 
@@ -263,7 +189,7 @@ void main() {
       'a later page of a section failing writes nothing, prunes nothing and '
       'saves no signature', () async {
     final List<String?> starts = <String?>[];
-    final _ReconcilingRepository repo = _ReconcilingRepository(_existing);
+    final RecordingCatalog repo = RecordingCatalog(existing: _existing);
     final InMemoryPlexSyncCacheStore cache = InMemoryPlexSyncCacheStore();
     final ProviderContainer container = await _signedIn(
       client: _secondPageFails(starts),
@@ -283,10 +209,10 @@ void main() {
     expect(starts, <String>['0', '2']);
     final PlexSyncState state = container.read(plexSyncControllerProvider);
     expect(state.status, PlexSyncStatus.error);
-    expect(repo.upsertBatches, 0);
-    expect(repo.pruneCount, 0);
-    expect(repo.replaceCount, 0);
-    expect(_rows(repo.stored), _rows(_existing));
+    expect(repo.batches.length, 0);
+    expect(repo.prunes, 0);
+    expect(repo.wholeWrites, 0);
+    expect(_rows(repo.tracks), _rows(_existing));
     expect(await cache.readSignature('fake-machine-id'), isNull);
   });
 }

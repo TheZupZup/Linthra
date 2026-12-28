@@ -58,10 +58,10 @@ Play history and library-added timestamps are **on-device only**:
 
 ## Where it lives
 
-- **Model** - `lib/core/models/smart_playlist.dart` (the mix kinds + copy) and
-  `lib/core/models/play_history.dart` (counts + last-played).
-- **Resolver** - `lib/core/services/smart_playlist_resolver.dart` turns the
-  signals into an ordered track list per mix (pure and unit-tested).
+- **Rules** - `native/linthra_core/src/smart_mixes.rs` picks and orders the
+  songs of each mix from the signals.
+- **Signals** - `lib/core/models/play_history.dart` (counts + last-played), the
+  favourites, the downloads and the library's added dates.
 - **Persistence** - `PlayHistoryStore` / `LibraryAddedStore` (in-memory for
   tests, `shared_preferences` in the app), mirroring the favourites store.
 - **Recording** - `RecordingMusicLibraryRepository` stamps newly-seen tracks on

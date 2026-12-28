@@ -1914,7 +1914,6 @@
   },
   "ctrlSubsonicSyncing": "Syncing your library…",
   "ctrlSubsonicSyncEmpty": "Your library looks empty - nothing to sync yet.",
-  "ctrlSubsonicSyncedLibrary": "Synced your library.",
   "ctrlSubsonicSynced": "Synced {parts}.",
   "@ctrlSubsonicSynced": {
     "placeholders": {

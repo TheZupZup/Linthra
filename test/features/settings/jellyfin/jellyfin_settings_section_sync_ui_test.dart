@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:linthra/core/models/album.dart';
-import 'package:linthra/core/models/artist.dart';
 import 'package:linthra/core/models/jellyfin_session.dart';
-import 'package:linthra/core/models/track.dart';
-import 'package:linthra/core/repositories/music_library_repository.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/data/repositories/in_memory_jellyfin_auto_sync_store.dart';
 import 'package:linthra/data/repositories/in_memory_jellyfin_session_store.dart';
@@ -18,6 +14,7 @@ import 'package:linthra/features/settings/jellyfin/jellyfin_sync_controller.dart
 import 'package:linthra/features/settings/jellyfin/jellyfin_sync_state.dart';
 
 import '../../../core/sources/jellyfin/fake_jellyfin_client.dart';
+import '../source/recording_catalog.dart';
 import 'fake_jellyfin_authenticator.dart';
 
 const _session = JellyfinSession(
@@ -36,35 +33,6 @@ class _FixedSyncController extends JellyfinSyncController {
   final JellyfinSyncState _fixed;
   @override
   JellyfinSyncState build() => _fixed;
-}
-
-/// A recording repo that counts upserts, so the "reopen doesn't resync" test can
-/// prove sign-in synced exactly once across a screen close + reopen.
-class _RecordingRepository implements MusicLibraryRepository {
-  int upsertCount = 0;
-  List<Track> _tracks = const <Track>[];
-
-  @override
-  Future<void> upsertCatalog({
-    required String sourceId,
-    required List<Track> tracks,
-    required List<Album> albums,
-    required List<Artist> artists,
-  }) async {
-    upsertCount++;
-    _tracks = tracks;
-  }
-
-  @override
-  Future<List<Track>> getAllTracks() async => _tracks;
-  @override
-  Future<List<Album>> getAllAlbums() async => const <Album>[];
-  @override
-  Future<List<Artist>> getAllArtists() async => const <Artist>[];
-  @override
-  Future<Track?> getTrackByUri(String uri) async => null;
-  @override
-  Future<void> removeTracks(List<String> trackIds) async {}
 }
 
 Future<void> _pumpConnected(
@@ -161,7 +129,7 @@ void main() {
 
   group('reopening the settings screen', () {
     testWidgets('does not start a second sync', (tester) async {
-      final repo = _RecordingRepository();
+      final repo = RecordingCatalog();
       final container = ProviderContainer(overrides: <Override>[
         jellyfinAuthenticatorProvider
             .overrideWithValue(FakeJellyfinAuthenticator(session: _session)),
@@ -202,7 +170,7 @@ void main() {
       for (int i = 0; i < 12; i++) {
         await tester.pump();
       }
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
 
       // Close Settings, then reopen it (same container, as the app would).
       await tester.pumpWidget(
@@ -218,7 +186,7 @@ void main() {
       }
 
       // Reopening rebuilt the widget but must not re-trigger the sync.
-      expect(repo.upsertCount, 1);
+      expect(repo.wholeWrites, 1);
       expect(find.text('Sign out & clear'), findsOneWidget);
     });
   });

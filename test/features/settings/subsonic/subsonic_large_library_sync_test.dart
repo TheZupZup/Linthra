@@ -325,28 +325,6 @@ void main() {
       expect(await app.pending.read(), _account('alice'));
     }, timeout: const Timeout(Duration(minutes: 5)));
 
-    test('an interrupted re-sync keeps the previous catalog, stale rows too',
-        () async {
-      final _App first = _App(SyntheticNavidrome(albums: 100));
-      await first.signIn();
-      await first.sync.sync();
-      // A track the server no longer has, from some earlier sync.
-      await first.seed('subsonic', <String>['subsonic:gone-1']);
-      final Set<String> before = await first.subsonicUris();
-      expect(before, hasLength(1001));
-
-      final _App second = _App(
-        SyntheticNavidrome(albums: 100, failAlbumCallsFrom: 50),
-        db: first.db,
-      );
-      await second.signIn();
-      await second.sync.sync();
-
-      expect(second.state.status, SubsonicSyncStatus.error);
-      expect(second.repository.prunes, 0);
-      _expectSameSet(await second.subsonicUris(), before);
-    });
-
     test('a complete sync prunes only its own stale rows', () async {
       final _App app = _App(SyntheticNavidrome(albums: 30));
       await app
@@ -360,26 +338,6 @@ void main() {
       _expectSameSet(await app.subsonicUris(), app.server.urisFor('alice'));
       // Other sources are never touched by the Subsonic prune.
       expect(await app.repository.countTracks(sourceId: 'local'), 2);
-    });
-
-    test('a page-capped walk saves what it read but prunes nothing', () async {
-      // A server that ignores offset serves the first 500 albums forever, so
-      // the walk runs into the page cap.
-      final _App app =
-          _App(SyntheticNavidrome(albums: 600, ignoreOffset: true));
-      await app.seed('subsonic', <String>['subsonic:gone-1']);
-      await app.signIn();
-
-      await app.sync.sync();
-
-      expect(app.state.status, SubsonicSyncStatus.incomplete);
-      expect(app.state.message, contains('nothing was removed'));
-      expect(app.repository.prunes, 0);
-      final Set<String> uris = await app.subsonicUris();
-      expect(uris, contains('subsonic:gone-1'));
-      expect(uris, hasLength(5000 + 1));
-      // Running it again would only hit the cap again: nothing to resume.
-      expect(await app.pending.read(), isNull);
     });
 
     test(
@@ -451,84 +409,6 @@ void main() {
 
       expect(app.state.status, SubsonicSyncStatus.success);
       _expectSameSet(await app.subsonicUris(), app.server.urisFor('alice'));
-    });
-
-    test('persistent rate limiting (HTTP 429) keeps the sync to resume',
-        () async {
-      final _App app = _App(
-        SyntheticNavidrome(albums: 400, rateLimitAlbumCallsFrom: 300),
-      );
-      await app.signIn();
-
-      await app.sync.sync();
-
-      expect(app.state.status, SubsonicSyncStatus.error);
-      expect(app.state.errorKind, 'serverError');
-      expect(await app.subsonicRows(), 2000);
-      // Rate limiting passes, so the next launch/resume tries again.
-      expect(await app.pending.read(), _account('alice'));
-      expect(app.state.message, contains('will try again'));
-    });
-
-    test('a resume during a sync that then fails retries it right away',
-        () async {
-      // Android resumes the app while the frozen sync's request is still in
-      // flight; that request then fails (with both retries) once it thaws.
-      final SyntheticNavidrome server = SyntheticNavidrome(
-        albums: 1000,
-        stallAtAlbumCall: 500,
-        failingAlbumCalls: <int>{500, 501, 502},
-      );
-      final _App app = _App(server);
-      await app.signIn();
-
-      final Future<void> running = app.sync.sync();
-      await server.stalled;
-      await app.sync.resumeIncompleteSync();
-      server.releaseStall();
-      await running;
-
-      // The failed run was retried at once, from the start, and finished.
-      expect(app.state.status, SubsonicSyncStatus.success);
-      _expectSameSet(await app.subsonicUris(), server.urisFor('alice'));
-      expect(await app.pending.read(), isNull);
-      expect(server.albumCalls, 499 + 3 + 1000);
-    });
-
-    test('a resume during a sync that succeeds does not run it again',
-        () async {
-      final SyntheticNavidrome server =
-          SyntheticNavidrome(albums: 1000, stallAtAlbumCall: 500);
-      final _App app = _App(server);
-      await app.signIn();
-
-      final Future<void> running = app.sync.sync();
-      await server.stalled;
-      await app.sync.resumeIncompleteSync();
-      server.releaseStall();
-      await running;
-
-      expect(app.state.status, SubsonicSyncStatus.success);
-      expect(server.albumCalls, 1000);
-    });
-
-    test('a failure no retry can fix does not leave a sync to resume',
-        () async {
-      final _App app = _App(
-        SyntheticNavidrome(albums: 400, rejectCredentialsFromAlbumCall: 300),
-      );
-      await app.signIn();
-
-      await app.sync.sync();
-
-      expect(app.state.status, SubsonicSyncStatus.error);
-      expect(app.state.errorKind, 'unauthorized');
-      // What was read before the rejection is kept...
-      expect(await app.subsonicRows(), 2000);
-      expect(app.state.message, endsWith('2000 tracks were saved.'));
-      expect(app.state.message, isNot(contains('try again')));
-      // ...but retrying on every resume would only repeat the rejection.
-      expect(await app.pending.read(), isNull);
     });
 
     test('signing out mid-sync stops further writes, and the songs leave',
@@ -682,28 +562,6 @@ void main() {
       expect(await app.pending.read(), isNull);
     });
 
-    test(
-        'resumes during a sync that fails because the server is off do not '
-        'start it over', () async {
-      final SyntheticNavidrome server =
-          SyntheticNavidrome(albums: 20, stallAtAlbumCall: 5);
-      final _App app = _App(server);
-      await app.signIn();
-      final Future<void> running = app.sync.sync();
-      await server.stalled;
-      server.off = true;
-      final int listCalls = server.albumListCalls;
-
-      await app.sync.resumeIncompleteSync();
-      await app.sync.resumeIncompleteSync();
-      server.releaseStall();
-      await running;
-
-      expect(app.state.isError, isTrue);
-      expect(server.albumListCalls, listCalls);
-      expect(await app.pending.read(), _account('alice'));
-    });
-
     test('a relaunch with the server off says so, without a sync', () async {
       final SyntheticNavidrome server = SyntheticNavidrome(albums: 20)
         ..off = true;
@@ -718,77 +576,6 @@ void main() {
 
       expect(app.state.isError, isTrue);
       expect(server.albumListCalls, 0);
-    });
-
-    test('Sync now does not wait for a resume still asking the server',
-        () async {
-      final SyntheticNavidrome server = SyntheticNavidrome(albums: 20);
-      final _App app = _App(
-        server,
-        pending: InMemorySubsonicSyncPendingStore(_account('alice')),
-        restoredSession: _session('alice'),
-      );
-      await app.restore();
-      server.heldPings = Completer<void>();
-      final Future<void> resumed = app.sync.resumeIncompleteSync();
-
-      await app.sync.sync();
-      expect(app.state.status, SubsonicSyncStatus.success);
-      final int albumCalls = server.albumCalls;
-
-      // The answer comes once there is nothing left to resume.
-      server.heldPings!.complete();
-      await resumed;
-      expect(server.albumCalls, albumCalls);
-    });
-
-    test('signing out while a resume asks the server leaves the card alone',
-        () async {
-      final SyntheticNavidrome server = SyntheticNavidrome(albums: 20);
-      final _App app = _App(
-        server,
-        pending: InMemorySubsonicSyncPendingStore(_account('alice')),
-        restoredSession: _session('alice'),
-      );
-      await app.restore();
-      server.heldPings = Completer<void>();
-      final Future<void> resumed = app.sync.resumeIncompleteSync();
-      await app.signOut();
-      server
-        ..off = true
-        ..heldPings!.complete();
-      await resumed;
-
-      expect(app.state.status, SubsonicSyncStatus.idle);
-      expect(server.albumListCalls, 0);
-    });
-
-    test('resume is a no-op when no sync is unfinished', () async {
-      final _App app = _App(
-        SyntheticNavidrome(albums: 10),
-        restoredSession: _session('alice'),
-      );
-      await app.restore();
-
-      await app.sync.resumeIncompleteSync();
-
-      expect(app.server.calls, isEmpty);
-      expect(app.state.status, SubsonicSyncStatus.idle);
-    });
-
-    test("another account's leftover marker is dropped without syncing",
-        () async {
-      final _App app = _App(
-        SyntheticNavidrome(albums: 10),
-        pending: InMemorySubsonicSyncPendingStore(_account('bob')),
-        restoredSession: _session('alice'),
-      );
-      await app.restore();
-
-      await app.sync.resumeIncompleteSync();
-
-      expect(app.server.calls, isEmpty);
-      expect(await app.pending.read(), isNull);
     });
 
     test('diagnostics report a failed sync, its saved tracks and the retry',

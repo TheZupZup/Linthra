@@ -6,8 +6,8 @@ import 'package:linthra/core/catalog/source_priority.dart';
 import 'package:linthra/core/catalog/track_unifier.dart';
 import 'package:linthra/core/models/album.dart';
 import 'package:linthra/core/models/artist.dart';
-import 'package:linthra/core/models/smart_playlist.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/native/api/smart_mixes.dart';
 import 'package:linthra/core/native/rust_rail.dart';
 import 'package:linthra/data/repositories/in_memory_music_library_repository.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
@@ -204,10 +204,10 @@ void main() {
         <String>['jellyfin:j1', 'subsonic:s4']);
 
     final List<Track> mix = await h.container
-        .read(smartPlaylistTracksProvider(SmartPlaylistKind.favorites).future);
+        .read(smartMixTracksProvider(MixKind.favorites).future);
     expect(mix, hasLength(2));
-    final List<Track> random = await h.container
-        .read(smartPlaylistTracksProvider(SmartPlaylistKind.random).future);
+    final List<Track> random =
+        await h.container.read(smartMixTracksProvider(MixKind.random).future);
     expect(random, hasLength(3));
   });
 }

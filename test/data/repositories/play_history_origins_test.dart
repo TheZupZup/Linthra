@@ -61,7 +61,7 @@ void main() {
     final DefaultPlayHistoryRepository restarted = repository();
     final PlayHistory onA = await restarted.historyStream.first;
     expect(onA.playCountFor('subsonic:48211'), 2);
-    expect(onA.mostPlayedKeys, <String>['subsonic:48211', 'jellyfin:6f1c']);
+    expect(onA.stats.keys, <String>{'subsonic:48211', 'jellyfin:6f1c'});
   });
 
   test('the stream re-emits when the server changes', () async {
