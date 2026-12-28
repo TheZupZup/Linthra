@@ -3,8 +3,9 @@
 Linthra's interface strings live in ARB files under `lib/l10n/`, generated
 into `AppLocalizations` by `flutter gen-l10n` (it also runs on every
 `flutter pub get`, since `pubspec.yaml` sets `generate: true`). The generated
-`app_localizations*.dart` files are committed, so regenerate them in the same
-change as the ARB edit.
+`app_localizations*.dart` files are not committed: a fresh clone gets them
+with its first `flutter pub get`, and after an ARB edit `flutter gen-l10n`
+brings them up to date.
 
 `app_en.arb` is the template. Every key is added there first, with an
 `@key` description when the context isn't obvious.
