@@ -222,7 +222,7 @@ fn decides(provider: Provider, record: &Record, look: Answer, held: i64) -> (Rig
     let step = rig.ask();
     rig.on_to(step, &Act::ReadRecord, &ok());
     let mut step = rig.answer(on_record(record));
-    assert!(matches!(step.act, Act::Look(_)), "{:?}", step.act);
+    assert!(matches!(step.act, Act::Look(_)));
     step = rig.answer(look);
     if step.act == Act::Count {
         step = rig.answer(count(held));
