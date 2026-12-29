@@ -345,6 +345,10 @@ without a break. Below that Linthra loads as much ahead as it can, also while th
 song is paused, and waits a few longer times instead of every few seconds. For
 music far beyond what the connection carries, download it first.
 
+The sync works on such a connection too: the songs show under their file names
+first, and get their tags bit by bit. A cut of up to a minute only makes it wait,
+and after a longer one it goes on where it stopped the next time.
+
 They join the rest of the library, with favourites, playlists, history and
 smart mixes, all kept on the device.
 

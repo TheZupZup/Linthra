@@ -5,9 +5,13 @@
 //! saved. What was found is written to the [Index] first, so a scan goes on
 //! where it stopped, whatever stopped it.
 //!
-//! A folder that can't be read is left out and counted, and the scan goes on
-//! as long as the server still answers for the music folder. Only a scan
-//! that left nothing out may say that a song is gone.
+//! A connection that drops is waited for, then what it lost is asked for
+//! again. A folder that can't be read although the server still answers for
+//! the music folder is left out and counted, and the scan goes on. Only a
+//! scan that left nothing out may say that a song is gone.
+//!
+//! How many folders or songs are read at once follows how long the server
+//! takes for each ([crate::sync_pace]).
 //!
 //! Once every folder is read, the songs go by where they are. Then the tags of
 //! those that are new or have changed are read, and each comes once more with
@@ -24,13 +28,15 @@ use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::song::{self, Song};
 use super::tag_reader::{self, Files};
+use crate::local_server::lock;
+use crate::sync_pace::{Together, MOST_OUT};
+use crate::transfer_slots::rest_beside_a_song;
 
-/// How many folders or songs are read at the same time: enough to hide a slow
-/// connection, few enough for a NAS with one disk.
-const READERS: usize = 3;
+/// How many folders or songs are read at the same time to begin with.
+const READERS: u32 = 3;
 
-/// How many are read before what was found is written down.
-const ROUND: usize = 4 * READERS;
+/// How many each reader reads before what was found is written down.
+const ROUND: usize = 4;
 
 /// How much is found before it is handed over, and how long a scan waits.
 #[derive(Debug, Clone)]
@@ -44,6 +50,8 @@ pub struct Pace {
     pub wait: Duration,
     /// The waits before a folder that failed is tried again.
     pub pauses: Vec<Duration>,
+    /// The waits for a server that answered before and doesn't now.
+    pub outage: Vec<Duration>,
 }
 
 impl Default for Pace {
@@ -53,7 +61,8 @@ impl Default for Pace {
             batch: 2000,
             first_wait: Duration::from_secs(2),
             wait: Duration::from_secs(20),
-            pauses: vec![Duration::from_secs(1), Duration::from_secs(4)],
+            pauses: [1, 4].map(Duration::from_secs).to_vec(),
+            outage: [2, 4, 8, 15, 15, 15].map(Duration::from_secs).to_vec(),
         }
     }
 }
@@ -91,7 +100,7 @@ impl Default for Control {
     fn default() -> Self {
         Control {
             stopped: AtomicBool::new(false),
-            readers: AtomicUsize::new(READERS),
+            readers: AtomicUsize::new(MOST_OUT as usize),
             is_crowded: Arc::default(),
         }
     }
@@ -129,7 +138,7 @@ impl Control {
         let readers = match (streaming, waits_for_sound) {
             (true, true) => 0,
             (true, false) => 1,
-            (false, _) => READERS,
+            (false, _) => MOST_OUT as usize,
         };
         self.readers.store(readers, Ordering::Relaxed);
     }
@@ -148,6 +157,15 @@ impl Control {
             std::thread::sleep(Duration::from_millis(50));
         }
         !self.is_stopped()
+    }
+
+    /// Leaves the connection to a song that streams for a while, after a
+    /// request that took `took`.
+    fn make_way(&self, took: Duration) {
+        if self.readers() == 1 {
+            let rest = rest_beside_a_song(in_ms(took).into());
+            self.rest(Duration::from_millis(rest));
+        }
     }
 
     /// Sleeps for `time`, or until the scan is stopped.
@@ -202,6 +220,10 @@ pub struct Batch {
 /// What was asked about, each with what the server said.
 type Answers<T, A> = Vec<(T, Result<A, Problem>)>;
 
+fn in_ms(time: Duration) -> u32 {
+    u32::try_from(time.as_millis()).unwrap_or(u32::MAX)
+}
+
 pub struct Scan<F> {
     server: F,
     file: PathBuf,
@@ -211,6 +233,8 @@ pub struct Scan<F> {
     /// Whether every song was handed over since the last folder was read.
     shown: bool,
     pace: Pace,
+    /// How many are read at once.
+    together: Mutex<Together>,
 }
 
 impl<F: Folders + Files> Scan<F> {
@@ -231,6 +255,7 @@ impl<F: Folders + Files> Scan<F> {
             first: true,
             shown: false,
             pace,
+            together: Mutex::new(Together::starting_at(READERS)),
         })
     }
 
@@ -264,12 +289,13 @@ impl<F: Folders + Files> Scan<F> {
             if found >= enough || (found > 0 && since.elapsed() >= wait) {
                 break;
             }
-            let folders = self.index.next_folders(ROUND)?;
+            let round = ROUND * lock(&self.together).now() as usize;
+            let folders = self.index.next_folders(round)?;
             if !folders.is_empty() {
                 self.read_folders(folders, control)?;
                 continue;
             }
-            let songs = self.index.next_untagged(ROUND)?;
+            let songs = self.index.next_untagged(round)?;
             if songs.is_empty() {
                 all_read = true;
                 break;
@@ -307,16 +333,11 @@ impl<F: Folders + Files> Scan<F> {
     /// Reads `folders`, and writes down what is in them.
     fn read_folders(&mut self, folders: Vec<DavPath>, control: &Control) -> Result<(), Halt> {
         let answers = self.few_at_a_time(folders, control, |server, folder| server.list(folder))?;
-        let mut failed = Vec::new();
         for (folder, answer) in answers {
             match answer {
                 Ok(listing) => self.index.read(&folder, &listing)??,
-                Err(problem) => failed.push((folder, problem)),
+                Err(problem) => self.index.skip(&folder, problem == Problem::Forbidden)??,
             }
-        }
-        self.still_answers(failed.iter().map(|(_, problem)| problem))?;
-        for (folder, problem) in failed {
-            self.index.skip(&folder, problem == Problem::Forbidden)??;
         }
         Ok(())
     }
@@ -326,22 +347,18 @@ impl<F: Folders + Files> Scan<F> {
         let answers = self.few_at_a_time(songs, control, |server, song| {
             tag_reader::read(server, &song.path)
         })?;
-        let mut failed = Vec::new();
         for (song, answer) in answers {
-            match answer {
-                Ok(tags) => self.index.tag(&song, Some(&tags.unwrap_or_default()))??,
-                Err(problem) => failed.push((song, problem)),
-            }
-        }
-        self.still_answers(failed.iter().map(|(_, problem)| problem))?;
-        for (song, _) in failed {
-            self.index.tag(&song, None)??;
+            let tags = answer.ok().map(Option::unwrap_or_default);
+            self.index.tag(&song, tags.as_ref())??;
         }
         Ok(())
     }
 
     /// Gives what `ask` says about each of `these`. Those that failed are
-    /// asked about again first, where that may help.
+    /// asked about again first, where that may help. Once one still fails, the
+    /// rest is left for later: the server may be gone.
+    ///
+    /// Fails when the server doesn't answer for the music folder either.
     fn few_at_a_time<T: Send, A: Send>(
         &self,
         these: Vec<T>,
@@ -350,15 +367,38 @@ impl<F: Folders + Files> Scan<F> {
     ) -> Result<Answers<T, A>, Halt> {
         let (send, answers) = std::sync::mpsc::channel();
         let left = Mutex::new(these.into_iter());
-        let next = || left.lock().map_or(None, |mut left| left.next());
+        let failing = AtomicBool::new(false);
+        let next = || {
+            let done = failing.load(Ordering::Relaxed);
+            (!done).then(|| lock(&left).next()).flatten()
+        };
+        let (server, together) = (&self.server, &self.together);
+        let timed = |this: &T| {
+            let since = Instant::now();
+            let answer = ask(server, this);
+            let took = since.elapsed();
+            let mut together = lock(together);
+            if answer.as_ref().is_err_and(may_pass) {
+                together.lost();
+            } else {
+                together.read(in_ms(took));
+            }
+            drop(together);
+            control.make_way(took);
+            answer
+        };
+        let is_wanted = |number: usize| number < lock(together).now() as usize;
         std::thread::scope(|threads| {
-            for number in 0..READERS {
-                let (send, next, ask) = (send.clone(), &next, &ask);
-                let (server, pauses) = (&self.server, &self.pace.pauses);
+            for number in (0..MOST_OUT as usize).filter(|number| is_wanted(*number)) {
+                let (send, next, timed, failing) = (send.clone(), &next, &timed, &failing);
+                let pauses = &self.pace.pauses;
                 threads.spawn(move || {
-                    while control.turn(number) {
+                    while is_wanted(number) && control.turn(number) {
                         let Some(this) = next() else { return };
-                        let answer = patiently(pauses, control, || ask(server, &this));
+                        let answer = patiently(pauses, control, || timed(&this));
+                        if answer.as_ref().is_err_and(may_pass) {
+                            failing.store(true, Ordering::Relaxed);
+                        }
                         let _ = send.send((this, answer));
                     }
                 });
@@ -368,23 +408,41 @@ impl<F: Folders + Files> Scan<F> {
         if control.is_stopped() {
             return Err(Halt::Stopped);
         }
-        Ok(answers.into_iter().collect())
+        let answers: Answers<T, A> = answers.into_iter().collect();
+        let says_no = |p: &Problem| matches!(p, Problem::Forbidden | Problem::Missing);
+        let is_odd = |a: &Result<A, Problem>| a.as_ref().is_err_and(|p| !says_no(p));
+        if !answers.iter().any(|(_, answer)| is_odd(answer)) {
+            return Ok(answers);
+        }
+        // A name or password that was changed fails like one folder, too.
+        self.still_answers(control)?;
+        let answers = answers.into_iter().map(|(this, answer)| {
+            if !answer.as_ref().is_err_and(may_pass) || control.is_stopped() {
+                return (this, answer);
+            }
+            // It may have been the connection.
+            let again = timed(&this);
+            (this, again)
+        });
+        let answers: Answers<T, A> = answers.collect();
+        if answers.iter().any(|(_, a)| a.as_ref().is_err_and(may_pass)) {
+            self.still_answers(control)?;
+        }
+        if control.is_stopped() {
+            return Err(Halt::Stopped);
+        }
+        Ok(answers)
     }
 
-    /// Asks for the music folder when one of `problems` may be the whole
-    /// server's: one folder or song fails, or the server does. A name or
-    /// password that was changed fails like one folder too.
-    fn still_answers<'a>(
-        &self,
-        mut problems: impl Iterator<Item = &'a Problem>,
-    ) -> Result<(), Halt> {
-        let says_no = |p: &Problem| matches!(p, Problem::Forbidden | Problem::Missing);
-        if problems.any(|problem| !says_no(problem)) {
-            self.server
-                .look_at(self.index.root())
-                .map_err(Halt::Server)?;
+    /// Asks for the music folder, for as long as a connection that dropped
+    /// may take to come back.
+    fn still_answers(&self, control: &Control) -> Result<(), Halt> {
+        let root = self.index.root();
+        let answer = patiently(&self.pace.outage, control, || self.server.look_at(root));
+        if control.is_stopped() {
+            return Err(Halt::Stopped);
         }
-        Ok(())
+        answer.map(|_| ()).map_err(Halt::Server)
     }
 }
 

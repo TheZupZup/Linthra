@@ -1,5 +1,5 @@
 //! How hard a library sync leans on the connection, shared by the Subsonic
-//! walk, the Jellyfin listing and the Plex one: how much a request asks for,
+//! walk, the Jellyfin listing, the Plex one and the WebDAV scan: how much a request asks for,
 //! how many are out at once, and when one that failed is asked again.
 //!
 //! Nothing here measures bytes. A request's own time says what matters: one
@@ -34,7 +34,7 @@ const LONGEST_WAIT_MS: u32 = 15_000;
 
 /// The most small requests out at once, as many as a browser opens to one
 /// server.
-const MOST_OUT: u32 = 6;
+pub const MOST_OUT: u32 = 6;
 
 /// How many songs are handed over to be saved at once. Each batch costs a
 /// transaction and a pass over the whole "recently added" record, so small
@@ -121,6 +121,14 @@ impl Default for Together {
 }
 
 impl Together {
+    /// Starts with `now` instead of one.
+    pub fn starting_at(now: u32) -> Self {
+        Together {
+            now: now.clamp(1, MOST_OUT),
+            ..Together::default()
+        }
+    }
+
     pub fn now(&self) -> u32 {
         self.now
     }

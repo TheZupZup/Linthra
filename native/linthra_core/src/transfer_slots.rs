@@ -39,6 +39,17 @@ const SLOW_REQUEST_MS: u64 = 1_000;
 /// The longest a sync leaves the connection to a stream between two requests.
 const LONGEST_REST_MS: u64 = 10_000;
 
+/// How long a sync leaves the connection to a song that streams after a
+/// request that took `took_ms`: as long again, when that was long enough to
+/// matter.
+pub fn rest_beside_a_song(took_ms: u64) -> u64 {
+    if took_ms < SLOW_REQUEST_MS {
+        0
+    } else {
+        took_ms.min(LONGEST_REST_MS)
+    }
+}
+
 /// So many covers in a row that didn't come in time leave the connection to the
 /// music for a while: they cost as much as if they had. Then one is tried, and
 /// each that fails too doubles the wait, up to eight times.
@@ -283,14 +294,13 @@ impl TransferSlots {
         if self.held_since.is_some() {
             return None;
         }
-        let slow = self.limit(now) < self.most || took_ms >= SLOW_REQUEST_MS;
         if !self.streaming {
             return Some(0);
         }
-        let rest = if slow {
+        let rest = if self.limit(now) < self.most {
             took_ms.min(LONGEST_REST_MS)
         } else {
-            0
+            rest_beside_a_song(took_ms)
         };
         Some(rest.max(self.head_start_until.saturating_sub(now)))
     }

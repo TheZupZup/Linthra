@@ -50,6 +50,13 @@ struct Nas {
     looked: AtomicUsize,
     /// Goes down once it has been asked this often.
     dies_after: Option<usize>,
+    /// The connection drops once it has been asked this often, for as many
+    /// questions as the second says.
+    cut: Option<(usize, AtomicUsize)>,
+    /// How long each folder takes, and how many were asked for at once.
+    distance: Duration,
+    out: AtomicUsize,
+    most_out: AtomicUsize,
     /// Told to stop once it has been asked this often.
     stops_after: Option<(usize, std::sync::Arc<Control>)>,
 }
@@ -152,6 +159,7 @@ impl Nas {
         if self.down || self.dies_after.is_some_and(|n| asked > n) {
             return Err(Problem::Unreachable);
         }
+        self.is_there()?;
         if let Some((times, problem)) = self.faults.lock().unwrap().get_mut(name) {
             if *times > 0 {
                 *times = if *times == ALWAYS { ALWAYS } else { *times - 1 };
@@ -159,6 +167,17 @@ impl Nas {
             }
         }
         Ok(())
+    }
+
+    /// Fails while the connection is cut.
+    fn is_there(&self) -> Result<(), Problem> {
+        let Some((_, left)) = self.cut.as_ref().filter(|(n, _)| self.asked() > *n) else {
+            return Ok(());
+        };
+        match left.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1)) {
+            Ok(_) => Err(Problem::Unreachable),
+            Err(_) => Ok(()),
+        }
     }
 
     fn take_read(&self) -> Vec<String> {
@@ -234,6 +253,10 @@ impl Folders for Nas {
     fn list(&self, folder: &DavPath) -> Result<Listing, Problem> {
         let name = folder.label();
         self.listed.lock().unwrap().push(name.clone());
+        let out = self.out.fetch_add(1, Ordering::Relaxed) + 1;
+        self.most_out.fetch_max(out, Ordering::Relaxed);
+        std::thread::sleep(self.distance);
+        self.out.fetch_sub(1, Ordering::Relaxed);
         self.answers(&name)?;
         let mut children = BTreeMap::new();
         let folders = self.empty.iter().map(|e| (format!("{e}/"), 0));
@@ -284,6 +307,7 @@ impl Folders for Nas {
         if self.down || self.dies_after.is_some_and(|n| self.asked() > n) {
             return Err(Problem::Unreachable);
         }
+        self.is_there()?;
         Ok(Some(self.folder(&folder.label(), DavPath::default())))
     }
 }
@@ -331,6 +355,7 @@ fn pace(batch: usize) -> Pace {
         first_wait: Duration::ZERO,
         wait: Duration::ZERO,
         pauses: vec![Duration::ZERO; 2],
+        outage: Vec::new(),
     }
 }
 
@@ -477,6 +502,47 @@ fn a_failure_that_passes_is_asked_again() {
     nas.fail("A", ALWAYS, Problem::Missing);
     library.scan(&nas, &place).unwrap();
     assert_eq!(nas.take_listed(), ["", "A", "B"]);
+}
+
+/// The connection is gone for longer than a folder is asked about, wherever in
+/// the scan that happens.
+#[test]
+fn a_cut_that_ends_costs_nothing() {
+    let files: Vec<String> = (0..30).map(|n| format!("{n:02}/x.flac")).collect();
+    for start in 1..58 {
+        let mut nas = Nas::with(&files.iter().map(String::as_str).collect::<Vec<_>>());
+        nas.cut = Some((start, AtomicUsize::new(20)));
+        let (place, mut library) = (Place::new(), Library::default());
+        let pace = Pace {
+            outage: vec![Duration::ZERO; 20],
+            ..pace(10)
+        };
+        let scan = Scan::open(&nas, &place.0, KEY, &path(""), NOW, pace).unwrap();
+        let end = library.sync(scan, &Control::default()).unwrap();
+        assert_eq!((end.unread, end.untagged), (0, 0), "cut at {start}");
+        assert_eq!(library.titles, nas.titles(), "cut at {start}");
+    }
+}
+
+#[test]
+fn a_far_away_server_is_asked_for_several_folders_at_once() {
+    let files: Vec<String> = (0..80).map(|n| format!("{n:02}/x.mp3")).collect();
+    for (streaming, expected) in [(false, 6), (true, 1)] {
+        let mut nas = Nas::with(&files.iter().map(String::as_str).collect::<Vec<_>>());
+        nas.distance = Duration::from_millis(20);
+        let control = Control::default();
+        control.playback(streaming, false);
+        let (place, mut library) = (Place::new(), Library::default());
+        let pace = Pace {
+            wait: Duration::from_secs(9),
+            first_wait: Duration::from_secs(9),
+            ..pace(100)
+        };
+        let scan = Scan::open(&nas, &place.0, KEY, &path(""), NOW, pace).unwrap();
+        library.sync(scan, &control).unwrap();
+        assert_eq!(library.songs, nas.songs(""));
+        assert_eq!(nas.most_out.load(Ordering::Relaxed), expected);
+    }
 }
 
 #[test]
