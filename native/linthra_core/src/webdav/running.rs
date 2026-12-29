@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::client::{Account, Client, File, NoFile, Problem};
+use super::covers::{self, Covers};
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::scan::{Batch, Control, Folders, Halt, Pace, Scan};
@@ -17,13 +18,14 @@ pub struct Server {
     account: Account,
     /// The system's trusted certificates are read when it is made.
     client: OnceLock<Result<Arc<Client>, Problem>>,
-    streams: Mutex<Playing>,
+    serving: Mutex<Serving>,
 }
 
-/// The songs the player was given an address for.
+/// What this device serves of it, to the player and to the app.
 #[derive(Default)]
-struct Playing {
+struct Serving {
     streams: Option<Arc<Streams>>,
+    covers: Option<Covers>,
     closed: bool,
 }
 
@@ -32,7 +34,7 @@ impl Server {
         Server {
             account,
             client: OnceLock::new(),
-            streams: Mutex::default(),
+            serving: Mutex::default(),
         }
     }
 
@@ -48,14 +50,14 @@ impl Server {
     pub fn open_song(&self, path: &DavPath) -> Result<Option<String>, Problem> {
         let client = self.client()?;
         let streams = {
-            let mut playing = lock(&self.streams);
-            if playing.closed {
+            let mut serving = lock(&self.serving);
+            if serving.closed {
                 return Ok(None);
             }
-            match &playing.streams {
+            match &serving.streams {
                 Some(streams) => Arc::clone(streams),
                 None => match Streams::start(Arc::clone(client)) {
-                    Ok(started) => Arc::clone(playing.streams.insert(Arc::new(started))),
+                    Ok(started) => Arc::clone(serving.streams.insert(Arc::new(started))),
                     Err(_) => return Ok(None),
                 },
             }
@@ -63,13 +65,32 @@ impl Server {
         streams.open(path).map(Some)
     }
 
+    /// An address on this device where the app finds the cover at `path`. The
+    /// server is asked only once that is loaded. None as for [Self::open_song].
+    pub fn cover_url(self: &Arc<Self>, path: &DavPath) -> Option<String> {
+        let mut serving = lock(&self.serving);
+        if serving.closed {
+            return None;
+        }
+        if serving.covers.is_none() {
+            let server = Arc::downgrade(self);
+            let fetch = move |path: &DavPath| {
+                let server = server.upgrade().ok_or(Problem::Unreachable)?;
+                covers::fetch(&server, path)
+            };
+            serving.covers = Covers::start(Box::new(fetch)).ok();
+        }
+        serving.covers.as_ref().map(|covers| covers.url(path))
+    }
+
     /// Ends the songs that play, and opens no other: the account was left.
     pub fn close(&self) {
-        let streams = {
-            let mut playing = lock(&self.streams);
-            playing.closed = true;
-            playing.streams.take()
+        let (streams, covers) = {
+            let mut serving = lock(&self.serving);
+            serving.closed = true;
+            (serving.streams.take(), serving.covers.take())
         };
+        drop(covers);
         if let Some(streams) = streams {
             streams.close();
         }

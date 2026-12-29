@@ -14,9 +14,9 @@ use std::time::{Duration, Instant};
 
 use ring::rand::{SecureRandom, SystemRandom};
 
-/// How many downloads may run at once. A player has one or two going; this
-/// keeps anything else from using the device up.
-const MAX_CONNECTIONS: usize = 16;
+/// How many downloads a player may have running at once. It has one or two
+/// going; this keeps anything else from using the device up.
+pub const PLAYER_CONNECTIONS: usize = 16;
 const MAX_REQUEST: u64 = 8 * 1024;
 
 /// Locks, also after a thread died holding the lock: what is in there is
@@ -43,6 +43,7 @@ struct Shared {
     listener: TcpListener,
     /// The only address that is served.
     client: Ipv4Addr,
+    most: usize,
     connections: Mutex<HashMap<u64, Connection>>,
     next_connection: AtomicU64,
     closed: AtomicBool,
@@ -54,12 +55,14 @@ pub struct LocalServer {
 }
 
 impl LocalServer {
-    /// Listens on `address`, for `client` alone. `serve` answers each
+    /// Listens on `address`, for `client` alone, with `most` connections at a
+    /// time. `serve` answers each
     /// connection on a thread of its own; an error there is a client that hung
     /// up, or a server behind it that did, and the connection just ends.
     pub fn start(
         address: Ipv4Addr,
         client: Ipv4Addr,
+        most: usize,
         serve: impl Fn(&TcpStream, &Open) -> io::Result<()> + Send + Sync + 'static,
     ) -> io::Result<Self> {
         let listener = TcpListener::bind(SocketAddrV4::new(address, 0))?;
@@ -69,6 +72,7 @@ impl LocalServer {
         let shared = Arc::new(Shared {
             listener,
             client,
+            most,
             connections: Mutex::default(),
             next_connection: AtomicU64::new(0),
             closed: AtomicBool::new(false),
@@ -158,7 +162,7 @@ where
             if shared.closed.load(Ordering::SeqCst) {
                 return;
             }
-            if connections.len() >= MAX_CONNECTIONS {
+            if connections.len() >= shared.most {
                 continue;
             }
             connections.insert(id, Connection { socket, item: None });

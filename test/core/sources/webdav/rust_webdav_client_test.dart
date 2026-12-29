@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/native/api/webdav.dart';
+import 'package:linthra/core/native/linthra_bridge.dart';
 import 'package:linthra/core/sources/webdav/webdav_client.dart';
 import 'package:linthra/core/sources/webdav/webdav_exception.dart';
 
@@ -27,6 +28,19 @@ const String _listing = '''
 
 final List<int> _song = List<int>.generate(100000, (int i) => i * i % 251);
 
+const List<int> _cover = <int>[0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+
+Future<List<int>> _load(Uri url) async {
+  final HttpClient client = HttpClient();
+  try {
+    final HttpClientResponse answer = await (await client.getUrl(url)).close();
+    if (answer.statusCode != 200) throw HttpException('${answer.statusCode}');
+    return <int>[for (final List<int> part in await answer.toList()) ...part];
+  } finally {
+    client.close(force: true);
+  }
+}
+
 void main() {
   late HttpServer server;
   late List<HttpRequest> requests;
@@ -47,6 +61,10 @@ void main() {
       } else if (request.method == 'GET') {
         if (request.uri.path.endsWith('song.flac')) {
           response.add(_song);
+        } else if (request.uri.path.endsWith('cover%20%231.jpg')) {
+          response.add(_cover);
+        } else if (request.uri.path.endsWith('song.lrc')) {
+          response.write('[00:01.00]Only love');
         } else {
           response.statusCode = 404;
         }
@@ -95,22 +113,59 @@ void main() {
     expect(url.port, isNot(server.port));
     expect('$url', isNot(anyOf(contains('hunter2'), contains('Jazz'))));
 
-    Future<List<int>> play() async {
-      final HttpClient player = HttpClient();
-      addTearDown(() => player.close(force: true));
-      final HttpClientResponse answer =
-          await (await player.getUrl(url)).close();
-      return <int>[for (final List<int> part in await answer.toList()) ...part];
-    }
-
-    expect(await play(), _song);
+    expect(await _load(url), _song);
     expect(requests.last.uri.path, '/dav/Caf%C3%A9%20Jazz/song.flac');
 
     client.close();
-    await expectLater(play(), throwsA(isA<SocketException>()));
+    await expectLater(_load(url), throwsA(isA<SocketException>()));
     await expectLater(
       client.openSong('song.flac'),
       failsWith(WebdavProblem.internal),
+    );
+  });
+
+  test('a cover is loaded from this device, until the server is left',
+      () async {
+    final RustWebDavClient client = RustWebDavClient(session());
+    await LinthraBridgeLoader.ensureReady();
+    final Uri url = client.coverUrl('A/cover%20%231.jpg')!;
+
+    expect(url.host, '127.0.0.1');
+    expect(url.port, isNot(server.port));
+    expect('$url', isNot(contains('hunter2')));
+    expect(client.coverUrl('A/cover%20%231.jpg'), url);
+    // Nothing was asked yet: this runs while the screen is built.
+    expect(requests, isEmpty);
+
+    expect(await _load(url), _cover);
+    expect(requests.last.uri.path, '/dav/A/cover%20%231.jpg');
+    await expectLater(
+      _load(client.coverUrl('A/gone.jpg')!),
+      throwsA(isA<HttpException>()),
+    );
+
+    client.close();
+    expect(client.coverUrl('A/cover%20%231.jpg'), isNull);
+    await expectLater(_load(url), throwsA(isA<SocketException>()));
+  });
+
+  test('lyrics are read from the file next to the song', () async {
+    final RustWebDavClient client = RustWebDavClient(session());
+    addTearDown(client.close);
+
+    expect(
+      await client.readLyrics('A%20B/song.flac', extension: 'lrc'),
+      '[00:01.00]Only love',
+    );
+    expect(requests.last.uri.path, '/dav/A%20B/song.lrc');
+    expect(await client.readLyrics('A/song.flac', extension: 'txt'), isNull);
+
+    final RustWebDavClient refused =
+        RustWebDavClient(session(password: 'wrong'));
+    addTearDown(refused.close);
+    await expectLater(
+      refused.readLyrics('A/song.flac', extension: 'lrc'),
+      failsWith(WebdavProblem.loginRefused),
     );
   });
 

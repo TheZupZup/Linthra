@@ -17,7 +17,9 @@ use std::time::{Duration, Instant};
 
 use super::client::{Client, NoFile, Problem};
 use super::path::DavPath;
-use crate::local_server::{is_document, lock, read_request, refuse, token, LocalServer, Open};
+use crate::local_server::{
+    is_document, lock, read_request, refuse, token, LocalServer, Open, PLAYER_CONNECTIONS,
+};
 
 /// How many songs have an address at a time: the one that plays, those the
 /// player prepares, and the ones it may go back to.
@@ -60,10 +62,10 @@ impl Streams {
     pub fn start(client: Arc<Client>) -> io::Result<Self> {
         let songs: Arc<Mutex<VecDeque<Arc<Song>>>> = Arc::default();
         let (from, known) = (Arc::clone(&client), Arc::clone(&songs));
-        let server =
-            LocalServer::start(Ipv4Addr::LOCALHOST, Ipv4Addr::LOCALHOST, move |to, open| {
-                serve(to, open, &from, &known)
-            })?;
+        let here = Ipv4Addr::LOCALHOST;
+        let server = LocalServer::start(here, here, PLAYER_CONNECTIONS, move |to, open| {
+            serve(to, open, &from, &known)
+        })?;
         Ok(Streams {
             client,
             songs,

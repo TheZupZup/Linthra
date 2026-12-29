@@ -35,7 +35,7 @@ so no secret reaches the persisted catalog.
 | Jellyfin              | `jellyfin` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Navidrome / Subsonic  | `subsonic` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Plex                  | `plex`     |   ✅   |  ✅   |    🔜     |    🔜     |   ✅   |  🔜  |
-| WebDAV / NAS          | `webdav`   |   ✅   |  🔜   | ✅ local  | ✅ local  |   🔜   |  ❌  |
+| WebDAV / NAS          | `webdav`   |   ✅   |  🔜   | ✅ local  | ✅ local  |   ✅   |  ❌  |
 
 ✅ implemented · 🔜 planned follow-up · ❌ not supported · - not applicable.
 "local" favourites/playlists stay on-device; "synced" ones mirror with the
@@ -330,14 +330,20 @@ address. On Nextcloud, copy it from the settings of its Files app (it ends with
 
 **What works.** Songs are found by walking the folders, and a sync that was cut off
 goes on where it stopped. They are sorted by the tags in the files, as local music
-is, and by folder and file name until those are read. They stream in their original format, seeking works even
-on servers that only send whole files, and a connection that drops is picked up
-again. They join the rest of the library, with favourites, playlists, history and
+is, and by folder and file name until those are read. They stream in their
+original format, seeking works even on servers that only send whole files, and a
+connection that drops is picked up again. They join the rest of the library, with favourites, playlists, history and
 smart mixes, all kept on the device.
 
+**Covers and lyrics.** The cover is the image next to the songs, called `cover`,
+`folder`, `front`, `album` or `AlbumArt…` (`.jpg`, `.jpeg`, `.png` or `.webp`). An
+album split into `CD1` and `CD2` also takes the one above them. Without an image,
+it is the picture inside the song. Lyrics are the `Song.lrc` (with times) or
+`Song.txt` next to `Song.flac`, as for local music.
+
 **What doesn't.** WebDAV is a file protocol, so there are no favourites or playlists
-on the server to sync with, and no lower quality to stream at. Covers, lyrics,
-downloads and casting are not there yet.
+on the server to sync with, and no lower quality to stream at. Downloads and
+casting are not there yet.
 
 How it works inside, and why, is in [webdav.md](../design/webdav.md).
 

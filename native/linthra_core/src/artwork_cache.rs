@@ -11,16 +11,23 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::time::SystemTime;
 
-/// Whether `bytes` start like an image a cover can be: JPEG, PNG, GIF, WebP
-/// or BMP. An error page or a JSON body sent with a 200 is not.
+/// Whether `bytes` start like an image a cover can be. An error page or a
+/// JSON body sent with a 200 is not.
 pub fn looks_like_image(bytes: &[u8]) -> bool {
-    let at =
-        |offset: usize, prefix: &[u8]| bytes.get(offset..offset + prefix.len()) == Some(prefix);
-    at(0, &[0xFF, 0xD8, 0xFF])
-        || at(0, &[0x89, 0x50, 0x4E, 0x47])
-        || at(0, &[0x47, 0x49, 0x46, 0x38])
-        || (at(0, &[0x52, 0x49, 0x46, 0x46]) && at(8, &[0x57, 0x45, 0x42, 0x50]))
-        || at(0, &[0x42, 0x4D])
+    image_type(bytes).is_some()
+}
+
+/// Which kind of image a cover can be `bytes` start like, None for anything
+/// else.
+pub fn image_type(bytes: &[u8]) -> Option<&'static str> {
+    match bytes {
+        [0xFF, 0xD8, 0xFF, ..] => Some("image/jpeg"),
+        [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
+        [b'G', b'I', b'F', b'8', ..] => Some("image/gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("image/webp"),
+        [b'B', b'M', ..] => Some("image/bmp"),
+        _ => None,
+    }
 }
 
 /// A cover on disk.

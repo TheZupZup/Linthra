@@ -98,12 +98,20 @@ void main() {
     expect(track.trackNumber, 1);
     expect(track.serverAddedAt!.toUtc(), DateTime.utc(1994, 11, 6, 8, 49, 37));
     expect(track.duration, Duration.zero);
+    // The image next to it, and nothing of where the server is.
+    expect(
+      '${track.artworkUri}',
+      matches(RegExp(
+        r'^webdav-cover:Music/Bon%20Iver/For%20Emma/cover\.jpg#[0-9a-f]{8}$',
+      )),
+    );
 
     batch = await scan.next();
     expect(batch.finished, isTrue);
     final Track tagged = WebDavTrackMapper.fromSong(batch.songs.single);
     expect((tagged.id, tagged.uri), (track.id, track.uri));
     expect(tagged.title, 'Hello');
+    expect(tagged.artworkUri, track.artworkUri);
     expect(tagged.albumArtistName, 'Various Artists');
     expect(tagged.albumName, 'Album');
     expect(tagged.trackNumber, 3);

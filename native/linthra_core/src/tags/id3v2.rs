@@ -22,6 +22,7 @@ pub struct Id3v2 {
     pub disc: Option<Vec<String>>,
     pub length_ms: Option<Vec<String>>,
     pub pictures: Vec<Picture>,
+    pub pictures_length: u64,
 }
 
 /// Tag flag: the tag is unsynchronised.
@@ -163,6 +164,7 @@ impl Id3v2 {
             b"TPOS" | b"TPA" => &mut self.disc,
             b"TLEN" | b"TLE" => &mut self.length_ms,
             b"APIC" | b"PIC" => {
+                self.pictures_length += payload.len() as u64;
                 if with_cover {
                     if let Some(picture) = picture(major, payload) {
                         self.pictures.push(picture);

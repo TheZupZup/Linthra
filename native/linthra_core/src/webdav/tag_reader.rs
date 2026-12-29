@@ -40,6 +40,16 @@ const STEPS: Steps = Steps {
     most_read: 4 << 20,
 };
 
+/// For the cover, which is wanted whole.
+const COVER_STEPS: Steps = Steps {
+    head: 128 << 10,
+    piece: 128 << 10,
+    largest_piece: 2 << 20,
+    most_asked: 32,
+    most_read: 24 << 20,
+    ..STEPS
+};
+
 /// Where files are read from.
 pub trait Files: Sync {
     /// See [Client::read_file].
@@ -55,13 +65,20 @@ impl Files for Client {
 /// The tags of the song at `path`, without its cover. None for a file that
 /// has none, or that doesn't give them up for a reasonable effort.
 pub fn read(server: &impl Files, path: &DavPath) -> Result<Option<AudioTags>, Problem> {
-    read_in(&STEPS, server, path)
+    read_in(&STEPS, server, path, false)
+}
+
+/// The cover in the song at `path`.
+pub fn read_cover(server: &impl Files, path: &DavPath) -> Result<Option<Vec<u8>>, Problem> {
+    let tags = read_in(&COVER_STEPS, server, path, true)?;
+    Ok(tags.and_then(|tags| tags.cover))
 }
 
 fn read_in(
     steps: &Steps,
     server: &impl Files,
     path: &DavPath,
+    with_cover: bool,
 ) -> Result<Option<AudioTags>, Problem> {
     let mut file = Distant {
         steps,
@@ -76,10 +93,12 @@ fn read_in(
         problem: None,
     };
     let read = file.ask(0, steps.head).and_then(|()| {
-        let mut unwanted = tags::cover_spans(&mut file)?;
-        unwanted.retain(|span| span.end - span.start >= steps.worth_leaving_out);
-        file.unwanted = unwanted;
-        tags::read(&mut file, false)
+        if !with_cover {
+            let mut unwanted = tags::cover_spans(&mut file)?;
+            unwanted.retain(|span| span.end - span.start >= steps.worth_leaving_out);
+            file.unwanted = unwanted;
+        }
+        tags::read(&mut file, with_cover)
     });
     match (read, file.problem) {
         (Ok(tags), _) => Ok(tags),

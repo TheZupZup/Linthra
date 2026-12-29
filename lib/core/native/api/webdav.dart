@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found`, `guarded`, `halted`, `refused`, `stream`
+// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found_lyrics`, `found`, `guarded`, `halted`, `refused`, `stream`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Empties the index scans keep in `index_file`, for a sign-out. A scan still
@@ -37,6 +37,10 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// Ends the songs that play and gives no more: the account was left.
   void close();
 
+  /// An address on this device where the cover at `path` is loaded from, for
+  /// as long as the server isn't closed. Asks the server nothing yet.
+  String? coverUrl({required String path});
+
   factory WebdavServer({required WebdavAccount account}) =>
       LinthraBridge.instance.api
           .crateApiWebdavWebdavServerNew(account: account);
@@ -54,6 +58,12 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// closes it. `path` is what a song's `uri` holds. On a thread of its own,
   /// as `open_folder`.
   Stream<WebdavStream> openSong({required String path});
+
+  /// Sends what the file next to the song at `path`, called like it but for
+  /// its `suffix`, says into `sink`, then closes it. On a thread of its
+  /// own, as `open_folder`.
+  Stream<WebdavLyrics> readLyrics(
+      {required String path, required String suffix});
 
   /// A scan of `folder`, which keeps what it finds in `index_file` until
   /// it is done. `account_key` stands for the server and the account: a scan
@@ -292,6 +302,35 @@ class WebdavFolder {
           name == other.name;
 }
 
+/// What the lyrics of a song say, or why that can't be told: `problem`.
+class WebdavLyrics {
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+
+  /// None when there are none, or for a `problem`.
+  final String? text;
+
+  const WebdavLyrics({
+    this.problem,
+    this.status,
+    this.text,
+  });
+
+  @override
+  int get hashCode => problem.hashCode ^ status.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavLyrics &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          text == other.text;
+}
+
 /// Why a server gave no answer (see `webdav::client::Problem`).
 enum WebdavProblem {
   badAddress,
@@ -332,6 +371,9 @@ class WebdavSong {
   /// When the file last changed, in seconds since 1970.
   final PlatformInt64? modified;
 
+  /// See `webdav::cover::reference`.
+  final String? cover;
+
   const WebdavSong({
     required this.id,
     required this.uri,
@@ -343,6 +385,7 @@ class WebdavSong {
     this.discNumber,
     required this.durationMicros,
     this.modified,
+    this.cover,
   });
 
   @override
@@ -356,7 +399,8 @@ class WebdavSong {
       trackNumber.hashCode ^
       discNumber.hashCode ^
       durationMicros.hashCode ^
-      modified.hashCode;
+      modified.hashCode ^
+      cover.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -372,7 +416,8 @@ class WebdavSong {
           trackNumber == other.trackNumber &&
           discNumber == other.discNumber &&
           durationMicros == other.durationMicros &&
-          modified == other.modified;
+          modified == other.modified &&
+          cover == other.cover;
 }
 
 /// Where the player finds a song, or why it can't: `problem`.

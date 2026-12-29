@@ -4,10 +4,10 @@
 //! both places is seen as the same.
 
 use super::date;
+use super::index::File;
 use super::path::DavPath;
 use crate::hash::sha256_hex;
 use crate::scan::mapper::{self, Metadata};
-use crate::tags::AudioTags;
 
 /// How a song's uri starts. What follows is its path below the server's
 /// address, so moving the server to another address, or taking the music from
@@ -32,14 +32,17 @@ pub struct Song {
     pub duration_micros: i64,
     /// When the file last changed, in seconds since 1970.
     pub modified: Option<i64>,
+    /// See [super::cover::reference].
+    pub cover: Option<String>,
 }
 
-/// The song at `path`, found below the folder `root`. `tags` are empty until
-/// they are read.
-pub fn found(path: &DavPath, root: &DavPath, modified: Option<&str>, tags: &AudioTags) -> Song {
+/// The song in `file`, found below the folder `root`. Its tags are empty
+/// until they are read.
+pub fn found(file: &File, root: &DavPath) -> Song {
+    let (path, tags) = (&file.path, &file.tags);
     let below = path.below(root).unwrap_or_else(|| path.clone());
     let mut names = below.names();
-    let file = names.pop().unwrap_or_default();
+    let name = names.pop().unwrap_or_default();
     let mut folders = names.iter().rev().map(|name| name.trim());
     let mut album = folders.next();
     let mut disc_number = None;
@@ -50,7 +53,7 @@ pub fn found(path: &DavPath, root: &DavPath, modified: Option<&str>, tags: &Audi
     }
     let given = |name: Option<&str>| name.filter(|n| !n.is_empty()).map(str::to_owned);
     let named = mapper::build(
-        without_extension(&file),
+        without_extension(&name),
         &Metadata {
             title: tags.title.as_deref(),
             artist: tags.artist.as_deref(),
@@ -76,12 +79,13 @@ pub fn found(path: &DavPath, root: &DavPath, modified: Option<&str>, tags: &Audi
         track_number: named.track_number,
         disc_number: tags.disc_number.or(disc_number),
         duration_micros: named.duration_us,
-        modified: modified.and_then(date::seconds),
+        modified: file.modified.as_deref().and_then(date::seconds),
+        cover: file.cover.clone(),
     }
 }
 
 /// The disc a folder called `CD1`, `Disc 2` or `disk_03` is.
-fn disc(folder: &str) -> Option<i64> {
+pub(super) fn disc(folder: &str) -> Option<i64> {
     let folder = folder.to_ascii_lowercase();
     let rest = ["cd", "disc", "disk"]
         .iter()
@@ -105,11 +109,14 @@ fn without_extension(file: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tags::AudioTags;
 
     fn song(path: &str, root: &str) -> Song {
-        let path = DavPath::parse(path).expect("a path");
-        let root = DavPath::parse(root).expect("a path");
-        found(&path, &root, None, &AudioTags::default())
+        let file = File {
+            path: DavPath::parse(path).expect("a path"),
+            ..File::default()
+        };
+        found(&file, &DavPath::parse(root).expect("a path"))
     }
 
     #[test]
@@ -122,8 +129,12 @@ mod tests {
             duration_micros: Some(219_000_000),
             ..AudioTags::default()
         };
-        let path = DavPath::parse("X/For Emma/CD2/01 - x.flac").expect("a path");
-        let song = found(&path, &DavPath::default(), None, &tags);
+        let file = File {
+            path: DavPath::parse("X/For Emma/CD2/01 - x.flac").expect("a path"),
+            tags,
+            ..File::default()
+        };
+        let song = found(&file, &DavPath::default());
         assert_eq!(song.title, "Flume");
         assert_eq!(song.artist.as_deref(), Some("Bon Iver"));
         assert_eq!(song.album_artist.as_deref(), Some("Bon Iver"));
@@ -132,7 +143,7 @@ mod tests {
         assert_eq!(song.album.as_deref(), Some("For Emma"));
         assert_eq!((song.track_number, song.disc_number), (Some(3), Some(2)));
         // The names never say which song it is.
-        let unread = found(&path, &DavPath::default(), None, &AudioTags::default());
+        let unread = self::song("X/For Emma/CD2/01 - x.flac", "");
         assert_eq!((song.id, song.uri), (unread.id, unread.uri));
     }
 

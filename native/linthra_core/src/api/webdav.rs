@@ -15,6 +15,7 @@ use crate::webdav::certificate::Certificate;
 use crate::webdav::client::{Account, Client, Login, Problem};
 use crate::webdav::folders::is_system;
 use crate::webdav::index;
+use crate::webdav::lyrics;
 use crate::webdav::multistatus::Listing;
 use crate::webdav::path::DavPath;
 use crate::webdav::running::{Running, Server};
@@ -180,6 +181,14 @@ impl WebdavServer {
             .spawn(run);
     }
 
+    /// An address on this device where the cover at `path` is loaded from, for
+    /// as long as the server isn't closed. Asks the server nothing yet.
+    #[frb(sync)]
+    pub fn cover_url(&self, path: String) -> Option<String> {
+        let path = DavPath::parse(&path)?;
+        self.0.cover_url(&path)
+    }
+
     /// Ends the songs that play and gives no more: the account was left.
     #[frb(sync)]
     pub fn close(&self) {
@@ -203,6 +212,49 @@ fn stream(open: impl FnOnce() -> Result<Option<String>, Problem>) -> WebdavStrea
     }
 }
 
+/// What the lyrics of a song say, or why that can't be told: `problem`.
+pub struct WebdavLyrics {
+    pub problem: Option<WebdavProblem>,
+    /// The HTTP status, for [WebdavProblem::ServerError].
+    pub status: Option<u16>,
+    /// None when there are none, or for a `problem`.
+    pub text: Option<String>,
+}
+
+impl WebdavServer {
+    /// Sends what the file next to the song at `path`, called like it but for
+    /// its `suffix`, says into `sink`, then closes it. On a thread of its
+    /// own, as `open_folder`.
+    pub fn read_lyrics(&self, path: String, suffix: String, sink: StreamSink<WebdavLyrics>) {
+        let server = Arc::clone(&self.0);
+        let run = move || {
+            let _ = sink.add(found_lyrics(|| {
+                let path = DavPath::parse(&path).ok_or(Problem::Missing)?;
+                lyrics::read(&server, &path, &suffix)
+            }));
+        };
+        let _ = std::thread::Builder::new()
+            .name("linthra-webdav-lyrics".to_owned())
+            .spawn(run);
+    }
+}
+
+fn found_lyrics(read: impl FnOnce() -> Result<Option<String>, Problem>) -> WebdavLyrics {
+    let (problem, status, text) = match catch_unwind(AssertUnwindSafe(read)) {
+        Ok(Ok(text)) => (None, None, text),
+        Ok(Err(problem)) => {
+            let refused = WebdavAnswer::refused(problem);
+            (refused.problem, refused.status, None)
+        }
+        Err(_) => (Some(WebdavProblem::Internal), None, None),
+    };
+    WebdavLyrics {
+        problem,
+        status,
+        text,
+    }
+}
+
 /// A song a scan found (see `webdav::song::Song`).
 pub struct WebdavSong {
     pub id: String,
@@ -217,6 +269,8 @@ pub struct WebdavSong {
     pub duration_micros: i64,
     /// When the file last changed, in seconds since 1970.
     pub modified: Option<i64>,
+    /// See `webdav::cover::reference`.
+    pub cover: Option<String>,
 }
 
 /// What a scan found since the last batch, or why it ended early.
@@ -355,6 +409,7 @@ impl From<Song> for WebdavSong {
             disc_number: song.disc_number,
             duration_micros: song.duration_micros,
             modified: song.modified,
+            cover: song.cover,
         }
     }
 }

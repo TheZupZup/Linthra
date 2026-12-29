@@ -28,6 +28,15 @@ abstract interface class WebDavClient {
   /// the server.
   Future<Uri> openSong(String path);
 
+  /// Where on this device the cover at [path] is loaded from until [close],
+  /// an image or a song with one in it. Null when it can't be. Asks the server
+  /// nothing: that happens when the cover is loaded.
+  Uri? coverUrl(String path);
+
+  /// What the file next to the song at [path], called like it but for its
+  /// [extension], says. Null when there is none.
+  Future<String?> readLyrics(String path, {required String extension});
+
   /// Ends the songs that play, and opens no more: the server was left.
   void close();
 }
@@ -102,6 +111,27 @@ class RustWebDavClient implements WebDavClient {
   }
 
   @override
+  Uri? coverUrl(String path) {
+    if (_closed || !LinthraBridgeLoader.isUp) return null;
+    final String? url = _connect().coverUrl(path: path);
+    return url == null ? null : Uri.parse(url);
+  }
+
+  @override
+  Future<String?> readLyrics(String path, {required String extension}) async {
+    await _beforeAsking?.call();
+    final WebdavServer server = await _connected();
+    final WebdavLyrics lyrics =
+        await server.readLyrics(path: path, suffix: extension).firstWhere(
+              (_) => true,
+              orElse: () => throw const WebDavException(WebdavProblem.internal),
+            );
+    final WebdavProblem? problem = lyrics.problem;
+    if (problem != null) throw WebDavException(problem, status: lyrics.status);
+    return lyrics.text;
+  }
+
+  @override
   void close() {
     _closed = true;
     _server?.close();
@@ -109,16 +139,18 @@ class RustWebDavClient implements WebDavClient {
 
   Future<WebdavServer> _connected() async {
     await LinthraBridgeLoader.ensureReady();
-    return _server ??= WebdavServer(
-      account: WebdavAccount(
-        address: _session.address,
-        username: _session.username,
-        password: _session.password,
-        allowCleartext: _session.allowCleartext,
-        pinnedCertificate: _session.pinnedCertificate,
-      ),
-    );
+    return _connect();
   }
+
+  WebdavServer _connect() => _server ??= WebdavServer(
+        account: WebdavAccount(
+          address: _session.address,
+          username: _session.username,
+          password: _session.password,
+          allowCleartext: _session.allowCleartext,
+          pinnedCertificate: _session.pinnedCertificate,
+        ),
+      );
 
   Future<WebdavAnswer> _ask(
     Stream<WebdavAnswer> Function(WebdavServer server) question,

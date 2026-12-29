@@ -8,9 +8,12 @@ import '../../core/services/media_artwork_cache.dart';
 import '../../core/services/media_artwork_prewarm_service.dart';
 import '../../core/sources/plex/plex_artwork.dart';
 import '../../core/sources/subsonic/subsonic_artwork.dart';
+import '../../core/sources/webdav/webdav_artwork.dart';
+import '../../core/sources/webdav/webdav_client.dart';
 import '../settings/local_network/local_network_providers.dart';
 import '../settings/plex/plex_settings_controller.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
 import 'player_providers.dart';
 
 /// The pixel size Linthra requests Subsonic and Plex cover art at for the
@@ -35,11 +38,14 @@ const int kMediaSessionArtworkSize = 512;
 /// and Plex (a photo-transcode cover) feed the shared artwork cache the same
 /// modest-size image rather than a full-resolution one. The credential is woven
 /// in here and used once by the cache to fetch; it is never persisted (the
-/// catalog stores only the credential-free reference) or logged.
+/// catalog stores only the credential-free reference) or logged. A
+/// `webdav-cover:` goes to the Rust core on this device, whole: a server of
+/// files can't make it smaller.
 Uri? resolveMediaSessionArtworkUrl(
   Uri reference, {
   SubsonicSession? subsonic,
   PlexSession? plex,
+  WebDavClient? webDav,
 }) {
   if (subsonic != null) {
     final Uri? resolved = SubsonicArtwork.resolve(
@@ -57,7 +63,7 @@ Uri? resolveMediaSessionArtworkUrl(
     );
     if (resolved != null) return resolved;
   }
-  return null;
+  return webDav == null ? null : WebDavArtwork.resolve(reference, webDav);
 }
 
 /// The privacy-safe media-session artwork cache for Subsonic/Navidrome and Plex.
@@ -80,12 +86,14 @@ final mediaArtworkCacheProvider = Provider<MediaArtworkCache>((ref) {
       reference,
       subsonic: ref.read(subsonicSettingsControllerProvider.notifier).session,
       plex: ref.read(plexSettingsControllerProvider.notifier).session,
+      webDav: ref.read(webDavClientProvider),
     ),
     // One server's cover is never shown for another's reference.
     serverOf: (Uri reference) => artworkServerOf(
       reference,
       subsonic: ref.read(subsonicSettingsControllerProvider.notifier).session,
       plex: ref.read(plexSettingsControllerProvider.notifier).session,
+      webDav: ref.read(webDavSettingsControllerProvider.notifier).session,
     ),
   );
   ref.onDisposeAsync(cache.dispose);

@@ -110,7 +110,7 @@ fn a_file_far_away_reads_like_one_that_is_here() {
             let here = tags::read(&mut Cursor::new(&file), false).unwrap();
             let shelf = Shelf::new(file);
             for steps in [&STEPS, &CRUMBS] {
-                let there = read_in(steps, &shelf, &DavPath::default()).unwrap();
+                let there = read_in(steps, &shelf, &DavPath::default(), false).unwrap();
                 assert_eq!(there, here, "{name}, {} bytes", shelf.file.len());
             }
             read += 1;
@@ -119,15 +119,53 @@ fn a_file_far_away_reads_like_one_that_is_here() {
     assert!(read > 3000, "{read}");
 }
 
+#[test]
+fn pictures_are_noticed_without_reading_them() {
+    let mut pictured = 0;
+    for (name, file) in fixtures() {
+        let shelf = Shelf::new(file);
+        let Some(tags) = shelf.read().unwrap() else {
+            continue;
+        };
+        let cover = read_cover(&shelf, &DavPath::default()).unwrap();
+        let here = tags::read(&mut Cursor::new(&shelf.file), true).unwrap();
+        assert_eq!(cover, here.unwrap().cover, "{name}");
+        assert_eq!(tags.pictures_length > 0, cover.is_some(), "{name}");
+        pictured += usize::from(cover.is_some());
+    }
+    assert!(pictured > 5, "{pictured}");
+}
+
+#[test]
+fn a_cover_of_some_megabytes_is_read_whole() {
+    for cover in [100, 1_200_000, 9_000_000] {
+        let mut shelf = Shelf::new(mp3(cover));
+        let read = read_cover(&shelf, &DavPath::default()).unwrap().unwrap();
+        assert_eq!(read.len(), cover);
+        assert!(shelf.asked().len() < 16, "{:?}", shelf.asked());
+        // Not a word of half of one.
+        shelf.cut_after = Some(60);
+        let read = read_cover(&shelf, &DavPath::default());
+        assert_eq!(read, Err(Problem::Unreachable));
+    }
+}
+
 fn safe(n: usize) -> [u8; 4] {
     [21, 14, 7, 0].map(|shift| (n >> shift) as u8 & 0x7F)
+}
+
+/// A front cover of `length` bytes, as ID3 has it.
+fn picture(length: usize) -> Vec<u8> {
+    let mut picture = b"\0image/jpeg\0\x03\0".to_vec();
+    picture.resize(picture.len() + length, 7);
+    picture
 }
 
 /// An MP3 of some megabytes with a cover before its title.
 fn mp3(cover: usize) -> Vec<u8> {
     let mut frames = Vec::new();
     for (id, content) in [
-        (b"APIC", vec![7; cover]),
+        (b"APIC", picture(cover)),
         (b"TIT2", b"\0Flume".to_vec()),
         (b"TPE1", b"\0Bon Iver".to_vec()),
     ] {
@@ -191,7 +229,7 @@ fn a_file_that_costs_too_much_goes_by_its_name() {
         most_asked: 3,
         ..CRUMBS
     };
-    assert_eq!(read_in(&few, &shelf, &DavPath::default()), Ok(None));
+    assert_eq!(read_in(&few, &shelf, &DavPath::default(), false), Ok(None));
     assert_eq!(cost(&shelf).0, 3);
 }
 

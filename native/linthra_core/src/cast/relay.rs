@@ -27,6 +27,7 @@ use super::blanks::{self, Blanks, Gone};
 use crate::http;
 use crate::local_server::{
     is_document, lock, read_request, refuse, text_of, token, LocalServer, Open, Part, Request,
+    PLAYER_CONNECTIONS,
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -97,9 +98,12 @@ impl Relay {
             published: Mutex::default(),
         });
         let served = Arc::clone(&shared);
-        let server = LocalServer::start(address, receiver, move |connection, open| {
-            serve(connection, open, &served)
-        })?;
+        let server = LocalServer::start(
+            address,
+            receiver,
+            PLAYER_CONNECTIONS,
+            move |connection, open| serve(connection, open, &served),
+        )?;
         Ok(Relay { shared, server })
     }
 

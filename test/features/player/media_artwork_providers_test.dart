@@ -6,12 +6,14 @@ import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/services/media_artwork_cache.dart';
 import 'package:linthra/core/sources/plex/plex_track_mapper.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_artwork.dart';
 import 'package:linthra/features/player/media_artwork_providers.dart';
 import 'package:linthra/features/player/player_providers.dart';
 
+import '../../core/sources/webdav/fake_webdav_client.dart';
 import 'fake_playback_controller.dart';
 
 const _subsonic = SubsonicSession(
@@ -159,6 +161,25 @@ void main() {
           reason: '$loadable must not be rewritten by a reference resolver',
         );
       }
+    });
+
+    test('a WebDAV cover is loaded from this device', () {
+      final Uri? resolved = resolveMediaSessionArtworkUrl(
+        Uri.parse('webdav-cover:A/cover.jpg#12ab34cd'),
+        subsonic: _subsonic,
+        plex: _plex,
+        webDav: FakeWebDavClient(
+          FakeWebDavServer(),
+          const WebDavSession(
+            address: 'https://nas.example.com/dav',
+            username: 'alice',
+            password: 'hunter2',
+          ),
+        ),
+      );
+
+      expect(resolved!.host, '127.0.0.1');
+      expect('$resolved', endsWith('/A/cover.jpg#12ab34cd'));
     });
 
     test('no signed-in providers means no media-session artwork', () {

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
+import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/services/artwork_server.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_artwork.dart';
 
@@ -12,6 +13,7 @@ const SubsonicSession _navidrome = SubsonicSession(
 );
 
 void main() {
+  final Uri webDavCover = Uri.parse('webdav-cover:A/cover.jpg#12ab34cd');
   final Uri subsonicCover = SubsonicArtwork.reference('al-12');
   final Uri plexThumb = Uri.parse('plex-thumb:/library/metadata/1/thumb/1');
 
@@ -59,7 +61,29 @@ void main() {
     expect(artworkServerOf(plexThumb, plex: plex), 'plex:machine-1');
   });
 
+  test('a WebDAV cover is told apart by its server and account', () {
+    WebDavSession nas({String username = 'alice', String folder = ''}) =>
+        WebDavSession(
+          address: 'https://nas.example.com/dav',
+          username: username,
+          password: 'hunter2',
+          musicFolder: folder,
+        );
+    final String? server = artworkServerOf(webDavCover, webDav: nas());
+
+    expect(server, startsWith('webdav:'));
+    for (final String secret in <String>['nas.example', 'alice', 'hunter2']) {
+      expect(server, isNot(contains(secret)));
+    }
+    expect(artworkServerOf(webDavCover, webDav: nas(folder: 'A')), server);
+    expect(
+      artworkServerOf(webDavCover, webDav: nas(username: 'bob')),
+      isNot(server),
+    );
+  });
+
   test('signed out, a reference has no server', () {
+    expect(artworkServerOf(webDavCover), isNull);
     expect(artworkServerOf(subsonicCover), isNull);
     expect(artworkServerOf(plexThumb), isNull);
   });

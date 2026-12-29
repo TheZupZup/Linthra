@@ -82,6 +82,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         disc_number: items.disc.filter(|n| *n > 0),
         duration_micros: duration_micros.filter(|micros| *micros > 0),
         cover: items.cover,
+        pictures_length: items.pictures_length,
     }))
 }
 
@@ -162,6 +163,7 @@ struct Items {
     disc: Option<i64>,
     cddb_track: Option<String>,
     cover: Option<Vec<u8>>,
+    pictures_length: u64,
 }
 
 impl Items {
@@ -204,6 +206,7 @@ impl Items {
                 return;
             }
             b"covr" => {
+                self.pictures_length += item.len() as u64;
                 if with_cover && self.cover.is_none() {
                     self.cover = values(item)
                         .map(|(_, value)| value)

@@ -413,6 +413,10 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ WebDAV / NAS connect: over `https`, over `http` (asks first), with a NAS's own
   certificate (shows its fingerprint), with a wrong password; pick the music
   folder, sync (songs show by file name, then by their tags), sign out.
+- ☐ WebDAV / NAS covers and lyrics: an album with a `cover.jpg`, one with pictures
+  only in the songs, one with neither. The covers show in the lists, on Now
+  Playing, on the lock screen and in Android Auto, also after a restart without
+  network. A song with an `.lrc` next to it shows its lines in time.
 - ☐ Sign out resets the sync status line (no stale "Synced N tracks" after
   signing back in). *(Fixed this release.)*
 - ☐ "Copy Jellyfin diagnostics" after a **failed** test of a different address

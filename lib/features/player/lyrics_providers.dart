@@ -10,6 +10,7 @@ import '../../core/services/lyrics_resolver.dart';
 import '../../core/services/lyrics_service.dart';
 import '../../core/services/plex_lyrics_provider.dart';
 import '../../core/services/subsonic_lyrics_provider.dart';
+import '../../core/services/webdav_lyrics_provider.dart';
 import '../../core/sources/local/io_local_lyrics_reader.dart';
 import '../../core/sources/local/local_lyrics_reader.dart';
 import '../../core/sources/local/method_channel_saf_lyrics_reader.dart';
@@ -20,6 +21,7 @@ import '../settings/plex/plex_settings_controller.dart';
 import '../settings/plex/plex_settings_providers.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
 import '../settings/subsonic/subsonic_settings_providers.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
 import 'online_lyrics_providers.dart';
 import 'player_providers.dart';
 
@@ -85,7 +87,7 @@ final localLyricsReaderProvider = Provider<LocalLyricsReader>((ref) {
 /// Production binding: a [LyricsResolver] that routes each track, by the
 /// source that owns its URI, to that source's [LyricsProvider] - a signed-in
 /// Jellyfin, Subsonic/Navidrome, or Plex server, or the sidecar file next to a
-/// local track. The live clients + sessions are read lazily so signing in/out
+/// local or WebDAV track. The live clients + sessions are read lazily so signing in/out
 /// (connecting/disconnecting) is picked up without a rebuild; the local reader
 /// is platform-bound via [localLyricsReaderProvider]. LRCLIB comes after all
 /// of them, for any source, and only once the user turned it on (the client
@@ -108,6 +110,7 @@ final lyricsServiceOverride = lyricsServiceProvider.overrideWith((ref) {
       client: ref.read(plexClientProvider),
       session: () => ref.read(plexSettingsControllerProvider.notifier).session,
     ),
+    WebDavLyricsProvider(() => ref.read(webDavClientProvider)),
     LocalLyricsProvider(ref.read(localLyricsReaderProvider)),
   ];
   return LyricsResolver(ownLyrics, fallbacks: <LyricsProvider>[lrclib]);

@@ -140,7 +140,7 @@ Notes:
 | **Jellyfin** | ✅ Stream, cache, cast, playlists & favorites ([docs](docs/servers/jellyfin.md)) |
 | **Navidrome / Subsonic** | ✅ Stream, cache, cast, lyrics, playlists & favorites, two-way sync ([docs](docs/servers/overview.md)) |
 | **Plex** | ✅ Browse, stream & cache from your own Plex Media Server ([docs](docs/servers/plex.md)) |
-| **WebDAV / NAS** | ✅ Stream the music on a NAS, Nextcloud or any WebDAV server, read-only, sorted by the files' own tags. Covers, lyrics and downloads are next ([docs](docs/servers/overview.md#webdav--nas)) |
+| **WebDAV / NAS** | ✅ Stream the music on a NAS, Nextcloud or any WebDAV server, read-only, sorted by the files' own tags, with covers and lyrics. Downloads are next ([docs](docs/servers/overview.md#webdav--nas)) |
 
 ## Privacy
 

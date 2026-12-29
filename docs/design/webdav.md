@@ -123,6 +123,27 @@ Tags:
   has changed no tags are read.
 - There are no genres: Linthra has none for any source yet.
 
+Covers and lyrics:
+
+- **A song keeps where its cover is**, `webdav-cover:<encoded path>#<version>`: an
+  image, or a song with a picture in it. The version is eight hex digits of the
+  hash of the file's size, date and ETag, so a cover that is replaced shows after
+  the next sync. No address and no login, as for `Track.uri`.
+- **The image in the folder goes first**, because one small file serves the whole
+  album. Its name is known from the listing, so finding it costs nothing. The
+  folder above is looked at only for a disc of an album (`CD1`).
+- **Else the picture in the file.** The tag readers say how long the pictures are
+  without reading them. Songs of one folder and album whose pictures have the same
+  length share the first one's, so an album costs one cover and not twelve. One
+  with another picture keeps its own.
+- **The app loads covers from this device**, as the player does songs
+  (`covers.rs`). Everything that shows a cover takes it like one of any other
+  server, the caches and the lock screen included. Three are fetched at a time and
+  each once, up to 16 MB.
+- **Lyrics are the file next to the song**, `.lrc` before `.txt`, asked for when the
+  lyrics are opened. Not looked for by the scan: a server without them costs two
+  small requests a song. Lyrics inside the tags aren't read, as for local music.
+
 Playback:
 
 - **The player gets an address on this device**, `http://127.0.0.1:<port>/<token>/song.flac`,
@@ -748,7 +769,7 @@ reference stored in `Track.artworkUri`:
    at the time rather than opening this question on its own, and folder images
    carry artwork perfectly well until then.
 
-The stored reference is `webdav-art:<relative path of the image>` for case 1,
+The stored reference is `webdav-cover:<relative path of the image>` for case 1,
 following `subsonic-cover:`'s precedent precisely: a dedicated scheme, no
 credential, no base URL, and resolution through the live session at render time.
 A reference left behind after sign-out simply fails to resolve and the row shows
@@ -1117,7 +1138,7 @@ Nothing here changes behaviour for an existing provider.
 | `lib/core/catalog/source_capability.dart` | Add `SourceProviderType.webdav` with a fixed, non-identifying display name, and its `sourceId` mapping. |
 | `lib/features/player/player_providers.dart` | Add the resolver to the remote source router and the downloader to the routing downloader (PR 6). |
 | `lib/core/services/lyrics_resolver.dart` wiring | Register `WebDavLyricsProvider` for `webdav:` tracks (PR 5); until then `webdav:` tracks have no provider and resolve to no lyrics. |
-| Artwork resolution wiring | Recognize `webdav-art:` at render time alongside `subsonic-cover:` and `plex-thumb:` (PR 5). |
+| Artwork resolution wiring | Recognize `webdav-cover:` at render time alongside `subsonic-cover:` and `plex-thumb:` (PR 5). |
 | `lib/features/settings/` | A new `webdav/` settings section, registered in the settings hub. |
 | `docs/servers/overview.md`, `docs/README.md`, `README.md` | Provider matrix row, docs index entry, feature table row. |
 | `pubspec.yaml` | Only if the XML decision below goes that way, in the PR that needs it. |
@@ -1172,7 +1193,7 @@ lib/core/sources/webdav/
   webdav_stream_source.dart    # narrow verify/resolve seam
   webdav_playable_uri_resolver.dart
   webdav_track_downloader.dart # PR 6
-  webdav_artwork.dart          # webdav-art: reference + render-time resolve
+  webdav_artwork.dart          # webdav-cover: reference + render-time resolve
   webdav_folder_browser_source.dart  # PR 7
 lib/core/models/webdav_session.dart
 lib/core/repositories/webdav_session_store.dart
@@ -1206,7 +1227,7 @@ every existing provider's tests are written.
 - `webdav_track_mapper_test.dart`: the path ladder
   (`Artist/Album/NN Title.ext`, `Artist/Year - Album/…`, bare file name), the
   `webdav:` scheme, `albumId` left null, `duration` left zero, and the
-  `webdav-art:` reference.
+  `webdav-cover:` reference.
 - `webdav_server_url_test.dart`: userinfo **rejected**, deep path preserved,
   bare host defaults to https, explicit http preserved, IPv6 literal, port,
   trailing slashes.
@@ -1282,7 +1303,7 @@ in a shippable state.
    `SourceProviderType` registration, reachability/availability wiring, the range
    probe feeding the no-range note, and flipping `canStream` on. Confirms the
    Android header path and settles the Linux question.
-5. **Artwork and metadata.** Folder-image discovery, `webdav-art:` references and
+5. **Artwork and metadata.** Folder-image discovery, `webdav-cover:` references and
    render-time resolution, the media-session artwork path, ranged tag reads with
    the temp-file parse, real durations, sidecar `.lrc`/`.txt` lyrics and
    `canLyrics`, ETag/mtime skip-unchanged, and the unified-library merge that

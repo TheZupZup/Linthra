@@ -9,9 +9,12 @@ pub mod certificate;
 pub mod client;
 #[cfg(test)]
 mod client_test;
+pub mod cover;
+pub mod covers;
 pub mod date;
 pub mod folders;
 pub mod index;
+pub mod lyrics;
 pub mod multistatus;
 #[cfg(test)]
 mod multistatus_test;

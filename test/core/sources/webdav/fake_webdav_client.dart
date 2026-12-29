@@ -45,6 +45,9 @@ class FakeWebDavServer {
   /// The songs opened, by the path they were asked for with.
   final List<String> opened = <String>[];
 
+  /// The files next to its songs, by path.
+  Map<String, String> lyrics = <String, String>{};
+
   /// The clients made, in order.
   final List<FakeWebDavClient> clients = <FakeWebDavClient>[];
 
@@ -70,6 +73,18 @@ class FakeWebDavClient implements WebDavClient {
     final Object? refusal = _server.refuse?.call(_session);
     if (refusal != null) throw refusal;
     return Uri.parse('http://127.0.0.1:4000/${_server.opened.length}/song');
+  }
+
+  @override
+  Uri? coverUrl(String path) =>
+      closed ? null : Uri.parse('http://127.0.0.1:4001/token/$path');
+
+  @override
+  Future<String?> readLyrics(String path, {required String extension}) async {
+    _server.asked.add('$path $extension');
+    final Object? refusal = _server.refuse?.call(_session);
+    if (refusal != null) throw refusal;
+    return _server.lyrics[path.replaceFirst(RegExp(r'[^.]+$'), extension)];
   }
 
   @override
@@ -157,6 +172,7 @@ WebdavBatch songBatch(
   int unread = 0,
   int untagged = 0,
   bool tagged = false,
+  String? cover,
 }) =>
     WebdavBatch(
       deviceFailed: false,
@@ -169,6 +185,7 @@ WebdavBatch songBatch(
             title: tagged ? 'Title of $path' : path,
             albumArtist: tagged ? 'Someone' : null,
             durationMicros: tagged ? 61000000 : 0,
+            cover: cover,
           ),
       ],
       songsUntagged: untagged,

@@ -19,6 +19,8 @@ import '../core/services/playback_volume_persistence.dart';
 import '../core/services/song_origins.dart';
 import '../core/sources/plex/plex_artwork.dart';
 import '../core/sources/subsonic/subsonic_artwork.dart';
+import '../core/sources/webdav/webdav_artwork.dart';
+import '../core/sources/webdav/webdav_client.dart';
 import '../data/repositories/download_repository_provider.dart';
 import '../data/repositories/favorites_repository_provider.dart';
 import '../data/repositories/music_library_repository_provider.dart';
@@ -448,7 +450,8 @@ Future<ApplicationHandle> bootstrapApplication(
     if (songOrigins is SessionSongOrigins) await songOrigins.settleLegacy();
 
     // Teach the shared artwork seam how to turn a credential-free cover
-    // reference (subsonic-cover:<id> or plex-thumb:<path>) into an
+    // reference (subsonic-cover:<id>, plex-thumb:<path> or
+    // webdav-cover:<path>) into an
     // authenticated cover URL, weaving the live session's credential in at
     // render time. Secret-free: only the resolved URL is built, never logged.
     Uri? resolveArtworkReference(Uri reference) {
@@ -465,7 +468,8 @@ Future<ApplicationHandle> bootstrapApplication(
         final Uri? resolved = PlexArtwork.resolve(reference, plexSession);
         if (resolved != null) return resolved;
       }
-      return null;
+      final WebDavClient? webDav = container.read(webDavClientProvider);
+      return webDav == null ? null : WebDavArtwork.resolve(reference, webDav);
     }
 
     // Global hooks: owned from the moment they are installed, so a later
@@ -489,6 +493,8 @@ Future<ApplicationHandle> bootstrapApplication(
               .read(subsonicSettingsControllerProvider.notifier)
               .session,
           plex: container.read(plexMusicSourceProvider)?.session,
+          webDav:
+              container.read(webDavSettingsControllerProvider.notifier).session,
         ),
       );
       installArtworkDiskCache(artworkDiskCache);

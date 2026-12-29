@@ -8,6 +8,11 @@ abstract final class WebDavTrackMapper {
   /// password (see native/linthra_core/src/webdav/song.rs).
   static const String uriScheme = 'webdav:';
 
+  /// The scheme of a WebDAV cover: `webdav-cover:<path>#<version>`, an image
+  /// or a song with one in it. No address, name or password either
+  /// (native/linthra_core/src/webdav/cover.rs).
+  static const String coverScheme = 'webdav-cover';
+
   static Track fromSong(WebdavSong song) => Track(
         id: song.id,
         uri: song.uri,
@@ -18,6 +23,7 @@ abstract final class WebDavTrackMapper {
         duration: Duration(microseconds: song.durationMicros),
         trackNumber: song.trackNumber,
         discNumber: song.discNumber,
+        artworkUri: song.cover == null ? null : Uri.tryParse(song.cover!),
         // The nearest a file has to a date it was added.
         serverAddedAt: song.modified == null
             ? null

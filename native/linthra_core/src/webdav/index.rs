@@ -10,18 +10,20 @@
 //! ([Index::take]) after they are written here, and handed over again if the
 //! app stops before the scan has finished.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
+use super::cover;
 use super::folders::is_system;
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
+use super::song;
 use crate::scan::documents::{is_audio_mime_type, is_supported};
 use crate::tags::AudioTags;
 
-const VERSION: i64 = 2;
+const VERSION: i64 = 3;
 
 /// How long a scan that was cut off is worth going on with. After that, what
 /// it saw first may no longer be there.
@@ -44,7 +46,8 @@ const SCHEMA: &str = "
     -- `seen`: the last scan that found it. `told`: the ETag it has now, where
     -- that covers all that is below. `etag`: the one it had when all of that
     -- was last read. `unread`: 1 when it couldn't be read, 2 when the account
-    -- may not and no song is known to be in it.
+    -- may not and no song is known to be in it. `cover`: the image in it that
+    -- is the cover of its songs.
     CREATE TABLE folders (
         path TEXT PRIMARY KEY,
         parent TEXT NOT NULL,
@@ -52,13 +55,15 @@ const SCHEMA: &str = "
         waiting INTEGER NOT NULL,
         unread INTEGER NOT NULL DEFAULT 0,
         told TEXT,
-        etag TEXT
+        etag TEXT,
+        cover TEXT,
+        cover_version TEXT
     ) WITHOUT ROWID;
     CREATE INDEX folders_parent ON folders (parent);
     CREATE INDEX folders_waiting ON folders (path) WHERE waiting = 1;
     -- `fresh`: not handed over yet. `untagged`: 1 when its tags are still to be
     -- read, 2 when that failed in this scan. The tags are those last read, also
-    -- when the file has changed since.
+    -- when the file has changed since. `pictures`: how long the ones in it are.
     CREATE TABLE files (
         folder TEXT NOT NULL,
         name TEXT NOT NULL,
@@ -75,10 +80,12 @@ const SCHEMA: &str = "
         track INTEGER,
         disc INTEGER,
         micros INTEGER,
+        pictures INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (folder, name)
     ) WITHOUT ROWID;
     CREATE INDEX files_fresh ON files (folder, name) WHERE fresh = 1;
     CREATE INDEX files_untagged ON files (folder, name) WHERE untagged = 1;
+    CREATE INDEX files_pictured ON files (folder, album, name) WHERE pictures > 0;
 ";
 
 pub type Result<T> = rusqlite::Result<T>;
@@ -87,10 +94,12 @@ pub type Result<T> = rusqlite::Result<T>;
 pub type Current<T> = std::result::Result<T, Superseded>;
 
 /// An audio file the scan found.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct File {
     pub path: DavPath,
     pub modified: Option<String>,
+    /// See [cover::reference].
+    pub cover: Option<String>,
     pub tags: AudioTags,
 }
 
@@ -278,6 +287,10 @@ impl Index {
                     ])?;
                 }
             }
+            let image = cover::pick(listing.children.iter());
+            if whole || image.is_some() {
+                set_cover(tx, folder, image)?;
+            }
             if !whole {
                 return leave_unread(tx, folder);
             }
@@ -312,7 +325,7 @@ impl Index {
         self.change(|tx| {
             let mut query = tx.prepare_cached(
                 "SELECT folder, name, modified,
-                    title, artist, album_artist, album, track, disc, micros
+                    title, artist, album_artist, album, track, disc, micros, pictures
                  FROM files WHERE fresh = 1 ORDER BY folder, name LIMIT ?1",
             )?;
             let found = query
@@ -321,6 +334,7 @@ impl Index {
                     let file = File {
                         path: DavPath::parse(&format!("{folder}/{name}")).unwrap_or_default(),
                         modified: r.get(2)?,
+                        cover: None,
                         tags: AudioTags {
                             title: r.get(3)?,
                             artist: r.get(4)?,
@@ -330,6 +344,7 @@ impl Index {
                             disc_number: r.get(8)?,
                             duration_micros: r.get(9)?,
                             cover: None,
+                            pictures_length: r.get::<_, i64>(10)? as u64,
                         },
                     };
                     Ok((folder, name, file))
@@ -338,7 +353,9 @@ impl Index {
             let mut taken =
                 tx.prepare_cached("UPDATE files SET fresh = 0 WHERE folder = ?1 AND name = ?2")?;
             let mut files = Vec::with_capacity(found.len());
-            for (folder, name, file) in found {
+            let mut covers = Covers::default();
+            for (folder, name, mut file) in found {
+                file.cover = covers.of(tx, &folder, &name, &file.tags)?;
                 taken.execute([&folder, &name])?;
                 files.push(file);
             }
@@ -380,9 +397,13 @@ impl Index {
                     .execute([&file.folder, &file.name])?;
                 return Ok(());
             };
+            if tags.pictures_length > 0 {
+                shows_its_picture(tx, &file.folder, tags.album.as_deref())?;
+            }
             tx.prepare_cached(
                 "UPDATE files SET untagged = 0, fresh = 1, title = ?3, artist = ?4,
-                    album_artist = ?5, album = ?6, track = ?7, disc = ?8, micros = ?9
+                    album_artist = ?5, album = ?6, track = ?7, disc = ?8, micros = ?9,
+                    pictures = ?10
                  WHERE folder = ?1 AND name = ?2",
             )?
             .execute(params![
@@ -395,6 +416,7 @@ impl Index {
                 tags.track_number,
                 tags.disc_number,
                 tags.duration_micros,
+                tags.pictures_length as i64,
             ])?;
             Ok(())
         })
@@ -560,6 +582,124 @@ fn is_unchanged(tx: &Transaction, folder: &DavPath, told: Option<&str>) -> Resul
             (SELECT 1 FROM folders WHERE path >= ?1 AND path < ?2 AND etag IS NULL)",
     )?
     .query_row([from, to], |r| r.get(0))
+}
+
+fn set_cover(tx: &Transaction, folder: &DavPath, image: Option<&Resource>) -> Result<()> {
+    let version = image.map(|image| {
+        let size = image.size.and_then(|size| i64::try_from(size).ok());
+        cover::version(size, image.modified.as_deref(), image.etag.as_deref())
+    });
+    tx.prepare_cached("UPDATE folders SET cover = ?2, cover_version = ?3 WHERE path = ?1")?
+        .execute(params![
+            folder.as_str(),
+            image.map(|image| image.path.as_str()),
+            version
+        ])?;
+    Ok(())
+}
+
+/// A song of `album` with a picture is about to be written down. When it is
+/// the first, those without one that were handed over get to show it too.
+fn shows_its_picture(tx: &Transaction, folder: &str, album: Option<&str>) -> Result<()> {
+    tx.prepare_cached(
+        "UPDATE files SET fresh = 1
+         WHERE folder = ?1 AND album = ?2 AND untagged = 0 AND pictures = 0
+            AND NOT EXISTS (SELECT 1 FROM files
+                WHERE folder = ?1 AND album = ?2 AND pictures > 0)",
+    )?
+    .execute(params![folder, album])?;
+    Ok(())
+}
+
+/// Finds the covers of songs that come folder by folder.
+#[derive(Default)]
+struct Covers {
+    /// By folder.
+    images: HashMap<String, Option<String>>,
+    /// By folder, album and length.
+    pictures: HashMap<(String, String, u64), Option<String>>,
+}
+
+impl Covers {
+    /// The cover of the song `name` in `folder`: the image there, or above it
+    /// for a disc of an album, else the picture in the file. Songs of an album
+    /// that hold the same one share it, and one without shows theirs.
+    fn of(
+        &mut self,
+        tx: &Transaction,
+        folder: &str,
+        name: &str,
+        tags: &AudioTags,
+    ) -> Result<Option<String>> {
+        if let Some(image) = self.image(tx, folder)? {
+            return Ok(Some(image));
+        }
+        let Some(album) = &tags.album else {
+            return picture(tx, "name = ?2", params![folder, name]);
+        };
+        let length = tags.pictures_length;
+        let key = (folder.to_owned(), album.clone(), length);
+        if let Some(known) = self.pictures.get(&key) {
+            return Ok(known.clone());
+        }
+        let found = picture(
+            tx,
+            "album = ?2 AND ?3 IN (0, pictures)",
+            params![folder, album, length as i64],
+        )?;
+        self.pictures.insert(key, found.clone());
+        Ok(found)
+    }
+
+    fn image(&mut self, tx: &Transaction, folder: &str) -> Result<Option<String>> {
+        if let Some(known) = self.images.get(folder) {
+            return Ok(known.clone());
+        }
+        let mut found = image(tx, folder)?;
+        if found.is_none() {
+            let path = DavPath::parse(folder).unwrap_or_default();
+            if song::disc(&path.name()).is_some() {
+                found = image(tx, path.parent().as_str())?;
+            }
+        }
+        self.images.insert(folder.to_owned(), found.clone());
+        Ok(found)
+    }
+}
+
+fn image(tx: &Transaction, folder: &str) -> Result<Option<String>> {
+    tx.prepare_cached(
+        "SELECT cover, cover_version FROM folders WHERE path = ?1 AND cover IS NOT NULL",
+    )?
+    .query_row([folder], |r| {
+        let (name, version): (String, String) = (r.get(0)?, r.get(1)?);
+        Ok(at(folder, &name, &version))
+    })
+    .optional()
+}
+
+/// The first song with a picture that is in `folder`, `?1`, and `which`.
+fn picture(
+    tx: &Transaction,
+    which: &str,
+    values: &[&dyn rusqlite::ToSql],
+) -> Result<Option<String>> {
+    tx.prepare_cached(&format!(
+        "SELECT folder, name, size, modified, etag FROM files
+         WHERE folder = ?1 AND pictures > 0 AND {which} ORDER BY name LIMIT 1"
+    ))?
+    .query_row(values, |r| {
+        let (folder, name): (String, String) = (r.get(0)?, r.get(1)?);
+        let (modified, etag): (Option<String>, Option<String>) = (r.get(3)?, r.get(4)?);
+        let version = cover::version(r.get(2)?, modified.as_deref(), etag.as_deref());
+        Ok(at(&folder, &name, &version))
+    })
+    .optional()
+}
+
+fn at(folder: &str, name: &str, version: &str) -> String {
+    let path = DavPath::parse(&format!("{folder}/{name}")).unwrap_or_default();
+    cover::reference(path.as_str(), version)
 }
 
 fn leave_unread(tx: &Transaction, folder: &DavPath) -> Result<()> {

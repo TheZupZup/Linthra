@@ -35,6 +35,8 @@ struct Nas {
     /// Folders on a disk of their own. Nextcloud marks what is on them.
     disks: BTreeSet<String>,
     unmounted: BTreeSet<String>,
+    /// The album some songs are of, and how long the picture in them is.
+    pictured: BTreeMap<String, (&'static str, usize)>,
     /// Whether it tells changes below a folder in the folder's ETag.
     nextcloud: bool,
     down: bool,
@@ -182,16 +184,22 @@ fn title(file: &str, version: u32) -> String {
     format!("{file}, version {version}")
 }
 
-/// A FLAC with nothing in it but a title.
-fn flac(title: &str) -> Vec<u8> {
-    let comment = format!("TITLE={title}");
+/// A FLAC with nothing in it but a title, or an album and a picture as well.
+fn flac(title: &str, pictured: Option<&(&str, usize)>) -> Vec<u8> {
     let mut comments = vec![0; 4];
-    comments.extend(1u32.to_le_bytes());
-    comments.extend((comment.len() as u32).to_le_bytes());
-    comments.extend(comment.bytes());
-    let mut file = b"fLaC\x84".to_vec();
+    let (album, picture) = pictured.copied().unwrap_or_default();
+    comments.extend(2u32.to_le_bytes());
+    for comment in [format!("TITLE={title}"), format!("ALBUM={album}")] {
+        comments.extend((comment.len() as u32).to_le_bytes());
+        comments.extend(comment.bytes());
+    }
+    let mut file = b"fLaC\x04".to_vec();
     file.extend(&(comments.len() as u32).to_be_bytes()[1..]);
     file.extend(comments);
+    // A picture, or padding.
+    file.push(if picture > 0 { 0x86 } else { 0x81 });
+    file.extend(&(picture as u32).to_be_bytes()[1..]);
+    file.resize(file.len() + picture, 0);
     file
 }
 
@@ -203,7 +211,7 @@ impl Files for Nas {
         let Some((_, version)) = self.visible().find(|(file, _)| **file == name) else {
             return Err(Problem::Missing.into());
         };
-        let bytes = flac(&title(&name, *version));
+        let bytes = flac(&title(&name, *version), self.pictured.get(&name));
         assert_eq!(from, 0);
         Ok(File {
             size: Some(bytes.len() as u64),
@@ -824,6 +832,170 @@ fn tags_read_before_a_cut_are_not_read_after_it() {
     library.scan(&nas, &place).unwrap();
     assert!(nas.take_read().len() < 30);
     assert_eq!(library.titles, nas.titles());
+}
+
+/// The cover each song ends up with, in scans that show `batch` at a time.
+fn covers(nas: &Nas, place: &Place, batch: usize) -> BTreeMap<String, Option<String>> {
+    let mut scan = Scan::open(nas, &place.0, KEY, &path(""), NOW, pace(batch)).unwrap();
+    let mut covers = BTreeMap::new();
+    loop {
+        let batch = scan.next(&Control::default()).unwrap();
+        for song in batch.songs {
+            // Which version it is of is told apart below.
+            let cover = song.cover.map(|cover| {
+                let (file, version) = cover.split_once('#').unwrap();
+                assert_eq!(version.len(), 8);
+                file.strip_prefix("webdav-cover:").unwrap().to_owned()
+            });
+            covers.insert(song.uri["webdav:".len()..].to_owned(), cover);
+        }
+        if batch.finished {
+            return covers;
+        }
+    }
+}
+
+fn expect(covers: &BTreeMap<String, Option<String>>, all: &[(&str, Option<&str>)]) {
+    let covers: Vec<_> = covers
+        .iter()
+        .map(|(song, cover)| (song.as_str(), cover.as_deref()))
+        .collect();
+    assert_eq!(covers, all);
+}
+
+#[test]
+fn an_image_in_the_folder_is_the_cover_of_all_in_it() {
+    let mut nas = Nas::with(&[
+        "A/One/1.flac",
+        "A/One/back.jpg",
+        "A/One/cover.jpg",
+        "A/Two/CD1/1.flac",
+        "A/Two/CD2/1.flac",
+        "A/Two/CD2/folder.png",
+        "A/Two/folder.jpg",
+        "A/Two/Live/1.flac",
+        "A/folder.jpg",
+    ]);
+    // It goes before what is in the songs.
+    nas.pictured.insert("A/One/1.flac".into(), ("One", 40));
+    let place = Place::new();
+    let found = covers(&nas, &place, 100);
+    let all = [
+        ("A/One/1.flac", Some("A/One/cover.jpg")),
+        ("A/Two/CD1/1.flac", Some("A/Two/folder.jpg")),
+        ("A/Two/CD2/1.flac", Some("A/Two/CD2/folder.png")),
+        // The one of the artist is nobody's album's.
+        ("A/Two/Live/1.flac", None),
+    ];
+    expect(&found, &all);
+    // One that was taken away isn't shown any more.
+    nas.files.remove("A/One/cover.jpg");
+    nas.files.remove("A/Two/CD2/folder.png");
+    let found = covers(&nas, &place, 100);
+    assert_eq!(found["A/One/1.flac"].as_deref(), Some("A/One/1.flac"));
+    assert_eq!(
+        found["A/Two/CD2/1.flac"].as_deref(),
+        Some("A/Two/folder.jpg")
+    );
+}
+
+#[test]
+fn songs_of_an_album_share_the_picture_that_is_in_all_of_them() {
+    let mut nas = Nas::with(&["A/1.flac", "A/2.flac", "A/3.flac", "A/4.flac", "A/5.flac"]);
+    nas.files.insert("B/1.flac".into(), 1);
+    for (song, album, picture) in [
+        ("A/2.flac", "One", 40),
+        ("A/3.flac", "One", 40),
+        // Another picture, and another album.
+        ("A/4.flac", "One", 41),
+        ("A/5.flac", "Two", 40),
+        ("A/1.flac", "One", 0),
+        ("B/1.flac", "One", 0),
+    ] {
+        nas.pictured.insert(song.into(), (album, picture));
+    }
+    let all = [
+        ("A/1.flac", Some("A/2.flac")),
+        ("A/2.flac", Some("A/2.flac")),
+        ("A/3.flac", Some("A/2.flac")),
+        ("A/4.flac", Some("A/4.flac")),
+        ("A/5.flac", Some("A/5.flac")),
+        ("B/1.flac", None),
+    ];
+    // The first is handed over before the picture of the second is known.
+    for batch in [1, 2, 100] {
+        expect(&covers(&nas, &Place::new(), batch), &all);
+    }
+}
+
+#[test]
+fn a_song_without_a_picture_shows_one_that_is_found_much_later() {
+    let files: Vec<String> = (10..40).map(|n| format!("A/{n}.flac")).collect();
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    let mut nas = Nas::with(&files);
+    for file in &files {
+        nas.pictured.insert((*file).into(), ("One", 0));
+    }
+    nas.pictured.insert("A/38.flac".into(), ("One", 40));
+    let all: Vec<_> = files.iter().map(|f| (*f, Some("A/38.flac"))).collect();
+    expect(&covers(&nas, &Place::new(), 1), &all);
+}
+
+#[test]
+fn songs_without_an_album_show_only_their_own_picture() {
+    let mut nas = Nas::with(&["1.flac", "2.flac", "3.flac"]);
+    nas.pictured.insert("1.flac".into(), ("", 40));
+    nas.pictured.insert("3.flac".into(), ("", 40));
+    let all = [
+        ("1.flac", Some("1.flac")),
+        ("2.flac", None),
+        ("3.flac", Some("3.flac")),
+    ];
+    expect(&covers(&nas, &Place::new(), 100), &all);
+}
+
+#[test]
+fn a_replaced_cover_is_told_from_the_one_before() {
+    let mut nas = Nas::with(&["A/1.flac", "A/cover.jpg"]);
+    let place = Place::new();
+    let cover = |nas: &Nas| {
+        let mut scan = open(nas, &place, "", NOW);
+        let mut last = None;
+        loop {
+            let batch = scan.next(&Control::default()).unwrap();
+            last = batch
+                .songs
+                .into_iter()
+                .next()
+                .map_or(last, |song| song.cover);
+            if batch.finished {
+                return last.unwrap();
+            }
+        }
+    };
+    let before = cover(&nas);
+    assert_eq!(cover(&nas), before);
+    nas.files.insert("A/cover.jpg".into(), 2);
+    assert_ne!(cover(&nas), before);
+}
+
+#[test]
+fn a_cover_is_kept_while_its_folder_cannot_be_read() {
+    let nas = Nas::with(&["A/CD1/1.flac", "A/cover.jpg"]);
+    let place = Place::new();
+    let all = [("A/CD1/1.flac", Some("A/cover.jpg"))];
+    expect(&covers(&nas, &place, 100), &all);
+    nas.fail("A", ALWAYS, Problem::ServerError(500));
+    covers(&nas, &place, 100);
+    nas.heal();
+    expect(&covers(&nas, &place, 100), &all);
+
+    // It may be the entry that can't be read.
+    let mut nas = Nas::with(&["B/cover.jpg", "B/song.flac"]);
+    covers(&nas, &place, 100);
+    nas.garbles = Some("B".into());
+    let all = [("B/song.flac", Some("B/cover.jpg"))];
+    expect(&covers(&nas, &place, 100), &all);
 }
 
 /// A small generator, so a run can be told by its number.

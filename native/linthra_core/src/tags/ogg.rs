@@ -52,6 +52,8 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         return Ok(None);
     };
 
+    let pictures = fields.get("METADATA_BLOCK_PICTURE").into_iter().flatten();
+    let pictures_length = pictures.map(|value| value.len() as u64).sum();
     let cover = if with_cover {
         let pictures = fields
             .get("METADATA_BLOCK_PICTURE")
@@ -77,6 +79,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         fields,
         duration_micros,
         cover,
+        pictures_length,
     }))
 }
 

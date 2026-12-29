@@ -10,6 +10,10 @@ const STREAM_INFO: u8 = 0;
 const VORBIS_COMMENT: u8 = 4;
 const PICTURE: u8 = 6;
 
+/// How far to look for pictures nobody wants to see. More blocks than this
+/// are a damaged file's.
+const BLOCKS_AFTER_COMMENTS: usize = 8;
+
 pub fn is_flac(magic: &[u8]) -> bool {
     magic.starts_with(b"fLaC")
 }
@@ -17,11 +21,13 @@ pub fn is_flac(magic: &[u8]) -> bool {
 /// Walks the metadata blocks from just after the magic: STREAMINFO for the
 /// length, VORBIS_COMMENT for the fields, and, when `with_cover`, PICTUREs
 /// until the front cover. Everything else is seeked past; without a cover to
-/// find, the walk stops at the comments.
+/// read, the walk stops a few blocks after the comments.
 pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Option<VorbisTags>> {
     let mut duration_micros = None;
     let mut fields = None;
     let mut cover: Option<picture::Picture> = None;
+    let mut pictures_length = 0;
+    let mut left = BLOCKS_AFTER_COMMENTS;
     loop {
         let header = read_up_to(source, 4)?;
         if header.len() < 4 {
@@ -43,21 +49,20 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
                     return Ok(None);
                 }
             }
-            if !with_cover {
-                break;
-            }
-        } else if kind == PICTURE
-            && with_cover
-            && cover.as_ref().map(|c| c.kind) != Some(picture::FRONT_COVER)
-        {
+        } else if kind == PICTURE && !with_cover {
+            pictures_length += length;
+        } else if kind == PICTURE && cover.as_ref().map(|c| c.kind) != Some(picture::FRONT_COVER) {
             if let Some(found) = picture::parse(&read_up_to(source, length)?) {
                 if cover.is_none() || found.kind == picture::FRONT_COVER {
                     cover = Some(found);
                 }
             }
         }
-        if is_last {
+        if is_last || left == 0 {
             break;
+        }
+        if fields.is_some() && !with_cover {
+            left -= 1;
         }
         source.seek(SeekFrom::Start(next))?;
     }
@@ -65,6 +70,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         fields,
         duration_micros,
         cover: cover.map(|c| c.data),
+        pictures_length,
     }))
 }
 

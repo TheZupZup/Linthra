@@ -277,10 +277,7 @@ impl<F: Folders + Files> Scan<F> {
         let progress = self.index.progress()?;
         let root = self.index.root();
         Ok(Batch {
-            songs: files
-                .iter()
-                .map(|file| song::found(&file.path, root, file.modified.as_deref(), &file.tags))
-                .collect(),
+            songs: files.iter().map(|file| song::found(file, root)).collect(),
             waiting: progress.waiting,
             unread: progress.unread,
             untagged: progress.untagged,
