@@ -3,7 +3,7 @@ import '../../native/api/webdav.dart';
 import '../../native/linthra_bridge.dart';
 import 'webdav_exception.dart';
 
-/// One WebDAV server, asked about its folders. It is only ever read.
+/// One WebDAV server, asked about its folders and songs. It is only ever read.
 ///
 /// Every call throws a [WebDavException] when the server can't answer it.
 abstract interface class WebDavClient {
@@ -22,6 +22,14 @@ abstract interface class WebDavClient {
     required String accountKey,
     required String indexFile,
   });
+
+  /// Opens the song at [path], and gives an address on this device where the
+  /// player finds it until [close]. It has no password in it, and nothing of
+  /// the server.
+  Future<Uri> openSong(String path);
+
+  /// Ends the songs that play, and opens no more: the server was left.
+  void close();
 }
 
 /// A scan of a WebDAV server, which gives its songs a batch at a time.
@@ -51,6 +59,7 @@ class RustWebDavClient implements WebDavClient {
   final WebDavSession _session;
   final Future<void> Function()? _beforeAsking;
   WebdavServer? _server;
+  bool _closed = false;
 
   @override
   Future<WebdavAnswer> openFolder(String folder) =>
@@ -71,6 +80,31 @@ class RustWebDavClient implements WebDavClient {
       server.scan(folder: folder, accountKey: accountKey, indexFile: indexFile),
       _beforeAsking,
     );
+  }
+
+  @override
+  Future<Uri> openSong(String path) async {
+    await _beforeAsking?.call();
+    final WebdavServer server = await _connected();
+    if (_closed) throw const WebDavException(WebdavProblem.internal);
+    final WebdavStream song = await server.openSong(path: path).firstWhere(
+          (_) => true,
+          orElse: () => throw const WebDavException(WebdavProblem.internal),
+        );
+    final String? url = song.url;
+    if (url == null) {
+      throw WebDavException(
+        song.problem ?? WebdavProblem.internal,
+        status: song.status,
+      );
+    }
+    return Uri.parse(url);
+  }
+
+  @override
+  void close() {
+    _closed = true;
+    _server?.close();
   }
 
   Future<WebdavServer> _connected() async {

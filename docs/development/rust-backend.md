@@ -107,6 +107,7 @@ Before the first phase moves:
 
 - The WebDAV client (`src/webdav/`, behind `RustWebDavClient`), new code rather than a port: what is in a folder (`PROPFIND`, its XML read as it arrives), when the password may be sent and where, which redirects are followed, the certificate a user chose to trust, and what each refusal means. It has an HTTP agent of its own, since the pin is per server. Dart has the session's keyring record, the settings card and the words. The answers of four real servers are `test/fixtures/webdav/`.
 - The WebDAV scan (`src/webdav/scan.rs`, `index.rs`, `song.rs`), new code too: which folders to read, what a failure means, where to go on after a cut, and a song's id, artist and album from its path. Dart asks for one batch at a time (`WebDavScan.next`), saves it, and tells the scan what the player does. The sync around it is the shared `library_sync.rs`. `WEBDAV_RUNS=60000 cargo test --release --lib no_order_of_trouble` widens its random runs.
+- WebDAV playback (`src/webdav/stream.rs`): the player gets an address on this device, and the core fetches the song with the password, resumes a transfer that broke, and seeks on servers without ranges. `src/local_server.rs` is the listener it shares with the Chromecast relay.
 
 ## What is still Dart, and why
 

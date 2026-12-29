@@ -54,6 +54,9 @@ import '../../core/sources/subsonic/subsonic_music_source.dart';
 import '../../core/sources/subsonic/subsonic_playable_uri_resolver.dart';
 import '../../core/sources/subsonic/subsonic_playback_reporter.dart';
 import '../../core/sources/subsonic/subsonic_track_mapper.dart';
+import '../../core/sources/webdav/webdav_music_source.dart';
+import '../../core/sources/webdav/webdav_playable_uri_resolver.dart';
+import '../../core/sources/webdav/webdav_track_mapper.dart';
 import '../../data/repositories/download_repository_provider.dart';
 import '../../data/repositories/host_platform_provider.dart';
 import '../../data/repositories/play_history_repository_provider.dart';
@@ -66,6 +69,7 @@ import '../settings/plex/plex_settings_controller.dart';
 import '../settings/plex/plex_settings_providers.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
 import '../settings/subsonic/subsonic_settings_providers.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
 import 'cast/cast_providers.dart';
 import 'now_playing.dart';
 
@@ -91,7 +95,7 @@ final providerReachabilityProvider = Provider<ProviderReachability>((ref) {
   return CachingProviderReachability();
 });
 
-/// The source router: Jellyfin, Subsonic, Plex, then the on-device catch-all.
+/// The source router: Jellyfin, Subsonic, Plex, WebDAV, then the on-device catch-all.
 ///
 /// Depends only on lazily-read source getters, so signing in/out is picked up
 /// without rebuilding (keeping the instance stable for the session). Shared by
@@ -170,6 +174,12 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
       serverUrl: () => ref.read(plexMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(plexMusicSourceProvider)?.session,
     ),
+    reachabilityAware(
+      WebDavPlayableUriResolver(() => ref.read(webDavClientProvider)),
+      () => _webDavAccountKey(ref),
+      serverUrl: () => ref.read(webDavMusicSourceProvider)?.session.address,
+      session: () => ref.read(webDavClientProvider),
+    ),
     LocalPlayableUriResolver(presence: ref.read(localFilePresenceProvider)),
   ]);
 });
@@ -212,6 +222,13 @@ String? _plexAccountKey(Ref ref) {
   return source == null ? null : 'plex:${source.session.machineIdentifier}';
 }
 
+String? _webDavAccountKey(Ref ref) {
+  final source = ref.read(webDavMusicSourceProvider);
+  return source == null
+      ? null
+      : 'webdav:${webDavAccountFingerprint(source.session)}';
+}
+
 /// The account key for whichever provider owns [track], or `null` for a local
 /// track or a provider that is signed out. What smart pre-cache binds a queue
 /// to, so it is as narrow as the provider allows: for Plex that includes the
@@ -230,13 +247,20 @@ String? _accountKeyForTrack(Ref ref, Track track) {
         ? null
         : 'plex:${plexSessionFingerprint(source.session)}';
   }
+  if (uri.startsWith(WebDavTrackMapper.uriScheme)) {
+    return _webDavAccountKey(ref);
+  }
   return null;
 }
 
 /// [_accountKeyForTrack] and the round of quality picks a prepared stream was
 /// made in, so one prepared at a quality that no longer holds isn't played.
+/// A WebDAV stream ends with the client that opened it, so that is part of it.
 String? _streamScopeForTrack(Ref ref, Track track) {
   final String? account = _accountKeyForTrack(ref, track);
+  if (account != null && track.uri.startsWith(WebDavTrackMapper.uriScheme)) {
+    return '$account:${identityHashCode(ref.read(webDavClientProvider))}';
+  }
   return account == null
       ? null
       : '$account:${ref.read(streamQualityServiceProvider).round}';

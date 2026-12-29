@@ -82,6 +82,9 @@ Legend: ☑ = verified on a real device for the current alpha · ☐ = re-verify
 - ☐ Media notification shows correct metadata + controls; lock-screen controls
   work; notification clears on stop.
 - ☐ A failed stream shows a friendly error on Now Playing (not a raw exception).
+- ☐ A **WebDAV / NAS** song: play, seek near the end and back, pause for more than ten
+  minutes and go on, skip through several, switch Wi-Fi off and on while it plays.
+  With the screen off too. Signing out stops it.
 
 ## 3a. Bluetooth, wired & LE audio
 
@@ -407,6 +410,9 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ A failed first sync shows "Connected, but the library sync didn't finish."
   with a **Retry** that works. *(New this release.)*
 - ☐ Subsonic/Navidrome connect: test, sign in, sign out & clear.
+- ☐ WebDAV / NAS connect: over `https`, over `http` (asks first), with a NAS's own
+  certificate (shows its fingerprint), with a wrong password; pick the music
+  folder, sync, sign out.
 - ☐ Sign out resets the sync status line (no stale "Synced N tracks" after
   signing back in). *(Fixed this release.)*
 - ☐ "Copy Jellyfin diagnostics" after a **failed** test of a different address

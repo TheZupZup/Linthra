@@ -559,6 +559,10 @@ abstract class LinthraBridgeApiImplPlatform
       dynamic raw);
 
   @protected
+  RustStreamSink<WebdavStream> dco_decode_StreamSink_webdav_stream_Sse(
+      dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -2109,6 +2113,9 @@ abstract class LinthraBridgeApiImplPlatform
   WebdavSong dco_decode_webdav_song(dynamic raw);
 
   @protected
+  WebdavStream dco_decode_webdav_stream(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -2518,6 +2525,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   RustStreamSink<WebdavBatch> sse_decode_StreamSink_webdav_batch_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavStream> sse_decode_StreamSink_webdav_stream_Sse(
       SseDeserializer deserializer);
 
   @protected
@@ -4219,6 +4230,9 @@ abstract class LinthraBridgeApiImplPlatform
   WebdavSong sse_decode_webdav_song(SseDeserializer deserializer);
 
   @protected
+  WebdavStream sse_decode_webdav_stream(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
       AnyhowException self, SseSerializer serializer);
 
@@ -4630,6 +4644,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_StreamSink_webdav_batch_Sse(
       RustStreamSink<WebdavBatch> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_stream_Sse(
+      RustStreamSink<WebdavStream> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -6457,6 +6475,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_webdav_song(WebdavSong self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_stream(WebdavStream self, SseSerializer serializer);
 }
 
 // Section: wire_class

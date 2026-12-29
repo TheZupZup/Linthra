@@ -242,18 +242,42 @@ final webDavSettingsControllerProvider =
   WebDavSettingsController.new,
 );
 
+/// The connected server, null while there is none. Songs play through it, so
+/// it stays the same one until the sign-in changes: choosing another music
+/// folder leaves the song that plays alone.
+final webDavClientProvider = Provider<WebDavClient?>((ref) {
+  final WebDavSettingsController settings =
+      ref.watch(webDavSettingsControllerProvider.notifier);
+  final WebDavSession? connected = settings.session;
+  // Not a watch, which would only act once somebody asks for the client again:
+  // a song that plays ends at the sign-out itself.
+  ref.listen(webDavSettingsControllerProvider, (_, __) {
+    if (_signIn(settings.session) != _signIn(connected)) ref.invalidateSelf();
+  });
+  if (connected == null) return null;
+  final WebDavClient client = ref.read(webDavClientFactoryProvider)(connected);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Everything about [session] that a request is made with.
+Object? _signIn(WebDavSession? session) => session == null
+    ? null
+    : (
+        session.address,
+        session.username,
+        session.password,
+        session.allowCleartext,
+        session.pinnedCertificate,
+      );
+
 /// The music on the connected server, null while there is none. Made anew for
-/// each address, account and folder.
+/// each sign-in and folder.
 final webDavMusicSourceProvider = Provider<WebDavMusicSource?>((ref) {
-  ref.watch(
-    webDavSettingsControllerProvider
-        .select((s) => (s.address, s.username, s.musicFolder)),
-  );
+  final WebDavClient? client = ref.watch(webDavClientProvider);
+  ref.watch(webDavSettingsControllerProvider.select((s) => s.musicFolder));
   final WebDavSession? session =
       ref.read(webDavSettingsControllerProvider.notifier).session;
-  if (session == null) return null;
-  return WebDavMusicSource(
-    session: session,
-    client: ref.read(webDavClientFactoryProvider)(session),
-  );
+  if (session == null || client == null) return null;
+  return WebDavMusicSource(session: session, client: client);
 });

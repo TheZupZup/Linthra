@@ -15,9 +15,11 @@ import '../settings/source/local_music_controller.dart';
 import '../settings/source/provider_summary_cards.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
 import '../settings/subsonic/subsonic_settings_section.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
+import '../settings/webdav/webdav_settings_section.dart';
 import 'onboarding_controller.dart';
 
-enum _OnboardingSource { local, jellyfin, subsonic, plex }
+enum _OnboardingSource { local, jellyfin, subsonic, plex, webdav }
 
 /// Linthra's first-run welcome experience.
 ///
@@ -121,6 +123,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       _OnboardingSource.jellyfin => const JellyfinSettingsSection(),
       _OnboardingSource.subsonic => const SubsonicSettingsSection(),
       _OnboardingSource.plex => const PlexSettingsSection(),
+      _OnboardingSource.webdav => const WebDavSettingsSection(),
       _OnboardingSource.local => throw StateError('handled above'),
     };
 
@@ -134,6 +137,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         ref.read(subsonicSettingsControllerProvider).isConnected,
       _OnboardingSource.plex =>
         ref.read(plexSettingsControllerProvider).isConnected,
+      _OnboardingSource.webdav =>
+        ref.read(webDavSettingsControllerProvider).isConnected,
       _OnboardingSource.local => false,
     };
     if (connected) await _finish();
@@ -387,6 +392,12 @@ class _SourcePage extends StatelessWidget {
         icon: Icons.video_library_outlined,
         title: 'Plex',
         subtitle: context.l10n.onboardingPlexSubtitle,
+      ),
+      (
+        source: _OnboardingSource.webdav,
+        icon: Icons.storage_outlined,
+        title: context.l10n.providerWebDavName,
+        subtitle: context.l10n.onboardingWebDavSubtitle,
       ),
     ];
 

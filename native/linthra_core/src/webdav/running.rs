@@ -9,11 +9,21 @@ use super::client::{Account, Client, Problem};
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::scan::{Batch, Control, Folders, Halt, Pace, Scan};
+use super::stream::Streams;
+use crate::local_server::lock;
 
 pub struct Server {
     account: Account,
     /// The system's trusted certificates are read when it is made.
-    client: OnceLock<Result<Client, Problem>>,
+    client: OnceLock<Result<Arc<Client>, Problem>>,
+    streams: Mutex<Playing>,
+}
+
+/// The songs the player was given an address for.
+#[derive(Default)]
+struct Playing {
+    streams: Option<Arc<Streams>>,
+    closed: bool,
 }
 
 impl Server {
@@ -21,14 +31,47 @@ impl Server {
         Server {
             account,
             client: OnceLock::new(),
+            streams: Mutex::default(),
         }
     }
 
-    pub fn client(&self) -> Result<&Client, Problem> {
+    pub fn client(&self) -> Result<&Arc<Client>, Problem> {
         self.client
-            .get_or_init(|| Client::new(self.account.clone()))
+            .get_or_init(|| Client::new(self.account.clone()).map(Arc::new))
             .as_ref()
             .map_err(Clone::clone)
+    }
+
+    /// An address on this device where the player finds the song at `path`.
+    /// None once closed, or when this device lets nobody listen.
+    pub fn open_song(&self, path: &DavPath) -> Result<Option<String>, Problem> {
+        let client = self.client()?;
+        let streams = {
+            let mut playing = lock(&self.streams);
+            if playing.closed {
+                return Ok(None);
+            }
+            match &playing.streams {
+                Some(streams) => Arc::clone(streams),
+                None => match Streams::start(Arc::clone(client)) {
+                    Ok(started) => Arc::clone(playing.streams.insert(Arc::new(started))),
+                    Err(_) => return Ok(None),
+                },
+            }
+        };
+        streams.open(path).map(Some)
+    }
+
+    /// Ends the songs that play, and opens no other: the account was left.
+    pub fn close(&self) {
+        let streams = {
+            let mut playing = lock(&self.streams);
+            playing.closed = true;
+            playing.streams.take()
+        };
+        if let Some(streams) = streams {
+            streams.close();
+        }
     }
 }
 

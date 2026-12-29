@@ -42,17 +42,38 @@ class FakeWebDavServer {
   /// A batch waits for this before it is given.
   Completer<void>? gate;
 
+  /// The songs opened, by the path they were asked for with.
+  final List<String> opened = <String>[];
+
+  /// The clients made, in order.
+  final List<FakeWebDavClient> clients = <FakeWebDavClient>[];
+
   WebDavClient connect(WebDavSession session) {
     sessions.add(session);
-    return _FakeWebDavClient(this, session);
+    final FakeWebDavClient client = FakeWebDavClient(this, session);
+    clients.add(client);
+    return client;
   }
 }
 
-class _FakeWebDavClient implements WebDavClient {
-  _FakeWebDavClient(this._server, this._session);
+class FakeWebDavClient implements WebDavClient {
+  FakeWebDavClient(this._server, this._session);
 
   final FakeWebDavServer _server;
   final WebDavSession _session;
+  bool closed = false;
+
+  @override
+  Future<Uri> openSong(String path) async {
+    _server.opened.add(path);
+    await _server.before?.call(path);
+    final Object? refusal = _server.refuse?.call(_session);
+    if (refusal != null) throw refusal;
+    return Uri.parse('http://127.0.0.1:4000/${_server.opened.length}/song');
+  }
+
+  @override
+  void close() => closed = true;
 
   @override
   Future<WebdavAnswer> openFolder(String folder) async {

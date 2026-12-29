@@ -36,21 +36,21 @@ the Linthra project or to any third party operated by us.
 ### Server connection details (only if you connect a server)
 
 If you choose to connect Linthra to a self-hosted music server -
-[Jellyfin](https://jellyfin.org/) or Navidrome / Subsonic - the app stores what
-it needs to keep you signed in:
+[Jellyfin](https://jellyfin.org/), Navidrome / Subsonic or a WebDAV server or
+NAS - the app stores what it needs to keep you signed in:
 
 - the **server URL** you entered;
 - your **username** (as returned by the server) and the server's identifying
   details;
 - a **session credential**: a **session token** for Jellyfin, or a
   `salt`+`token` pair for Navidrome / Subsonic (or your password, only if you
-  turn on legacy sign-in; see below).
+  turn on legacy sign-in; see below), or your **password** for WebDAV.
 
 These are stored together in the device's **encrypted** secure storage
 (Android Keystore-backed), so the session credential is not kept in plaintext.
 
-Your **password is not stored**, unless you turn on legacy sign-in (below). How
-it is used depends on the server type:
+Your **password is not stored**, except for WebDAV and when you turn on legacy
+sign-in (below). How it is used depends on the server type:
 
 - **Jellyfin:** the password is sent once to your server to obtain a session
   token, then discarded from memory.
@@ -58,7 +58,13 @@ it is used depends on the server type:
   compute a `salt`+`token` (`token = md5(password + salt)`); the plaintext
   password is not sent to the server and is then discarded.
 
-The one exception is **legacy sign-in** for Subsonic-compatible servers. It is
+- **WebDAV / NAS:** WebDAV has no token to trade the password for, so Linthra
+  keeps it in the same encrypted storage and sends it to your server with every
+  request, in a header and never in an address. It goes only to the address you
+  typed, and over plain `http://` only after you agreed to that. Signing out
+  deletes it. Use an app password if your server can make one, as Nextcloud can.
+
+The opt-in exception is **legacy sign-in** for Subsonic-compatible servers. It is
 off by default and only for servers that refuse the token, such as Nextcloud
 Music. Those servers accept nothing but the password itself, so if you turn it
 on, Linthra keeps your password in the same encrypted storage and sends it to
@@ -75,7 +81,7 @@ does not transmit it anywhere else.
 ### Music library metadata
 
 Metadata about your music (track, album, and artist information from your local
-folders and/or your Jellyfin library) may be stored in a **local database on
+folders and/or your server's library) may be stored in a **local database on
 your device** so the app can show your library quickly and work offline. This
 data stays on the device.
 
@@ -99,8 +105,8 @@ preference storage.
 Linthra makes network connections only in these situations, all under your
 control:
 
-- **Talking to your music server.** When you have configured a server (Jellyfin
-  or Navidrome / Subsonic), Linthra contacts **that server** (and only that
+- **Talking to your music server.** When you have configured a server (Jellyfin,
+  Navidrome / Subsonic or WebDAV), Linthra contacts **that server** (and only that
   server) to test the connection, sign in, sync your library, stream music, and
   download tracks you request. If your server uses **HTTPS**, this traffic is
   **encrypted in transit**; whether HTTPS is used is determined by **your**

@@ -12,7 +12,7 @@ use crate::dart_str::dart_lower;
 use crate::subsonic::json::{self, Value};
 
 /// The servers whose tracks are cached.
-const SOURCES: [&str; 3] = ["jellyfin", "subsonic", "plex"];
+const SOURCES: [&str; 4] = ["jellyfin", "subsonic", "plex", "webdav"];
 
 /// What can't appear in a key, whatever its case.
 const FORBIDDEN: [&str; 11] = [

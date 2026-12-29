@@ -1,11 +1,10 @@
 # WebDAV / NAS provider (design)
 
 **Status: being built.** This document is the answer to
-[#86](https://github.com/thezupzup/linthra/issues/86). The connection and the
-library scan (steps 2 and 3 of the [Suggested PR split](#suggested-pr-split)) are
-written. The settings card appears on the Connections screen with playback
-(step 4), so the library never shows songs that can't play. Where the code
-differs from the plan below, [As built](#as-built) says how and why, and wins.
+[#86](https://github.com/thezupzup/linthra/issues/86). The connection, the
+library scan and playback (steps 2 to 4 of the
+[Suggested PR split](#suggested-pr-split)) are written. Where the code differs
+from the plan below, [As built](#as-built) says how and why, and wins.
 
 It follows the same shape [plex.md](../servers/plex.md) did before Plex was built: settle
 the auth model, the identity model, and the secret rules on paper first, then
@@ -66,7 +65,6 @@ build in small reviewable pieces.
 - **One Connect button**, which asks about cleartext `http` or an unknown
   certificate only when the server turns out to need it. The answers belong to
   that sign-in: the next one asks again.
-- **The Range probe** comes with playback (step 4), the first thing to need it.
 
 The scan:
 
@@ -98,6 +96,29 @@ The scan:
 - 20,000 songs in 2,000 albums take 1 to 4 seconds from Apache, nginx and rclone
   on the same machine, in batches of at most 2,000. Nextcloud takes about half a
   minute, and one request when nothing changed.
+
+Playback:
+
+- **The player gets an address on this device**, `http://127.0.0.1:<port>/<token>/song.flac`,
+  and the Rust core fetches the song (`stream.rs`). No player has to know how to
+  send the password or judge a pinned certificate, neither leaves the core, and
+  Android and Linux play the same way. So `ResolvedPlayable` needs no headers.
+  The listener takes connections from this device only, and the token is 32
+  random bytes. It is the relay casting already used (`local_server.rs`).
+- **The song is opened before the player is told to play it**, which is the
+  check that the server is there and lets this account in. What opened it is what
+  the player's first request gets, so it costs no second round trip.
+- **No Range probe and no note on the card.** Every answer is judged on its own: a
+  server that sends the whole file when asked for a part is read past what isn't
+  wanted, and one whose `Content-Range` isn't what was asked for is asked again
+  for the whole file. Seeking works on both. It takes longer on a slow network.
+- **A transfer that breaks goes on where it stopped**, after 0.2, 1 and 3 seconds,
+  only if the size and ETag are still the same. Otherwise it ends short of the
+  announced length, which the player reads as a failure and not as the end.
+- **A web page is never played.** An HTML content type, or a body that starts like
+  a page, is said to be one.
+- The addresses end at sign-out, with the song that plays. Choosing another music
+  folder leaves it alone.
 
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
@@ -770,6 +791,8 @@ WebDAV means the file moved or was deleted, so the message should say "rescan"),
 and `invalidStream`.
 
 ### Headers: the one change to shared playback code
+
+> Not needed as built: see [As built](#as-built).
 
 `ResolvedPlayable` currently carries a `Uri` and a `PlaybackSource`, and
 `JustAudioPlaybackController` calls `_player.setUrl(resolved.uri.toString())`.

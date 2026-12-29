@@ -25,6 +25,8 @@ const String _listing = '''
 </d:multistatus>
 ''';
 
+final List<int> _song = List<int>.generate(100000, (int i) => i * i % 251);
+
 void main() {
   late HttpServer server;
   late List<HttpRequest> requests;
@@ -42,6 +44,12 @@ void main() {
         response
           ..statusCode = 401
           ..headers.set('www-authenticate', 'Basic realm="nas"');
+      } else if (request.method == 'GET') {
+        if (request.uri.path.endsWith('song.flac')) {
+          response.add(_song);
+        } else {
+          response.statusCode = 404;
+        }
       } else {
         response
           ..statusCode = 207
@@ -76,6 +84,43 @@ void main() {
       expect(request.method, 'PROPFIND');
       expect('${request.uri}', isNot(contains('hunter2')));
     }
+  });
+
+  test('a song plays from an address that says nothing of the server',
+      () async {
+    final RustWebDavClient client = RustWebDavClient(session());
+    final Uri url = await client.openSong('Caf%C3%A9%20Jazz/song.flac');
+
+    expect(url.host, '127.0.0.1');
+    expect(url.port, isNot(server.port));
+    expect('$url', isNot(anyOf(contains('hunter2'), contains('Jazz'))));
+
+    Future<List<int>> play() async {
+      final HttpClient player = HttpClient();
+      addTearDown(() => player.close(force: true));
+      final HttpClientResponse answer =
+          await (await player.getUrl(url)).close();
+      return <int>[for (final List<int> part in await answer.toList()) ...part];
+    }
+
+    expect(await play(), _song);
+    expect(requests.last.uri.path, '/dav/Caf%C3%A9%20Jazz/song.flac');
+
+    client.close();
+    await expectLater(play(), throwsA(isA<SocketException>()));
+    await expectLater(
+      client.openSong('song.flac'),
+      failsWith(WebdavProblem.internal),
+    );
+  });
+
+  test('a song that is gone is told apart', () async {
+    final RustWebDavClient client = RustWebDavClient(session());
+    addTearDown(client.close);
+    await expectLater(
+      client.openSong('gone.flac'),
+      failsWith(WebdavProblem.missing),
+    );
   });
 
   test('without a yes, the password never leaves over http', () async {

@@ -35,15 +35,13 @@ so no secret reaches the persisted catalog.
 | Jellyfin              | `jellyfin` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Navidrome / Subsonic  | `subsonic` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Plex                  | `plex`     |   ✅   |  ✅   |    🔜     |    🔜     |   ✅   |  🔜  |
-| WebDAV / NAS          | `webdav`   |   📝   |  📝   | 📝 local  |    ❌     |   📝   |  ❌  |
+| WebDAV / NAS          | `webdav`   |   ✅   |  🔜   | ✅ local  | ✅ local  |   🔜   |  ❌  |
 
-✅ implemented · 🔜 planned follow-up · 📝 designed, not built
-([webdav.md](../design/webdav.md)) · ❌ not supported by design · - not applicable.
+✅ implemented · 🔜 planned follow-up · ❌ not supported · - not applicable.
 "local" favourites/playlists stay on-device; "synced" ones mirror with the
 server (server is the source of truth on refresh). WebDAV favourites are local
-because a WebDAV share has no per-user state to sync, and WebDAV cast is off
-because a receiver cannot send an auth header (see
-[WebDAV / NAS](#webdav--nas-designed)).
+because a WebDAV share has no per-user state to sync (see
+[WebDAV / NAS](#webdav--nas)).
 
 ## One library across providers
 
@@ -303,12 +301,6 @@ apps - receiving those is the separate **Plex Companion** protocol, designed in
 The `MusicSource` seam is designed so more **self-hosted / user-owned** backends
 can be added the same way Jellyfin and Subsonic were:
 
-- **WebDAV / NAS** (Nextcloud, Synology, QNAP, plain `mod_dav`): **being
-  built**, not offered in the app yet. The design, and what is built of it, is in
-  [webdav.md](../design/webdav.md) (issue #86): connection and auth, the app-password
-  preference, the self-signed TLS policy, track identity, the directory scan,
-  streaming and seeking, artwork, offline downloads, and the proposed capability
-  row. See the [summary below](#webdav--nas-designed).
 - **SMB / NAS** (native file share): a different transport with its own auth and
   native dependencies. The identity, scan and capability model in
   [webdav.md](../design/webdav.md) is reusable for it; the transport is not.
@@ -318,46 +310,36 @@ Each would implement `MusicSource` (and the narrow stream/download seams),
 declare its capabilities, and add a settings section, with the same rule that
 credentials are stored securely and never woven into a persisted URI.
 
-## WebDAV / NAS (designed)
+## WebDAV / NAS
 
-WebDAV is the next provider on the roadmap and the only one with a settled
-design. It is worth reading [webdav.md](../design/webdav.md) before starting any of it,
-because a few decisions are not obvious:
+For the music on a NAS (Synology, QNAP, TrueNAS), on Nextcloud or ownCloud, or on
+any server that speaks WebDAV. Linthra only reads it: nothing on the server is
+ever changed, and a read-only account or share is all it needs.
 
-- **WebDAV is a file protocol, not a music API.** There is no server-side song
-  id, no tag database, no favourites, and no playlists. So the provider is much
-  closer to Linthra's local-file scanner (a directory walk, a metadata ladder,
-  `cover.jpg` and `.lrc` sidecars) than it is to Jellyfin, and it reuses that
-  code path deliberately rather than inventing a second library.
-- **Identity is a digest of the file's path**, relative to the chosen music
-  root: `Track.uri` is `webdav:<percent-encoded relative path>` and `Track.id`
-  is a short `sha256` digest of it. The digest matters because the offline cache
-  names files from `Track.id`, and a raw path would both collide after
-  filename sanitization and overflow the filesystem's name limit.
-- **The credential rides in a header, never in a URL**, which removes the whole
-  "a log line or transport error echoed the tokenized URL" risk the Subsonic and
-  Plex providers have to guard against. The new thing to guard instead is the
-  `Authorization` header: it is never logged and never placed in an error.
-- **Basic auth means a replayable secret has to be stored**, which is the one
-  way WebDAV is weaker than every provider shipping today (they all store a
-  derived token instead). The design contains that by asking for an **app
-  password** by preference (revocable per device, survives 2FA), documenting a
-  read-only NAS user as the stronger option, and keeping Digest (storing only
-  `HA1`, never the password) as a follow-up.
-- **Self-signed certificates are handled by pinning, not by bypassing.** A LAN
-  NAS with its own certificate is confirmed once by the user against the shown
-  SHA-256 fingerprint, and only that exact certificate on that exact host is
-  then accepted, for that one server's client. Nothing is weakened globally, and
-  a changed fingerprint fails closed.
-- **Casting stays off permanently.** A Cast receiver fetches the URL itself and
-  cannot send an `Authorization` header, so casting would mean minting a
-  credential-bearing URL. Linthra will not.
+**Connecting.** In Settings, Connections, WebDAV / NAS, enter the server's WebDAV
+address. On Nextcloud, copy it from the settings of its Files app (it ends with
+`/remote.php/dav/files/` and your username). On a NAS, turn WebDAV on first, with
+`https`. Then pick the folder your music is in.
 
-Proposed capabilities: stream, offline cache, **local** favourites (the first
-remote provider whose hearts stay on-device, because there is no server state to
-sync), sidecar lyrics, no playlists, no cast, and nothing that writes to the
-server. Read-only shares are a fully supported configuration, not a degraded
-one.
+- **Use an app password** if the server can make one. WebDAV has no token to trade
+  a password for, so the password itself is kept, encrypted on the device, and
+  sent with every request.
+- **A certificate the NAS made for itself** is shown to you once, with its
+  fingerprint to compare. From then on only that one is accepted.
+- **Digest sign-in** isn't supported yet. Turn on Basic, over `https`.
+
+**What works.** Songs are found by walking the folders, and a sync that was cut off
+goes on where it stopped. They stream in their original format, seeking works even
+on servers that only send whole files, and a connection that drops is picked up
+again. They join the rest of the library, with favourites, playlists, history and
+smart mixes, all kept on the device.
+
+**What doesn't.** WebDAV is a file protocol, so there are no favourites or playlists
+on the server to sync with, and no lower quality to stream at. Songs are named from
+their file and folder names for now: tags, covers, lyrics, downloads and casting are
+not there yet.
+
+How it works inside, and why, is in [webdav.md](../design/webdav.md).
 
 ## Non-goals
 

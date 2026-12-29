@@ -21,4 +21,5 @@ pub mod scan;
 #[cfg(test)]
 mod scan_test;
 pub mod song;
+pub mod stream;
 pub mod tls;

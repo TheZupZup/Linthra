@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found`, `guarded`, `halted`, `refused`
+// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found`, `guarded`, `halted`, `refused`, `stream`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Empties the index scans keep in `index_file`, for a sign-out. A scan still
@@ -34,6 +34,9 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// there and may still be seen.
   Stream<WebdavAnswer> checkFolder({required String folder});
 
+  /// Ends the songs that play and gives no more: the account was left.
+  void close();
+
   factory WebdavServer({required WebdavAccount account}) =>
       LinthraBridge.instance.api
           .crateApiWebdavWebdavServerNew(account: account);
@@ -46,6 +49,11 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// thread can be had the stream closes with no answer, which Dart reads
   /// as the core breaking.
   Stream<WebdavAnswer> openFolder({required String folder});
+
+  /// Sends where the player finds the song at `path` into `sink`, then
+  /// closes it. `path` is what a song's `uri` holds. On a thread of its own,
+  /// as `open_folder`.
+  Stream<WebdavStream> openSong({required String path});
 
   /// A scan of `folder`, which keeps what it finds in `index_file` until
   /// it is done. `account_key` stands for the server and the account: a scan
@@ -349,4 +357,33 @@ class WebdavSong {
           trackNumber == other.trackNumber &&
           discNumber == other.discNumber &&
           modified == other.modified;
+}
+
+/// Where the player finds a song, or why it can't: `problem`.
+class WebdavStream {
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+
+  /// An address on this device, for as long as the server isn't closed.
+  final String? url;
+
+  const WebdavStream({
+    this.problem,
+    this.status,
+    this.url,
+  });
+
+  @override
+  int get hashCode => problem.hashCode ^ status.hashCode ^ url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavStream &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          url == other.url;
 }

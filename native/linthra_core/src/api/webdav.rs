@@ -154,6 +154,55 @@ impl WebdavServer {
     }
 }
 
+/// Where the player finds a song, or why it can't: `problem`.
+pub struct WebdavStream {
+    pub problem: Option<WebdavProblem>,
+    /// The HTTP status, for [WebdavProblem::ServerError].
+    pub status: Option<u16>,
+    /// An address on this device, for as long as the server isn't closed.
+    pub url: Option<String>,
+}
+
+impl WebdavServer {
+    /// Sends where the player finds the song at `path` into `sink`, then
+    /// closes it. `path` is what a song's `uri` holds. On a thread of its own,
+    /// as `open_folder`.
+    pub fn open_song(&self, path: String, sink: StreamSink<WebdavStream>) {
+        let server = Arc::clone(&self.0);
+        let run = move || {
+            let _ = sink.add(stream(|| {
+                let path = DavPath::parse(&path).ok_or(Problem::Missing)?;
+                server.open_song(&path)
+            }));
+        };
+        let _ = std::thread::Builder::new()
+            .name("linthra-webdav-song".to_owned())
+            .spawn(run);
+    }
+
+    /// Ends the songs that play and gives no more: the account was left.
+    #[frb(sync)]
+    pub fn close(&self) {
+        self.0.close();
+    }
+}
+
+fn stream(open: impl FnOnce() -> Result<Option<String>, Problem>) -> WebdavStream {
+    let (problem, status, url) = match catch_unwind(AssertUnwindSafe(open)) {
+        Ok(Ok(Some(url))) => (None, None, Some(url)),
+        Ok(Err(problem)) => {
+            let refused = WebdavAnswer::refused(problem);
+            (refused.problem, refused.status, None)
+        }
+        Ok(Ok(None)) | Err(_) => (Some(WebdavProblem::Internal), None, None),
+    };
+    WebdavStream {
+        problem,
+        status,
+        url,
+    }
+}
+
 /// A song a scan found (see `webdav::song::Song`).
 pub struct WebdavSong {
     pub id: String,

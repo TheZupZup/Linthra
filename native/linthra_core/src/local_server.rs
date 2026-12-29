@@ -90,6 +90,20 @@ impl LocalServer {
         lock(&self.shared.connections).len()
     }
 
+    /// Stops listening and ends every download.
+    pub fn close(&self) {
+        if self.shared.closed.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        for connection in lock(&self.shared.connections).values() {
+            let _ = connection.socket.shutdown(Shutdown::Both);
+        }
+        // Wakes the listener, which then sees it is closed. Both ways: a
+        // device that lost its Wi-Fi can't connect to itself there any more.
+        stop_listening(&self.shared.listener);
+        let _ = TcpStream::connect_timeout(&self.address.into(), Duration::from_secs(1));
+    }
+
     /// Ends the downloads of the items `ends` is true for.
     pub fn cut(&self, ends: impl Fn(u64) -> bool) {
         for connection in lock(&self.shared.connections).values() {
@@ -102,14 +116,7 @@ impl LocalServer {
 
 impl Drop for LocalServer {
     fn drop(&mut self) {
-        self.shared.closed.store(true, Ordering::SeqCst);
-        for connection in lock(&self.shared.connections).values() {
-            let _ = connection.socket.shutdown(Shutdown::Both);
-        }
-        // Wakes the listener, which then sees it is closed. Both ways: a
-        // device that lost its Wi-Fi can't connect to itself there any more.
-        stop_listening(&self.shared.listener);
-        let _ = TcpStream::connect_timeout(&self.address.into(), Duration::from_secs(1));
+        self.close();
     }
 }
 
@@ -146,7 +153,7 @@ where
         let id = shared.next_connection.fetch_add(1, Ordering::Relaxed);
         {
             let mut connections = lock(&shared.connections);
-            // Checked under the lock [LocalServer::drop] closes them under, so
+            // Checked under the lock [LocalServer::close] closes them under, so
             // none is left open behind it.
             if shared.closed.load(Ordering::SeqCst) {
                 return;
