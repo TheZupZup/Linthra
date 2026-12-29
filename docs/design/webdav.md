@@ -87,12 +87,18 @@ The scan:
   change with anything below. External storage and shares there are always read,
   because their changes don't show. An ETag elsewhere says nothing about what is
   further down, so every folder is listed.
-- **Playback goes first**: one folder at a time while a song streams, none while
-  one waits for sound.
-- Three folders are read at once, down to 24 levels, and one that fails is tried
-  twice more. When a folder fails for any other reason than being closed or gone,
-  the music folder is asked again: if that fails too, it is the server, and the
-  scan stops.
+- **Playback goes first**: one folder at a time while a song streams, with a rest
+  after each on a slow connection, none while one waits for sound.
+- **How many folders are read at once follows the connection**, from one to six,
+  starting at three, by the rules the other servers' syncs use
+  (`src/sync_pace.rs`): more on a server that is far away, one at a time once
+  something is lost. Down to 24 levels.
+- **A cut is waited for, about a minute.** A folder that fails is tried twice
+  more. When it fails for any other reason than being closed or gone, the music
+  folder is asked for until it answers, then the folder once more. If the music
+  folder doesn't come back, the scan stops, and the next one goes on from there.
+- **A listing that keeps coming isn't given up on**, for up to ten minutes. Some
+  thousand songs in one folder are megabytes, minutes on a slow connection.
 - 20,000 songs in 2,000 albums take 1 to 4 seconds from Apache, nginx and rclone
   on the same machine, in batches of at most 2,000. Nextcloud takes about half a
   minute, and one request when nothing changed.
@@ -678,9 +684,9 @@ on. Multi-status (`207`) responses are parsed per `<D:response>`, and a response
 whose `<D:propstat>` carries a non-2xx status has its properties ignored rather
 than the whole listing failed.
 
-Bounded concurrency of **2 to 4** outstanding `PROPFIND`s: enough to hide
-latency on a remote server, few enough that a single-disk NAS is not thrashed.
-Configurable in code, not in the UI.
+Bounded concurrency of **1 to 6** outstanding `PROPFIND`s, by how long they take:
+enough to hide latency on a remote server, and fewer when they slow each other
+down, so that a single-disk NAS is not thrashed. Configurable in code, not in the UI.
 
 ### What is skipped
 

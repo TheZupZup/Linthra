@@ -24,16 +24,22 @@ use super::path::DavPath;
 use super::tls::{Judge, TlsConnector};
 use crate::http::{self, Failure};
 use crate::local_server::Part;
+use crate::sync_pace::MOST_OUT;
 
-/// How long one question may take, answer included. A NAS wakes its disks
-/// first, which alone can take ten seconds or more.
+/// How long an answer may take to begin. A NAS wakes its disks first, which
+/// alone can take ten seconds or more.
 const TIMEOUT: Duration = Duration::from_secs(40);
+
+/// How long a listing may take in all. A folder with thousands of songs needs
+/// minutes on a slow connection: one that keeps coming is waited for, and
+/// asking for it again would only start over.
+const LISTING_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// How long finding the server may take: one that is off must not look like
 /// one that is slow.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// How long a file may go quiet while it is being read.
+/// How long a file or a listing may go quiet while it is being read.
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 const MAX_REDIRECTS: usize = 3;
@@ -174,8 +180,13 @@ impl Client {
             // Followed here instead: see `ask`.
             .max_redirects(0)
             .max_redirects_will_error(false)
-            .timeout_global(Some(TIMEOUT))
+            .timeout_global(Some(LISTING_TIMEOUT))
             .timeout_connect(Some(CONNECT_TIMEOUT))
+            .timeout_recv_response(Some(TIMEOUT))
+            .timeout_per_read(Some(STALL_TIMEOUT))
+            // As many as a scan has out at once: one more would open a
+            // connection for each request.
+            .max_idle_connections_per_host(MOST_OUT as usize)
             .build();
         let connector =
             ().chain(ConnectProxyConnector::default())
@@ -400,8 +411,6 @@ impl Client {
             .agent
             .configure_request(request)
             .timeout_global(None)
-            .timeout_recv_response(Some(TIMEOUT))
-            .timeout_per_read(Some(STALL_TIMEOUT))
             .build();
         self.send(request)
     }

@@ -134,6 +134,8 @@ fn a_listing_is_asked_for_with_the_password_in_a_header_only() {
             request.line(),
             "PROPFIND /dav/Bon%20Iver/100%25%20%28live%29/ HTTP/1.1"
         );
+        // A listing shrinks to a tenth, which counts on a slow connection.
+        assert_eq!(request.header("accept-encoding"), Some("gzip"));
     }
     assert_eq!(asked[1].header("depth"), Some("1"));
     assert_eq!(asked[2].header("depth"), Some("0"));
