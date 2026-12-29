@@ -69,5 +69,13 @@ String playbackFailureMessage(AppLocalizations l10n, PlaybackFailure failure) {
     PlaybackFailureReason.plexUnavailable => l10n.playbackMsgPlexUnavailable,
     PlaybackFailureReason.plexUnsupported => l10n.playbackMsgPlexUnsupported,
     PlaybackFailureReason.plexUnreachable => l10n.playbackMsgPlexUnreachable,
+    PlaybackFailureReason.webDavSignIn => l10n.playbackMsgWebDavSignIn,
+    PlaybackFailureReason.webDavLoginRefused =>
+      l10n.playbackMsgWebDavLoginRefused,
+    PlaybackFailureReason.webDavCertificateChanged =>
+      l10n.playbackMsgWebDavCertificateChanged,
+    PlaybackFailureReason.webDavForbidden => l10n.playbackMsgWebDavForbidden,
+    PlaybackFailureReason.webDavMissing => l10n.playbackMsgWebDavMissing,
+    PlaybackFailureReason.webDavWebPage => l10n.playbackMsgWebDavWebPage,
   };
 }

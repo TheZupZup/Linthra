@@ -14,6 +14,7 @@ use quick_xml::NsReader;
 use super::path::DavPath;
 
 const DAV: Namespace = Namespace("DAV:");
+pub(super) const OWNCLOUD: Namespace = Namespace("http://owncloud.org/ns");
 
 /// How deep elements may nest. A listing needs six.
 const MAX_DEPTH: usize = 64;
@@ -28,6 +29,17 @@ pub const REQUEST: &str = concat!(
     "</D:prop></D:propfind>"
 );
 
+/// The same, with the property by which Nextcloud and ownCloud say what a
+/// folder's ETag is worth (see [Resource::etag_covers_all]). The others would
+/// only say for each file that they don't know it.
+pub const REQUEST_WITH_PERMISSIONS: &str = concat!(
+    r#"<?xml version="1.0" encoding="utf-8"?>"#,
+    r#"<D:propfind xmlns:D="DAV:" xmlns:oc="http://owncloud.org/ns"><D:prop>"#,
+    "<D:resourcetype/><D:getcontentlength/><D:getcontenttype/>",
+    "<D:getlastmodified/><D:getetag/><oc:permissions/>",
+    "</D:prop></D:propfind>"
+);
+
 /// A file or folder, as the server describes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Resource {
@@ -39,6 +51,24 @@ pub struct Resource {
     /// As the server wrote them: they are only compared.
     pub modified: Option<String>,
     pub etag: Option<String>,
+    /// What the account may do with it, in ownCloud's letters.
+    pub permissions: Option<String>,
+}
+
+impl Resource {
+    /// Whether the ETag of this folder changes with anything below it, at any
+    /// depth. On Nextcloud and ownCloud it does, for the account's own files.
+    /// Not for a disk mounted into them (`M`) or what someone shares (`S`):
+    /// changes there are noticed only once the folder itself is looked into.
+    /// Elsewhere an ETag, if any, is about the folder alone.
+    pub fn etag_covers_all(&self) -> bool {
+        self.is_folder
+            && self.etag.is_some()
+            && self
+                .permissions
+                .as_ref()
+                .is_some_and(|letters| !letters.contains(['M', 'S']))
+    }
 }
 
 /// A folder and what is directly in it.
@@ -46,6 +76,8 @@ pub struct Resource {
 pub struct Listing {
     /// Whether what was asked about is a folder at all.
     pub is_folder: bool,
+    /// The folder's own entry, when there is one.
+    pub itself: Option<Resource>,
     pub children: Vec<Resource>,
     /// Entries the server listed without being able to describe them.
     pub unreadable: usize,
@@ -90,11 +122,15 @@ enum Tag {
     ContentType,
     Modified,
     Etag,
+    Permissions,
     Other,
 }
 
 impl Tag {
     fn of(namespace: ResolveResult, local: &str) -> Self {
+        if namespace == ResolveResult::Bound(OWNCLOUD) && local == "permissions" {
+            return Tag::Permissions;
+        }
         if namespace != ResolveResult::Bound(DAV) {
             return Tag::Other;
         }
@@ -124,6 +160,7 @@ struct Properties {
     content_type: Option<String>,
     modified: Option<String>,
     etag: Option<String>,
+    permissions: Option<String>,
 }
 
 /// One `response` element.
@@ -150,6 +187,7 @@ impl Entry {
             content_type: self.properties.content_type,
             modified: self.properties.modified,
             etag: self.properties.etag,
+            permissions: self.properties.permissions,
         })
     }
 }
@@ -221,6 +259,10 @@ fn entries(body: impl BufRead) -> Result<Vec<Entry>, Unusable> {
                     }
                     (Tag::Modified, Some(Tag::Prop)) => properties.modified = given(value),
                     (Tag::Etag, Some(Tag::Prop)) => properties.etag = given(value),
+                    // Said even when empty: an account that may only look.
+                    (Tag::Permissions, Some(Tag::Prop)) => {
+                        properties.permissions = Some(value.to_owned());
+                    }
                     (Tag::Propstat, Some(Tag::Response)) => {
                         let (properties, found) = std::mem::take(&mut group);
                         if found {
@@ -265,6 +307,7 @@ impl Entry {
         all.content_type = more.content_type.or(all.content_type.take());
         all.modified = more.modified.or(all.modified.take());
         all.etag = more.etag.or(all.etag.take());
+        all.permissions = more.permissions.or(all.permissions.take());
     }
 }
 
@@ -333,6 +376,7 @@ fn relative(found: Vec<Resource>, unreadable: usize, asked: &DavPath) -> Listing
         .collect();
     Listing {
         is_folder,
+        itself: itself.cloned(),
         children,
         unreadable,
     }

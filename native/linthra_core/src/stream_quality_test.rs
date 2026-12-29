@@ -788,3 +788,13 @@ fn a_device_that_slept_was_not_on_a_slow_link() {
     planner.engine(playing(pick.stream, 1_000, 4_000), 60 * MIN + 1_000);
     assert_eq!(planner.link_kbps(), Some(2_000.0));
 }
+
+/// Audiobookshelf's and WebDAV's streams have no number of their own.
+#[test]
+fn every_song_without_a_number_has_the_next_one_got_ready() {
+    let mut planner = on_link(Quality::Automatic, 5_000.0);
+    for song in 0..3 {
+        let due = plays_whole(&mut planner, 0, song * 240_000, 239);
+        assert_eq!(due.len(), 1, "{due:?}");
+    }
+}

@@ -11,7 +11,7 @@ import 'settings_detail_scaffold.dart';
 /// The "Connections" page of the Settings hub.
 ///
 /// Stacks the existing music-source cards - Jellyfin, Navidrome/Subsonic, Plex,
-/// and Local music - each of which already shows status and offers edit /
+/// WebDAV and Local music - each of which already shows status and offers edit /
 /// reconnect / remove behind its own "Manage" sheet, then the audiobook
 /// connection under its own heading. This page only groups the cards; how a
 /// source connects or syncs is unchanged.
@@ -34,6 +34,8 @@ class ConnectionsSettingsScreen extends StatelessWidget {
         // Plex supports streaming, lyrics, and offline caching; advanced
         // features (cast, favorites, playlists) are not offered until they ship.
         const PlexProviderCard(),
+        const SizedBox(height: AppSpacing.md),
+        const WebDavProviderCard(),
         const SizedBox(height: AppSpacing.md),
         // Local music is a connection here, deliberately kept away from the
         // offline-downloads page so it is not confused with offline downloads.

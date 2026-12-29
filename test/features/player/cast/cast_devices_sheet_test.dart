@@ -202,7 +202,7 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('is a file on this device'), findsOneWidget);
+      expect(find.textContaining("This track can't be cast"), findsOneWidget);
       expect(find.text('Disconnect'), findsOneWidget);
     });
 

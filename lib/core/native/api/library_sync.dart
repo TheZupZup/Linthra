@@ -172,6 +172,7 @@ enum SyncProvider {
   subsonic,
   jellyfin,
   plex,
+  webdav,
   ;
 }
 

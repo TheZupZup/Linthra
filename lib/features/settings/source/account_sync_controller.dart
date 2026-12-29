@@ -19,14 +19,15 @@ import '../../player/queue_account_switch.dart';
 import 'remote_sync_controller.dart';
 
 /// The library sync of a server whose whole library belongs to the account
-/// signed in (Subsonic/Navidrome and Jellyfin): it also brings the account's
-/// playlists and favourites, runs on its own after a first sign-in, and keeps
-/// one account's songs from showing under another.
+/// signed in (Subsonic/Navidrome, Jellyfin and WebDAV): it also brings the
+/// playlists and favourites the server keeps, runs on its own after a first
+/// sign-in, and keeps one account's songs from showing under another.
 abstract class AccountSyncController<S, M extends Object>
     extends RemoteSyncController<S, M> {
   AccountSyncController(super.kind, super.provider, this._playlists);
 
-  final PlaylistSource _playlists;
+  /// Null for a server that keeps neither playlists nor favourites.
+  final PlaylistSource? _playlists;
 
   /// The account whose first sync went through last.
   AccountRecordStore get autoSynced;
@@ -184,10 +185,12 @@ abstract class AccountSyncController<S, M extends Object>
   /// Loads this server's playlists and favourites, not another's: the card
   /// reports what came from here. Never throws.
   Future<SyncAnswer> _loadExtras() async {
+    final PlaylistSource? source = _playlists;
+    if (source == null) return const SyncAnswer(playlists: 0, favorites: 0);
     final PlaylistSyncResult? playlists = await quietly(
       () => ref
           .read(playlistRepositoryProvider)
-          .refreshFromRemote(source: _playlists),
+          .refreshFromRemote(source: source),
     );
     final FavoritesSyncResult? favorites = await quietly(
       () => ref

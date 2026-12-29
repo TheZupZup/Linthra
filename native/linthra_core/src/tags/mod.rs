@@ -21,6 +21,7 @@
 mod ape;
 #[cfg(test)]
 mod corpus_cases_test;
+mod covers;
 pub(crate) mod dart;
 mod flac;
 mod id3v2;
@@ -92,6 +93,8 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
+pub use covers::spans as cover_spans;
+
 /// Comments keyed by upper-cased field name, values in file order.
 pub type Fields = HashMap<String, Vec<String>>;
 
@@ -112,6 +115,10 @@ pub struct AudioTags {
     pub duration_micros: Option<i64>,
     /// The front cover, or the first picture when none is marked as one.
     pub cover: Option<Vec<u8>>,
+    /// How long its pictures are, zero when it has none. Told only when they
+    /// weren't asked for: two songs of an album with pictures of one length
+    /// have the same ones.
+    pub pictures_length: u64,
 }
 
 /// The raw read, before the fields become [AudioTags].
@@ -119,6 +126,7 @@ struct VorbisTags {
     fields: Fields,
     duration_micros: Option<i64>,
     cover: Option<Vec<u8>>,
+    pictures_length: u64,
 }
 
 /// Reads the file at `path`. The cover is only looked for when `with_cover`.
@@ -230,6 +238,7 @@ impl AudioTags {
             }),
             disc_number: self.disc_number.or_else(|| id3.disc_number()),
             duration_micros: self.duration_micros,
+            pictures_length: self.pictures_length + id3.pictures_length,
             cover: self.cover.or_else(|| picture::cover(id3.pictures)),
         }
     }
@@ -258,6 +267,7 @@ impl AudioTags {
                 .and_then(|value| disc_number(value)),
             duration_micros: raw.duration_micros.filter(|micros| *micros > 0),
             cover: raw.cover,
+            pictures_length: raw.pictures_length,
         }
     }
 }

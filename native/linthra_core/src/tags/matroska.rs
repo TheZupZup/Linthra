@@ -69,6 +69,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
     }
 
     let mut found = Found::default();
+    let mut pictures_length = 0;
     let mut at = segment.start;
     for _ in 0..MAX_TOP_LEVEL {
         if at >= segment.end {
@@ -84,7 +85,8 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
             TAGS if element.len() <= MAX_META_BYTES => {
                 found.tags(&payload(source, &element)?);
             }
-            ATTACHMENTS if with_cover && element.len() <= MAX_ATTACHMENT_BYTES => {
+            ATTACHMENTS if !with_cover => pictures_length += element.len(),
+            ATTACHMENTS if element.len() <= MAX_ATTACHMENT_BYTES => {
                 found.attachments(&payload(source, &element)?);
             }
             _ => {}
@@ -123,6 +125,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         fields,
         duration_micros,
         cover,
+        pictures_length,
     }))
 }
 

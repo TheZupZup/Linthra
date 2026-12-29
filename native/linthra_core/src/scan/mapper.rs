@@ -85,8 +85,8 @@ pub fn from_cue(cue: &CueTrack, meta: &Metadata, scan_root: &str) -> Mapped {
     }
 }
 
-/// `_build`.
-fn build(
+/// What a file is called: its tags, then its name and the folders it is in.
+pub fn build(
     name_without_extension: &str,
     meta: &Metadata,
     folder_artist: Option<String>,

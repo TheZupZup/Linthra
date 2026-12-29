@@ -394,6 +394,11 @@ impl Planner {
         let passed = now - playing.at;
         // It can move less than the time that passed: it was paused, or dry.
         let sought = moved < -SEEK_MS / 4 || moved > passed + SEEK_MS;
+        if report.stream == 0 && moved < -SEEK_MS / 4 {
+            // Streams without a number can't be told apart: this may be the
+            // next song, back at its start.
+            playing.next_due = false;
+        }
         if sought {
             playing.played = 0;
             playing.dry_since = None;

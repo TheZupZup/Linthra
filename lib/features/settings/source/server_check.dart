@@ -26,6 +26,7 @@ import '../subsonic/subsonic_settings_providers.dart';
 import '../subsonic/subsonic_sync_controller.dart';
 import '../webdav/webdav_settings_controller.dart';
 import '../webdav/webdav_settings_providers.dart';
+import '../webdav/webdav_sync_controller.dart';
 import 'resume_library_syncs.dart';
 
 /// The servers whose connection card says whether they answer.
@@ -125,6 +126,11 @@ class ServerCheckController
     } else if (arg == CheckedServer.plex) {
       ref.listen(
         plexSyncControllerProvider.select((s) => s.isSyncing),
+        onSyncing,
+      );
+    } else if (arg == CheckedServer.webdav) {
+      ref.listen(
+        webDavSyncControllerProvider.select((s) => s.isSyncing),
         onSyncing,
       );
     }

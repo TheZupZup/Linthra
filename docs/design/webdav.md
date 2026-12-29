@@ -1,10 +1,10 @@
 # WebDAV / NAS provider (design)
 
 **Status: being built.** This document is the answer to
-[#86](https://github.com/thezupzup/linthra/issues/86). The connection (step 2 of
-the [Suggested PR split](#suggested-pr-split)) is written, and the settings card
-appears on the Connections screen with the library scan (step 3). Where the code
-differs from the plan below, [As built](#as-built) says how and why, and wins.
+[#86](https://github.com/thezupzup/linthra/issues/86). The connection, the
+library scan and playback (steps 2 to 4 of the
+[Suggested PR split](#suggested-pr-split)) are written. Where the code differs
+from the plan below, [As built](#as-built) says how and why, and wins.
 
 It follows the same shape [plex.md](../servers/plex.md) did before Plex was built: settle
 the auth model, the identity model, and the secret rules on paper first, then
@@ -65,7 +65,184 @@ build in small reviewable pieces.
 - **One Connect button**, which asks about cleartext `http` or an unknown
   certificate only when the server turns out to need it. The answers belong to
   that sign-in: the next one asks again.
-- **The Range probe** comes with playback (step 4), the first thing to need it.
+
+The scan:
+
+- **A song's path is relative to the server address**, not to the music folder.
+  Choosing another folder then keeps the songs both hold, with their favourites
+  and history. `Track.uri` is `webdav:<encoded path>` and `Track.id` the first 32
+  hex digits of its SHA-256.
+- **It keeps its place in a file of its own** (`webdav_index.sqlite` in the app's
+  private folder): paths, sizes, dates and ETags, no address and no login. A scan
+  that was cut off goes on from there within a day. Signing out empties it.
+- **Songs are saved as they are found**, a small first batch and then large ones,
+  and the server is asked for more only once a batch is saved.
+- **Only a scan that read everything removes songs.** A folder that can't be read
+  keeps what it had, and the card says how many there were. One the account may
+  not open, and that no song ever came from, isn't counted.
+- **An empty folder that had albums in it counts as unread.** That is what an
+  unmounted disk looks like. The price: a folder of albums emptied by hand keeps
+  its songs until the folder itself goes.
+- **ETags save requests only on Nextcloud and ownCloud**, whose folder ETags
+  change with anything below. External storage and shares there are always read,
+  because their changes don't show. An ETag elsewhere says nothing about what is
+  further down, so every folder is listed.
+- **Playback goes first**: one folder at a time while a song streams, none while
+  one waits for sound.
+- Three folders are read at once, down to 24 levels, and one that fails is tried
+  twice more. When a folder fails for any other reason than being closed or gone,
+  the music folder is asked again: if that fails too, it is the server, and the
+  scan stops.
+- 20,000 songs in 2,000 albums take 1 to 4 seconds from Apache, nginx and rclone
+  on the same machine, in batches of at most 2,000. Nextcloud takes about half a
+  minute, and one request when nothing changed.
+
+Tags:
+
+- **They are read by the scan**, once every folder is. The library is whole after
+  the first few seconds, sorted by folder and file name, and each song comes
+  again with what its tags say. Until a changed file is read again, it keeps the
+  names it had.
+- **The rules are those of local music** (`scan/mapper.rs`): the album artist
+  goes before the artist, and what the tags leave open comes from the folders. A
+  song that is both here and on the NAS is then seen as the same.
+- **The same readers too** (`src/tags/`), given a file that asks the server only
+  for what they look at (`tag_reader.rs`). No temporary file, no guessed prefix
+  and suffix. They read 32 kB from the start, then whatever else the format needs.
+- **Covers in the middle of the tags are gone around**, in MP3 and MP4: they are
+  most of what there is to read. The test songs, with a 1.2 MB cover each, take 76
+  kB a song.
+- **A file is given up on after 16 requests or 4 MB**, and goes by its name. So
+  does one on a server that always sends whole files, when its tags aren't near
+  the start.
+- **Only new and changed files are read**, by size, date and ETag. One that failed
+  is tried again by the next scan.
+- 20,000 songs in six formats take 11 seconds from nginx, 17 from rclone and
+  under a minute from Apache on the same machine. Nextcloud answers slower: 13
+  minutes, with the library whole by folder names after 35 seconds. When nothing
+  has changed no tags are read.
+- There are no genres: Linthra has none for any source yet.
+
+Covers and lyrics:
+
+- **A song keeps where its cover is**, `webdav-cover:<encoded path>#<version>`: an
+  image, or a song with a picture in it. The version is eight hex digits of the
+  hash of the file's size, date and ETag, so a cover that is replaced shows after
+  the next sync. No address and no login, as for `Track.uri`.
+- **The image in the folder goes first**, because one small file serves the whole
+  album. Its name is known from the listing, so finding it costs nothing. The
+  folder above is looked at only for a disc of an album (`CD1`).
+- **Else the picture in the file.** The tag readers say how long the pictures are
+  without reading them. Songs of one folder and album whose pictures have the same
+  length share the first one's, so an album costs one cover and not twelve. One
+  with another picture keeps its own.
+- **The app loads covers from this device**, as the player does songs
+  (`covers.rs`). Everything that shows a cover takes it like one of any other
+  server, the caches and the lock screen included. Three are fetched at a time and
+  each once, up to 16 MB.
+- **Lyrics are the file next to the song**, `.lrc` before `.txt`, asked for when the
+  lyrics are opened. Not looked for by the scan: a server without them costs two
+  small requests a song. Lyrics inside the tags aren't read, as for local music.
+
+Playback:
+
+- **The player gets an address on this device**, `http://127.0.0.1:<port>/<token>/song.flac`,
+  and the Rust core fetches the song (`stream.rs`). No player has to know how to
+  send the password or judge a pinned certificate, neither leaves the core, and
+  Android and Linux play the same way. So `ResolvedPlayable` needs no headers.
+  The listener takes connections from this device only, and the token is 32
+  random bytes. It is the relay casting already used (`local_server.rs`).
+- **The song is opened before the player is told to play it**, which is the
+  check that the server is there and lets this account in. What opened it is what
+  the player's first request gets, so it costs no second round trip.
+- **No Range probe and no note on the card.** Every answer is judged on its own: a
+  server that sends the whole file when asked for a part is read past what isn't
+  wanted, and one whose `Content-Range` isn't what was asked for is asked again
+  for the whole file. Seeking works on both. It takes longer on a slow network.
+- **A transfer that breaks goes on where it stopped**, after 0.2, 1 and 3 seconds,
+  only if the size and ETag are still the same. Otherwise it ends short of the
+  announced length, which the player reads as a failure and not as the end.
+- **A connection slower than the file gets time instead of a smaller file**
+  (`ahead.rs`), since there is none to ask for:
+  - A song that plays is kept in a file in the app's cache folder as it comes. On
+    a slow connection it is fetched to its end as fast as it goes, also while it
+    is paused. Going back in it, or playing it again, costs nothing. A fast one is
+    read 4 MB ahead, so a skipped song costs little.
+  - A player goes on after about a second of sound, which on such a connection is
+    a gap every few seconds. So while it waits, it gets nothing worth playing until
+    the rest can play through, or for at most 15 seconds at the start and 25 later
+    on. The app gives up on a silent song after 30. A trickle keeps the player from
+    hanging up.
+  - Once all of a song is here, the next one is fetched.
+  - While the song can't keep up, scans pause and downloads get next to nothing.
+  - The file is deleted while open, so nothing is left when the app ends or is
+    killed. At most 4 songs and 512 MB, and with no room left on the device songs
+    are only passed on, as they are when the server doesn't say how long a file is.
+  - Measured with libmpv over a link held to a speed, songs of 100 seconds: a 320
+    kbps MP3 at 256 kbps waits twice, 39 seconds in all, where it stopped 39 times
+    before. A 470 kbps FLAC at 300 kbps waits 3 times, 65 seconds in all, which is
+    what the link needs for it. At 480 kbps the MP3 plays without a break.
+- **A web page is never played.** An HTML content type, or a body that starts like
+  a page, is said to be one.
+- **It never goes through a proxy.** On Linux the app adds `127.0.0.1` to
+  `no_proxy` when it starts: libmpv and Dart would else ask a system proxy for it.
+- The addresses end at sign-out, with the song that plays. Choosing another music
+  folder leaves it alone.
+
+Downloads:
+
+- **They come from an address on this device too**, and so through the same code
+  that fetches songs for the player. It passes on the file's size, ETag and date,
+  which is all `fetchDownload` needs to go on with half a file and never join two
+  versions of one.
+- **They have a listener of their own**, so "Download all" can't push the song that
+  plays off the short list of open songs. Both end at sign-out.
+- **A saved file is named after the song's own ending** (`.flac`), before what the
+  server says it is: that is often only "a file".
+- **A copy belongs to the account it came from**, as for Plex and Subsonic. A path
+  is another file on another server, or for another user. A new password or another
+  music folder changes nothing.
+- What asking again can't mend (a login that is refused, a file that is gone) isn't
+  retried.
+
+Folders:
+
+- **The Folders tab lists the server live**, one level at a time, from the music
+  folder down. It needs no sync first, and shows what a scan is still to find.
+- **A song there is the one the library has**, with its tags and cover. One the
+  library hasn't got yet goes by its file name, with the image next to it.
+
+Playlist files:
+
+- **They are imported when the user asks**, from the Folders tab, as playlists of
+  this device. Not by the scan: many programs leave one in every album, and nobody
+  wants those in their playlists.
+- **An entry is a path as the program that wrote it saw it** (`playlist.rs`).
+  Relative ones are read from the playlist's folder and from the music folder, as
+  MPD writes them, and have to fit exactly. Absolute ones (`/volume1/music/…`,
+  `M:\…`, `file://`) start somewhere the server doesn't show, so the song is the
+  one whose path below the music folder ends the entry. When two could be meant,
+  neither is.
+- **Songs that aren't in the library are counted, not kept.** Radio streams and
+  other addresses count as such.
+- `canListPlaylists` stays off: the server has files, not playlists to keep in step
+  with.
+
+Casting:
+
+- **The receiver gets an address of the cast relay**, as for the other servers
+  (see [the cast agent](cast-agent.md)). The relay in turn asks the address the
+  player on this device would use, so the password is in no address at all, and
+  neither the receiver nor the relay learns it.
+- **Everything that guards playback guards casting**: the certificate the user
+  trusts, transfers that go on after a cut, seeking on a server without ranges,
+  and an address that is gone once the user signs out.
+- **Only files that the relay can blank the tags of are sent**
+  (`cast::type_of`), which are also the ones receivers play.
+
+The diagnostics report has four lines for WebDAV: the connection or what it
+failed on (`serverError 503`), the address in fixed words, how the last sync went
+and how many of its songs are stored. No address, path or name.
 
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
@@ -303,9 +480,8 @@ common and is the single most likely reason a user would otherwise be told to
   prompt, never a silent re-pin.
 - **It is visible and revocable.** The WebDAV settings card shows "Trusting a
   self-signed certificate" with the short fingerprint and a **Stop trusting**
-  action, and the diagnostics report includes a secret-free line
-  (`webdav: pinned self-signed certificate`) so a bug report makes the
-  configuration obvious. The fingerprint is a public value, so it is safe in
+  action, and the diagnostics report's WebDAV line says that the certificate is
+  one trusted by hand, so a bug report makes the configuration obvious. The fingerprint is a public value, so it is safe in
   diagnostics; it is stored with the session anyway, since it describes the
   connection.
 
@@ -589,6 +765,8 @@ pure, heavily tested `webdav_path.dart`:
 
 ## Metadata acquisition
 
+> Built differently: see [As built](#as-built).
+
 WebDAV hands over a name, a size, a content type, an mtime and an ETag. Turning
 that into a library means a tier ladder, and the ladder Linthra already has for
 local files is the right one.
@@ -665,7 +843,7 @@ reference stored in `Track.artworkUri`:
    at the time rather than opening this question on its own, and folder images
    carry artwork perfectly well until then.
 
-The stored reference is `webdav-art:<relative path of the image>` for case 1,
+The stored reference is `webdav-cover:<relative path of the image>` for case 1,
 following `subsonic-cover:`'s precedent precisely: a dedicated scheme, no
 credential, no base URL, and resolution through the live session at render time.
 A reference left behind after sign-out simply fails to resolve and the row shows
@@ -739,6 +917,8 @@ and `invalidStream`.
 
 ### Headers: the one change to shared playback code
 
+> Not needed as built: see [As built](#as-built).
+
 `ResolvedPlayable` currently carries a `Uri` and a `PlaybackSource`, and
 `JustAudioPlaybackController` calls `_player.setUrl(resolved.uri.toString())`.
 Header-authenticated streaming needs one additive change:
@@ -805,6 +985,9 @@ gains `webdav` in the Rust core's remote source list (`SOURCES` in
 `native/linthra_core/src/remote_cache.rs`); that is the whole integration.
 
 ## Offline downloads and cache behaviour
+
+> The address and the file's ending are as in [As built](#as-built). The rest is
+> as written here.
 
 Nothing about the offline cache changes. `WebDavTrackDownloader` implements the
 existing `RemoteTrackDownloader` seam and inherits the entire policy:
@@ -965,13 +1148,13 @@ network code, which is correct and expected for PRs 2 and 4.
 | `canFavoriteTracks` | ✅ | ✅ | **The interesting one.** WebDAV is the first *remote* provider with *local* favourites: there is no server-side like state, so hearts are stored on-device exactly as they are for local music. |
 | `canReadFavoriteState` | ✅ | ✅ | Read from the on-device store. |
 | `canSyncFavorites` | ❌ | ❌ | There is no server state to mirror, ever. |
-| `canListPlaylists` | ❌ | 🔜 | `.m3u` import is a plausible follow-up. |
+| `canListPlaylists` | ❌ | ❌ | `.m3u` files are imported as playlists of this device, see [As built](#as-built). |
 | `canCreatePlaylist` | ❌ | ❌ | Would mean writing to the user's files. Out of scope permanently. |
 | `canEditPlaylist` | ❌ | ❌ | Same. |
 | `canDeletePlaylist` | ❌ | ❌ | Same. |
 | `canSyncPlaylists` | ❌ | ❌ | Same. |
 | `canLyrics` | ❌ | ✅ (PR 5) | Sidecar `.lrc`/`.txt` beside the audio file, which local music already supports and which a WebDAV walk can see. |
-| `canCast` | ❌ | ❌ | **Permanent, and principled.** A Cast receiver fetches the URL itself and cannot send an `Authorization` header, so casting would require a credential in the URL. Linthra will not mint one. |
+| `canCast` | ❌ | ✅ | A Cast receiver cannot send an `Authorization` header, and Linthra will not put a credential in a URL. The cast relay solves both, see [As built](#as-built). |
 | `canRemoveFromLibrary` | ✅ | ✅ | Safe and reversible, true for every provider. |
 | `canRemoveOfflineCopy` | ❌ | ✅ (PR 6) | Follows `canCache`. |
 | `canDeleteLocalFile` | ❌ | ❌ | Not an on-device file. |
@@ -991,11 +1174,11 @@ The only thing it cannot express is a per-server runtime fact
 | `canFavoriteTracks` | ✅ local | ✅ synced | ✅ synced | ❌ | ✅ local | ✅ local |
 | `canReadFavoriteState` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `canSyncFavorites` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| `canListPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | 🔜 `.m3u` |
+| `canListPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canCreatePlaylist` | ✅ local | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canSyncPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canLyrics` | ✅ sidecar | ✅ | ✅ | ✅ | ❌ | ✅ sidecar |
-| `canCast` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `canCast` | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
 | `canDeleteRemoteItem` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 And the properties that are not capability flags but do differ, which is where
@@ -1032,7 +1215,7 @@ Nothing here changes behaviour for an existing provider.
 | `lib/core/catalog/source_capability.dart` | Add `SourceProviderType.webdav` with a fixed, non-identifying display name, and its `sourceId` mapping. |
 | `lib/features/player/player_providers.dart` | Add the resolver to the remote source router and the downloader to the routing downloader (PR 6). |
 | `lib/core/services/lyrics_resolver.dart` wiring | Register `WebDavLyricsProvider` for `webdav:` tracks (PR 5); until then `webdav:` tracks have no provider and resolve to no lyrics. |
-| Artwork resolution wiring | Recognize `webdav-art:` at render time alongside `subsonic-cover:` and `plex-thumb:` (PR 5). |
+| Artwork resolution wiring | Recognize `webdav-cover:` at render time alongside `subsonic-cover:` and `plex-thumb:` (PR 5). |
 | `lib/features/settings/` | A new `webdav/` settings section, registered in the settings hub. |
 | `docs/servers/overview.md`, `docs/README.md`, `README.md` | Provider matrix row, docs index entry, feature table row. |
 | `pubspec.yaml` | Only if the XML decision below goes that way, in the PR that needs it. |
@@ -1087,7 +1270,7 @@ lib/core/sources/webdav/
   webdav_stream_source.dart    # narrow verify/resolve seam
   webdav_playable_uri_resolver.dart
   webdav_track_downloader.dart # PR 6
-  webdav_artwork.dart          # webdav-art: reference + render-time resolve
+  webdav_artwork.dart          # webdav-cover: reference + render-time resolve
   webdav_folder_browser_source.dart  # PR 7
 lib/core/models/webdav_session.dart
 lib/core/repositories/webdav_session_store.dart
@@ -1121,7 +1304,7 @@ every existing provider's tests are written.
 - `webdav_track_mapper_test.dart`: the path ladder
   (`Artist/Album/NN Title.ext`, `Artist/Year - Album/…`, bare file name), the
   `webdav:` scheme, `albumId` left null, `duration` left zero, and the
-  `webdav-art:` reference.
+  `webdav-cover:` reference.
 - `webdav_server_url_test.dart`: userinfo **rejected**, deep path preserved,
   bare host defaults to https, explicit http preserved, IPv6 literal, port,
   trailing slashes.
@@ -1197,7 +1380,7 @@ in a shippable state.
    `SourceProviderType` registration, reachability/availability wiring, the range
    probe feeding the no-range note, and flipping `canStream` on. Confirms the
    Android header path and settles the Linux question.
-5. **Artwork and metadata.** Folder-image discovery, `webdav-art:` references and
+5. **Artwork and metadata.** Folder-image discovery, `webdav-cover:` references and
    render-time resolution, the media-session artwork path, ranged tag reads with
    the temp-file parse, real durations, sidecar `.lrc`/`.txt` lyrics and
    `canLyrics`, ETag/mtime skip-unchanged, and the unified-library merge that
@@ -1231,7 +1414,7 @@ Honest list. None of these blocks starting; each has a defined fallback.
 | **v1 has no durations and no real tags**, so the library looks thinner than a Jellyfin one. | Weak first impression; no cross-provider dedupe yet. | PR 5 is the fix and should follow quickly. Consider shipping PRs 2 to 4 behind a settings flag until PR 5 lands if the first impression matters more than early feedback. |
 | **Large-library scan cost** over a slow link. | Long first sync. | Progressive writes, off-isolate parse, skip-unchanged, bounded concurrency, cancellable and resumable. Measure against a 20k-file fixture before PR 3 is called done. |
 | **Server quirk variety** is the long tail (double-encoded `href`s, `Depth` refusals, mis-reported ranges, `octet-stream` for everything). | Works for the author, breaks for a user. | Capture real response bodies from each target family as test fixtures, which is cheap and is what makes the parser trustworthy. A compatibility page like [jellyfin-compatibility.md](../servers/jellyfin-compatibility.md) should grow from real reports. |
-| **Cast stays off permanently.** | A user with a Chromecast cannot cast their NAS music. | Correct and intentional: casting would require a credential in a URL. Documented as a deliberate non-goal, with "download it, then cast from a provider that supports it" as the honest answer. |
+| **Cast can only send files as they are.** | Songs in WMA, APE or DSD cannot be cast from a NAS. | They are not offered to the device, and the cast sheet says why. |
 
 ## Notes
 

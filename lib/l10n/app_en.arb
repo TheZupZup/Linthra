@@ -274,6 +274,7 @@
   "onboardingJellyfinSubtitle": "Stream your personal Jellyfin music library",
   "onboardingSubsonicSubtitle": "Connect to a Subsonic-compatible server",
   "onboardingPlexSubtitle": "Use music from your Plex server",
+  "onboardingWebDavSubtitle": "Play the files on your NAS, Nextcloud or WebDAV server",
   "onboardingBack": "Back",
   "onboardingWhere": "Where is your music?",
   "onboardingPickSource": "Pick one source to start. You can add the others later from Settings → Connections.",
@@ -505,7 +506,7 @@
   "foldersAddMusicFolder": "Add music folder",
   "foldersLoading": "Loading folders",
   "foldersNone": "No music folders yet",
-  "foldersNoneHint": "Add a folder from this device, or connect Jellyfin or Navidrome / Subsonic to browse its folder hierarchy.",
+  "foldersNoneHint": "Add a folder from this device, or connect Jellyfin, Navidrome / Subsonic or WebDAV to browse its folder hierarchy.",
   "foldersAddFolder": "Add folder",
   "foldersOnThisDevice": "On this device",
   "foldersManageHint": "Rescan, remove or forget these in Settings ▸ Connections ▸ Local music.",
@@ -702,6 +703,7 @@
   "providerSyncNow": "Sync now",
   "providerSubsonicSignInHint": "Sign in to stream your Navidrome / Subsonic library.",
   "providerWebDavName": "WebDAV / NAS",
+  "providerWebDavSignInHint": "Connect to stream the music on your NAS or Nextcloud.",
   "providerWebDavIntro": "Connect to the music on your NAS, on Nextcloud or on any WebDAV server. Linthra only reads it: nothing on the server is ever changed or deleted.",
   "providerWebDavAddress": "Server address",
   "providerWebDavAddressHelp": "On Nextcloud, copy the WebDAV address from the settings of its Files app.",
@@ -790,6 +792,54 @@
   "foldersOpenFailed": "Could not open this folder.",
   "foldersEmpty": "This folder is empty",
   "foldersEmptyHint": "No child folders or playable songs were found.",
+  "foldersPlaylistImport": "Playlist file. Tap to import it.",
+  "foldersPlaylistImported": "{count, plural, =1{Imported 1 song to “{playlist}”.} other{Imported {count} songs to “{playlist}”.}}",
+  "@foldersPlaylistImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistImportedSome": "{missing, plural, =1{Imported “{playlist}”. 1 of its songs isn't in your library.} other{Imported “{playlist}”. {missing} of its songs aren't in your library.}}",
+  "@foldersPlaylistImportedSome": {
+    "placeholders": {
+      "missing": {
+        "type": "int"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistNothing": "None of the songs in “{playlist}” are in your library. Sync it first, then try again.",
+  "@foldersPlaylistNothing": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistFailed": "Couldn't read “{playlist}”. Check the connection to your server, then try again.",
+  "@foldersPlaylistFailed": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistThere": "“{playlist}” is already in your playlists.",
+  "@foldersPlaylistThere": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistOpen": "Open",
   "commonTryAgain": "Try again",
   "libraryRemoveOneQuestion": "Remove “{title}” from Linthra? This will not delete the original file or server item.",
   "@libraryRemoveOneQuestion": {
@@ -1645,7 +1695,7 @@
   "castNoticeNoPlayer": "This device answered but couldn't start playing. Try again, or restart the device.",
   "castNoticeConnectionLost": "The connection to the cast device was lost.",
   "castNoticeStoppedElsewhere": "Casting was stopped from the device or another app.",
-  "castNoticeLocalTrack": "This track is a file on this device. Only tracks from Jellyfin, Navidrome or Subsonic can be cast for now.",
+  "castNoticeLocalTrack": "This track can't be cast. Tracks from Jellyfin, Navidrome, Subsonic and WebDAV can, in a format cast devices play.",
   "castNoticeSignInNeeded": "Sign in to this track's server again to cast it.",
   "castNoticeTrackUnavailable": "Couldn't get this track from your server.",
   "castNoticeTrackNotPlayed": "The cast device couldn't play this track.",
@@ -2001,6 +2051,34 @@
   },
   "ctrlWebDavServerErrorUnknown": "The server reported an error. Try again in a moment.",
   "ctrlWebDavBadAnswer": "The server sent a folder list Linthra couldn't read.",
+  "ctrlWebDavSyncConnectFirst": "Connect to your WebDAV server in Settings before syncing.",
+  "ctrlWebDavSyncing": "{count, plural, =0{Looking for songs…} =1{Looking for songs… 1 found so far.} other{Looking for songs… {count} found so far.}}",
+  "@ctrlWebDavSyncing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ctrlWebDavReadingTags": "{count, plural, =1{Reading the tags of 1 song…} other{Reading the tags of {count} songs…}}",
+  "@ctrlWebDavReadingTags": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ctrlWebDavSyncEmpty": "No songs were found in the music folder.",
+  "ctrlWebDavUnreadFolders": "{count, plural, =1{1 folder couldn't be read, so nothing was removed this time. Sync again to retry it.} other{{count} folders couldn't be read, so nothing was removed this time. Sync again to retry them.}}",
+  "@ctrlWebDavUnreadFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ctrlWebDavUnexpected": "Something went wrong talking to the server. Please try again.",
   "ctrlSubsonicSyncConnectFirst": "Connect to your Subsonic/Navidrome server in Settings before syncing.",
   "ctrlSubsonicSyncSaveFailed": "Something went wrong saving your library. Please try again.",
@@ -2612,6 +2690,12 @@
   "playbackMsgPlexUnavailable": "This track isn't available from your Plex server right now.",
   "playbackMsgPlexUnsupported": "Your Plex server returned a response Linthra could not use. It may be running an unsupported version.",
   "playbackMsgPlexUnreachable": "Couldn't reach your Plex server.",
+  "playbackMsgWebDavSignIn": "Connect to your WebDAV server in Settings before streaming this track.",
+  "playbackMsgWebDavLoginRefused": "Your WebDAV server no longer accepts this sign-in. Sign out and connect again.",
+  "playbackMsgWebDavCertificateChanged": "Your WebDAV server shows a different certificate from the one you trusted. If you renewed it, sign out and connect again.",
+  "playbackMsgWebDavForbidden": "This account isn't allowed to open this file on your WebDAV server.",
+  "playbackMsgWebDavMissing": "This file isn't on your WebDAV server any more. Sync to update your library.",
+  "playbackMsgWebDavWebPage": "Your server returned a web page instead of audio. Check your reverse proxy or sign-in page.",
   "settingsLyricsTitle": "Lyrics",
   "settingsOnlineLyrics": "Find synced lyrics online",
   "@settingsOnlineLyrics": {

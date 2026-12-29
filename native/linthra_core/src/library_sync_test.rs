@@ -150,7 +150,12 @@ impl Rig {
     }
 }
 
-const PROVIDERS: [Provider; 3] = [Provider::Subsonic, Provider::Jellyfin, Provider::Plex];
+const PROVIDERS: [Provider; 4] = [
+    Provider::Subsonic,
+    Provider::Jellyfin,
+    Provider::Plex,
+    Provider::Webdav,
+];
 
 fn synced(tracks: i64) -> Card {
     Card::Synced {
@@ -472,6 +477,7 @@ fn an_empty_answer_takes_nothing_out_except_on_plex() {
         (Provider::Subsonic, false),
         (Provider::Jellyfin, false),
         (Provider::Plex, true),
+        (Provider::Webdav, false),
     ] {
         let mut rig = Rig::new(provider);
         let step = rig.ask();
@@ -621,6 +627,8 @@ fn a_failure_is_tried_again_when_that_can_help() {
             (Provider::Subsonic, 7),
             (Provider::Plex, 0),
             (Provider::Plex, 7),
+            (Provider::Webdav, 0),
+            (Provider::Webdav, 7),
         ] {
             let mut rig = Rig::new(provider);
             let step = rig.begin(Some("ada"), Why::Asked);
@@ -751,7 +759,7 @@ fn only_what_matters_fails_a_sync() {
 
 #[test]
 fn playlists_or_favourites_that_dont_load_are_said_so() {
-    for provider in [Provider::Subsonic, Provider::Jellyfin] {
+    for provider in [Provider::Subsonic, Provider::Jellyfin, Provider::Webdav] {
         let mut rig = Rig::new(provider);
         let step = rig.ask();
         rig.on_to(step, &Act::LoadExtras, &count(12));
@@ -796,7 +804,7 @@ fn a_request_while_a_sync_runs_is_covered_by_it() {
 /// starts as soon as that one stops.
 #[test]
 fn another_accounts_sync_waits_and_then_runs() {
-    for provider in [Provider::Subsonic, Provider::Jellyfin] {
+    for provider in [Provider::Subsonic, Provider::Jellyfin, Provider::Webdav] {
         let mut rig = Rig::new(provider);
         let step = rig.begin(Some("ada"), Why::Asked);
         rig.on_to(step, &EVERYTHING, &ok());

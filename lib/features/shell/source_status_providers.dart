@@ -8,6 +8,7 @@ import '../library/source_availability_providers.dart';
 import '../settings/jellyfin/jellyfin_settings_controller.dart';
 import '../settings/plex/plex_settings_controller.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
 import 'source_status.dart';
 
 /// One configured self-hosted source, resolved to something the sidebar can
@@ -54,6 +55,7 @@ const List<MusicProvider> _selfHostedSources = <MusicProvider>[
   MusicProviders.jellyfin,
   MusicProviders.subsonic,
   MusicProviders.plex,
+  MusicProviders.webdav,
 ];
 
 /// Whether each self-hosted source has a saved session, for the sources that
@@ -63,11 +65,11 @@ const List<MusicProvider> _selfHostedSources = <MusicProvider>[
 /// because that is what actually decides whether the source is serving music -
 /// and a sidebar row that disagrees with it is the row lying.
 ///
-/// Jellyfin and Subsonic gate on the connected phase: their sign-in is a single
+/// Jellyfin, Subsonic and WebDAV gate on the connected phase: their sign-in is a single
 /// synchronous step, so the phase and the session move together.
 ///
 /// Plex does not, and this is the reason the rule is per-source rather than one
-/// `isConnected` for all three. `connectWithPlex` deliberately keeps the
+/// `isConnected` for all. `connectWithPlex` deliberately keeps the
 /// existing session while the user is away in the browser approving a new one,
 /// so a *reconnect* moves the phase to `linking` → `loadingUsers` →
 /// `pickingServer` while `session` stays put and `plexMusicSourceProvider`
@@ -93,6 +95,10 @@ final _configuredSourceIdsProvider = Provider<Set<String>>((ref) {
     ))
       MusicProviders.subsonic.sourceId,
     if (plexConfigured) MusicProviders.plex.sourceId,
+    if (ref.watch(
+      webDavSettingsControllerProvider.select((s) => s.isConnected),
+    ))
+      MusicProviders.webdav.sourceId,
   };
 });
 
@@ -100,7 +106,7 @@ final _configuredSourceIdsProvider = Provider<Set<String>>((ref) {
 ///
 /// **Derived, never probed.** Every input already exists and is already watched
 /// by something else: [sourceAvailabilityProvider] (the per-source probe
-/// controllers) and the three settings controllers. This provider owns no
+/// controllers) and the settings controllers. This provider owns no
 /// timer, no client and no request, so a sidebar row costs exactly nothing to
 /// render and adding a second row would cost nothing again. That is the whole
 /// reason the indicators can be live without a polling system behind them.
@@ -109,7 +115,7 @@ final _configuredSourceIdsProvider = Provider<Set<String>>((ref) {
 /// [sourceAvailabilityProvider], that value is the single truth - it already
 /// encodes "not configured" - so the sidebar and the library filter can never
 /// disagree about whether a server is away. Only a source that publishes
-/// nothing yet (Navidrome and Plex today) falls back to "configured, and
+/// nothing yet (Navidrome, Plex and WebDAV today) falls back to "configured, and
 /// therefore assumed reachable", which is exactly what the rest of the app
 /// already assumes about it. When one adopts the probe the way Jellyfin did,
 /// its indicator becomes real with no change here.

@@ -10,6 +10,7 @@ enum SourceProviderType {
   jellyfin('Jellyfin'),
   subsonic('Navidrome / Subsonic'),
   plex('Plex'),
+  webdav('WebDAV / NAS'),
   local('Local music'),
   unknown('Unknown source');
 
@@ -171,6 +172,9 @@ class PlaybackSourceCapability {
     if (sourceId == MusicProviders.plex.sourceId) {
       return SourceProviderType.plex;
     }
+    if (sourceId == MusicProviders.webdav.sourceId) {
+      return SourceProviderType.webdav;
+    }
     if (sourceId == MusicProviders.local.sourceId) {
       return SourceProviderType.local;
     }
@@ -184,6 +188,7 @@ class PlaybackSourceCapability {
       case SourceProviderType.jellyfin:
       case SourceProviderType.subsonic:
       case SourceProviderType.plex:
+      case SourceProviderType.webdav:
         return SourceDelivery.remoteStream;
       case SourceProviderType.unknown:
         return SourceDelivery.unknown;

@@ -56,7 +56,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1760783939;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 34027871;
 
 // Section: executor
 
@@ -15032,6 +15032,163 @@ fn wire__crate__api__transfer_slots__TransferSlots_waiting_impl(
         },
     )
 }
+fn wire__crate__api__webdav__WebdavScan_next_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavScan_next",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>,
+            >>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::webdav::WebdavBatch,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::webdav::WebdavScan::next(&*api_that_guard, api_sink);
+                    })?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavScan_playback_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavScan_playback",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>,
+            >>::sse_decode(&mut deserializer);
+            let api_streaming = <bool>::sse_decode(&mut deserializer);
+            let api_waits_for_sound = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::webdav::WebdavScan::playback(
+                        &*api_that_guard,
+                        api_streaming,
+                        api_waits_for_sound,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavScan_stop_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavScan_stop",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::webdav::WebdavScan::stop(&*api_that_guard);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__webdav__WebdavServer_check_folder_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -15092,6 +15249,104 @@ fn wire__crate__api__webdav__WebdavServer_check_folder_impl(
         },
     )
 }
+fn wire__crate__api__webdav__WebdavServer_close_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_close",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::webdav::WebdavServer::close(&*api_that_guard);
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavServer_cover_url_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_cover_url",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::webdav::WebdavServer::cover_url(
+                    &*api_that_guard,
+                    api_path,
+                ))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__webdav__WebdavServer_new_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -15149,6 +15404,7 @@ fn wire__crate__api__webdav__WebdavServer_open_folder_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
             >>::sse_decode(&mut deserializer);
             let api_folder = <String>::sse_decode(&mut deserializer);
+            let api_root = <String>::sse_decode(&mut deserializer);
             let api_sink = <StreamSink<
                 crate::api::webdav::WebdavAnswer,
                 flutter_rust_bridge::for_generated::SseCodec,
@@ -15174,12 +15430,311 @@ fn wire__crate__api__webdav__WebdavServer_open_folder_impl(
                         crate::api::webdav::WebdavServer::open_folder(
                             &*api_that_guard,
                             api_folder,
+                            api_root,
                             api_sink,
                         );
                     })?;
                     Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavServer_open_song_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_open_song",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_to_keep = <bool>::sse_decode(&mut deserializer);
+            let api_duration_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_folder = <Option<String>>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::webdav::WebdavStream,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::webdav::WebdavServer::open_song(
+                            &*api_that_guard,
+                            api_path,
+                            api_to_keep,
+                            api_duration_ms,
+                            api_folder,
+                            api_sink,
+                        );
+                    })?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavServer_playback_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_playback",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            let api_waits_for_sound = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::webdav::WebdavServer::playback(
+                        &*api_that_guard,
+                        api_waits_for_sound,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavServer_read_lyrics_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_read_lyrics",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_suffix = <String>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::webdav::WebdavLyrics,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::webdav::WebdavServer::read_lyrics(
+                            &*api_that_guard,
+                            api_path,
+                            api_suffix,
+                            api_sink,
+                        );
+                    })?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavServer_read_playlist_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_read_playlist",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_root = <String>::sse_decode(&mut deserializer);
+            let api_songs = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::webdav::WebdavPlaylist,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::webdav::WebdavServer::read_playlist(
+                            &*api_that_guard,
+                            api_path,
+                            api_root,
+                            api_songs,
+                            api_sink,
+                        );
+                    })?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__webdav__WebdavServer_scan_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "WebdavServer_scan",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
+            >>::sse_decode(&mut deserializer);
+            let api_folder = <String>::sse_decode(&mut deserializer);
+            let api_account_key = <String>::sse_decode(&mut deserializer);
+            let api_index_file = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok(crate::api::webdav::WebdavServer::scan(
+                    &*api_that_guard,
+                    api_folder,
+                    api_account_key,
+                    api_index_file,
+                ))?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -15492,6 +16047,36 @@ fn wire__crate__api__core__bridge_count_impl(
                     Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__cast__cast_type_of_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "cast_type_of",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_file = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::cast::cast_type_of(api_file))?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -20644,6 +21229,40 @@ fn wire__crate__api__scan__walk_folder_impl(
         },
     )
 }
+fn wire__crate__api__webdav__webdav_forget_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "webdav_forget",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_index_file = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Result::<_, ()>::Ok(crate::api::webdav::webdav_forget(api_index_file))?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__caches__write_artwork_cover_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -20748,6 +21367,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TransferSlots>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>
@@ -20978,6 +21600,16 @@ impl SseDecode for TransferSlots {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TransferSlots>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for WebdavScan {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -21216,6 +21848,16 @@ impl SseDecode
 }
 
 impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -21263,6 +21905,46 @@ impl SseDecode for StreamSink<u32, flutter_rust_bridge::for_generated::SseCodec>
 
 impl SseDecode
     for StreamSink<crate::api::webdav::WebdavAnswer, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::webdav::WebdavBatch, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::webdav::WebdavLyrics, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::webdav::WebdavPlaylist, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::webdav::WebdavStream, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -21879,6 +22561,10 @@ impl SseDecode for crate::api::diagnostics::DiagnosticsData {
         let mut var_subsonicHost = <Option<String>>::sse_decode(deserializer);
         let mut var_subsonicSyncState = <Option<String>>::sse_decode(deserializer);
         let mut var_subsonicTrackCount = <Option<i64>>::sse_decode(deserializer);
+        let mut var_webdavState = <Option<String>>::sse_decode(deserializer);
+        let mut var_webdavHost = <Option<String>>::sse_decode(deserializer);
+        let mut var_webdavSyncState = <Option<String>>::sse_decode(deserializer);
+        let mut var_webdavTrackCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_libraryTrackCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_unavailableTrackCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_localFolderSelected = <Option<bool>>::sse_decode(deserializer);
@@ -21922,6 +22608,10 @@ impl SseDecode for crate::api::diagnostics::DiagnosticsData {
             subsonic_host: var_subsonicHost,
             subsonic_sync_state: var_subsonicSyncState,
             subsonic_track_count: var_subsonicTrackCount,
+            webdav_state: var_webdavState,
+            webdav_host: var_webdavHost,
+            webdav_sync_state: var_webdavSyncState,
+            webdav_track_count: var_webdavTrackCount,
             library_track_count: var_libraryTrackCount,
             unavailable_track_count: var_unavailableTrackCount,
             local_folder_selected: var_localFolderSelected,
@@ -23991,6 +24681,32 @@ impl SseDecode for Vec<crate::api::webdav::WebdavFolder> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<crate::api::webdav::WebdavFolder>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::webdav::WebdavPlaylistFile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::webdav::WebdavPlaylistFile>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::webdav::WebdavSong> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::webdav::WebdavSong>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -27600,6 +28316,7 @@ impl SseDecode for crate::api::library_sync::SyncProvider {
             0 => crate::api::library_sync::SyncProvider::Subsonic,
             1 => crate::api::library_sync::SyncProvider::Jellyfin,
             2 => crate::api::library_sync::SyncProvider::Plex,
+            3 => crate::api::library_sync::SyncProvider::Webdav,
             _ => unreachable!("Invalid variant for SyncProvider: {}", inner),
         };
     }
@@ -27824,14 +28541,43 @@ impl SseDecode for crate::api::webdav::WebdavAnswer {
             <Option<crate::api::webdav::WebdavCertificate>>::sse_decode(deserializer);
         let mut var_label = <String>::sse_decode(deserializer);
         let mut var_folders = <Vec<crate::api::webdav::WebdavFolder>>::sse_decode(deserializer);
-        let mut var_audioFiles = <u32>::sse_decode(deserializer);
+        let mut var_songs = <Vec<crate::api::webdav::WebdavSong>>::sse_decode(deserializer);
+        let mut var_playlists =
+            <Vec<crate::api::webdav::WebdavPlaylistFile>>::sse_decode(deserializer);
         return crate::api::webdav::WebdavAnswer {
             problem: var_problem,
             status: var_status,
             certificate: var_certificate,
             label: var_label,
             folders: var_folders,
-            audio_files: var_audioFiles,
+            songs: var_songs,
+            playlists: var_playlists,
+        };
+    }
+}
+
+impl SseDecode for crate::api::webdav::WebdavBatch {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_problem = <Option<crate::api::webdav::WebdavProblem>>::sse_decode(deserializer);
+        let mut var_status = <Option<u16>>::sse_decode(deserializer);
+        let mut var_deviceFailed = <bool>::sse_decode(deserializer);
+        let mut var_stopped = <bool>::sse_decode(deserializer);
+        let mut var_songs = <Vec<crate::api::webdav::WebdavSong>>::sse_decode(deserializer);
+        let mut var_foldersWaiting = <i64>::sse_decode(deserializer);
+        let mut var_foldersUnread = <i64>::sse_decode(deserializer);
+        let mut var_songsUntagged = <i64>::sse_decode(deserializer);
+        let mut var_finished = <bool>::sse_decode(deserializer);
+        return crate::api::webdav::WebdavBatch {
+            problem: var_problem,
+            status: var_status,
+            device_failed: var_deviceFailed,
+            stopped: var_stopped,
+            songs: var_songs,
+            folders_waiting: var_foldersWaiting,
+            folders_unread: var_foldersUnread,
+            songs_untagged: var_songsUntagged,
+            finished: var_finished,
         };
     }
 }
@@ -27866,6 +28612,50 @@ impl SseDecode for crate::api::webdav::WebdavFolder {
     }
 }
 
+impl SseDecode for crate::api::webdav::WebdavLyrics {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_problem = <Option<crate::api::webdav::WebdavProblem>>::sse_decode(deserializer);
+        let mut var_status = <Option<u16>>::sse_decode(deserializer);
+        let mut var_text = <Option<String>>::sse_decode(deserializer);
+        return crate::api::webdav::WebdavLyrics {
+            problem: var_problem,
+            status: var_status,
+            text: var_text,
+        };
+    }
+}
+
+impl SseDecode for crate::api::webdav::WebdavPlaylist {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_problem = <Option<crate::api::webdav::WebdavProblem>>::sse_decode(deserializer);
+        let mut var_status = <Option<u16>>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_songs = <Vec<String>>::sse_decode(deserializer);
+        let mut var_missing = <u32>::sse_decode(deserializer);
+        return crate::api::webdav::WebdavPlaylist {
+            problem: var_problem,
+            status: var_status,
+            name: var_name,
+            songs: var_songs,
+            missing: var_missing,
+        };
+    }
+}
+
+impl SseDecode for crate::api::webdav::WebdavPlaylistFile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        return crate::api::webdav::WebdavPlaylistFile {
+            path: var_path,
+            name: var_name,
+        };
+    }
+}
+
 impl SseDecode for crate::api::webdav::WebdavProblem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -27888,6 +28678,50 @@ impl SseDecode for crate::api::webdav::WebdavProblem {
             14 => crate::api::webdav::WebdavProblem::BadAnswer,
             15 => crate::api::webdav::WebdavProblem::Internal,
             _ => unreachable!("Invalid variant for WebdavProblem: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::webdav::WebdavSong {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_uri = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_artist = <Option<String>>::sse_decode(deserializer);
+        let mut var_album = <Option<String>>::sse_decode(deserializer);
+        let mut var_albumArtist = <Option<String>>::sse_decode(deserializer);
+        let mut var_trackNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_discNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_durationMicros = <i64>::sse_decode(deserializer);
+        let mut var_modified = <Option<i64>>::sse_decode(deserializer);
+        let mut var_cover = <Option<String>>::sse_decode(deserializer);
+        return crate::api::webdav::WebdavSong {
+            id: var_id,
+            uri: var_uri,
+            title: var_title,
+            artist: var_artist,
+            album: var_album,
+            album_artist: var_albumArtist,
+            track_number: var_trackNumber,
+            disc_number: var_discNumber,
+            duration_micros: var_durationMicros,
+            modified: var_modified,
+            cover: var_cover,
+        };
+    }
+}
+
+impl SseDecode for crate::api::webdav::WebdavStream {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_problem = <Option<crate::api::webdav::WebdavProblem>>::sse_decode(deserializer);
+        let mut var_status = <Option<u16>>::sse_decode(deserializer);
+        let mut var_url = <Option<String>>::sse_decode(deserializer);
+        return crate::api::webdav::WebdavStream {
+            problem: var_problem,
+            status: var_status,
+            url: var_url,
         };
     }
 }
@@ -27981,83 +28815,100 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        299 => wire__crate__api__webdav__WebdavServer_check_folder_impl(
+        299 => wire__crate__api__webdav__WebdavScan_next_impl(port, ptr, rust_vec_len, data_len),
+        302 => wire__crate__api__webdav__WebdavServer_check_folder_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        301 => wire__crate__api__webdav__WebdavServer_open_folder_impl(
+        306 => wire__crate__api__webdav__WebdavServer_open_folder_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        309 => wire__crate__api__core__bridge_abi_version_impl(port, ptr, rust_vec_len, data_len),
-        310 => wire__crate__api__core__bridge_count_impl(port, ptr, rust_vec_len, data_len),
-        311 => wire__crate__api__lrclib__clear_lrclib_cache_impl(port, ptr, rust_vec_len, data_len),
-        312 => wire__crate__api__offline_files__create_offline_draft_impl(
+        307 => {
+            wire__crate__api__webdav__WebdavServer_open_song_impl(port, ptr, rust_vec_len, data_len)
+        }
+        309 => wire__crate__api__webdav__WebdavServer_read_lyrics_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        313 => wire__crate__api__scan__cut_by_sheets_impl(port, ptr, rust_vec_len, data_len),
-        314 => wire__crate__api__offline_files__delete_offline_file_impl(
+        310 => wire__crate__api__webdav__WebdavServer_read_playlist_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        317 => {
+        319 => wire__crate__api__core__bridge_abi_version_impl(port, ptr, rust_vec_len, data_len),
+        320 => wire__crate__api__core__bridge_count_impl(port, ptr, rust_vec_len, data_len),
+        322 => wire__crate__api__lrclib__clear_lrclib_cache_impl(port, ptr, rust_vec_len, data_len),
+        323 => wire__crate__api__offline_files__create_offline_draft_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        324 => wire__crate__api__scan__cut_by_sheets_impl(port, ptr, rust_vec_len, data_len),
+        325 => wire__crate__api__offline_files__delete_offline_file_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        328 => {
             wire__crate__api__lrclib__dismiss_lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len)
         }
-        326 => wire__crate__api__http__http_fetch_impl(port, ptr, rust_vec_len, data_len),
-        327 => wire__crate__api__scan__is_file_gone_impl(port, ptr, rust_vec_len, data_len),
-        337 => {
+        337 => wire__crate__api__http__http_fetch_impl(port, ptr, rust_vec_len, data_len),
+        338 => wire__crate__api__scan__is_file_gone_impl(port, ptr, rust_vec_len, data_len),
+        348 => {
             wire__crate__api__caches__list_artwork_covers_impl(port, ptr, rust_vec_len, data_len)
         }
-        354 => wire__crate__api__lrclib__lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len),
-        373 => wire__crate__api__offline_files__offline_file_path_impl(
+        365 => wire__crate__api__lrclib__lrclib_lyrics_impl(port, ptr, rust_vec_len, data_len),
+        384 => wire__crate__api__offline_files__offline_file_path_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        374 => wire__crate__api__offline_files__offline_file_size_impl(
+        385 => wire__crate__api__offline_files__offline_file_size_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        375 => wire__crate__api__offline_files__offline_free_bytes_impl(
+        386 => wire__crate__api__offline_files__offline_free_bytes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        411 => wire__crate__api__plex__read_plex_container_in_background_impl(
+        422 => wire__crate__api__plex__read_plex_container_in_background_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        422 => wire__crate__api__offline_files__remove_abandoned_offline_files_impl(
+        433 => wire__crate__api__offline_files__remove_abandoned_offline_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        423 => wire__crate__api__offline_files__remove_offline_leftovers_impl(
+        434 => wire__crate__api__offline_files__remove_offline_leftovers_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        449 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
-        450 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
-        458 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
-        459 => {
+        460 => wire__crate__api__scan__stamp_file_impl(port, ptr, rust_vec_len, data_len),
+        461 => wire__crate__api__scan__stamp_files_impl(port, ptr, rust_vec_len, data_len),
+        469 => wire__crate__api__scan__walk_folder_impl(port, ptr, rust_vec_len, data_len),
+        470 => wire__crate__api__webdav__webdav_forget_impl(port, ptr, rust_vec_len, data_len),
+        471 => {
             wire__crate__api__caches__write_artwork_cover_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -28966,274 +29817,281 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
-        300 => wire__crate__api__webdav__WebdavServer_new_impl(ptr, rust_vec_len, data_len),
-        302 => wire__crate__api__library__album_page_tracks_impl(ptr, rust_vec_len, data_len),
-        303 => wire__crate__api__library__artist_page_tracks_impl(ptr, rust_vec_len, data_len),
-        304 => wire__crate__api__caches__artwork_looks_like_image_impl(ptr, rust_vec_len, data_len),
-        305 => wire__crate__api__audiobookshelf__audiobookshelf_has_more_impl(
+        300 => wire__crate__api__webdav__WebdavScan_playback_impl(ptr, rust_vec_len, data_len),
+        301 => wire__crate__api__webdav__WebdavScan_stop_impl(ptr, rust_vec_len, data_len),
+        303 => wire__crate__api__webdav__WebdavServer_close_impl(ptr, rust_vec_len, data_len),
+        304 => wire__crate__api__webdav__WebdavServer_cover_url_impl(ptr, rust_vec_len, data_len),
+        305 => wire__crate__api__webdav__WebdavServer_new_impl(ptr, rust_vec_len, data_len),
+        308 => wire__crate__api__webdav__WebdavServer_playback_impl(ptr, rust_vec_len, data_len),
+        311 => wire__crate__api__webdav__WebdavServer_scan_impl(ptr, rust_vec_len, data_len),
+        312 => wire__crate__api__library__album_page_tracks_impl(ptr, rust_vec_len, data_len),
+        313 => wire__crate__api__library__artist_page_tracks_impl(ptr, rust_vec_len, data_len),
+        314 => wire__crate__api__caches__artwork_looks_like_image_impl(ptr, rust_vec_len, data_len),
+        315 => wire__crate__api__audiobookshelf__audiobookshelf_has_more_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        306 => wire__crate__api__audiobookshelf__audiobookshelf_library_items_impl(
+        316 => wire__crate__api__audiobookshelf__audiobookshelf_library_items_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        307 => {
+        317 => {
             wire__crate__api__audiobookshelf__audiobookshelf_paths_impl(ptr, rust_vec_len, data_len)
         }
-        308 => wire__crate__api__audiobookshelf__audiobookshelf_status_impl(
+        318 => wire__crate__api__audiobookshelf__audiobookshelf_status_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        315 => wire__crate__api__diagnostics__describe_diagnostics_server_impl(
+        321 => wire__crate__api__cast__cast_type_of_impl(ptr, rust_vec_len, data_len),
+        326 => wire__crate__api__diagnostics__describe_diagnostics_server_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        316 => wire__crate__api__diagnostics__diagnostics_report_impl(ptr, rust_vec_len, data_len),
-        318 => wire__crate__api__download_ledger__download_gate_impl(ptr, rust_vec_len, data_len),
-        319 => wire__crate__api__download_resume__download_rest_impl(ptr, rust_vec_len, data_len),
-        320 => {
+        327 => wire__crate__api__diagnostics__diagnostics_report_impl(ptr, rust_vec_len, data_len),
+        329 => wire__crate__api__download_ledger__download_gate_impl(ptr, rust_vec_len, data_len),
+        330 => wire__crate__api__download_resume__download_rest_impl(ptr, rust_vec_len, data_len),
+        331 => {
             wire__crate__api__download_resume__download_version_impl(ptr, rust_vec_len, data_len)
         }
-        321 => wire__crate__api__scan__folder_kind_impl(ptr, rust_vec_len, data_len),
-        322 => wire__crate__api__diagnostics__format_cache_bytes_impl(ptr, rust_vec_len, data_len),
-        323 => {
+        332 => wire__crate__api__scan__folder_kind_impl(ptr, rust_vec_len, data_len),
+        333 => wire__crate__api__diagnostics__format_cache_bytes_impl(ptr, rust_vec_len, data_len),
+        334 => {
             wire__crate__api__play_reports__history_memory_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        324 => wire__crate__api__playback_policy__history_record_keeps_impl(
+        335 => wire__crate__api__playback_policy__history_record_keeps_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        325 => wire__crate__api__play_reports__history_step_impl(ptr, rust_vec_len, data_len),
-        328 => wire__crate__api__media__is_media_document_impl(ptr, rust_vec_len, data_len),
-        329 => wire__crate__api__jellyfin__jellyfin_auth_header_impl(ptr, rust_vec_len, data_len),
-        330 => {
+        336 => wire__crate__api__play_reports__history_step_impl(ptr, rust_vec_len, data_len),
+        339 => wire__crate__api__media__is_media_document_impl(ptr, rust_vec_len, data_len),
+        340 => wire__crate__api__jellyfin__jellyfin_auth_header_impl(ptr, rust_vec_len, data_len),
+        341 => {
             wire__crate__api__jellyfin__jellyfin_server_support_impl(ptr, rust_vec_len, data_len)
         }
-        331 => wire__crate__api__jellyfin__jellyfin_url_impl(ptr, rust_vec_len, data_len),
-        332 => wire__crate__api__jellyfin__judge_jellyfin_status_impl(ptr, rust_vec_len, data_len),
-        333 => wire__crate__api__jellyfin__judge_jellyfin_stream_impl(ptr, rust_vec_len, data_len),
-        334 => wire__crate__api__subsonic__judge_subsonic_stream_impl(ptr, rust_vec_len, data_len),
-        335 => wire__crate__api__library__library_filter_impl(ptr, rust_vec_len, data_len),
-        336 => wire__crate__api__library__library_track_ids_impl(ptr, rust_vec_len, data_len),
-        338 => wire__crate__api__local_network__local_network_any_local_impl(
+        342 => wire__crate__api__jellyfin__jellyfin_url_impl(ptr, rust_vec_len, data_len),
+        343 => wire__crate__api__jellyfin__judge_jellyfin_status_impl(ptr, rust_vec_len, data_len),
+        344 => wire__crate__api__jellyfin__judge_jellyfin_stream_impl(ptr, rust_vec_len, data_len),
+        345 => wire__crate__api__subsonic__judge_subsonic_stream_impl(ptr, rust_vec_len, data_len),
+        346 => wire__crate__api__library__library_filter_impl(ptr, rust_vec_len, data_len),
+        347 => wire__crate__api__library__library_track_ids_impl(ptr, rust_vec_len, data_len),
+        349 => wire__crate__api__local_network__local_network_any_local_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        339 => wire__crate__api__local_network__local_network_classify_impl(
+        350 => wire__crate__api__local_network__local_network_classify_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        340 => wire__crate__api__local_network__local_network_is_vpn_interface_impl(
+        351 => wire__crate__api__local_network__local_network_is_vpn_interface_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        341 => {
+        352 => {
             wire__crate__api__scan__local_root_asks_holds_nothing_impl(ptr, rust_vec_len, data_len)
         }
-        342 => wire__crate__api__scan__local_root_canonicalize_impl(ptr, rust_vec_len, data_len),
-        343 => wire__crate__api__scan__local_root_classify_errno_impl(ptr, rust_vec_len, data_len),
-        344 => wire__crate__api__scan__local_root_is_covered_by_impl(ptr, rust_vec_len, data_len),
-        345 => wire__crate__api__scan__local_root_owner_of_impl(ptr, rust_vec_len, data_len),
-        346 => wire__crate__api__scan__local_root_probe_step_impl(ptr, rust_vec_len, data_len),
-        347 => wire__crate__api__scan__local_root_settled_impl(ptr, rust_vec_len, data_len),
-        348 => wire__crate__api__scan__local_roots_normalize_impl(ptr, rust_vec_len, data_len),
-        349 => wire__crate__api__scan__local_roots_should_poll_impl(ptr, rust_vec_len, data_len),
-        350 => wire__crate__api__scan__local_roots_sync_plan_impl(ptr, rust_vec_len, data_len),
-        351 => wire__crate__api__scan__local_scan_moved_away_impl(ptr, rust_vec_len, data_len),
-        352 => wire__crate__api__scan__local_tracks_removed_with_impl(ptr, rust_vec_len, data_len),
-        353 => wire__crate__api__lrclib__lrclib_base_url_impl(ptr, rust_vec_len, data_len),
-        355 => {
+        353 => wire__crate__api__scan__local_root_canonicalize_impl(ptr, rust_vec_len, data_len),
+        354 => wire__crate__api__scan__local_root_classify_errno_impl(ptr, rust_vec_len, data_len),
+        355 => wire__crate__api__scan__local_root_is_covered_by_impl(ptr, rust_vec_len, data_len),
+        356 => wire__crate__api__scan__local_root_owner_of_impl(ptr, rust_vec_len, data_len),
+        357 => wire__crate__api__scan__local_root_probe_step_impl(ptr, rust_vec_len, data_len),
+        358 => wire__crate__api__scan__local_root_settled_impl(ptr, rust_vec_len, data_len),
+        359 => wire__crate__api__scan__local_roots_normalize_impl(ptr, rust_vec_len, data_len),
+        360 => wire__crate__api__scan__local_roots_should_poll_impl(ptr, rust_vec_len, data_len),
+        361 => wire__crate__api__scan__local_roots_sync_plan_impl(ptr, rust_vec_len, data_len),
+        362 => wire__crate__api__scan__local_scan_moved_away_impl(ptr, rust_vec_len, data_len),
+        363 => wire__crate__api__scan__local_tracks_removed_with_impl(ptr, rust_vec_len, data_len),
+        364 => wire__crate__api__lrclib__lrclib_base_url_impl(ptr, rust_vec_len, data_len),
+        366 => {
             wire__crate__api__media_browser__media_browse_page_row_impl(ptr, rust_vec_len, data_len)
         }
-        356 => wire__crate__api__media_browser__media_browse_plan_impl(ptr, rust_vec_len, data_len),
-        357 => {
+        367 => wire__crate__api__media_browser__media_browse_plan_impl(ptr, rust_vec_len, data_len),
+        368 => {
             wire__crate__api__media_browser__media_browse_window_impl(ptr, rust_vec_len, data_len)
         }
-        358 => wire__crate__api__media_browser__media_build_id_impl(ptr, rust_vec_len, data_len),
-        359 => wire__crate__api__media_browser__media_classify_id_impl(ptr, rust_vec_len, data_len),
-        360 => {
+        369 => wire__crate__api__media_browser__media_build_id_impl(ptr, rust_vec_len, data_len),
+        370 => wire__crate__api__media_browser__media_classify_id_impl(ptr, rust_vec_len, data_len),
+        371 => {
             wire__crate__api__media_browser__media_id_browse_page_impl(ptr, rust_vec_len, data_len)
         }
-        361 => wire__crate__api__media_browser__media_id_leaf_impl(ptr, rust_vec_len, data_len),
-        362 => {
+        372 => wire__crate__api__media_browser__media_id_leaf_impl(ptr, rust_vec_len, data_len),
+        373 => {
             wire__crate__api__media_browser__media_id_listed_track_impl(ptr, rust_vec_len, data_len)
         }
-        363 => {
+        374 => {
             wire__crate__api__media_browser__media_id_queue_row_impl(ptr, rust_vec_len, data_len)
         }
-        364 => wire__crate__api__media_browser__media_publish_id_impl(ptr, rust_vec_len, data_len),
-        365 => wire__crate__api__media_browser__media_resolve_track_position_impl(
+        375 => wire__crate__api__media_browser__media_publish_id_impl(ptr, rust_vec_len, data_len),
+        376 => wire__crate__api__media_browser__media_resolve_track_position_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        366 => wire__crate__api__scan__merge_local_scan_impl(ptr, rust_vec_len, data_len),
-        367 => wire__crate__api__mpris__mpris_bus_names_impl(ptr, rust_vec_len, data_len),
-        368 => wire__crate__api__mpris__mpris_call_impl(ptr, rust_vec_len, data_len),
-        369 => wire__crate__api__mpris__mpris_set_property_impl(ptr, rust_vec_len, data_len),
-        370 => wire__crate__api__library__names_fold_alike_impl(ptr, rust_vec_len, data_len),
-        371 => {
+        377 => wire__crate__api__scan__merge_local_scan_impl(ptr, rust_vec_len, data_len),
+        378 => wire__crate__api__mpris__mpris_bus_names_impl(ptr, rust_vec_len, data_len),
+        379 => wire__crate__api__mpris__mpris_call_impl(ptr, rust_vec_len, data_len),
+        380 => wire__crate__api__mpris__mpris_set_property_impl(ptr, rust_vec_len, data_len),
+        381 => wire__crate__api__library__names_fold_alike_impl(ptr, rust_vec_len, data_len),
+        382 => {
             wire__crate__api__download_resume__next_download_try_impl(ptr, rust_vec_len, data_len)
         }
-        372 => wire__crate__api__download_ledger__offline_copy_belongs_impl(
+        383 => wire__crate__api__download_ledger__offline_copy_belongs_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        376 => {
+        387 => {
             wire__crate__api__offline_files__open_offline_drafts_impl(ptr, rust_vec_len, data_len)
         }
-        377 => wire__crate__api__jellyfin__parse_jellyfin_version_impl(ptr, rust_vec_len, data_len),
-        378 => wire__crate__api__lyrics__parse_lrc_lyrics_impl(ptr, rust_vec_len, data_len),
-        379 => wire__crate__api__lyrics__parse_plain_lyrics_impl(ptr, rust_vec_len, data_len),
-        380 => wire__crate__api__caches__plan_artwork_trim_impl(ptr, rust_vec_len, data_len),
-        381 => wire__crate__api__playlists__playlist_accepts_impl(ptr, rust_vec_len, data_len),
-        382 => wire__crate__api__playlists__playlist_add_plan_impl(ptr, rust_vec_len, data_len),
-        383 => {
+        388 => wire__crate__api__jellyfin__parse_jellyfin_version_impl(ptr, rust_vec_len, data_len),
+        389 => wire__crate__api__lyrics__parse_lrc_lyrics_impl(ptr, rust_vec_len, data_len),
+        390 => wire__crate__api__lyrics__parse_plain_lyrics_impl(ptr, rust_vec_len, data_len),
+        391 => wire__crate__api__caches__plan_artwork_trim_impl(ptr, rust_vec_len, data_len),
+        392 => wire__crate__api__playlists__playlist_accepts_impl(ptr, rust_vec_len, data_len),
+        393 => wire__crate__api__playlists__playlist_add_plan_impl(ptr, rust_vec_len, data_len),
+        394 => {
             wire__crate__api__playlists__playlist_index_of_shown_impl(ptr, rust_vec_len, data_len)
         }
-        384 => wire__crate__api__playlists__playlist_with_move_impl(ptr, rust_vec_len, data_len),
-        385 => wire__crate__api__plex__plex_conversion_impl(ptr, rust_vec_len, data_len),
-        386 => wire__crate__api__plex__plex_cover_art_impl(ptr, rust_vec_len, data_len),
-        387 => wire__crate__api__plex__plex_download_query_impl(ptr, rust_vec_len, data_len),
-        388 => wire__crate__api__plex__plex_metadata_path_impl(ptr, rust_vec_len, data_len),
-        389 => wire__crate__api__plex__plex_provides_server_impl(ptr, rust_vec_len, data_len),
-        390 => wire__crate__api__plex__plex_redact_token_impl(ptr, rust_vec_len, data_len),
-        391 => wire__crate__api__plex__plex_section_items_impl(ptr, rust_vec_len, data_len),
-        392 => wire__crate__api__plex__plex_server_order_impl(ptr, rust_vec_len, data_len),
-        393 => wire__crate__api__plex__plex_status_impl(ptr, rust_vec_len, data_len),
-        394 => wire__crate__api__plex__plex_timeline_query_impl(ptr, rust_vec_len, data_len),
-        395 => wire__crate__api__plex__plex_tv_auth_app_impl(ptr, rust_vec_len, data_len),
-        396 => wire__crate__api__plex__plex_tv_switch_user_impl(ptr, rust_vec_len, data_len),
-        397 => wire__crate__api__plex__plex_with_token_impl(ptr, rust_vec_len, data_len),
-        398 => wire__crate__api__reachability__reachability_fails_fast_impl(
+        395 => wire__crate__api__playlists__playlist_with_move_impl(ptr, rust_vec_len, data_len),
+        396 => wire__crate__api__plex__plex_conversion_impl(ptr, rust_vec_len, data_len),
+        397 => wire__crate__api__plex__plex_cover_art_impl(ptr, rust_vec_len, data_len),
+        398 => wire__crate__api__plex__plex_download_query_impl(ptr, rust_vec_len, data_len),
+        399 => wire__crate__api__plex__plex_metadata_path_impl(ptr, rust_vec_len, data_len),
+        400 => wire__crate__api__plex__plex_provides_server_impl(ptr, rust_vec_len, data_len),
+        401 => wire__crate__api__plex__plex_redact_token_impl(ptr, rust_vec_len, data_len),
+        402 => wire__crate__api__plex__plex_section_items_impl(ptr, rust_vec_len, data_len),
+        403 => wire__crate__api__plex__plex_server_order_impl(ptr, rust_vec_len, data_len),
+        404 => wire__crate__api__plex__plex_status_impl(ptr, rust_vec_len, data_len),
+        405 => wire__crate__api__plex__plex_timeline_query_impl(ptr, rust_vec_len, data_len),
+        406 => wire__crate__api__plex__plex_tv_auth_app_impl(ptr, rust_vec_len, data_len),
+        407 => wire__crate__api__plex__plex_tv_switch_user_impl(ptr, rust_vec_len, data_len),
+        408 => wire__crate__api__plex__plex_with_token_impl(ptr, rust_vec_len, data_len),
+        409 => wire__crate__api__reachability__reachability_fails_fast_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        399 => wire__crate__api__reachability__reachability_retries_quickly_impl(
+        410 => wire__crate__api__reachability__reachability_retries_quickly_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        400 => {
+        411 => {
             wire__crate__api__audiobookshelf__read_audiobookshelf_impl(ptr, rust_vec_len, data_len)
         }
-        401 => wire__crate__api__downloads__read_download_records_impl(ptr, rust_vec_len, data_len),
-        402 => wire__crate__api__store_documents__read_favorites_document_impl(
+        412 => wire__crate__api__downloads__read_download_records_impl(ptr, rust_vec_len, data_len),
+        413 => wire__crate__api__store_documents__read_favorites_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        403 => wire__crate__api__jellyfin__read_jellyfin_impl(ptr, rust_vec_len, data_len),
-        404 => wire__crate__api__jellyfin__read_jellyfin_message_impl(ptr, rust_vec_len, data_len),
-        405 => wire__crate__api__store_documents__read_library_added_document_impl(
+        414 => wire__crate__api__jellyfin__read_jellyfin_impl(ptr, rust_vec_len, data_len),
+        415 => wire__crate__api__jellyfin__read_jellyfin_message_impl(ptr, rust_vec_len, data_len),
+        416 => wire__crate__api__store_documents__read_library_added_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        406 => wire__crate__api__store_documents__read_pending_moves_document_impl(
+        417 => wire__crate__api__store_documents__read_pending_moves_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        407 => wire__crate__api__store_documents__read_play_history_document_impl(
+        418 => wire__crate__api__store_documents__read_play_history_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        408 => wire__crate__api__store_documents__read_playlists_document_impl(
+        419 => wire__crate__api__store_documents__read_playlists_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        409 => wire__crate__api__plex__read_plex_impl(ptr, rust_vec_len, data_len),
-        410 => wire__crate__api__plex__read_plex_container_impl(ptr, rust_vec_len, data_len),
-        412 => wire__crate__api__plex__read_plex_lyrics_impl(ptr, rust_vec_len, data_len),
-        413 => wire__crate__api__caches__read_remote_cache_index_impl(ptr, rust_vec_len, data_len),
-        414 => wire__crate__api__session__read_session_impl(ptr, rust_vec_len, data_len),
-        415 => wire__crate__api__session__read_session_track_impl(ptr, rust_vec_len, data_len),
-        416 => {
+        420 => wire__crate__api__plex__read_plex_impl(ptr, rust_vec_len, data_len),
+        421 => wire__crate__api__plex__read_plex_container_impl(ptr, rust_vec_len, data_len),
+        423 => wire__crate__api__plex__read_plex_lyrics_impl(ptr, rust_vec_len, data_len),
+        424 => wire__crate__api__caches__read_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        425 => wire__crate__api__session__read_session_impl(ptr, rust_vec_len, data_len),
+        426 => wire__crate__api__session__read_session_track_impl(ptr, rust_vec_len, data_len),
+        427 => {
             wire__crate__api__sponsor__read_sponsor_device_code_impl(ptr, rust_vec_len, data_len)
         }
-        417 => wire__crate__api__sponsor__read_sponsor_poll_impl(ptr, rust_vec_len, data_len),
-        418 => {
+        428 => wire__crate__api__sponsor__read_sponsor_poll_impl(ptr, rust_vec_len, data_len),
+        429 => {
             wire__crate__api__sponsor__read_sponsor_verification_impl(ptr, rust_vec_len, data_len)
         }
-        419 => wire__crate__api__subsonic__read_subsonic_impl(ptr, rust_vec_len, data_len),
-        420 => {
+        430 => wire__crate__api__subsonic__read_subsonic_impl(ptr, rust_vec_len, data_len),
+        431 => {
             wire__crate__api__diagnostics__redact_diagnostics_path_impl(ptr, rust_vec_len, data_len)
         }
-        421 => wire__crate__api__caches__remote_cache_key_source_impl(ptr, rust_vec_len, data_len),
-        424 => {
+        432 => wire__crate__api__caches__remote_cache_key_source_impl(ptr, rust_vec_len, data_len),
+        435 => {
             wire__crate__api__playback_policy__replay_gain_volume_impl(ptr, rust_vec_len, data_len)
         }
-        425 => wire__crate__api__play_reports__report_dispose_impl(ptr, rust_vec_len, data_len),
-        426 => {
+        436 => wire__crate__api__play_reports__report_dispose_impl(ptr, rust_vec_len, data_len),
+        437 => {
             wire__crate__api__play_reports__report_memory_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        427 => wire__crate__api__play_reports__report_step_impl(ptr, rust_vec_len, data_len),
-        428 => wire__crate__api__play_reports__scrobble_may_send_impl(ptr, rust_vec_len, data_len),
-        429 => wire__crate__api__play_reports__scrobble_note_impl(ptr, rust_vec_len, data_len),
-        430 => {
+        438 => wire__crate__api__play_reports__report_step_impl(ptr, rust_vec_len, data_len),
+        439 => wire__crate__api__play_reports__scrobble_may_send_impl(ptr, rust_vec_len, data_len),
+        440 => wire__crate__api__play_reports__scrobble_note_impl(ptr, rust_vec_len, data_len),
+        441 => {
             wire__crate__api__play_reports__scrobble_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        431 => {
+        442 => {
             wire__crate__api__play_reports__scrobble_played_enough_impl(ptr, rust_vec_len, data_len)
         }
-        432 => wire__crate__api__play_reports__scrobble_settle_impl(ptr, rust_vec_len, data_len),
-        433 => {
+        443 => wire__crate__api__play_reports__scrobble_settle_impl(ptr, rust_vec_len, data_len),
+        444 => {
             wire__crate__api__play_reports__scrobble_track_changed_impl(ptr, rust_vec_len, data_len)
         }
-        434 => wire__crate__api__session__session_artwork_is_persistable_impl(
+        445 => wire__crate__api__session__session_artwork_is_persistable_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        435 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
-        436 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
-        437 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
-        438 => wire__crate__api__smart_mixes__smart_mixes_impl(ptr, rust_vec_len, data_len),
-        439 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
-        440 => wire__crate__api__song_origins__song_history_key_to_record_impl(
+        446 => wire__crate__api__session__session_candidates_impl(ptr, rust_vec_len, data_len),
+        447 => wire__crate__api__session__session_safe_owners_impl(ptr, rust_vec_len, data_len),
+        448 => wire__crate__api__session__session_uri_is_logical_impl(ptr, rust_vec_len, data_len),
+        449 => wire__crate__api__smart_mixes__smart_mixes_impl(ptr, rust_vec_len, data_len),
+        450 => wire__crate__api__song_origins__song_history_here_impl(ptr, rust_vec_len, data_len),
+        451 => wire__crate__api__song_origins__song_history_key_to_record_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        441 => {
+        452 => {
             wire__crate__api__song_origins__song_origins_settle_impl(ptr, rust_vec_len, data_len)
         }
-        442 => {
+        453 => {
             wire__crate__api__song_origins__song_origins_to_record_impl(ptr, rust_vec_len, data_len)
         }
-        443 => {
+        454 => {
             wire__crate__api__song_origins__song_origins_unsettled_impl(ptr, rust_vec_len, data_len)
         }
-        444 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
-        445 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
-        446 => {
+        455 => wire__crate__api__song_origins__song_refs_bound_impl(ptr, rust_vec_len, data_len),
+        456 => wire__crate__api__song_origins__song_refs_here_impl(ptr, rust_vec_len, data_len),
+        457 => {
             wire__crate__api__song_origins__song_refs_here_from_impl(ptr, rust_vec_len, data_len)
         }
-        447 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
-        448 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
-        451 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
-        452 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
-        453 => wire__crate__api__library_sync__sync_was_cut_off_impl(ptr, rust_vec_len, data_len),
-        454 => {
+        458 => wire__crate__api__library__sort_albums_impl(ptr, rust_vec_len, data_len),
+        459 => wire__crate__api__sponsor__sponsor_requests_impl(ptr, rust_vec_len, data_len),
+        462 => wire__crate__api__subsonic__subsonic_token_impl(ptr, rust_vec_len, data_len),
+        463 => wire__crate__api__subsonic__subsonic_url_impl(ptr, rust_vec_len, data_len),
+        464 => wire__crate__api__library_sync__sync_was_cut_off_impl(ptr, rust_vec_len, data_len),
+        465 => {
             wire__crate__api__play_reports__timeline_play_fresh_impl(ptr, rust_vec_len, data_len)
         }
-        455 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
-        456 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
-        457 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
+        466 => wire__crate__api__play_reports__timeline_report_impl(ptr, rust_vec_len, data_len),
+        467 => wire__crate__api__play_reports__timeline_stop_at_impl(ptr, rust_vec_len, data_len),
+        468 => wire__crate__api__caches__trim_remote_cache_index_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -29577,6 +30435,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<TransferSlots>> for TransferSlots {
     fn into_into_dart(self) -> FrbWrapper<TransferSlots> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<WebdavScan> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<WebdavScan> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<WebdavScan>> for WebdavScan {
+    fn into_into_dart(self) -> FrbWrapper<WebdavScan> {
         self.into()
     }
 }
@@ -30360,6 +31233,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::diagnostics::DiagnosticsData 
             self.subsonic_host.into_into_dart().into_dart(),
             self.subsonic_sync_state.into_into_dart().into_dart(),
             self.subsonic_track_count.into_into_dart().into_dart(),
+            self.webdav_state.into_into_dart().into_dart(),
+            self.webdav_host.into_into_dart().into_dart(),
+            self.webdav_sync_state.into_into_dart().into_dart(),
+            self.webdav_track_count.into_into_dart().into_dart(),
             self.library_track_count.into_into_dart().into_dart(),
             self.unavailable_track_count.into_into_dart().into_dart(),
             self.local_folder_selected.into_into_dart().into_dart(),
@@ -35506,6 +36383,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::library_sync::SyncProvider {
             Self::Subsonic => 0.into_dart(),
             Self::Jellyfin => 1.into_dart(),
             Self::Plex => 2.into_dart(),
+            Self::Webdav => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -35766,7 +36644,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavAnswer {
             self.certificate.into_into_dart().into_dart(),
             self.label.into_into_dart().into_dart(),
             self.folders.into_into_dart().into_dart(),
-            self.audio_files.into_into_dart().into_dart(),
+            self.songs.into_into_dart().into_dart(),
+            self.playlists.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -35779,6 +36658,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavAnswer>
     for crate::api::webdav::WebdavAnswer
 {
     fn into_into_dart(self) -> crate::api::webdav::WebdavAnswer {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavBatch {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.problem.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.device_failed.into_into_dart().into_dart(),
+            self.stopped.into_into_dart().into_dart(),
+            self.songs.into_into_dart().into_dart(),
+            self.folders_waiting.into_into_dart().into_dart(),
+            self.folders_unread.into_into_dart().into_dart(),
+            self.songs_untagged.into_into_dart().into_dart(),
+            self.finished.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::webdav::WebdavBatch
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavBatch>
+    for crate::api::webdav::WebdavBatch
+{
+    fn into_into_dart(self) -> crate::api::webdav::WebdavBatch {
         self
     }
 }
@@ -35828,6 +36735,73 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavFolder>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavLyrics {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.problem.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::webdav::WebdavLyrics
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavLyrics>
+    for crate::api::webdav::WebdavLyrics
+{
+    fn into_into_dart(self) -> crate::api::webdav::WebdavLyrics {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavPlaylist {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.problem.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.songs.into_into_dart().into_dart(),
+            self.missing.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::webdav::WebdavPlaylist
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavPlaylist>
+    for crate::api::webdav::WebdavPlaylist
+{
+    fn into_into_dart(self) -> crate::api::webdav::WebdavPlaylist {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavPlaylistFile {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::webdav::WebdavPlaylistFile
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavPlaylistFile>
+    for crate::api::webdav::WebdavPlaylistFile
+{
+    fn into_into_dart(self) -> crate::api::webdav::WebdavPlaylistFile {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavProblem {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -35859,6 +36833,58 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavProblem>
     for crate::api::webdav::WebdavProblem
 {
     fn into_into_dart(self) -> crate::api::webdav::WebdavProblem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavSong {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.uri.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.artist.into_into_dart().into_dart(),
+            self.album.into_into_dart().into_dart(),
+            self.album_artist.into_into_dart().into_dart(),
+            self.track_number.into_into_dart().into_dart(),
+            self.disc_number.into_into_dart().into_dart(),
+            self.duration_micros.into_into_dart().into_dart(),
+            self.modified.into_into_dart().into_dart(),
+            self.cover.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::webdav::WebdavSong
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavSong>
+    for crate::api::webdav::WebdavSong
+{
+    fn into_into_dart(self) -> crate::api::webdav::WebdavSong {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavStream {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.problem.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::webdav::WebdavStream
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::webdav::WebdavStream>
+    for crate::api::webdav::WebdavStream
+{
+    fn into_into_dart(self) -> crate::api::webdav::WebdavStream {
         self
     }
 }
@@ -36026,6 +37052,13 @@ impl SseEncode for TransferSlots {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TransferSlots>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
+impl SseEncode for WebdavScan {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
     }
 }
 
@@ -36281,6 +37314,17 @@ impl SseEncode
 }
 
 impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -36325,6 +37369,42 @@ impl SseEncode for StreamSink<u32, flutter_rust_bridge::for_generated::SseCodec>
 
 impl SseEncode
     for StreamSink<crate::api::webdav::WebdavAnswer, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::webdav::WebdavBatch, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::webdav::WebdavLyrics, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::webdav::WebdavPlaylist, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::webdav::WebdavStream, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -36802,6 +37882,10 @@ impl SseEncode for crate::api::diagnostics::DiagnosticsData {
         <Option<String>>::sse_encode(self.subsonic_host, serializer);
         <Option<String>>::sse_encode(self.subsonic_sync_state, serializer);
         <Option<i64>>::sse_encode(self.subsonic_track_count, serializer);
+        <Option<String>>::sse_encode(self.webdav_state, serializer);
+        <Option<String>>::sse_encode(self.webdav_host, serializer);
+        <Option<String>>::sse_encode(self.webdav_sync_state, serializer);
+        <Option<i64>>::sse_encode(self.webdav_track_count, serializer);
         <Option<i64>>::sse_encode(self.library_track_count, serializer);
         <Option<i64>>::sse_encode(self.unavailable_track_count, serializer);
         <Option<bool>>::sse_encode(self.local_folder_selected, serializer);
@@ -38439,6 +39523,26 @@ impl SseEncode for Vec<crate::api::webdav::WebdavFolder> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::webdav::WebdavFolder>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::webdav::WebdavPlaylistFile> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::webdav::WebdavPlaylistFile>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::webdav::WebdavSong> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::webdav::WebdavSong>::sse_encode(item, serializer);
         }
     }
 }
@@ -41305,6 +42409,7 @@ impl SseEncode for crate::api::library_sync::SyncProvider {
                 crate::api::library_sync::SyncProvider::Subsonic => 0,
                 crate::api::library_sync::SyncProvider::Jellyfin => 1,
                 crate::api::library_sync::SyncProvider::Plex => 2,
+                crate::api::library_sync::SyncProvider::Webdav => 3,
                 _ => {
                     unimplemented!("");
                 }
@@ -41498,7 +42603,23 @@ impl SseEncode for crate::api::webdav::WebdavAnswer {
         <Option<crate::api::webdav::WebdavCertificate>>::sse_encode(self.certificate, serializer);
         <String>::sse_encode(self.label, serializer);
         <Vec<crate::api::webdav::WebdavFolder>>::sse_encode(self.folders, serializer);
-        <u32>::sse_encode(self.audio_files, serializer);
+        <Vec<crate::api::webdav::WebdavSong>>::sse_encode(self.songs, serializer);
+        <Vec<crate::api::webdav::WebdavPlaylistFile>>::sse_encode(self.playlists, serializer);
+    }
+}
+
+impl SseEncode for crate::api::webdav::WebdavBatch {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::webdav::WebdavProblem>>::sse_encode(self.problem, serializer);
+        <Option<u16>>::sse_encode(self.status, serializer);
+        <bool>::sse_encode(self.device_failed, serializer);
+        <bool>::sse_encode(self.stopped, serializer);
+        <Vec<crate::api::webdav::WebdavSong>>::sse_encode(self.songs, serializer);
+        <i64>::sse_encode(self.folders_waiting, serializer);
+        <i64>::sse_encode(self.folders_unread, serializer);
+        <i64>::sse_encode(self.songs_untagged, serializer);
+        <bool>::sse_encode(self.finished, serializer);
     }
 }
 
@@ -41514,6 +42635,34 @@ impl SseEncode for crate::api::webdav::WebdavCertificate {
 }
 
 impl SseEncode for crate::api::webdav::WebdavFolder {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <String>::sse_encode(self.name, serializer);
+    }
+}
+
+impl SseEncode for crate::api::webdav::WebdavLyrics {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::webdav::WebdavProblem>>::sse_encode(self.problem, serializer);
+        <Option<u16>>::sse_encode(self.status, serializer);
+        <Option<String>>::sse_encode(self.text, serializer);
+    }
+}
+
+impl SseEncode for crate::api::webdav::WebdavPlaylist {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::webdav::WebdavProblem>>::sse_encode(self.problem, serializer);
+        <Option<u16>>::sse_encode(self.status, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <Vec<String>>::sse_encode(self.songs, serializer);
+        <u32>::sse_encode(self.missing, serializer);
+    }
+}
+
+impl SseEncode for crate::api::webdav::WebdavPlaylistFile {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.path, serializer);
@@ -41548,6 +42697,32 @@ impl SseEncode for crate::api::webdav::WebdavProblem {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::webdav::WebdavSong {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.uri, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Option<String>>::sse_encode(self.artist, serializer);
+        <Option<String>>::sse_encode(self.album, serializer);
+        <Option<String>>::sse_encode(self.album_artist, serializer);
+        <Option<i64>>::sse_encode(self.track_number, serializer);
+        <Option<i64>>::sse_encode(self.disc_number, serializer);
+        <i64>::sse_encode(self.duration_micros, serializer);
+        <Option<i64>>::sse_encode(self.modified, serializer);
+        <Option<String>>::sse_encode(self.cover, serializer);
+    }
+}
+
+impl SseEncode for crate::api::webdav::WebdavStream {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::webdav::WebdavProblem>>::sse_encode(self.problem, serializer);
+        <Option<u16>>::sse_encode(self.status, serializer);
+        <Option<String>>::sse_encode(self.url, serializer);
     }
 }
 
@@ -41894,6 +43069,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TransferSlots>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>::decrement_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]

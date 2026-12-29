@@ -142,6 +142,9 @@ abstract class LinthraBridgeApiImplPlatform
       get rust_arc_decrement_strong_count_TransferSlotsPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_WebdavScanPtr =>
+      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScanPtr;
+
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_WebdavServerPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServerPtr;
@@ -257,6 +260,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   TransferSlots
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          dynamic raw);
+
+  @protected
+  WebdavScan
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
           dynamic raw);
 
   @protected
@@ -400,6 +408,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  WebdavScan
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          dynamic raw);
+
+  @protected
   WebdavServer
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           dynamic raw);
@@ -515,6 +528,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  WebdavScan
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          dynamic raw);
+
+  @protected
   WebdavServer
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           dynamic raw);
@@ -534,6 +552,22 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   RustStreamSink<WebdavAnswer> dco_decode_StreamSink_webdav_answer_Sse(
+      dynamic raw);
+
+  @protected
+  RustStreamSink<WebdavBatch> dco_decode_StreamSink_webdav_batch_Sse(
+      dynamic raw);
+
+  @protected
+  RustStreamSink<WebdavLyrics> dco_decode_StreamSink_webdav_lyrics_Sse(
+      dynamic raw);
+
+  @protected
+  RustStreamSink<WebdavPlaylist> dco_decode_StreamSink_webdav_playlist_Sse(
+      dynamic raw);
+
+  @protected
+  RustStreamSink<WebdavStream> dco_decode_StreamSink_webdav_stream_Sse(
       dynamic raw);
 
   @protected
@@ -1319,6 +1353,12 @@ abstract class LinthraBridgeApiImplPlatform
   List<WebdavFolder> dco_decode_list_webdav_folder(dynamic raw);
 
   @protected
+  List<WebdavPlaylistFile> dco_decode_list_webdav_playlist_file(dynamic raw);
+
+  @protected
+  List<WebdavSong> dco_decode_list_webdav_song(dynamic raw);
+
+  @protected
   LocalRootAvailabilityKind dco_decode_local_root_availability_kind(
       dynamic raw);
 
@@ -2081,13 +2121,31 @@ abstract class LinthraBridgeApiImplPlatform
   WebdavAnswer dco_decode_webdav_answer(dynamic raw);
 
   @protected
+  WebdavBatch dco_decode_webdav_batch(dynamic raw);
+
+  @protected
   WebdavCertificate dco_decode_webdav_certificate(dynamic raw);
 
   @protected
   WebdavFolder dco_decode_webdav_folder(dynamic raw);
 
   @protected
+  WebdavLyrics dco_decode_webdav_lyrics(dynamic raw);
+
+  @protected
+  WebdavPlaylist dco_decode_webdav_playlist(dynamic raw);
+
+  @protected
+  WebdavPlaylistFile dco_decode_webdav_playlist_file(dynamic raw);
+
+  @protected
   WebdavProblem dco_decode_webdav_problem(dynamic raw);
+
+  @protected
+  WebdavSong dco_decode_webdav_song(dynamic raw);
+
+  @protected
+  WebdavStream dco_decode_webdav_stream(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -2200,6 +2258,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   TransferSlots
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          SseDeserializer deserializer);
+
+  @protected
+  WebdavScan
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
           SseDeserializer deserializer);
 
   @protected
@@ -2343,6 +2406,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  WebdavScan
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          SseDeserializer deserializer);
+
+  @protected
   WebdavServer
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           SseDeserializer deserializer);
@@ -2458,6 +2526,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  WebdavScan
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          SseDeserializer deserializer);
+
+  @protected
   WebdavServer
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           SseDeserializer deserializer);
@@ -2480,6 +2553,22 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   RustStreamSink<WebdavAnswer> sse_decode_StreamSink_webdav_answer_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavBatch> sse_decode_StreamSink_webdav_batch_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavLyrics> sse_decode_StreamSink_webdav_lyrics_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavPlaylist> sse_decode_StreamSink_webdav_playlist_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavStream> sse_decode_StreamSink_webdav_stream_Sse(
       SseDeserializer deserializer);
 
   @protected
@@ -3347,6 +3436,13 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<WebdavPlaylistFile> sse_decode_list_webdav_playlist_file(
+      SseDeserializer deserializer);
+
+  @protected
+  List<WebdavSong> sse_decode_list_webdav_song(SseDeserializer deserializer);
+
+  @protected
   LocalRootAvailabilityKind sse_decode_local_root_availability_kind(
       SseDeserializer deserializer);
 
@@ -4177,13 +4273,32 @@ abstract class LinthraBridgeApiImplPlatform
   WebdavAnswer sse_decode_webdav_answer(SseDeserializer deserializer);
 
   @protected
+  WebdavBatch sse_decode_webdav_batch(SseDeserializer deserializer);
+
+  @protected
   WebdavCertificate sse_decode_webdav_certificate(SseDeserializer deserializer);
 
   @protected
   WebdavFolder sse_decode_webdav_folder(SseDeserializer deserializer);
 
   @protected
+  WebdavLyrics sse_decode_webdav_lyrics(SseDeserializer deserializer);
+
+  @protected
+  WebdavPlaylist sse_decode_webdav_playlist(SseDeserializer deserializer);
+
+  @protected
+  WebdavPlaylistFile sse_decode_webdav_playlist_file(
+      SseDeserializer deserializer);
+
+  @protected
   WebdavProblem sse_decode_webdav_problem(SseDeserializer deserializer);
+
+  @protected
+  WebdavSong sse_decode_webdav_song(SseDeserializer deserializer);
+
+  @protected
+  WebdavStream sse_decode_webdav_stream(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -4298,6 +4413,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
           TransferSlots self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          WebdavScan self, SseSerializer serializer);
 
   @protected
   void
@@ -4441,6 +4561,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          WebdavScan self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           WebdavServer self, SseSerializer serializer);
 
@@ -4556,6 +4681,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+          WebdavScan self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           WebdavServer self, SseSerializer serializer);
 
@@ -4578,6 +4708,22 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_StreamSink_webdav_answer_Sse(
       RustStreamSink<WebdavAnswer> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_batch_Sse(
+      RustStreamSink<WebdavBatch> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_lyrics_Sse(
+      RustStreamSink<WebdavLyrics> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_playlist_Sse(
+      RustStreamSink<WebdavPlaylist> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_stream_Sse(
+      RustStreamSink<WebdavStream> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -5521,6 +5667,14 @@ abstract class LinthraBridgeApiImplPlatform
       List<WebdavFolder> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_webdav_playlist_file(
+      List<WebdavPlaylistFile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_webdav_song(
+      List<WebdavSong> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_local_root_availability_kind(
       LocalRootAvailabilityKind self, SseSerializer serializer);
 
@@ -6402,6 +6556,9 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_webdav_answer(WebdavAnswer self, SseSerializer serializer);
 
   @protected
+  void sse_encode_webdav_batch(WebdavBatch self, SseSerializer serializer);
+
+  @protected
   void sse_encode_webdav_certificate(
       WebdavCertificate self, SseSerializer serializer);
 
@@ -6409,7 +6566,24 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_webdav_folder(WebdavFolder self, SseSerializer serializer);
 
   @protected
+  void sse_encode_webdav_lyrics(WebdavLyrics self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_playlist(
+      WebdavPlaylist self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_playlist_file(
+      WebdavPlaylistFile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_webdav_problem(WebdavProblem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_song(WebdavSong self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_stream(WebdavStream self, SseSerializer serializer);
 }
 
 // Section: wire_class
@@ -7128,6 +7302,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScanPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScanPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScanPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScan =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavScanPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

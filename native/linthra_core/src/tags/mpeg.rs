@@ -89,15 +89,34 @@ fn bitrate(version: u8, layer: u8, index: u8) -> Option<u32> {
         .map(|kbps| kbps * 1000)
 }
 
+/// How much of that is read at once. The first frame is nearly always the
+/// first thing there.
+const SEARCH_STEP: u64 = 4096;
+
 /// The first frame at or after `start`, within [SEARCH_LIMIT].
 pub fn first_frame<R: Read + Seek>(source: &mut R, start: u64) -> io::Result<Option<Frame>> {
     source.seek(SeekFrom::Start(start))?;
-    let bytes = read_up_to(source, SEARCH_LIMIT)?;
-    Ok((0..bytes.len().saturating_sub(3)).find_map(|i| {
-        (bytes[i] == 0xFF)
-            .then(|| frame_at(&bytes[i..i + 4], start + i as u64))
-            .flatten()
-    }))
+    let mut bytes = Vec::new();
+    let mut searched = 0;
+    loop {
+        let left = SEARCH_LIMIT - bytes.len() as u64;
+        let more = read_up_to(source, left.min(SEARCH_STEP))?;
+        if more.is_empty() {
+            return Ok(None);
+        }
+        bytes.extend(more);
+        // A header is four bytes, and may lie across two steps.
+        let headers = bytes.len().saturating_sub(3);
+        let found = (searched..headers).find_map(|i| {
+            (bytes[i] == 0xFF)
+                .then(|| frame_at(&bytes[i..i + 4], start + i as u64))
+                .flatten()
+        });
+        if found.is_some() {
+            return Ok(found);
+        }
+        searched = headers;
+    }
 }
 
 impl Frame {
@@ -176,6 +195,23 @@ mod tests {
         assert!(!is_header(&[0xFF, 0xFB, 0x9C, 0x00])); // reserved rate
         assert!(!is_header(&[0xFF, 0xFB, 0x90, 0x02])); // reserved emphasis
         assert!(!is_header(&[0xFF, 0xFB, 0x90]));
+    }
+
+    #[test]
+    fn a_frame_is_found_wherever_it_starts() {
+        let step = SEARCH_STEP as usize;
+        let limit = SEARCH_LIMIT as usize;
+        for at in [0, 1, step - 4, step - 3, step - 1, step, limit - 4] {
+            let mut bytes = vec![0; at];
+            bytes.extend([0xFF, 0xFB, 0x90, 0x00]);
+            bytes.extend([0; 9]);
+            let found = first_frame(&mut std::io::Cursor::new(&bytes), 0).unwrap();
+            assert_eq!(found.map(|f| f.offset), Some(at as u64));
+        }
+        let mut far = vec![0; limit - 3];
+        far.extend([0xFF, 0xFB, 0x90, 0x00]);
+        let found = first_frame(&mut std::io::Cursor::new(&far), 0).unwrap();
+        assert!(found.is_none());
     }
 
     #[test]

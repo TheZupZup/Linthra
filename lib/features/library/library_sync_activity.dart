@@ -5,9 +5,11 @@ import '../../l10n/app_localizations.dart';
 import '../settings/jellyfin/jellyfin_sync_controller.dart';
 import '../settings/plex/plex_sync_controller.dart';
 import '../settings/subsonic/subsonic_sync_controller.dart';
+import '../settings/webdav/webdav_sync_controller.dart';
 
 /// The display names of every music source whose library sync is running right
-/// now, in a stable order (Jellyfin, Navidrome/Subsonic, Plex).
+/// now, in a stable order (Jellyfin, Navidrome/Subsonic, Plex,
+/// WebDAV).
 ///
 /// The Library screen uses this to tell a filling-up catalog apart from an
 /// empty one, so a first sync never reads as "you have no music" - and, for
@@ -15,7 +17,7 @@ import '../settings/subsonic/subsonic_sync_controller.dart';
 /// before this the screen fell all the way through to "No music folder
 /// selected" while the library was actively scanning).
 ///
-/// It reads the three existing sync controllers and nothing else: no provider
+/// It reads the existing sync controllers and nothing else: no provider
 /// API changes, no new state. Each is `select`ed down to its own boolean, so a
 /// sync's status *message* changing mid-run never rebuilds the Library.
 ///
@@ -37,11 +39,15 @@ final syncingSourceNamesProvider = Provider<List<String>>((ref) {
   final bool plex = ref.watch(
     plexSyncControllerProvider.select((state) => state.isSyncing),
   );
+  final bool webdav = ref.watch(
+    webDavSyncControllerProvider.select((state) => state.isSyncing),
+  );
 
   return <String>[
     if (jellyfin) MusicProviders.jellyfin.displayName,
     if (subsonic) MusicProviders.subsonic.displayName,
     if (plex) MusicProviders.plex.displayName,
+    if (webdav) MusicProviders.webdav.displayName,
   ];
 });
 

@@ -10,6 +10,7 @@ import '../../library/source_preference_controller.dart';
 import '../jellyfin/jellyfin_settings_controller.dart';
 import '../plex/plex_settings_controller.dart';
 import '../subsonic/subsonic_settings_controller.dart';
+import '../webdav/webdav_settings_controller.dart';
 
 /// The sources the user has set up right now: signed-in servers and, when a
 /// folder is chosen, local music.
@@ -24,6 +25,8 @@ final connectedMusicSourceIdsProvider = Provider<Set<String>>((ref) {
       MusicProviders.subsonic.sourceId,
     if (ref.watch(plexSettingsControllerProvider).isConnected)
       MusicProviders.plex.sourceId,
+    if (ref.watch(webDavSettingsControllerProvider).isConnected)
+      MusicProviders.webdav.sourceId,
     if (folders.isNotEmpty) MusicProviders.local.sourceId,
   };
 });
@@ -80,6 +83,11 @@ class DefaultProviderSettingsSection extends ConsumerWidget {
       (
         id: MusicProviders.plex.sourceId,
         title: MusicProviders.plex.displayName,
+        subtitle: null,
+      ),
+      (
+        id: MusicProviders.webdav.sourceId,
+        title: MusicProviders.webdav.displayName,
         subtitle: null,
       ),
       (

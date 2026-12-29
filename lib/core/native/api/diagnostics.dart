@@ -50,6 +50,10 @@ class DiagnosticsData {
   final String? subsonicHost;
   final String? subsonicSyncState;
   final PlatformInt64? subsonicTrackCount;
+  final String? webdavState;
+  final String? webdavHost;
+  final String? webdavSyncState;
+  final PlatformInt64? webdavTrackCount;
   final PlatformInt64? libraryTrackCount;
   final PlatformInt64? unavailableTrackCount;
   final bool? localFolderSelected;
@@ -94,6 +98,10 @@ class DiagnosticsData {
     this.subsonicHost,
     this.subsonicSyncState,
     this.subsonicTrackCount,
+    this.webdavState,
+    this.webdavHost,
+    this.webdavSyncState,
+    this.webdavTrackCount,
     this.libraryTrackCount,
     this.unavailableTrackCount,
     this.localFolderSelected,
@@ -140,6 +148,10 @@ class DiagnosticsData {
       subsonicHost.hashCode ^
       subsonicSyncState.hashCode ^
       subsonicTrackCount.hashCode ^
+      webdavState.hashCode ^
+      webdavHost.hashCode ^
+      webdavSyncState.hashCode ^
+      webdavTrackCount.hashCode ^
       libraryTrackCount.hashCode ^
       unavailableTrackCount.hashCode ^
       localFolderSelected.hashCode ^
@@ -188,6 +200,10 @@ class DiagnosticsData {
           subsonicHost == other.subsonicHost &&
           subsonicSyncState == other.subsonicSyncState &&
           subsonicTrackCount == other.subsonicTrackCount &&
+          webdavState == other.webdavState &&
+          webdavHost == other.webdavHost &&
+          webdavSyncState == other.webdavSyncState &&
+          webdavTrackCount == other.webdavTrackCount &&
           libraryTrackCount == other.libraryTrackCount &&
           unavailableTrackCount == other.unavailableTrackCount &&
           localFolderSelected == other.localFolderSelected &&

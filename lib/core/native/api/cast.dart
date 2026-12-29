@@ -9,6 +9,11 @@ import '../frb_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `ask`, `new`, `of`, `of`, `of`, `of`, `playback`, `signed`, `unsigned`
 
+/// What `file` is, by its ending, when a Cast device plays it. For files that
+/// go to the device as they are.
+String? castTypeOf({required String file}) =>
+    LinthraBridge.instance.api.crateApiCastCastTypeOf(file: file);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CastDesk>>
 abstract class CastDesk implements RustOpaqueInterface {
   List<CastStep> connect({required String id});
@@ -170,7 +175,8 @@ enum CastNotice {
   /// Casting was stopped, or taken over, from somewhere else.
   stoppedElsewhere,
 
-  /// The current track is a file on this device.
+  /// The current track can't be cast: a file on this device, say, or in a
+  /// format no Cast device plays.
   localTrack,
 
   /// The track's server needs a new sign-in.

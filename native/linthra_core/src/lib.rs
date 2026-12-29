@@ -61,6 +61,7 @@ pub mod local_network;
 #[cfg(test)]
 mod local_network_cases_test;
 pub mod local_reconcile;
+mod local_server;
 pub mod lrclib;
 pub mod lyrics;
 #[cfg(test)]
