@@ -27,6 +27,7 @@ on:
       - 'native/linthra_core/src/lyrics.rs'
       - 'native/linthra_core/src/subsonic/**'
       - 'native/linthra_core/src/jellyfin/**'
+      - 'native/linthra_core/src/webdav/**'
       - 'native/linthra_core/src/dart_num.rs'
       - 'native/linthra_core/src/dart_str.rs'
       - '.github/workflows/rust-fuzz.yml'
@@ -73,6 +74,7 @@ jobs:
           - tags_vorbis_comments
           - tags_wav
           - tags_wavpack
+          - webdav_listing
     defaults:
       run:
         working-directory: native/linthra_core/fuzz

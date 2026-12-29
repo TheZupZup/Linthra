@@ -38,3 +38,4 @@ seed catalog_file seeds/catalog_file/*
 seed cast_file "$fixtures"/*.mp3 "$fixtures"/*.flac "$fixtures"/*.m4a "$fixtures"/*.ogg \
   "$fixtures"/*.opus "$fixtures"/*.wav
 seed cast_device seeds/cast_device/* ../src/cast/roots/*.crt ../src/cast/roots/*.crl
+seed webdav_listing ../../../test/fixtures/webdav/*.xml ../src/cast/roots/*.crt

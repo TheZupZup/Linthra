@@ -46,6 +46,7 @@ import 'api/store_documents.dart';
 import 'api/stream_quality.dart';
 import 'api/subsonic.dart';
 import 'api/transfer_slots.dart';
+import 'api/webdav.dart';
 import 'frb_generated.dart';
 
 abstract class LinthraBridgeApiImplPlatform
@@ -140,6 +141,10 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_TransferSlotsPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr;
+
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_WebdavServerPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServerPtr;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
@@ -252,6 +257,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   TransferSlots
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          dynamic raw);
+
+  @protected
+  WebdavServer
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           dynamic raw);
 
   @protected
@@ -390,6 +400,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  WebdavServer
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          dynamic raw);
+
+  @protected
   CastDesk
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
@@ -500,6 +515,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  WebdavServer
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          dynamic raw);
+
+  @protected
   RustStreamSink<bool> dco_decode_StreamSink_bool_Sse(dynamic raw);
 
   @protected
@@ -511,6 +531,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   RustStreamSink<int> dco_decode_StreamSink_u_32_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<WebdavAnswer> dco_decode_StreamSink_webdav_answer_Sse(
+      dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -774,6 +798,15 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   WalkFault dco_decode_box_autoadd_walk_fault(dynamic raw);
+
+  @protected
+  WebdavAccount dco_decode_box_autoadd_webdav_account(dynamic raw);
+
+  @protected
+  WebdavCertificate dco_decode_box_autoadd_webdav_certificate(dynamic raw);
+
+  @protected
+  WebdavProblem dco_decode_box_autoadd_webdav_problem(dynamic raw);
 
   @protected
   CastAnswer dco_decode_cast_answer(dynamic raw);
@@ -1277,6 +1310,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<TrackGroupIds> dco_decode_list_track_group_ids(dynamic raw);
 
   @protected
+  List<WebdavFolder> dco_decode_list_webdav_folder(dynamic raw);
+
+  @protected
   LocalRootAvailabilityKind dco_decode_local_root_availability_kind(
       dynamic raw);
 
@@ -1545,6 +1581,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   WalkFault? dco_decode_opt_box_autoadd_walk_fault(dynamic raw);
+
+  @protected
+  WebdavCertificate? dco_decode_opt_box_autoadd_webdav_certificate(dynamic raw);
+
+  @protected
+  WebdavProblem? dco_decode_opt_box_autoadd_webdav_problem(dynamic raw);
 
   @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
@@ -2021,6 +2063,21 @@ abstract class LinthraBridgeApiImplPlatform
   WalkFault dco_decode_walk_fault(dynamic raw);
 
   @protected
+  WebdavAccount dco_decode_webdav_account(dynamic raw);
+
+  @protected
+  WebdavAnswer dco_decode_webdav_answer(dynamic raw);
+
+  @protected
+  WebdavCertificate dco_decode_webdav_certificate(dynamic raw);
+
+  @protected
+  WebdavFolder dco_decode_webdav_folder(dynamic raw);
+
+  @protected
+  WebdavProblem dco_decode_webdav_problem(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -2131,6 +2188,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   TransferSlots
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
+          SseDeserializer deserializer);
+
+  @protected
+  WebdavServer
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           SseDeserializer deserializer);
 
   @protected
@@ -2269,6 +2331,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  WebdavServer
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          SseDeserializer deserializer);
+
+  @protected
   CastDesk
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
@@ -2379,6 +2446,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  WebdavServer
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<bool> sse_decode_StreamSink_bool_Sse(
       SseDeserializer deserializer);
 
@@ -2392,6 +2464,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   RustStreamSink<int> sse_decode_StreamSink_u_32_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavAnswer> sse_decode_StreamSink_webdav_answer_Sse(
       SseDeserializer deserializer);
 
   @protected
@@ -2683,6 +2759,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   WalkFault sse_decode_box_autoadd_walk_fault(SseDeserializer deserializer);
+
+  @protected
+  WebdavAccount sse_decode_box_autoadd_webdav_account(
+      SseDeserializer deserializer);
+
+  @protected
+  WebdavCertificate sse_decode_box_autoadd_webdav_certificate(
+      SseDeserializer deserializer);
+
+  @protected
+  WebdavProblem sse_decode_box_autoadd_webdav_problem(
+      SseDeserializer deserializer);
 
   @protected
   CastAnswer sse_decode_cast_answer(SseDeserializer deserializer);
@@ -3236,6 +3324,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<WebdavFolder> sse_decode_list_webdav_folder(
+      SseDeserializer deserializer);
+
+  @protected
   LocalRootAvailabilityKind sse_decode_local_root_availability_kind(
       SseDeserializer deserializer);
 
@@ -3540,6 +3632,14 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   WalkFault? sse_decode_opt_box_autoadd_walk_fault(
+      SseDeserializer deserializer);
+
+  @protected
+  WebdavCertificate? sse_decode_opt_box_autoadd_webdav_certificate(
+      SseDeserializer deserializer);
+
+  @protected
+  WebdavProblem? sse_decode_opt_box_autoadd_webdav_problem(
       SseDeserializer deserializer);
 
   @protected
@@ -4045,6 +4145,21 @@ abstract class LinthraBridgeApiImplPlatform
   WalkFault sse_decode_walk_fault(SseDeserializer deserializer);
 
   @protected
+  WebdavAccount sse_decode_webdav_account(SseDeserializer deserializer);
+
+  @protected
+  WebdavAnswer sse_decode_webdav_answer(SseDeserializer deserializer);
+
+  @protected
+  WebdavCertificate sse_decode_webdav_certificate(SseDeserializer deserializer);
+
+  @protected
+  WebdavFolder sse_decode_webdav_folder(SseDeserializer deserializer);
+
+  @protected
+  WebdavProblem sse_decode_webdav_problem(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
       AnyhowException self, SseSerializer serializer);
 
@@ -4157,6 +4272,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots(
           TransferSlots self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          WebdavServer self, SseSerializer serializer);
 
   @protected
   void
@@ -4295,6 +4415,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          WebdavServer self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           CastDesk self, SseSerializer serializer);
 
@@ -4404,6 +4529,11 @@ abstract class LinthraBridgeApiImplPlatform
           TransferSlots self, SseSerializer serializer);
 
   @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          WebdavServer self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_bool_Sse(
       RustStreamSink<bool> self, SseSerializer serializer);
 
@@ -4418,6 +4548,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_StreamSink_u_32_Sse(
       RustStreamSink<int> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_answer_Sse(
+      RustStreamSink<WebdavAnswer> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -4742,6 +4876,18 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_walk_fault(
       WalkFault self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_webdav_account(
+      WebdavAccount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_webdav_certificate(
+      WebdavCertificate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_webdav_problem(
+      WebdavProblem self, SseSerializer serializer);
 
   @protected
   void sse_encode_cast_answer(CastAnswer self, SseSerializer serializer);
@@ -5338,6 +5484,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<TrackGroupIds> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_webdav_folder(
+      List<WebdavFolder> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_local_root_availability_kind(
       LocalRootAvailabilityKind self, SseSerializer serializer);
 
@@ -5659,6 +5809,14 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_walk_fault(
       WalkFault? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_webdav_certificate(
+      WebdavCertificate? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_webdav_problem(
+      WebdavProblem? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
@@ -6195,6 +6353,22 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_walk_fault(WalkFault self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_account(WebdavAccount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_answer(WebdavAnswer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_certificate(
+      WebdavCertificate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_folder(WebdavFolder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_problem(WebdavProblem self, SseSerializer serializer);
 }
 
 // Section: wire_class
@@ -6913,5 +7087,37 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlots =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTransferSlotsPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServerPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServerPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

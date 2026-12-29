@@ -8,9 +8,11 @@ import '../../../core/lifecycle/app_visibility.dart';
 import '../../../core/models/audiobookshelf_session.dart';
 import '../../../core/models/plex_session.dart';
 import '../../../core/models/subsonic_session.dart';
+import '../../../core/models/webdav_session.dart';
 import '../../../core/sources/plex/plex_exception.dart';
 import '../../../core/sources/source_availability.dart';
 import '../../../core/sources/subsonic/subsonic_exception.dart';
+import '../../../core/sources/webdav/webdav_exception.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../audiobookshelf/audiobookshelf_settings_controller.dart';
@@ -22,9 +24,11 @@ import '../plex/plex_sync_controller.dart';
 import '../subsonic/subsonic_settings_controller.dart';
 import '../subsonic/subsonic_settings_providers.dart';
 import '../subsonic/subsonic_sync_controller.dart';
+import '../webdav/webdav_settings_controller.dart';
+import '../webdav/webdav_settings_providers.dart';
 
 /// The servers whose connection card says whether they answer.
-enum CheckedServer { jellyfin, subsonic, plex, audiobookshelf }
+enum CheckedServer { jellyfin, subsonic, plex, audiobookshelf, webdav }
 
 /// Whether a connected server answers right now, for its card in Settings.
 ///
@@ -92,6 +96,9 @@ class ServerCheckController
         CheckedServer.audiobookshelf => ref.watch(
             audiobookshelfSettingsControllerProvider
                 .select((s) => s.isConnected ? s.baseUrl : null),
+          ),
+        CheckedServer.webdav => ref.watch(
+            webDavSettingsControllerProvider.select((s) => s.address),
           ),
       };
 
@@ -163,12 +170,21 @@ class ServerCheckController
           await ref
               .read(audiobookshelfClientProvider)
               .fetchServerStatus(session.baseUrl);
+        case CheckedServer.webdav:
+          final WebDavSession? session =
+              ref.read(webDavSettingsControllerProvider.notifier).session;
+          if (session == null) return SourceAvailability.notConfigured;
+          await ref
+              .read(webDavClientFactoryProvider)(session)
+              .checkFolder(session.musicFolder);
       }
       return SourceAvailability.available;
     } on SubsonicException catch (error) {
       return _failed(refused: error.kind == SubsonicErrorKind.unauthorized);
     } on PlexException catch (error) {
       return _failed(refused: error.kind == PlexErrorKind.unauthorized);
+    } on WebDavException catch (error) {
+      return _failed(refused: error.needsSignIn);
     } catch (_) {
       return SourceAvailability.unreachable;
     }

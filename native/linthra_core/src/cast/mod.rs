@@ -15,7 +15,7 @@ pub mod agent;
 mod agent_test;
 mod blanks;
 mod certificate;
-mod der;
+pub(crate) mod der;
 pub mod desk;
 #[cfg(test)]
 mod desk_test;
