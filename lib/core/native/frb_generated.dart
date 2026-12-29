@@ -659,6 +659,7 @@ abstract class LinthraBridgeApi extends BaseApi {
   PlayerDesk crateApiPlayerDeskPlayerDeskNew(
       {required bool idleIsFailure,
       required bool silentAtPausedEnd,
+      required bool cubicLevel,
       required PlatformInt64 listenerRecoveries,
       PdPolicy? policy});
 
@@ -6245,6 +6246,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   PlayerDesk crateApiPlayerDeskPlayerDeskNew(
       {required bool idleIsFailure,
       required bool silentAtPausedEnd,
+      required bool cubicLevel,
       required PlatformInt64 listenerRecoveries,
       PdPolicy? policy}) {
     return handler.executeSync(SyncTask(
@@ -6252,6 +6254,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_bool(idleIsFailure, serializer);
         sse_encode_bool(silentAtPausedEnd, serializer);
+        sse_encode_bool(cubicLevel, serializer);
         sse_encode_i_64(listenerRecoveries, serializer);
         sse_encode_opt_box_autoadd_pd_policy(policy, serializer);
         return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 149)!;
@@ -6262,7 +6265,13 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         decodeErrorData: null,
       ),
       constMeta: kCrateApiPlayerDeskPlayerDeskNewConstMeta,
-      argValues: [idleIsFailure, silentAtPausedEnd, listenerRecoveries, policy],
+      argValues: [
+        idleIsFailure,
+        silentAtPausedEnd,
+        cubicLevel,
+        listenerRecoveries,
+        policy
+      ],
       apiImpl: this,
     ));
   }
@@ -6273,6 +6282,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         argNames: [
           "idleIsFailure",
           "silentAtPausedEnd",
+          "cubicLevel",
           "listenerRecoveries",
           "policy"
         ],

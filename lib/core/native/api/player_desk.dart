@@ -67,11 +67,13 @@ abstract class PlayerDesk implements RustOpaqueInterface {
   factory PlayerDesk(
           {required bool idleIsFailure,
           required bool silentAtPausedEnd,
+          required bool cubicLevel,
           required PlatformInt64 listenerRecoveries,
           PdPolicy? policy}) =>
       LinthraBridge.instance.api.crateApiPlayerDeskPlayerDeskNew(
           idleIsFailure: idleIsFailure,
           silentAtPausedEnd: silentAtPausedEnd,
+          cubicLevel: cubicLevel,
           listenerRecoveries: listenerRecoveries,
           policy: policy);
 

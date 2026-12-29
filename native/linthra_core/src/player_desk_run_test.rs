@@ -323,6 +323,7 @@ impl World {
             Setup {
                 idle_is_failure: linux,
                 silent_at_paused_end: linux,
+                cubic_level: linux,
                 listener_recoveries: 3,
             },
             Some(RecoveryPolicy {
@@ -1261,8 +1262,14 @@ impl World {
             ),
             "left on {status:?}"
         );
+        // Asked to play at its very end, libmpv says it does, in silence. The
+        // player still believes it for a source sent there while it was out of
+        // audio.
+        let silent = self.engine.source.is_some_and(|s| s.at >= LENGTH)
+            && !(self.engine.server != Server::Answers && status == Status::Playing);
+        let sounds = self.engine.audible() && !silent;
         assert_eq!(
-            self.engine.audible(),
+            sounds,
             status == Status::Playing,
             "what it says is not what it does: {status:?}, {:?}",
             self.engine

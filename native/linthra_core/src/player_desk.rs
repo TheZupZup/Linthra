@@ -67,6 +67,8 @@ pub struct Setup {
     pub idle_is_failure: bool,
     /// It never reports the end a paused seek moved a source to (libmpv).
     pub silent_at_paused_end: bool,
+    /// The sound it makes is the cube of the level it is given (libmpv).
+    pub cubic_level: bool,
     /// Retry and Try another source, per failing track, before the error
     /// stops offering them: a source that is down can't be tapped forever.
     pub listener_recoveries: u32,
@@ -639,13 +641,23 @@ impl Desk {
 
     /// The level for the engine, given what the track's ReplayGain asks for.
     /// The three attenuations multiply, so none can undo another.
+    ///
+    /// The gain and the duck are how loud it has to sound, so an engine that
+    /// cubes its level gets their cube root. The listener's volume goes as it
+    /// is: how a volume control feels is the engine's to say.
     pub fn level(&self, gain: f64) -> f64 {
-        let level = gain * if self.muted { 0.0 } else { self.volume };
-        if self.focus.ducked {
-            level * DUCKED
+        let volume = if self.muted { 0.0 } else { self.volume };
+        let loudness = if self.focus.ducked {
+            gain * DUCKED
         } else {
-            level
-        }
+            gain
+        };
+        volume
+            * if self.setup.cubic_level {
+                loudness.cbrt()
+            } else {
+                loudness
+            }
     }
 
     // The queue.
@@ -1224,19 +1236,36 @@ impl Desk {
     }
 
     /// Starts the source the engine has. One that was paused at its very end
-    /// has nothing left to play, and is finished with.
+    /// has nothing left to play, and is finished with, unless a seek is
+    /// already taking it back from there.
     fn sound(&mut self) {
         let source = self.engine_source;
-        if self.paused_at_end.take() == Some(source) && self.completed != Some(source) {
+        let at_end = self.paused_at_end == Some(source) && self.completed != Some(source);
+        if at_end && !self.leaves_end() {
             self.completed = Some(source);
             self.finish(false);
             return;
         }
-        if self.status == Status::Paused && self.last_report.is_some_and(|(_, playing)| playing) {
+        if self.status == Status::Paused {
             // The pause never reached the engine, so it has nothing to say.
-            self.show_status(Status::Playing);
+            // One that was out of audio still is.
+            match self.last_report {
+                Some((Processing::Buffering, true)) => {
+                    self.show_status(Status::Buffering);
+                    self.bound_wait();
+                }
+                Some((_, true)) => self.show_status(Status::Playing),
+                _ => {}
+            }
         }
         self.out.push(Step::EnginePlay);
+    }
+
+    /// The latest seek is on its way to a spot before the end.
+    fn leaves_end(&self) -> bool {
+        self.seek.is_some_and(|s| {
+            s.source == self.engine_source && self.owns(s.generation) && s.to_us < s.end_us
+        })
     }
 
     /// Dart pauses the engine itself after these.
@@ -1346,7 +1375,7 @@ impl Desk {
             source,
             to_us,
             end_us,
-            paused: !self.play_when_loaded,
+            paused: !self.play_when_loaded || self.focus.held_for_transient_focus(),
         });
         self.out.push(Step::EngineSeek {
             position_us: to_us,
@@ -1367,9 +1396,16 @@ impl Desk {
         });
         let live = matches!(
             self.status,
-            Status::Playing | Status::Paused | Status::Completed
-        );
+            Status::Playing
+                | Status::Paused
+                | Status::Completed
+                | Status::Buffering
+                | Status::Loading
+        ) && self.pending.is_none();
         let Some(seek) = latest.filter(|_| self.owns(generation) && live) else {
+            if latest.is_some() {
+                self.seek = None;
+            }
             return Vec::new();
         };
         let end_us = if self.duration_us > 0 {
@@ -1396,7 +1432,11 @@ impl Desk {
             }
             self.completed = None;
             self.rewound = Some(source);
-        } else if self.setup.silent_at_paused_end && seek.paused && self.duration_us > 0 && !ended {
+        } else if self.setup.silent_at_paused_end
+            && (seek.paused || self.last_report.is_some_and(|(_, playing)| !playing))
+            && self.duration_us > 0
+            && !ended
+        {
             self.paused_at_end = Some(source);
             if self.play_when_loaded && !self.focus.held_for_transient_focus() {
                 // Play was pressed while it was on its way there.
@@ -1510,6 +1550,15 @@ impl Desk {
                 self.abandoned = Some(source);
                 self.show_status(Status::Paused);
             }
+            return;
+        }
+        // Finished with, and nothing takes it back from its end: a buffer that
+        // fills or a pause that lands late doesn't make it a paused song.
+        if self.status == Status::Completed
+            && self.completed == Some(source)
+            && !matches!(status, Status::Completed | Status::Playing)
+            && !self.leaves_end()
+        {
             return;
         }
         // After a failure the engine holds a dead or earlier source, and
@@ -2215,6 +2264,10 @@ impl Desk {
     pub fn resumes(&mut self) -> Vec<Step> {
         if self.suspended || self.disposed || !self.play_when_loaded {
             // A cast took the audio, or the listener paused, since.
+            return self.take();
+        }
+        if self.status == Status::Completed {
+            // It ended meanwhile. libmpv would say it plays, in silence.
             return self.take();
         }
         if !self.load_in_flight()

@@ -385,6 +385,7 @@ impl PlayerDesk {
     pub fn new(
         idle_is_failure: bool,
         silent_at_paused_end: bool,
+        cubic_level: bool,
         listener_recoveries: i64,
         policy: Option<PdPolicy>,
     ) -> Self {
@@ -393,6 +394,7 @@ impl PlayerDesk {
             Setup {
                 idle_is_failure,
                 silent_at_paused_end,
+                cubic_level,
                 listener_recoveries: u32::try_from(listener_recoveries).unwrap_or(0),
             },
             policy.map(|p| RecoveryPolicy {

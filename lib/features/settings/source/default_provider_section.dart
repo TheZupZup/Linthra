@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/dimens.dart';
 import '../../../core/sources/music_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import '../../library/selected_folder_controller.dart';
@@ -31,8 +32,41 @@ final connectedMusicSourceIdsProvider = Provider<Set<String>>((ref) {
   };
 });
 
-/// One choice in the "Default source" card.
-typedef _SourceOption = ({String? id, String title, String? subtitle});
+/// One choice of default source. A null [id] is "Automatic".
+typedef DefaultSourceOption = ({String? id, String title, String? subtitle});
+
+/// What there is to choose from: Automatic, the sources that are set up, and a
+/// saved choice whose source is gone, so that choice stays visible.
+List<DefaultSourceOption> defaultSourceOptions(
+  AppLocalizations l10n,
+  WidgetRef ref,
+) {
+  final String? selected = ref.watch(defaultProviderControllerProvider);
+  final Set<String> connected = ref.watch(connectedMusicSourceIdsProvider);
+  return <DefaultSourceOption>[
+    (
+      id: null,
+      title: l10n.providerAutomatic,
+      subtitle: l10n.providerAutomaticHint,
+    ),
+    for (final MusicProvider provider in const <MusicProvider>[
+      MusicProviders.jellyfin,
+      MusicProviders.subsonic,
+      MusicProviders.plex,
+      MusicProviders.webdav,
+      MusicProviders.local,
+    ])
+      if (provider.sourceId == selected ||
+          connected.contains(provider.sourceId))
+        (
+          id: provider.sourceId,
+          title: provider.displayName,
+          subtitle: provider.sourceId == MusicProviders.local.sourceId
+              ? l10n.providerPreferLocal
+              : null,
+        ),
+  ];
+}
 
 /// The "Default source" card on the Settings screen.
 ///
@@ -47,8 +81,7 @@ typedef _SourceOption = ({String? id, String title, String? subtitle});
 /// the user most recently signed into.
 ///
 /// With fewer than two sources set up there is nothing to choose between, so
-/// the card takes no space. It lists only the sources that are set up, plus a
-/// saved choice whose source is gone, so that choice stays visible.
+/// the card takes no space.
 class DefaultProviderSettingsSection extends ConsumerWidget {
   const DefaultProviderSettingsSection({super.key});
 
@@ -62,40 +95,8 @@ class DefaultProviderSettingsSection extends ConsumerWidget {
     final Color muted = theme.colorScheme.onSurfaceVariant;
     if (!isOffered(ref)) return const SizedBox.shrink();
     final String? selected = ref.watch(defaultProviderControllerProvider);
-    final Set<String> connected = ref.watch(connectedMusicSourceIdsProvider);
-
-    final List<_SourceOption> options = <_SourceOption>[
-      (
-        id: null,
-        title: context.l10n.providerAutomatic,
-        subtitle: context.l10n.providerAutomaticHint,
-      ),
-      (
-        id: MusicProviders.jellyfin.sourceId,
-        title: MusicProviders.jellyfin.displayName,
-        subtitle: null,
-      ),
-      (
-        id: MusicProviders.subsonic.sourceId,
-        title: MusicProviders.subsonic.displayName,
-        subtitle: null,
-      ),
-      (
-        id: MusicProviders.plex.sourceId,
-        title: MusicProviders.plex.displayName,
-        subtitle: null,
-      ),
-      (
-        id: MusicProviders.webdav.sourceId,
-        title: MusicProviders.webdav.displayName,
-        subtitle: null,
-      ),
-      (
-        id: MusicProviders.local.sourceId,
-        title: MusicProviders.local.displayName,
-        subtitle: context.l10n.providerPreferLocal,
-      ),
-    ];
+    final List<DefaultSourceOption> options =
+        defaultSourceOptions(context.l10n, ref);
 
     void choose(String? sourceId) {
       ref
@@ -128,18 +129,15 @@ class DefaultProviderSettingsSection extends ConsumerWidget {
               onChanged: choose,
               child: Column(
                 children: [
-                  for (final _SourceOption option in options)
-                    if (option.id == null ||
-                        option.id == selected ||
-                        connected.contains(option.id))
-                      RadioListTile<String?>(
-                        contentPadding: EdgeInsets.zero,
-                        value: option.id,
-                        title: Text(option.title),
-                        subtitle: option.subtitle == null
-                            ? null
-                            : Text(option.subtitle!),
-                      ),
+                  for (final DefaultSourceOption option in options)
+                    RadioListTile<String?>(
+                      contentPadding: EdgeInsets.zero,
+                      value: option.id,
+                      title: Text(option.title),
+                      subtitle: option.subtitle == null
+                          ? null
+                          : Text(option.subtitle!),
+                    ),
                 ],
               ),
             ),
