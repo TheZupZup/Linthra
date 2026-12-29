@@ -607,6 +607,37 @@ fn a_drop_reconnects_once_where_it_was() {
 }
 
 #[test]
+fn a_song_opened_partway_stays_there_until_the_engine_is() {
+    let mut desk = playing(ANDROID, &[1], 60 * S);
+    let again = desk.play_current();
+    let first = opened(&again).unwrap();
+    desk.hand_over(first);
+    // From its beginning, where the listener wants it.
+    assert!(desk.position_ticks(0, 30 * S));
+
+    let mut desk = playing(ANDROID, &[1], 60 * S);
+    desk.stop();
+    desk.engine_stopped();
+    desk.stopped(false);
+    desk.seek(90 * S);
+    let generation = opened(&desk.play()).unwrap();
+    let attempt = desk.hand_over(generation);
+    // A new source says it is at 0, for as long as a dead link takes.
+    assert!(!desk.position_ticks(0, 30 * S));
+    desk.opened(attempt);
+    assert!(!desk.position_ticks(0, 30 * S));
+    let id = desk.start_begins(generation);
+    assert!(!desk.position_ticks(0, 30 * S));
+    assert_eq!(desk.next_aim(generation), Some(90 * S));
+    desk.aim_landed(generation);
+    assert!(desk.position_ticks(90 * S, 30 * S));
+    desk.start_ends(id, generation, false);
+    desk.start_settles(generation);
+    assert!(desk.position_ticks(91 * S, 30 * S));
+    assert_eq!(desk.view().position_us, 90 * S);
+}
+
+#[test]
 fn a_reconnect_is_earned_back_by_playing_on() {
     let mut desk = playing(ANDROID, &[1], 60 * S);
     let recovery = desk.stream_fails(true).unwrap();
