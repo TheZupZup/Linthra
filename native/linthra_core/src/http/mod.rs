@@ -294,7 +294,7 @@ fn agent() -> &'static ureq::Agent {
     })
 }
 
-fn failure(error: &ureq::Error) -> Failure {
+pub(crate) fn failure(error: &ureq::Error) -> Failure {
     match error {
         ureq::Error::Timeout(_) => Failure::TimedOut,
         ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => Failure::Unreachable,

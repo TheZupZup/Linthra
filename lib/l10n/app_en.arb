@@ -701,6 +701,70 @@
   "providerSyncingYourLibrary": "Syncing your library…",
   "providerSyncNow": "Sync now",
   "providerSubsonicSignInHint": "Sign in to stream your Navidrome / Subsonic library.",
+  "providerWebDavName": "WebDAV / NAS",
+  "providerWebDavIntro": "Connect to the music on your NAS, on Nextcloud or on any WebDAV server. Linthra only reads it: nothing on the server is ever changed or deleted.",
+  "providerWebDavAddress": "Server address",
+  "providerWebDavAddressHelp": "On Nextcloud, copy the WebDAV address from the settings of its Files app.",
+  "providerWebDavUsername": "Username (optional)",
+  "providerWebDavPasswordNote": "Your password is kept encrypted on this device and sent with every request, so use an app password if your server can make one.",
+  "providerWebDavNoAccount": "Connected without an account",
+  "providerWebDavOwnCertificate": "Using the certificate you chose to trust",
+  "providerWebDavMusicFolder": "Music folder: {folder}",
+  "@providerWebDavMusicFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "providerWebDavEverything": "Everything at this address",
+  "providerWebDavChooseFolder": "Choose the music folder",
+  "providerWebDavFolderTitle": "Music folder",
+  "providerWebDavUseFolder": "Use this folder",
+  "providerWebDavFolderUp": "Up one folder",
+  "providerWebDavNoFolders": "No folders in here.",
+  "providerWebDavSongsHere": "{count, plural, =0{No songs directly in this folder} =1{1 song directly in this folder} other{{count} songs directly in this folder}}",
+  "@providerWebDavSongsHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerWebDavCleartextTitle": "Send your password unencrypted?",
+  "providerWebDavCleartextMessage": "This server's address starts with http://, so anyone on the network between this device and the server could read your password and see what you play. Only continue on a network you trust.",
+  "providerWebDavCleartextConfirm": "Connect anyway",
+  "providerWebDavCertificateTitle": "Trust this certificate?",
+  "providerWebDavCertificateMessage": "Linthra can't verify this server. That is common on a NAS that made its own certificate, but it could also be someone pretending to be your server. Compare the fingerprint with the one your server shows before you trust it.",
+  "providerWebDavCertificateFingerprint": "SHA-256 fingerprint",
+  "providerWebDavCertificateSubject": "Issued to: {name}",
+  "@providerWebDavCertificateSubject": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "providerWebDavCertificateIssuer": "Issued by: {name}",
+  "@providerWebDavCertificateIssuer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "providerWebDavCertificateDates": "Valid from {from} to {until}",
+  "@providerWebDavCertificateDates": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "providerWebDavCertificateConfirm": "Trust it",
   "providerPlexSignInHint": "Connect your Plex account to stream your music.",
   "providerScanningLibraries": "Scanning your libraries…",
   "providerSavingLibraries": "Saving your libraries…",
@@ -1889,6 +1953,55 @@
       }
     }
   },
+  "ctrlWebDavRestoreFailed": "Couldn't restore your saved WebDAV sign-in from this device. {remedy}",
+  "@ctrlWebDavRestoreFailed": {
+    "placeholders": {
+      "remedy": {
+        "type": "String"
+      }
+    }
+  },
+  "ctrlWebDavSaveFailed": "Couldn't save your WebDAV sign-in on this device. {remedy}",
+  "@ctrlWebDavSaveFailed": {
+    "placeholders": {
+      "remedy": {
+        "type": "String"
+      }
+    }
+  },
+  "ctrlWebDavRemoveFailed": "Couldn't remove your WebDAV sign-in from this device. {remedy}",
+  "@ctrlWebDavRemoveFailed": {
+    "placeholders": {
+      "remedy": {
+        "type": "String"
+      }
+    }
+  },
+  "ctrlWebDavSignedOut": "Signed out. Your WebDAV settings were cleared.",
+  "ctrlWebDavPasswordInAddress": "Leave the username and password out of the address, and enter them in their own fields.",
+  "ctrlWebDavUnreachable": "Couldn't reach the server. Check the address, that the server is on and that you're connected to its network.",
+  "ctrlWebDavTimedOut": "The server took too long to answer. A NAS that was asleep may need a moment: try again.",
+  "ctrlWebDavInsecure": "Couldn't make a secure connection to the server.",
+  "ctrlWebDavCertificateChanged": "The server now shows a different certificate from the one you trusted, so Linthra didn't sign in. If you renewed it, sign out and connect again.",
+  "ctrlWebDavCleartext": "The server asks for your password over an unencrypted http:// connection. Use its https:// address, or connect again to allow it.",
+  "ctrlWebDavLoginNeeded": "This server needs a username and password.",
+  "ctrlWebDavLoginRefused": "The server didn't accept your username or password. With two-factor sign-in, use an app password.",
+  "ctrlWebDavLoginUnsupported": "This server only accepts a kind of sign-in Linthra doesn't support yet. Turn on Basic authentication for WebDAV, over https://.",
+  "ctrlWebDavForbidden": "This account isn't allowed to see that folder.",
+  "ctrlWebDavMissing": "That folder isn't on the server. Check the address.",
+  "ctrlWebDavNotWebDav": "That address answered, but not as a WebDAV server. Use the full WebDAV address: on Nextcloud it ends with /remote.php/dav/files/ and your username.",
+  "ctrlWebDavRedirected": "The server redirects to another address. Linthra only sends your password to the address you typed, so enter the one it redirects to.",
+  "ctrlWebDavServerError": "The server reported an error (HTTP {status}). Try again in a moment.",
+  "@ctrlWebDavServerError": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "ctrlWebDavServerErrorUnknown": "The server reported an error. Try again in a moment.",
+  "ctrlWebDavBadAnswer": "The server sent a folder list Linthra couldn't read.",
+  "ctrlWebDavUnexpected": "Something went wrong talking to the server. Please try again.",
   "ctrlSubsonicSyncConnectFirst": "Connect to your Subsonic/Navidrome server in Settings before syncing.",
   "ctrlSubsonicSyncSaveFailed": "Something went wrong saving your library. Please try again.",
   "ctrlSubsonicSavedKept": "{message} {saved, plural, =1{1 track was} other{{saved} tracks were}} saved.",

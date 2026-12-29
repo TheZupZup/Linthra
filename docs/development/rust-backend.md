@@ -107,6 +107,8 @@ Before the first phase moves:
 - What a slow connection changes, in one place for everything that uses it. How much a song may take is `src/stream_quality.rs`, for the three servers, with the moment to read the next song ahead. `src/transfer_slots.rs` says when downloads, pre-caches, syncs and covers make room for it. `src/sync_pace.rs` and `src/paging.rs` set how much a sync asks for at once, and `src/sync_record.rs` what it saves to go on after a cut. Dart keeps the clock, the waits and the requests.
 - The smart mixes (`src/smart_mixes.rs`, behind `smartMixTracksProvider`): which songs each mix holds and in what order, from what Dart looks up for each song (hearted, downloaded, added, played).
 
+- The WebDAV client (`src/webdav/`, behind `RustWebDavClient`), new code rather than a port: what is in a folder (`PROPFIND`, its XML read as it arrives), when the password may be sent and where, which redirects are followed, the certificate a user chose to trust, and what each refusal means. It has an HTTP agent of its own, since the pin is per server. Dart has the session's keyring record, the settings card and the words. The answers of four real servers are `test/fixtures/webdav/`.
+
 ## What is still Dart, and why
 
 - **The platform's own storage and plugins**: `shared_preferences` itself, secure token storage, the file picker, permissions, URL launching, Android SAF and MediaStore. The stores around them are now a call and a document that Rust reads. The remaining thin ones (the library tab, sort orders, the theme, the download preferences, the cast receiver pin) hold a single value with a default and have no decoding rule worth a port.

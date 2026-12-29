@@ -158,6 +158,7 @@ pub mod transfer_slots;
 mod transfer_slots_test;
 pub mod typos;
 mod url;
+pub mod webdav;
 
 use normalize::normalized_tokens;
 

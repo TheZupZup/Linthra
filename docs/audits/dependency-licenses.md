@@ -270,8 +270,8 @@ Since the backend started moving to Rust (`docs/development/rust-backend.md`),
 it builds against third-party crates, pinned with their checksums in
 `native/linthra_core/Cargo.lock`. Today that is `flutter_rust_bridge` 2.11.1,
 for HTTP `ureq` 3.6.0 (reading gzip answers with `flate2`) with `rustls` (ring as its crypto) and
-`rustls-platform-verifier` 0.7.1, and for the music catalog `rusqlite` 0.44.0,
-with their dependencies: 154 crates in the
+`rustls-platform-verifier` 0.7.1, for the music catalog `rusqlite` 0.44.0, and
+for WebDAV listings `quick-xml` 0.43.0, with their dependencies: 155 crates in the
 lockfile (some only for platforms Linthra does not build, such as Windows,
 macOS or the web). Every one is under a permissive licence that is
 compatible with AGPL-3.0-or-later:
@@ -279,7 +279,7 @@ compatible with AGPL-3.0-or-later:
 | Licence (as declared) | Crates |
 | --- | --- |
 | MIT and/or Apache-2.0 (dual, either order) | 119 |
-| MIT | 17 |
+| MIT | 18 |
 | Unlicense OR MIT | 3 |
 | Zlib OR Apache-2.0 OR MIT (either order) | 2 |
 | Apache-2.0 OR ISC OR MIT (`rustls`, `rustls-native-certs`) | 2 |

@@ -48,6 +48,11 @@ ring = "0.17"
 # did. SQLite is compiled in ("bundled"), so every platform runs the same
 # engine, whatever its system has or lacks.
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
+# The folder listings of a WebDAV server, which are XML (src/webdav/).
+quick-xml = "0.43"
+# The name and password in a WebDAV request's header (src/webdav/client.rs).
+# Already in the build: ureq uses it.
+base64 = "0.23"
 
 [target.'cfg(unix)'.dependencies]
 # shutdown(2), for the Cast relay to stop listening (src/cast/relay.rs),

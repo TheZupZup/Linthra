@@ -7,6 +7,7 @@ import 'package:linthra/core/models/audiobookshelf_session.dart';
 import 'package:linthra/core/models/jellyfin_session.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
+import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/sources/audiobookshelf/audiobookshelf_api.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
@@ -17,9 +18,11 @@ import 'package:linthra/data/repositories/in_memory_audiobookshelf_session_store
 import 'package:linthra/data/repositories/in_memory_jellyfin_session_store.dart';
 import 'package:linthra/data/repositories/in_memory_plex_session_store.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_session_store.dart';
+import 'package:linthra/data/repositories/in_memory_webdav_session_store.dart';
 import 'package:linthra/data/repositories/jellyfin_session_store_provider.dart';
 import 'package:linthra/data/repositories/plex_session_store_provider.dart';
 import 'package:linthra/data/repositories/subsonic_session_store_provider.dart';
+import 'package:linthra/data/repositories/webdav_session_store_provider.dart';
 import 'package:linthra/features/settings/audiobookshelf/audiobookshelf_settings_controller.dart';
 import 'package:linthra/features/settings/audiobookshelf/audiobookshelf_settings_providers.dart';
 import 'package:linthra/features/settings/audiobookshelf/audiobookshelf_settings_section.dart';
@@ -32,11 +35,16 @@ import 'package:linthra/features/settings/plex/plex_settings_section.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_controller.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_providers.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_section.dart';
+import 'package:linthra/features/settings/webdav/webdav_settings_controller.dart';
+import 'package:linthra/features/settings/webdav/webdav_settings_providers.dart';
+import 'package:linthra/features/settings/webdav/webdav_settings_section.dart';
+import 'package:linthra/features/settings/webdav/webdav_settings_state.dart';
 
 import '../../core/sources/audiobookshelf/fake_audiobookshelf_client.dart';
 import '../../core/sources/jellyfin/fake_jellyfin_client.dart';
 import '../../core/sources/plex/fake_plex_client.dart';
 import '../../core/sources/subsonic/fake_subsonic_client.dart';
+import '../../core/sources/webdav/fake_webdav_client.dart';
 import 'jellyfin/fake_jellyfin_authenticator.dart';
 
 // Every provider's card can be disconnected whatever its state: while a server
@@ -324,6 +332,46 @@ class _Plex extends _Provider {
   }
 }
 
+class _WebDavStore extends InMemoryWebDavSessionStore {
+  _WebDavStore(this.p);
+  final _Provider p;
+  @override
+  Future<WebDavSession?> read() => p.read<WebDavSession>();
+  @override
+  Future<void> write(WebDavSession session) => p.write(session);
+  @override
+  Future<void> clear() => p.clear();
+}
+
+class _WebDav extends _Provider {
+  late final FakeWebDavServer _nas = FakeWebDavServer()
+    ..before = (_) => server.pass();
+  @override
+  List<Override> get overrides => <Override>[
+        webDavClientFactoryProvider.overrideWithValue(_nas.connect),
+        webDavSessionStoreProvider.overrideWithValue(_WebDavStore(this)),
+      ];
+  @override
+  Widget get section => const WebDavSettingsSection();
+  WebDavSettingsController _controller(ProviderContainer app) =>
+      app.read(webDavSettingsControllerProvider.notifier);
+
+  /// WebDAV has the one button.
+  @override
+  Future<bool> test(ProviderContainer app) => signIn(app);
+  @override
+  Future<bool> signIn(ProviderContainer app) async =>
+      await _controller(app).connect(url: _url, username: 'a', password: 'p') ==
+      WebDavConnectResult.connected;
+  @override
+  Future<void> disconnect(ProviderContainer app) => _controller(app).clear();
+  @override
+  ({bool busy, bool connected, String? error}) state(ProviderContainer app) {
+    final s = app.read(webDavSettingsControllerProvider);
+    return (busy: s.isBusy, connected: s.isConnected, error: s.errorMessage);
+  }
+}
+
 void main() {
   final Map<String, _Provider Function()> providers =
       <String, _Provider Function()>{
@@ -331,6 +379,7 @@ void main() {
     'Jellyfin': _Jellyfin.new,
     'Audiobookshelf': _Audiobookshelf.new,
     'Plex': _Plex.new,
+    'WebDAV': _WebDav.new,
   };
 
   for (final MapEntry<String, _Provider Function()> entry

@@ -1,11 +1,10 @@
 # WebDAV / NAS provider (design)
 
-**Status: design only.** This document is the answer to
-[#86](https://github.com/thezupzup/linthra/issues/86). No WebDAV code ships with
-it, no dependency is added, and no existing provider changes behaviour. The goal
-is that a contributor can pick up any one of the steps in
-[Suggested PR split](#suggested-pr-split) and implement it without having to
-re-decide anything architectural.
+**Status: being built.** This document is the answer to
+[#86](https://github.com/thezupzup/linthra/issues/86). The connection (step 2 of
+the [Suggested PR split](#suggested-pr-split)) is written, and the settings card
+appears on the Connections screen with the library scan (step 3). Where the code
+differs from the plan below, [As built](#as-built) says how and why, and wins.
 
 It follows the same shape [plex.md](../servers/plex.md) did before Plex was built: settle
 the auth model, the identity model, and the secret rules on paper first, then
@@ -18,6 +17,7 @@ build in small reviewable pieces.
 
 ## Contents
 
+- [As built](#as-built)
 - [Scope](#scope)
 - [What WebDAV gives us, and what it does not](#what-webdav-gives-us-and-what-it-does-not)
 - [Connection and auth model](#connection-and-auth-model)
@@ -41,6 +41,36 @@ build in small reviewable pieces.
 - [Tests to add](#tests-to-add)
 - [Suggested PR split](#suggested-pr-split)
 - [Open questions and risks](#open-questions-and-risks)
+
+## As built
+
+- **The client is Rust** (`native/linthra_core/src/webdav/`), like the other
+  servers' HTTP, so there is no Dart parser, authenticator or `IOClient`. Dart
+  has the session and its store, the settings card, and `RustWebDavClient`.
+- **No `OPTIONS` request.** A `207` to `PROPFIND` is what proves WebDAV. Proxies
+  and NAS servers get `OPTIONS` wrong often enough that asking it first would
+  only turn working servers away.
+- **Paths stay percent-encoded**, one spelling each, from the listing to the
+  request. Names that aren't UTF-8 then work too. An `href` is decoded once,
+  never twice: a file really called `100%25.flac` has to stay reachable. A
+  listing's own entry says where its paths start, so a proxy that rewrites the
+  prefix is fine.
+- **A path never leaves the folder it was listed in.** `..` in a listing is
+  dropped, not resolved.
+- **A listing that ends early is an error**, never a short listing.
+- **A pinned certificate replaces the usual check** for that server: exactly that
+  one is accepted, and a renewed one is refused until the user signs out and
+  connects again. TLS signatures are still checked, so a copied certificate is
+  worth nothing without its key.
+- **One Connect button**, which asks about cleartext `http` or an unknown
+  certificate only when the server turns out to need it. The answers belong to
+  that sign-in: the next one asks again.
+- **The Range probe** comes with playback (step 4), the first thing to need it.
+
+The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
+fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
+an address above a Nextcloud user's files answers without being WebDAV, which is
+why the error for that one names the address to use.
 
 ## Scope
 

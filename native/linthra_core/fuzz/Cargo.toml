@@ -208,3 +208,10 @@ path = "fuzz_targets/cast_file.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "webdav_listing"
+path = "fuzz_targets/webdav_listing.rs"
+test = false
+doc = false
+bench = false

@@ -306,8 +306,8 @@ apps - receiving those is the separate **Plex Companion** protocol, designed in
 The `MusicSource` seam is designed so more **self-hosted / user-owned** backends
 can be added the same way Jellyfin and Subsonic were:
 
-- **WebDAV / NAS** (Nextcloud, Synology, QNAP, plain `mod_dav`): **designed**,
-  not built yet. The full implementation-ready design lives in
+- **WebDAV / NAS** (Nextcloud, Synology, QNAP, plain `mod_dav`): **being
+  built**, not offered in the app yet. The design, and what is built of it, is in
   [webdav.md](../design/webdav.md) (issue #86): connection and auth, the app-password
   preference, the self-signed TLS policy, track identity, the directory scan,
   streaming and seeking, artwork, offline downloads, and the proposed capability

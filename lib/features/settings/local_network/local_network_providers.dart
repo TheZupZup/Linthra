@@ -12,6 +12,7 @@ import '../audiobookshelf/audiobookshelf_settings_controller.dart';
 import '../jellyfin/jellyfin_settings_controller.dart';
 import '../plex/plex_settings_controller.dart';
 import '../subsonic/subsonic_settings_controller.dart';
+import '../webdav/webdav_settings_controller.dart';
 
 /// Android 17's local network permission on Android; a no-op that always
 /// answers "not required" everywhere else.
@@ -145,6 +146,7 @@ final localNetworkAccessNeededProvider =
         .select((s) => s.isConnected ? s.baseUrl : null)),
     ref.watch(audiobookshelfSettingsControllerProvider
         .select((s) => s.isConnected ? s.baseUrl : null)),
+    ref.watch(webDavSettingsControllerProvider.select((s) => s.address)),
   ];
   final LocalNetworkPermissionStatus status = await access.status();
   if (status.allowsLocalNetwork ||

@@ -61,8 +61,9 @@ pub fn make_ca(dir: &Path, name: &str) {
     );
 }
 
-/// A server certificate for `host`, issued by the CA `ca`.
-fn make_leaf(dir: &Path, ca: &str, host: &str) {
+/// A server certificate for `host`, issued by the CA `ca`, as `leaf.pem` /
+/// `leaf.key` in `dir`.
+pub fn make_leaf(dir: &Path, ca: &str, host: &str) {
     fs::write(
         dir.join("leaf.ext"),
         format!(
