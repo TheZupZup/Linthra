@@ -1,4 +1,4 @@
-//! The library sync of a server: Subsonic, Jellyfin and Plex.
+//! The library sync of a server: Subsonic, Jellyfin, Plex and WebDAV.
 //!
 //! Every decision of "Sync library" is taken here: whether a request starts a
 //! sync, is covered by the one running or waits behind it, what comes after
@@ -29,6 +29,17 @@ pub enum Provider {
     /// Fetched whole for the libraries picked, then written in batches,
     /// unless nothing changed since the last sync.
     Plex,
+    /// As Subsonic: written batch by batch as the scan finds the songs, and
+    /// gone on with when it was cut off.
+    Webdav,
+}
+
+impl Provider {
+    /// Whether songs are written while the server is still being read. Such a
+    /// sync is on record until it is through, to run again if it is cut off.
+    pub fn writes_as_it_reads(self) -> bool {
+        matches!(self, Provider::Subsonic | Provider::Webdav)
+    }
 }
 
 /// Who is signed in. `visit` tells two sign-ins to one account apart where
@@ -526,9 +537,7 @@ impl Desk {
             return Step::new(Act::Over);
         };
         match run.at.clone() {
-            At::Adopting if provider == Provider::Subsonic => {
-                self.to(At::Marking, Act::MarkPending)
-            }
+            At::Adopting if provider.writes_as_it_reads() => self.to(At::Marking, Act::MarkPending),
             At::Adopting | At::Marking => self.to(At::Fetching, Act::Fetch),
             At::ReadingSignature => {
                 self.signature = answer.text;
@@ -592,9 +601,11 @@ impl Desk {
             // An empty library never takes the songs already here out: a
             // server that suddenly lists nothing is more likely broken than
             // emptied.
-            Provider::Subsonic if fetched.count == 0 => self.settle(),
-            Provider::Subsonic if fetched.complete => self.to(At::Pruning, Act::Prune),
-            Provider::Subsonic => self.to(At::Showing, Act::ShowLibrary),
+            Provider::Subsonic | Provider::Webdav if fetched.count == 0 => self.settle(),
+            Provider::Subsonic | Provider::Webdav if fetched.complete => {
+                self.to(At::Pruning, Act::Prune)
+            }
+            Provider::Subsonic | Provider::Webdav => self.to(At::Showing, Act::ShowLibrary),
             Provider::Jellyfin if fetched.count == 0 => self.settle(),
             Provider::Jellyfin => self.to(At::Replacing, Act::Replace),
             // The signature only describes the server: the songs may have
@@ -620,7 +631,7 @@ impl Desk {
     /// same way doesn't.
     fn settle(&mut self) -> Step {
         let keeps = self.run.as_ref().is_some_and(|r| r.fetched.worth_resuming);
-        if self.provider == Provider::Subsonic && !keeps {
+        if self.provider.writes_as_it_reads() && !keeps {
             self.to(At::Settling, Act::ClearPending)
         } else {
             self.to(At::LoadingExtras, Act::LoadExtras)
@@ -685,7 +696,7 @@ impl Desk {
             Provider::Jellyfin if fault != Fault::Device => {
                 self.to(At::Asking(fault), Act::AskServer)
             }
-            Provider::Subsonic if !fault.worth_retrying() => {
+            Provider::Subsonic | Provider::Webdav if !fault.worth_retrying() => {
                 self.to(At::GivingUp(fault), Act::ClearPending)
             }
             _ => self.fail(fault, static_reason(fault), Checked::default(), live),
@@ -697,7 +708,7 @@ impl Desk {
         let card = Card::Failed {
             reason,
             saved,
-            retried: self.provider == Provider::Subsonic && fault.worth_retrying(),
+            retried: self.provider.writes_as_it_reads() && fault.worth_retrying(),
             checked,
         };
         if saved > 0 {

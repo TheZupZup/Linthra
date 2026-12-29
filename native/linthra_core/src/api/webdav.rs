@@ -1,19 +1,25 @@
 //! A WebDAV server for Dart: `RustWebDavClient`
-//! (lib/core/sources/webdav/webdav_client.dart) asks it what is in a folder
-//! (see `crate::webdav`).
+//! (lib/core/sources/webdav/webdav_client.dart) asks it what is in a folder,
+//! and has it look for songs (see `crate::webdav`).
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Arc, OnceLock};
+use std::path::Path;
+use std::sync::Arc;
 
 use flutter_rust_bridge::frb;
 
+use crate::ffi::fail_safe;
 use crate::frb_generated::StreamSink;
 use crate::scan::documents::{is_audio_mime_type, is_supported};
 use crate::webdav::certificate::Certificate;
 use crate::webdav::client::{Account, Client, Login, Problem};
 use crate::webdav::folders::is_system;
+use crate::webdav::index;
 use crate::webdav::multistatus::Listing;
 use crate::webdav::path::DavPath;
+use crate::webdav::running::{Running, Server};
+use crate::webdav::scan::{Batch, Halt};
+use crate::webdav::song::Song;
 
 /// Where a server is and how to sign in to it.
 pub struct WebdavAccount {
@@ -90,22 +96,6 @@ pub struct WebdavAnswer {
 #[frb(opaque)]
 pub struct WebdavServer(Arc<Server>);
 
-struct Server {
-    account: Account,
-    /// Made by the first question, on its thread: the system's trusted
-    /// certificates are read then.
-    client: OnceLock<Result<Client, Problem>>,
-}
-
-impl Server {
-    fn client(&self) -> Result<&Client, Problem> {
-        self.client
-            .get_or_init(|| Client::new(self.account.clone()))
-            .as_ref()
-            .map_err(Clone::clone)
-    }
-}
-
 impl WebdavServer {
     #[frb(sync)]
     pub fn new(account: WebdavAccount) -> Self {
@@ -113,15 +103,12 @@ impl WebdavServer {
             username: account.username,
             password: account.password,
         });
-        WebdavServer(Arc::new(Server {
-            account: Account {
-                address: account.address,
-                login,
-                allow_cleartext: account.allow_cleartext,
-                pinned_certificate: account.pinned_certificate,
-            },
-            client: OnceLock::new(),
-        }))
+        WebdavServer(Arc::new(Server::new(Account {
+            address: account.address,
+            login,
+            allow_cleartext: account.allow_cleartext,
+            pinned_certificate: account.pinned_certificate,
+        })))
     }
 
     /// Sends what is in `folder` into `sink`, then closes it. `folder` is a
@@ -165,6 +152,159 @@ impl WebdavServer {
             .name("linthra-webdav".to_owned())
             .spawn(run);
     }
+}
+
+/// A song a scan found (see `webdav::song::Song`).
+pub struct WebdavSong {
+    pub id: String,
+    pub uri: String,
+    pub title: String,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub track_number: Option<i64>,
+    pub disc_number: Option<i64>,
+    /// When the file last changed, in seconds since 1970.
+    pub modified: Option<i64>,
+}
+
+/// What a scan found since the last batch, or why it ended early.
+pub struct WebdavBatch {
+    /// The server gave no answer. The next scan goes on from here.
+    pub problem: Option<WebdavProblem>,
+    /// The HTTP status, for [WebdavProblem::ServerError].
+    pub status: Option<u16>,
+    /// What was found can't be kept on this device.
+    pub device_failed: bool,
+    /// It was told to stop, or another scan or a sign-out took over.
+    pub stopped: bool,
+    pub songs: Vec<WebdavSong>,
+    /// Folders found and still to be read.
+    pub folders_waiting: i64,
+    /// Folders that couldn't be read. While there are any, a song that wasn't
+    /// found may still be there.
+    pub folders_unread: i64,
+    /// Everything was read, and this is the last batch.
+    pub finished: bool,
+}
+
+/// A scan of a folder for songs, a batch at a time.
+#[frb(opaque)]
+pub struct WebdavScan(Arc<Running>);
+
+impl WebdavServer {
+    /// A scan of `folder`, which keeps what it finds in `index_file` until
+    /// it is done. `account_key` stands for the server and the account: a scan
+    /// of another one starts from nothing.
+    #[frb(sync)]
+    pub fn scan(&self, folder: String, account_key: String, index_file: String) -> WebdavScan {
+        WebdavScan(Arc::new(Running::new(
+            Arc::clone(&self.0),
+            folder,
+            account_key,
+            index_file,
+        )))
+    }
+}
+
+impl WebdavScan {
+    /// Sends the next batch into `sink`, then closes it. Asked again only
+    /// once that batch was saved. On a thread of its own, as `open_folder`.
+    pub fn next(&self, sink: StreamSink<WebdavBatch>) {
+        let scan = Arc::clone(&self.0);
+        let run = move || {
+            let batch = match catch_unwind(AssertUnwindSafe(|| scan.next())) {
+                Ok(Ok(batch)) => WebdavBatch::found(batch),
+                Ok(Err(halt)) => WebdavBatch::halted(halt),
+                Err(_) => WebdavBatch {
+                    problem: Some(WebdavProblem::Internal),
+                    ..WebdavBatch::empty()
+                },
+            };
+            let _ = sink.add(batch);
+        };
+        let _ = std::thread::Builder::new()
+            .name("linthra-webdav-scan".to_owned())
+            .spawn(run);
+    }
+
+    /// Ends the scan. What it found so far stays for the next one.
+    #[frb(sync)]
+    pub fn stop(&self) {
+        self.0.control.stop();
+    }
+
+    /// What the player does: the scan makes room for a song that streams.
+    #[frb(sync)]
+    pub fn playback(&self, streaming: bool, waits_for_sound: bool) {
+        self.0.control.playback(streaming, waits_for_sound);
+    }
+}
+
+impl WebdavBatch {
+    fn empty() -> Self {
+        WebdavBatch {
+            problem: None,
+            status: None,
+            device_failed: false,
+            stopped: false,
+            songs: Vec::new(),
+            folders_waiting: 0,
+            folders_unread: 0,
+            finished: false,
+        }
+    }
+
+    fn found(batch: Batch) -> Self {
+        WebdavBatch {
+            songs: batch.songs.into_iter().map(WebdavSong::from).collect(),
+            folders_waiting: batch.waiting,
+            folders_unread: batch.unread,
+            finished: batch.finished,
+            ..WebdavBatch::empty()
+        }
+    }
+
+    fn halted(halt: Halt) -> Self {
+        match halt {
+            Halt::Server(problem) => {
+                let refused = WebdavAnswer::refused(problem);
+                WebdavBatch {
+                    problem: refused.problem,
+                    status: refused.status,
+                    ..WebdavBatch::empty()
+                }
+            }
+            Halt::Device => WebdavBatch {
+                device_failed: true,
+                ..WebdavBatch::empty()
+            },
+            Halt::Stopped => WebdavBatch {
+                stopped: true,
+                ..WebdavBatch::empty()
+            },
+        }
+    }
+}
+
+impl From<Song> for WebdavSong {
+    fn from(song: Song) -> Self {
+        WebdavSong {
+            id: song.id,
+            uri: song.uri,
+            title: song.title,
+            artist: song.artist,
+            album: song.album,
+            track_number: song.track_number,
+            disc_number: song.disc_number,
+            modified: song.modified,
+        }
+    }
+}
+
+/// Empties the index scans keep in `index_file`, for a sign-out. A scan still
+/// going ends. False when the file couldn't be.
+pub fn webdav_forget(index_file: String) -> bool {
+    fail_safe(|| index::forget(Path::new(&index_file)).is_ok(), || false)
 }
 
 /// The answer `question` gives, a refusal or a panic in it included.
@@ -280,6 +420,7 @@ mod tests {
     fn a_folder_shows_what_a_person_would_look_for() {
         let listing = Listing {
             is_folder: true,
+            itself: None,
             unreadable: 0,
             children: vec![
                 resource("b%20side", true, None),

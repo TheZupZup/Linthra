@@ -9,9 +9,16 @@ pub mod certificate;
 pub mod client;
 #[cfg(test)]
 mod client_test;
+pub mod date;
 pub mod folders;
+pub mod index;
 pub mod multistatus;
 #[cfg(test)]
 mod multistatus_test;
 pub mod path;
+pub mod running;
+pub mod scan;
+#[cfg(test)]
+mod scan_test;
+pub mod song;
 pub mod tls;

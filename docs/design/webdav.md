@@ -1,9 +1,10 @@
 # WebDAV / NAS provider (design)
 
 **Status: being built.** This document is the answer to
-[#86](https://github.com/thezupzup/linthra/issues/86). The connection (step 2 of
-the [Suggested PR split](#suggested-pr-split)) is written, and the settings card
-appears on the Connections screen with the library scan (step 3). Where the code
+[#86](https://github.com/thezupzup/linthra/issues/86). The connection and the
+library scan (steps 2 and 3 of the [Suggested PR split](#suggested-pr-split)) are
+written. The settings card appears on the Connections screen with playback
+(step 4), so the library never shows songs that can't play. Where the code
 differs from the plan below, [As built](#as-built) says how and why, and wins.
 
 It follows the same shape [plex.md](../servers/plex.md) did before Plex was built: settle
@@ -66,6 +67,37 @@ build in small reviewable pieces.
   certificate only when the server turns out to need it. The answers belong to
   that sign-in: the next one asks again.
 - **The Range probe** comes with playback (step 4), the first thing to need it.
+
+The scan:
+
+- **A song's path is relative to the server address**, not to the music folder.
+  Choosing another folder then keeps the songs both hold, with their favourites
+  and history. `Track.uri` is `webdav:<encoded path>` and `Track.id` the first 32
+  hex digits of its SHA-256.
+- **It keeps its place in a file of its own** (`webdav_index.sqlite` in the app's
+  private folder): paths, sizes, dates and ETags, no address and no login. A scan
+  that was cut off goes on from there within a day. Signing out empties it.
+- **Songs are saved as they are found**, a small first batch and then large ones,
+  and the server is asked for more only once a batch is saved.
+- **Only a scan that read everything removes songs.** A folder that can't be read
+  keeps what it had, and the card says how many there were. One the account may
+  not open, and that no song ever came from, isn't counted.
+- **An empty folder that had albums in it counts as unread.** That is what an
+  unmounted disk looks like. The price: a folder of albums emptied by hand keeps
+  its songs until the folder itself goes.
+- **ETags save requests only on Nextcloud and ownCloud**, whose folder ETags
+  change with anything below. External storage and shares there are always read,
+  because their changes don't show. An ETag elsewhere says nothing about what is
+  further down, so every folder is listed.
+- **Playback goes first**: one folder at a time while a song streams, none while
+  one waits for sound.
+- Three folders are read at once, down to 24 levels, and one that fails is tried
+  twice more. When a folder fails for any other reason than being closed or gone,
+  the music folder is asked again: if that fails too, it is the server, and the
+  scan stops.
+- 20,000 songs in 2,000 albums take 1 to 4 seconds from Apache, nginx and rclone
+  on the same machine, in batches of at most 2,000. Nextcloud takes about half a
+  minute, and one request when nothing changed.
 
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and

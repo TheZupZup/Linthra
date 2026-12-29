@@ -435,7 +435,7 @@ impl World {
     /// Reads the next songs of a fetch, or writes the next batch of what was
     /// fetched, one batch each time it is called.
     fn batches(&mut self, at: usize, fetching: bool) {
-        let whole = self.provider != Provider::Subsonic;
+        let whole = !self.provider.writes_as_it_reads();
         let faulty = self.fails();
         let fault = self.fault();
         let mut reading = self.tasks[at].reading.take().unwrap();
@@ -667,7 +667,7 @@ impl World {
             2..=4 if self.live.is_none() => self.sign_in(),
             5 | 6 => self.ask(None, Why::Asked),
             7 if self.provider == Provider::Plex => self.ask(None, Why::Changed),
-            7 | 8 if self.provider == Provider::Subsonic => self.ask(None, Why::Back),
+            7 | 8 if self.provider.writes_as_it_reads() => self.ask(None, Why::Back),
             9 => self.change_a_server(),
             10 => {
                 let first = self.rows.keys().next().copied();
@@ -710,7 +710,7 @@ impl World {
         }
         let account = self.live.clone().unwrap().account;
         let resumes = self.pending.as_deref() == Some(&account);
-        let why = if self.provider == Provider::Subsonic && resumes {
+        let why = if self.provider.writes_as_it_reads() && resumes {
             Why::Back
         } else {
             Why::Asked
@@ -757,6 +757,8 @@ fn runs(provider: Provider, faults: bool) {
 fn navidrome_syncs_in_any_order() {
     runs(Provider::Subsonic, false);
     runs(Provider::Subsonic, true);
+    runs(Provider::Webdav, false);
+    runs(Provider::Webdav, true);
 }
 
 #[test]

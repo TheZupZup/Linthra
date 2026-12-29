@@ -208,6 +208,15 @@
       "rationale": "Upstream doc comment linking mpv's manual."
     },
     {
+      "host": "owncloud.org",
+      "kind": "reference",
+      "builds": "all",
+      "paths": [
+        "native/linthra_core/src/webdav/multistatus.rs"
+      ],
+      "rationale": "XML namespace URI of the properties Nextcloud and ownCloud add to WebDAV. It is an identifier, never fetched."
+    },
+    {
       "host": "plex.tv",
       "kind": "app-request",
       "trigger": "user-action",

@@ -108,7 +108,12 @@ impl Rig {
     }
 }
 
-const PROVIDERS: [Provider; 3] = [Provider::Subsonic, Provider::Jellyfin, Provider::Plex];
+const PROVIDERS: [Provider; 4] = [
+    Provider::Subsonic,
+    Provider::Jellyfin,
+    Provider::Plex,
+    Provider::Webdav,
+];
 
 fn synced(tracks: i64) -> Card {
     Card::Synced {
@@ -219,6 +224,7 @@ fn an_empty_answer_takes_nothing_out_except_on_plex() {
         (Provider::Subsonic, false),
         (Provider::Jellyfin, false),
         (Provider::Plex, true),
+        (Provider::Webdav, false),
     ] {
         let mut rig = Rig::new(provider);
         let step = rig.ask();
@@ -438,12 +444,15 @@ const FAULTS: [Fault; 6] = [
 ];
 
 #[test]
-fn a_navidrome_failure_is_tried_again_when_that_can_help() {
+fn a_navidrome_or_webdav_failure_is_tried_again_when_that_can_help() {
     use Fault::*;
-    for fault in FAULTS {
+    for (provider, fault) in FAULTS
+        .into_iter()
+        .flat_map(|fault| [(Provider::Subsonic, fault), (Provider::Webdav, fault)])
+    {
         let retried = matches!(fault, Unreachable | ServerError | Unexpected | Device);
         for saved in [0, 7] {
-            let mut rig = Rig::new(Provider::Subsonic);
+            let mut rig = Rig::new(provider);
             let step = rig.begin(Some("ada"), Why::Asked);
             rig.on_to(step, &Act::Fetch, &ok());
             if saved > 0 {

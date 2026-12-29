@@ -53,3 +53,11 @@ class WebDavException implements Exception {
   @override
   String toString() => 'WebDAV: ${problem.name}';
 }
+
+/// This device couldn't keep what a scan found.
+class WebDavIndexException implements Exception {
+  const WebDavIndexException();
+
+  @override
+  String toString() => 'WebDAV: the scan index could not be written';
+}

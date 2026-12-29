@@ -7,8 +7,26 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `client`, `contents`, `empty`, `guarded`, `refused`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Server`
+// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found`, `guarded`, `halted`, `refused`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
+
+/// Empties the index scans keep in `index_file`, for a sign-out. A scan still
+/// going ends. False when the file couldn't be.
+Future<bool> webdavForget({required String indexFile}) =>
+    LinthraBridge.instance.api.crateApiWebdavWebdavForget(indexFile: indexFile);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>
+abstract class WebdavScan implements RustOpaqueInterface {
+  /// Sends the next batch into `sink`, then closes it. Asked again only
+  /// once that batch was saved. On a thread of its own, as `open_folder`.
+  Stream<WebdavBatch> next();
+
+  /// What the player does: the scan makes room for a song that streams.
+  void playback({required bool streaming, required bool waitsForSound});
+
+  /// Ends the scan. What it found so far stays for the next one.
+  void stop();
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>>
 abstract class WebdavServer implements RustOpaqueInterface {
@@ -28,6 +46,14 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// thread can be had the stream closes with no answer, which Dart reads
   /// as the core breaking.
   Stream<WebdavAnswer> openFolder({required String folder});
+
+  /// A scan of `folder`, which keeps what it finds in `index_file` until
+  /// it is done. `account_key` stands for the server and the account: a scan
+  /// of another one starts from nothing.
+  WebdavScan scan(
+      {required String folder,
+      required String accountKey,
+      required String indexFile});
 }
 
 /// Where a server is and how to sign in to it.
@@ -126,6 +152,68 @@ class WebdavAnswer {
           audioFiles == other.audioFiles;
 }
 
+/// What a scan found since the last batch, or why it ended early.
+class WebdavBatch {
+  /// The server gave no answer. The next scan goes on from here.
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+
+  /// What was found can't be kept on this device.
+  final bool deviceFailed;
+
+  /// It was told to stop, or another scan or a sign-out took over.
+  final bool stopped;
+  final List<WebdavSong> songs;
+
+  /// Folders found and still to be read.
+  final PlatformInt64 foldersWaiting;
+
+  /// Folders that couldn't be read. While there are any, a song that wasn't
+  /// found may still be there.
+  final PlatformInt64 foldersUnread;
+
+  /// Everything was read, and this is the last batch.
+  final bool finished;
+
+  const WebdavBatch({
+    this.problem,
+    this.status,
+    required this.deviceFailed,
+    required this.stopped,
+    required this.songs,
+    required this.foldersWaiting,
+    required this.foldersUnread,
+    required this.finished,
+  });
+
+  @override
+  int get hashCode =>
+      problem.hashCode ^
+      status.hashCode ^
+      deviceFailed.hashCode ^
+      stopped.hashCode ^
+      songs.hashCode ^
+      foldersWaiting.hashCode ^
+      foldersUnread.hashCode ^
+      finished.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavBatch &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          deviceFailed == other.deviceFailed &&
+          stopped == other.stopped &&
+          songs == other.songs &&
+          foldersWaiting == other.foldersWaiting &&
+          foldersUnread == other.foldersUnread &&
+          finished == other.finished;
+}
+
 /// The certificate a connection was refused for, for the user to compare
 /// with what their server shows. Its names are its own words.
 class WebdavCertificate {
@@ -211,4 +299,54 @@ enum WebdavProblem {
   /// The Rust core broke on this question, not the server or the network.
   internal,
   ;
+}
+
+/// A song a scan found (see `webdav::song::Song`).
+class WebdavSong {
+  final String id;
+  final String uri;
+  final String title;
+  final String? artist;
+  final String? album;
+  final PlatformInt64? trackNumber;
+  final PlatformInt64? discNumber;
+
+  /// When the file last changed, in seconds since 1970.
+  final PlatformInt64? modified;
+
+  const WebdavSong({
+    required this.id,
+    required this.uri,
+    required this.title,
+    this.artist,
+    this.album,
+    this.trackNumber,
+    this.discNumber,
+    this.modified,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      uri.hashCode ^
+      title.hashCode ^
+      artist.hashCode ^
+      album.hashCode ^
+      trackNumber.hashCode ^
+      discNumber.hashCode ^
+      modified.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavSong &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          uri == other.uri &&
+          title == other.title &&
+          artist == other.artist &&
+          album == other.album &&
+          trackNumber == other.trackNumber &&
+          discNumber == other.discNumber &&
+          modified == other.modified;
 }

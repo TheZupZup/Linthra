@@ -2001,6 +2001,25 @@
   },
   "ctrlWebDavServerErrorUnknown": "The server reported an error. Try again in a moment.",
   "ctrlWebDavBadAnswer": "The server sent a folder list Linthra couldn't read.",
+  "ctrlWebDavSyncConnectFirst": "Connect to your WebDAV server in Settings before syncing.",
+  "ctrlWebDavSyncing": "{count, plural, =0{Looking for songs…} =1{Looking for songs… 1 found so far.} other{Looking for songs… {count} found so far.}}",
+  "@ctrlWebDavSyncing": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ctrlWebDavSyncEmpty": "No songs were found in the music folder.",
+  "ctrlWebDavUnreadFolders": "{count, plural, =1{1 folder couldn't be read, so nothing was removed this time. Sync again to retry it.} other{{count} folders couldn't be read, so nothing was removed this time. Sync again to retry them.}}",
+  "@ctrlWebDavUnreadFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ctrlWebDavUnexpected": "Something went wrong talking to the server. Please try again.",
   "ctrlSubsonicSyncConnectFirst": "Connect to your Subsonic/Navidrome server in Settings before syncing.",
   "ctrlSubsonicSyncSaveFailed": "Something went wrong saving your library. Please try again.",

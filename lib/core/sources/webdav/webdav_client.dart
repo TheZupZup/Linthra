@@ -13,6 +13,31 @@ abstract interface class WebDavClient {
 
   /// Checks that [folder] is still there and this account may see it.
   Future<void> checkFolder(String folder);
+
+  /// Looks for songs in [folder] and all that is below it. What was found
+  /// stays in [indexFile], so a scan that was cut off goes on where it
+  /// stopped. [accountKey] stands for the server and the account.
+  Future<WebDavScan> scan({
+    required String folder,
+    required String accountKey,
+    required String indexFile,
+  });
+}
+
+/// A scan of a WebDAV server, which gives its songs a batch at a time.
+abstract interface class WebDavScan {
+  /// Reads on until there is enough to show for it. Asked again only once the
+  /// last batch was saved, until one is `finished` or `stopped`.
+  ///
+  /// Throws a [WebDavException] when the server stops answering, and a
+  /// [WebDavIndexException] when this device can't keep what was found.
+  Future<WebdavBatch> next();
+
+  /// Ends it. What it found so far stays for the next one.
+  void stop();
+
+  /// Tells it what the player does, so it makes room for a song that streams.
+  void playback({required bool streaming, required bool waitsForSound});
 }
 
 /// The [WebDavClient] whose requests, sign-in and listings are the Rust
@@ -35,12 +60,22 @@ class RustWebDavClient implements WebDavClient {
   Future<void> checkFolder(String folder) =>
       _ask((WebdavServer server) => server.checkFolder(folder: folder));
 
-  Future<WebdavAnswer> _ask(
-    Stream<WebdavAnswer> Function(WebdavServer server) question,
-  ) async {
-    await _beforeAsking?.call();
+  @override
+  Future<WebDavScan> scan({
+    required String folder,
+    required String accountKey,
+    required String indexFile,
+  }) async {
+    final WebdavServer server = await _connected();
+    return _RustWebDavScan(
+      server.scan(folder: folder, accountKey: accountKey, indexFile: indexFile),
+      _beforeAsking,
+    );
+  }
+
+  Future<WebdavServer> _connected() async {
     await LinthraBridgeLoader.ensureReady();
-    final WebdavServer server = _server ??= WebdavServer(
+    return _server ??= WebdavServer(
       account: WebdavAccount(
         address: _session.address,
         username: _session.username,
@@ -49,6 +84,13 @@ class RustWebDavClient implements WebDavClient {
         pinnedCertificate: _session.pinnedCertificate,
       ),
     );
+  }
+
+  Future<WebdavAnswer> _ask(
+    Stream<WebdavAnswer> Function(WebdavServer server) question,
+  ) async {
+    await _beforeAsking?.call();
+    final WebdavServer server = await _connected();
     // No answer at all is the core breaking: every path in it sends one.
     final WebdavAnswer answer = await question(server).firstWhere(
       (_) => true,
@@ -64,4 +106,31 @@ class RustWebDavClient implements WebDavClient {
     }
     return answer;
   }
+}
+
+class _RustWebDavScan implements WebDavScan {
+  _RustWebDavScan(this._scan, this._beforeAsking);
+
+  final WebdavScan _scan;
+  final Future<void> Function()? _beforeAsking;
+
+  @override
+  Future<WebdavBatch> next() async {
+    await _beforeAsking?.call();
+    final WebdavBatch batch = await _scan.next().firstWhere(
+          (_) => true,
+          orElse: () => throw const WebDavException(WebdavProblem.internal),
+        );
+    if (batch.deviceFailed) throw const WebDavIndexException();
+    final WebdavProblem? problem = batch.problem;
+    if (problem != null) throw WebDavException(problem, status: batch.status);
+    return batch;
+  }
+
+  @override
+  void stop() => _scan.stop();
+
+  @override
+  void playback({required bool streaming, required bool waitsForSound}) =>
+      _scan.playback(streaming: streaming, waitsForSound: waitsForSound);
 }

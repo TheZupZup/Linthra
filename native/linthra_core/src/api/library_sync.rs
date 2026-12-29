@@ -18,6 +18,7 @@ pub enum SyncProvider {
     Subsonic,
     Jellyfin,
     Plex,
+    Webdav,
 }
 
 /// Who is signed in (see `library_sync::Live`).
@@ -302,6 +303,7 @@ impl SyncDesk {
             SyncProvider::Subsonic => Provider::Subsonic,
             SyncProvider::Jellyfin => Provider::Jellyfin,
             SyncProvider::Plex => Provider::Plex,
+            SyncProvider::Webdav => Provider::Webdav,
         }))
     }
 

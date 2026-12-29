@@ -12,6 +12,8 @@ import 'webdav_certificate_dialog.dart';
 import 'webdav_folder_picker.dart';
 import 'webdav_settings_controller.dart';
 import 'webdav_settings_state.dart';
+import 'webdav_sync_controller.dart';
+import 'webdav_sync_state.dart';
 
 /// The WebDAV / NAS connection card: sign-in, then the choice of the folder
 /// with the music.
@@ -115,12 +117,11 @@ class _WebDavSettingsSectionState extends ConsumerState<WebDavSettingsSection> {
   /// trying again is one tap.
   Future<void> _disconnect() => _controller.clear();
 
-  Future<void> _signOut() async {
-    await _controller.clear();
-    if (!mounted) return;
+  Future<void> _signOut() {
     _address.clear();
     _username.clear();
     _password.clear();
+    return _controller.clear();
   }
 
   @override
@@ -316,6 +317,8 @@ class _ConnectedView extends StatelessWidget {
         ),
         const ServerCheckNotice(server: CheckedServer.webdav),
         const SizedBox(height: AppSpacing.md),
+        const _SyncView(),
+        const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: onChooseFolder,
           icon: const Icon(Icons.folder_open_outlined),
@@ -327,6 +330,41 @@ class _ConnectedView extends StatelessWidget {
           icon: const Icon(Icons.logout_outlined),
           label: Text(context.l10n.providerSignOutClear),
         ),
+      ],
+    );
+  }
+}
+
+/// The library sync: its button, and how the last one went.
+class _SyncView extends ConsumerWidget {
+  const _SyncView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final WebDavSyncState sync = ref.watch(webDavSyncControllerProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        FilledButton.icon(
+          onPressed: sync.isSyncing
+              ? null
+              : ref.read(webDavSyncControllerProvider.notifier).sync,
+          icon: sync.isSyncing
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.sync_outlined),
+          label: Text(
+            sync.isSyncing
+                ? context.l10n.providerSyncing
+                : context.l10n.providerSyncLibrary,
+          ),
+        ),
+        if (sync.message case final String message) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          _StatusLine(message: message, isError: sync.isError),
+        ],
       ],
     );
   }

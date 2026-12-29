@@ -39,7 +39,7 @@ void main() {
       const priority = SourcePriority(<String>['jellyfin']);
       expect(
         priority.rankOf('plex'),
-        lessThan(priority.rankOf('webdav')),
+        lessThan(priority.rankOf('dlna')),
       );
     });
 
@@ -53,7 +53,7 @@ void main() {
     test('an unknown source sorts after every known one', () {
       const priority = SourcePriority(<String>['subsonic']);
       expect(
-        priority.rankOf('webdav'),
+        priority.rankOf('dlna'),
         greaterThan(priority.rankOf('local')),
       );
     });

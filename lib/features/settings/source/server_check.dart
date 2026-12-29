@@ -26,6 +26,7 @@ import '../subsonic/subsonic_settings_providers.dart';
 import '../subsonic/subsonic_sync_controller.dart';
 import '../webdav/webdav_settings_controller.dart';
 import '../webdav/webdav_settings_providers.dart';
+import '../webdav/webdav_sync_controller.dart';
 
 /// The servers whose connection card says whether they answer.
 enum CheckedServer { jellyfin, subsonic, plex, audiobookshelf, webdav }
@@ -71,12 +72,17 @@ class ServerCheckController
     final bool isBack = state == SourceAvailability.unreachable &&
         answer == SourceAvailability.available;
     state = answer;
-    if (isBack && arg == CheckedServer.subsonic) {
-      // It was off, and may have cut a library sync short.
+    if (!isBack) return;
+    // It was off, and may have cut a library sync short.
+    if (arg == CheckedServer.subsonic) {
       unawaited(
         ref
             .read(subsonicSyncControllerProvider.notifier)
             .resumeIncompleteSync(),
+      );
+    } else if (arg == CheckedServer.webdav) {
+      unawaited(
+        ref.read(webDavSyncControllerProvider.notifier).resumeIncompleteSync(),
       );
     }
   }
@@ -119,6 +125,11 @@ class ServerCheckController
     } else if (arg == CheckedServer.plex) {
       ref.listen(
         plexSyncControllerProvider.select((s) => s.isSyncing),
+        onSyncing,
+      );
+    } else if (arg == CheckedServer.webdav) {
+      ref.listen(
+        webDavSyncControllerProvider.select((s) => s.isSyncing),
         onSyncing,
       );
     }

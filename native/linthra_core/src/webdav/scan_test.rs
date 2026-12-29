@@ -1,0 +1,792 @@
+//! The scan against servers made up here: trees of folders that change, fail,
+//! lose a disk and go away while they are read.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use super::client::Problem;
+use super::index;
+use super::multistatus::{Listing, Resource};
+use super::path::DavPath;
+use super::scan::{Batch, Control, Folders, Halt, Pace, Scan};
+use crate::hash::sha256_hex;
+
+const KEY: &str = "account";
+const NOW: i64 = 1_800_000_000;
+
+fn path(text: &str) -> DavPath {
+    DavPath::parse(text).expect("a path")
+}
+
+/// A server, by the paths of its files. Folders exist while they hold one,
+/// and those in `empty` always.
+#[derive(Default)]
+struct Nas {
+    /// Each file with its version.
+    files: BTreeMap<String, u32>,
+    /// How often each file came or went. Nextcloud makes up a new ETag for
+    /// every change, one that is undone included.
+    changes: BTreeMap<String, u32>,
+    empty: BTreeSet<String>,
+    /// Folders on a disk of their own. Nextcloud marks what is on them.
+    disks: BTreeSet<String>,
+    unmounted: BTreeSet<String>,
+    /// Whether it tells changes below a folder in the folder's ETag.
+    nextcloud: bool,
+    down: bool,
+    /// Lists one thing less than there is here, and says so.
+    garbles: Option<String>,
+    /// How often each folder still fails, and how.
+    faults: Mutex<HashMap<String, (u32, Problem)>>,
+    listed: Mutex<Vec<String>>,
+    looked: AtomicUsize,
+    /// Goes down once it has been asked this often.
+    dies_after: Option<usize>,
+    /// Told to stop once it has been asked this often.
+    stops_after: Option<(usize, std::sync::Arc<Control>)>,
+}
+
+const ALWAYS: u32 = u32::MAX;
+
+fn is_below(file: &str, folder: &str) -> bool {
+    folder.is_empty()
+        || file
+            .strip_prefix(folder)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+impl Nas {
+    fn with(files: &[&str]) -> Self {
+        let mut nas = Nas::default();
+        for file in files {
+            nas.files.insert((*file).to_owned(), 1);
+        }
+        nas
+    }
+
+    fn fail(&self, folder: &str, times: u32, problem: Problem) {
+        self.faults
+            .lock()
+            .unwrap()
+            .insert(folder.to_owned(), (times, problem));
+    }
+
+    fn heal(&self) {
+        self.faults.lock().unwrap().clear();
+    }
+
+    fn take_listed(&self) -> Vec<String> {
+        let mut listed = std::mem::take(&mut *self.listed.lock().unwrap());
+        listed.sort();
+        listed
+    }
+
+    fn visible(&self) -> impl Iterator<Item = (&String, &u32)> {
+        self.files
+            .iter()
+            .filter(|(file, _)| !self.unmounted.iter().any(|disk| is_below(file, disk)))
+    }
+
+    fn songs(&self, root: &str) -> BTreeSet<String> {
+        self.files
+            .keys()
+            .filter(|file| is_below(file, root))
+            .map(|file| format!("webdav:{}", path(file).as_str()))
+            .collect()
+    }
+
+    fn on_a_disk(&self, folder: &str) -> bool {
+        self.disks
+            .iter()
+            .any(|disk| disk == folder || is_below(folder, disk))
+    }
+
+    fn folder(&self, folder: &str, child: DavPath) -> Resource {
+        let etag = self.nextcloud.then(|| {
+            // What is on another disk doesn't show in the ETag.
+            let below: Vec<String> = self
+                .visible()
+                .chain(self.changes.iter())
+                .filter(|(file, _)| {
+                    is_below(file, folder) && (self.on_a_disk(folder) || !self.on_a_disk(file))
+                })
+                .map(|(file, version)| format!("{file} {version}"))
+                .collect();
+            sha256_hex(below.join("\n").as_bytes())
+        });
+        let letters = if self.on_a_disk(folder) {
+            "RGDNVCKM"
+        } else {
+            "RGDNVCK"
+        };
+        Resource {
+            path: child,
+            is_folder: true,
+            etag,
+            permissions: self.nextcloud.then(|| letters.to_owned()),
+            ..Resource::default()
+        }
+    }
+}
+
+impl Folders for Nas {
+    fn list(&self, folder: &DavPath) -> Result<Listing, Problem> {
+        let name = folder.label();
+        let asked = {
+            let mut listed = self.listed.lock().unwrap();
+            listed.push(name.clone());
+            listed.len()
+        };
+        if let Some((_, control)) = self.stops_after.as_ref().filter(|(n, _)| asked >= *n) {
+            control.stop();
+        }
+        if self.down || self.dies_after.is_some_and(|n| asked > n) {
+            return Err(Problem::Unreachable);
+        }
+        if let Some((times, problem)) = self.faults.lock().unwrap().get_mut(&name) {
+            if *times > 0 {
+                *times = if *times == ALWAYS { ALWAYS } else { *times - 1 };
+                return Err(problem.clone());
+            }
+        }
+        let mut children = BTreeMap::new();
+        let folders = self.empty.iter().map(|e| (format!("{e}/"), 0));
+        let files = self
+            .visible()
+            .map(|(file, version)| (file.clone(), *version));
+        // A disk that isn't mounted leaves the folder it was at.
+        let disks = self.disks.iter().map(|disk| (format!("{disk}/"), 0));
+        for (file, version) in files.chain(folders).chain(disks) {
+            if !is_below(&file, &name) {
+                continue;
+            }
+            let rest = file[name.len()..].trim_start_matches('/');
+            match rest.split_once('/') {
+                Some(("", _)) => {}
+                Some((child, _)) => {
+                    let whole = format!("{name}/{child}");
+                    let resource = self.folder(whole.trim_start_matches('/'), path(child));
+                    children.insert(child.to_owned(), resource);
+                }
+                None if rest.is_empty() => {}
+                None => {
+                    let resource = Resource {
+                        path: path(rest),
+                        etag: Some(version.to_string()),
+                        modified: Some("Sun, 06 Nov 1994 08:49:37 GMT".into()),
+                        ..Resource::default()
+                    };
+                    children.insert(rest.to_owned(), resource);
+                }
+            }
+        }
+        let there = name.is_empty() || self.empty.contains(&name) || self.disks.contains(&name);
+        if children.is_empty() && !there {
+            return Err(Problem::Missing);
+        }
+        let garbled = self.garbles.as_ref() == Some(&name);
+        Ok(Listing {
+            is_folder: true,
+            itself: None,
+            children: children.into_values().skip(garbled.into()).collect(),
+            unreadable: garbled.into(),
+        })
+    }
+
+    fn look_at(&self, folder: &DavPath) -> Result<Option<Resource>, Problem> {
+        self.looked.fetch_add(1, Ordering::Relaxed);
+        let asked = self.listed.lock().unwrap().len();
+        if self.down || self.dies_after.is_some_and(|n| asked > n) {
+            return Err(Problem::Unreachable);
+        }
+        Ok(Some(self.folder(&folder.label(), DavPath::default())))
+    }
+}
+
+impl Folders for &Nas {
+    fn list(&self, folder: &DavPath) -> Result<Listing, Problem> {
+        (**self).list(folder)
+    }
+
+    fn look_at(&self, folder: &DavPath) -> Result<Option<Resource>, Problem> {
+        (**self).look_at(folder)
+    }
+}
+
+/// The index of one test, deleted with it.
+struct Place(PathBuf);
+
+impl Place {
+    fn new() -> Self {
+        static COUNT: AtomicU64 = AtomicU64::new(0);
+        let count = COUNT.fetch_add(1, Ordering::Relaxed);
+        Place(std::env::temp_dir().join(format!("linthra_dav_{}_{count}", std::process::id())))
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        index::remove(&self.0);
+    }
+}
+
+/// The library as the app keeps it: songs go in as they come, and those a
+/// scan didn't see go only after one that left nothing out and saw some.
+#[derive(Default)]
+struct Library {
+    songs: BTreeSet<String>,
+    lost: BTreeSet<String>,
+}
+
+fn pace(batch: usize) -> Pace {
+    Pace {
+        first_batch: batch,
+        batch,
+        first_wait: Duration::ZERO,
+        wait: Duration::ZERO,
+        pauses: vec![Duration::ZERO; 2],
+    }
+}
+
+fn open<'a>(nas: &'a Nas, place: &Place, root: &str, now: i64) -> Scan<&'a Nas> {
+    Scan::open(nas, &place.0, KEY, &path(root), now, pace(2)).expect("a scan")
+}
+
+impl Library {
+    fn sync(&mut self, mut scan: Scan<&Nas>, control: &Control) -> Result<Batch, Halt> {
+        let mut seen = BTreeSet::new();
+        self.lost.clear();
+        loop {
+            let batch = scan.next(control)?;
+            for song in &batch.songs {
+                assert!(seen.insert(song.uri.clone()), "{} came twice", song.uri);
+                self.songs.insert(song.uri.clone());
+            }
+            if !batch.finished {
+                continue;
+            }
+            if batch.unread == 0 && !seen.is_empty() {
+                self.lost = self.songs.difference(&seen).cloned().collect();
+                self.songs = seen;
+            }
+            return Ok(batch);
+        }
+    }
+
+    fn scan(&mut self, nas: &Nas, place: &Place) -> Result<Batch, Halt> {
+        self.sync(open(nas, place, "", NOW), &Control::default())
+    }
+}
+
+#[test]
+fn every_song_is_found_once_and_nothing_else_is() {
+    let mut nas = Nas::with(&[
+        "A/B/01 x.flac",
+        "A/B/02 y.mp3",
+        "A/B/cover.jpg",
+        "A/@eaDir/01 x.flac",
+        "A/.trash/z.mp3",
+        "top.ogg",
+        "deep/er/and/deeper/still/song.opus",
+    ]);
+    nas.empty.insert("nothing".into());
+    let (place, mut library) = (Place::new(), Library::default());
+    let end = library.scan(&nas, &place).unwrap();
+    assert_eq!((end.waiting, end.unread), (0, 0));
+    let expected: BTreeSet<String> = [
+        "webdav:A/B/01%20x.flac",
+        "webdav:A/B/02%20y.mp3",
+        "webdav:top.ogg",
+        "webdav:deep/er/and/deeper/still/song.opus",
+    ]
+    .map(str::to_owned)
+    .into();
+    assert_eq!(library.songs, expected);
+}
+
+#[test]
+fn songs_that_are_gone_go_after_a_scan_that_saw_everything() {
+    let mut nas = Nas::with(&["A/1.mp3", "A/2.mp3", "B/C/3.mp3"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    nas.files.remove("A/2.mp3");
+    nas.files.remove("B/C/3.mp3");
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn a_folder_that_fails_costs_no_song() {
+    for problem in [
+        Problem::TimedOut,
+        Problem::Forbidden,
+        Problem::Missing,
+        Problem::ServerError(500),
+        Problem::BadAnswer,
+        Problem::LoginRefused,
+    ] {
+        let mut nas = Nas::with(&["A/1.mp3", "B/2.mp3", "C/3.mp3"]);
+        let (place, mut library) = (Place::new(), Library::default());
+        library.scan(&nas, &place).unwrap();
+        nas.fail("B", ALWAYS, problem.clone());
+        nas.files.remove("C/3.mp3");
+        nas.files.insert("C/4.mp3".into(), 1);
+        let end = library.scan(&nas, &place).unwrap();
+        assert_eq!(end.unread, 1, "{problem:?}");
+        // The others are read, and nothing goes.
+        assert_eq!(library.songs.len(), 4, "{problem:?}");
+        nas.heal();
+        library.scan(&nas, &place).unwrap();
+        assert_eq!(library.songs, nas.songs(""), "{problem:?}");
+    }
+}
+
+#[test]
+fn a_folder_that_was_never_open_to_the_account_holds_nothing_up() {
+    let mut nas = Nas::with(&["A/1.mp3", "A/2.mp3", "private/3.mp3"]);
+    nas.fail("private", ALWAYS, Problem::Forbidden);
+    let (place, mut library) = (Place::new(), Library::default());
+    assert_eq!(library.scan(&nas, &place).unwrap().unread, 0);
+    nas.files.remove("A/2.mp3");
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, BTreeSet::from(["webdav:A/1.mp3".to_owned()]));
+}
+
+#[test]
+fn an_entry_nobody_can_read_costs_no_song() {
+    let mut nas = Nas::with(&["A/1.mp3", "A/2.mp3", "B/3.mp3"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    nas.garbles = Some("A".into());
+    assert_eq!(library.scan(&nas, &place).unwrap().unread, 1);
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn what_failed_before_a_cut_is_read_after_it() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3", "C/3.mp3", "D/4.mp3"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    nas.fail("A", ALWAYS, Problem::Forbidden);
+    let mut scan = Scan::open(&nas, &place.0, KEY, &path(""), NOW, pace(2)).unwrap();
+    scan.next(&Control::default()).unwrap();
+    drop(scan);
+    nas.heal();
+    assert_eq!(library.scan(&nas, &place).unwrap().unread, 0);
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn a_failure_that_passes_is_asked_again() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3"]);
+    nas.fail("A", 2, Problem::TimedOut);
+    let (place, mut library) = (Place::new(), Library::default());
+    assert_eq!(library.scan(&nas, &place).unwrap().unread, 0);
+    assert_eq!(nas.take_listed(), ["", "A", "A", "A", "B"]);
+    // One that won't pass isn't.
+    nas.fail("A", ALWAYS, Problem::Missing);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_listed(), ["", "A", "B"]);
+}
+
+#[test]
+fn a_disk_that_is_not_mounted_costs_no_song() {
+    let mut nas = Nas::with(&["disk/A/1.mp3", "disk/B/2.mp3", "home/C/3.mp3"]);
+    nas.disks.insert("disk".into());
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    nas.unmounted.insert("disk".into());
+    // Not the next time either: an empty folder stays empty.
+    for _ in 0..3 {
+        assert_eq!(library.scan(&nas, &place).unwrap().unread, 1);
+        assert_eq!(library.songs, nas.songs(""));
+    }
+    nas.unmounted.clear();
+    assert_eq!(library.scan(&nas, &place).unwrap().unread, 0);
+    // An album emptied by hand is only that.
+    nas.files.remove("home/C/3.mp3");
+    nas.empty.insert("home/C".into());
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn a_server_that_goes_away_ends_the_scan_and_the_next_one_goes_on() {
+    let files: Vec<String> = (0..40).map(|n| format!("{n:02}/x.mp3")).collect();
+    let mut nas = Nas::with(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    nas.dies_after = Some(14);
+    let (place, mut library) = (Place::new(), Library::default());
+    let halt = library.scan(&nas, &place).unwrap_err();
+    assert_eq!(halt, Halt::Server(Problem::Unreachable));
+    assert!(!library.songs.is_empty());
+    let before: BTreeSet<String> = nas.take_listed().into_iter().take(13).collect();
+    nas.dies_after = None;
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+    let after = nas.take_listed();
+    assert!(after.len() < 40, "read from the start: {}", after.len());
+    assert!(!after.contains(&String::new()), "the root again");
+    assert!(!before.is_empty());
+}
+
+#[test]
+fn a_scan_cut_off_long_ago_starts_over() {
+    let mut nas = Nas::with(&["A/1.mp3", "B/2.mp3", "C/3.mp3"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    let mut scan = open(&nas, &place, "", NOW);
+    scan.next(&Control::default()).unwrap();
+    drop(scan);
+    nas.files.remove("A/1.mp3");
+    nas.files.insert("A/4.mp3".into(), 1);
+    // The clock set back is no reason to go on either.
+    for now in [NOW + 86_400, NOW - 1] {
+        nas.take_listed();
+        library
+            .sync(open(&nas, &place, "", now), &Control::default())
+            .unwrap();
+        assert_eq!(library.songs, nas.songs(""));
+        assert_eq!(nas.take_listed(), ["", "A", "B", "C"]);
+    }
+}
+
+#[test]
+fn a_batch_that_was_never_saved_comes_again() {
+    let nas = Nas::with(&["A/1.mp3", "A/2.mp3", "A/3.mp3", "A/4.mp3"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    let mut scan = open(&nas, &place, "", NOW);
+    assert_eq!(scan.next(&Control::default()).unwrap().songs.len(), 2);
+    drop(scan);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn nextcloud_is_asked_only_about_what_changed() {
+    let mut nas = Nas::with(&["A/B/1.mp3", "A/C/2.mp3", "D/E/3.mp3", "D/F/4.mp3"]);
+    nas.nextcloud = true;
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_listed().len(), 7);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_listed(), [""; 0]);
+    assert_eq!(library.songs, nas.songs(""));
+    *nas.files.get_mut("A/C/2.mp3").unwrap() += 1;
+    nas.files.remove("D/F/4.mp3");
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_listed(), ["", "A", "A/C", "D"]);
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn a_disk_mounted_into_nextcloud_is_always_looked_into() {
+    let mut nas = Nas::with(&["A/1.mp3", "A/disk/B/2.mp3", "C/3.mp3"]);
+    nas.nextcloud = true;
+    nas.disks.insert("A/disk".into());
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    nas.take_listed();
+    // Nothing above it shows that it came.
+    nas.files.insert("A/disk/B/4.mp3".into(), 1);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+    assert_eq!(nas.take_listed(), ["", "A", "A/disk", "A/disk/B"]);
+}
+
+#[test]
+fn nextcloud_reads_again_what_it_failed_to_read() {
+    let mut nas = Nas::with(&["A/B/1.mp3", "A/C/2.mp3", "D/3.mp3"]);
+    nas.nextcloud = true;
+    nas.fail("A/B", ALWAYS, Problem::ServerError(500));
+    let (place, mut library) = (Place::new(), Library::default());
+    assert_eq!(library.scan(&nas, &place).unwrap().unread, 1);
+    nas.heal();
+    nas.take_listed();
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_listed(), ["", "A", "A/B"]);
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn another_account_or_folder_starts_from_nothing() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3"]);
+    let place = Place::new();
+    Library::default().scan(&nas, &place).unwrap();
+    let mut library = Library::default();
+    library
+        .sync(open(&nas, &place, "A", NOW), &Control::default())
+        .unwrap();
+    assert_eq!(library.songs, nas.songs("A"));
+    let other = Nas::with(&["Z/9.mp3"]);
+    let mut library = Library::default();
+    let scan = Scan::open(&other, &place.0, "other", &path(""), NOW, pace(2)).unwrap();
+    library.sync(scan, &Control::default()).unwrap();
+    assert_eq!(library.songs, other.songs(""));
+}
+
+#[test]
+fn a_cut_off_scan_goes_on_for_nobody_else() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3", "B/3.mp3", "C/4.mp3", "D/5.mp3"]);
+    for (key, root) in [("other", ""), (KEY, "B")] {
+        let place = Place::new();
+        let mut scan = open(&nas, &place, "", NOW);
+        scan.next(&Control::default()).unwrap();
+        drop(scan);
+        nas.take_listed();
+        let mut library = Library::default();
+        let scan = Scan::open(&nas, &place.0, key, &path(root), NOW, pace(2)).unwrap();
+        library.sync(scan, &Control::default()).unwrap();
+        assert_eq!(library.songs, nas.songs(root));
+        assert_eq!(nas.take_listed()[0], root);
+    }
+}
+
+#[test]
+fn a_newer_scan_or_a_sign_out_ends_the_older_one() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3", "C/3.mp3", "D/4.mp3"]);
+    let place = Place::new();
+    let control = Control::default();
+    let mut old = open(&nas, &place, "", NOW);
+    old.next(&control).unwrap();
+    let new = open(&nas, &place, "", NOW);
+    assert_eq!(old.next(&control), Err(Halt::Stopped));
+    let mut library = Library::default();
+    library.sync(new, &control).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+
+    let mut scan = open(&nas, &place, "", NOW);
+    scan.next(&control).unwrap();
+    index::forget(&place.0).unwrap();
+    assert_eq!(scan.next(&control), Err(Halt::Stopped));
+    let left = std::fs::read(&place.0).unwrap();
+    let left = String::from_utf8_lossy(&left);
+    assert!(!left.contains("4.mp3"), "a path stayed in the file");
+}
+
+#[test]
+fn a_damaged_index_is_started_over() {
+    let nas = Nas::with(&["A/1.mp3"]);
+    let place = Place::new();
+    std::fs::write(&place.0, b"this is no database, it only has its name").unwrap();
+    let mut library = Library::default();
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+    // One of another version too.
+    let db = rusqlite::Connection::open(&place.0).unwrap();
+    db.execute_batch("DROP TABLE files; PRAGMA user_version = 99;")
+        .unwrap();
+    drop(db);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+    std::fs::write(&place.0, b"nor is this one any more").unwrap();
+    index::forget(&place.0).unwrap();
+    assert!(!place.0.exists());
+}
+
+#[test]
+fn an_index_that_breaks_during_a_scan_is_gone_for_the_next_one() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3", "C/3.mp3"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    let mut scan = open(&nas, &place, "", NOW);
+    scan.next(&Control::default()).unwrap();
+    let db = rusqlite::Connection::open(&place.0).unwrap();
+    db.execute_batch("DROP TABLE files;").unwrap();
+    assert_eq!(scan.next(&Control::default()), Err(Halt::Device));
+    assert!(!place.0.exists());
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn an_index_somebody_writes_to_is_not_a_damaged_one() {
+    let nas = Nas::with(&["A/1.mp3"]);
+    let place = Place::new();
+    Library::default().scan(&nas, &place).unwrap();
+    let db = rusqlite::Connection::open(&place.0).unwrap();
+    db.execute_batch("BEGIN IMMEDIATE;").unwrap();
+    let opened = Scan::open(&nas, &place.0, KEY, &path(""), NOW, pace(2));
+    assert!(matches!(opened, Err(Halt::Device)));
+    assert!(place.0.exists());
+}
+
+#[test]
+fn a_link_that_leads_back_up_ends_somewhere() {
+    let mut loops = String::from("x.mp3");
+    for _ in 0..200 {
+        loops.insert_str(0, "again/");
+    }
+    let nas = Nas::with(&["A/1.mp3", &loops]);
+    let (place, mut library) = (Place::new(), Library::default());
+    let end = library.scan(&nas, &place).unwrap();
+    assert_eq!(end.unread, 1);
+    assert!(nas.take_listed().len() < 40);
+}
+
+#[test]
+fn playback_goes_first() {
+    let nas = Nas::with(&["A/1.mp3", "B/2.mp3", "C/3.mp3"]);
+    let place = Place::new();
+    let control = std::sync::Arc::new(Control::default());
+    control.playback(true, true);
+    let mut scan = open(&nas, &place, "", NOW);
+    std::thread::scope(|threads| {
+        let running = threads.spawn(|| scan.next(&control));
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(nas.take_listed(), [""; 0]);
+        assert!(!running.is_finished());
+        // With one reader left, every folder is still read.
+        control.playback(true, false);
+        assert!(running.join().unwrap().is_ok());
+    });
+    let mut library = Library::default();
+    library.sync(open(&nas, &place, "", NOW), &control).unwrap();
+    assert_eq!(library.songs, nas.songs(""));
+}
+
+#[test]
+fn a_scan_told_to_stop_does_so_while_it_waits() {
+    let nas = Nas::with(&["A/1.mp3"]);
+    let place = Place::new();
+    let control = Control::default();
+    control.playback(true, true);
+    let mut scan = open(&nas, &place, "", NOW);
+    std::thread::scope(|threads| {
+        let running = threads.spawn(|| scan.next(&control));
+        std::thread::sleep(Duration::from_millis(50));
+        control.stop();
+        assert_eq!(running.join().unwrap(), Err(Halt::Stopped));
+    });
+}
+
+/// A small generator, so a run can be told by its number.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self, sides: u64) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        (z ^ (z >> 31)) % sides
+    }
+}
+
+/// Changes, faults, cuts and scans in any order. No song that stayed on the
+/// server is ever lost, and a scan that left nothing out has them all right:
+/// as they were when it began, for one that went on after a cut.
+///
+/// `WEBDAV_RUNS` widens it.
+#[test]
+fn no_order_of_trouble_loses_a_song() {
+    let runs = std::env::var("WEBDAV_RUNS").map_or(150, |n| n.parse().unwrap());
+    for seed in 0..runs {
+        run(seed);
+    }
+}
+
+fn run(seed: u64) {
+    let mut dice = Dice(seed);
+    let (place, mut library) = (Place::new(), Library::default());
+    let mut nas = Nas {
+        nextcloud: dice.roll(2) == 0,
+        ..Nas::default()
+    };
+    if dice.roll(2) == 0 {
+        nas.disks
+            .insert(if dice.roll(2) == 0 { "0" } else { "1/0" }.into());
+    }
+    let mut now = NOW;
+    let mut touched = BTreeSet::new();
+    // All that changed since the last scan that left nothing out.
+    let mut unsettled = BTreeSet::new();
+    let mut cut = false;
+    let folder = |dice: &mut Dice| -> String {
+        let depth = 2 + dice.roll(2);
+        let names: Vec<String> = (0..depth).map(|_| dice.roll(3).to_string()).collect();
+        names.join("/")
+    };
+    for step in 0..12 {
+        for _ in 0..dice.roll(6) {
+            let file = format!("{}/{}.mp3", folder(&mut dice), dice.roll(3));
+            // On a disk, songs sit in folders of it.
+            let direct = nas.disks.iter().any(|disk| {
+                file.strip_prefix(&format!("{disk}/"))
+                    .is_some_and(|f| !f.contains('/'))
+            });
+            if direct {
+                continue;
+            }
+            touched.insert(format!("webdav:{file}"));
+            unsettled.insert(format!("webdav:{file}"));
+            *nas.changes.entry(file.clone()).or_insert(0) += 1;
+            match dice.roll(3) {
+                0 => {
+                    nas.files.remove(&file);
+                }
+                _ => *nas.files.entry(file).or_insert(0) += 1,
+            }
+        }
+        if dice.roll(4) == 0 {
+            nas.heal();
+        }
+        if dice.roll(3) == 0 {
+            let problem = match dice.roll(4) {
+                0 => Problem::Forbidden,
+                1 => Problem::TimedOut,
+                2 => Problem::Missing,
+                _ => Problem::ServerError(503),
+            };
+            let times = [1, 2, 3, ALWAYS][dice.roll(4) as usize];
+            nas.fail(&folder(&mut dice), times, problem);
+        }
+        nas.unmounted.clear();
+        if dice.roll(4) == 0 {
+            nas.unmounted = nas.disks.clone();
+        }
+        nas.take_listed();
+        nas.down = dice.roll(10) == 0;
+        nas.dies_after = (dice.roll(4) == 0).then(|| dice.roll(12) as usize);
+        let control = std::sync::Arc::new(Control::default());
+        nas.stops_after =
+            (dice.roll(4) == 0).then(|| (1 + dice.roll(12) as usize, control.clone()));
+        let long = dice.roll(2) == 1;
+        now += if long { 90_000 } else { 60 };
+        if long || !cut {
+            // This one starts from the beginning.
+            touched.clear();
+        }
+        touched.extend(nas.unmounted.iter().flat_map(|disk| nas.songs(disk)));
+        let end = library.sync(open(&nas, &place, "", now), &control);
+        let there = nas.songs("");
+        let context = format!("seed {seed}, step {step}: {end:?}");
+        let closed: BTreeSet<String> = nas
+            .faults
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, (_, problem))| *problem == Problem::Forbidden)
+            .flat_map(|(folder, _)| nas.songs(folder))
+            .collect();
+        // A scan that couldn't take it out saw that it was gone, and it came
+        // back where the account may not look.
+        let came_back = |song: &String| closed.contains(song) && unsettled.contains(song);
+        let mut lost = library.lost.intersection(&there);
+        assert!(
+            lost.all(|song| touched.contains(song) || came_back(song)),
+            "{context}"
+        );
+        cut = end.is_err();
+        if end.as_ref().is_ok_and(|end| end.unread == 0) {
+            unsettled.clear();
+        }
+        if let Ok(end) = end {
+            if end.unread == 0 && nas.unmounted.is_empty() && !there.is_empty() {
+                for song in there.symmetric_difference(&library.songs) {
+                    let known = closed.contains(song) || touched.contains(song);
+                    assert!(known, "{context} {song}");
+                }
+            }
+        }
+    }
+}

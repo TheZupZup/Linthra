@@ -4,6 +4,7 @@ import '../../core/services/playback_candidate_source.dart';
 import '../../core/sources/jellyfin/jellyfin_track_mapper.dart';
 import '../../core/sources/plex/plex_track_mapper.dart';
 import '../../core/sources/subsonic/subsonic_track_mapper.dart';
+import '../../core/sources/webdav/webdav_track_mapper.dart';
 
 /// Resolves the provider-specific track that a Now Playing heart tap should
 /// toggle.
@@ -63,6 +64,9 @@ String _schemeOf(String uri) {
   }
   if (uri.startsWith(PlexTrackMapper.uriScheme)) {
     return PlexTrackMapper.uriScheme;
+  }
+  if (uri.startsWith(WebDavTrackMapper.uriScheme)) {
+    return WebDavTrackMapper.uriScheme;
   }
   return '';
 }

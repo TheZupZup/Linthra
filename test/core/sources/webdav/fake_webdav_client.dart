@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/native/api/webdav.dart';
 import 'package:linthra/core/sources/webdav/webdav_client.dart';
@@ -31,6 +33,14 @@ class FakeWebDavServer {
 
   final List<WebDavSession> sessions = <WebDavSession>[];
   final List<String> asked = <String>[];
+
+  /// What the next scans give, batch by batch: a [WebdavBatch], or an error to
+  /// throw. A scan with nothing left finds nothing.
+  final List<List<Object>> scans = <List<Object>>[];
+  final List<FakeWebDavScan> started = <FakeWebDavScan>[];
+
+  /// A batch waits for this before it is given.
+  Completer<void>? gate;
 
   WebDavClient connect(WebDavSession session) {
     sessions.add(session);
@@ -67,4 +77,72 @@ class _FakeWebDavClient implements WebDavClient {
 
   @override
   Future<void> checkFolder(String folder) => openFolder(folder);
+
+  @override
+  Future<WebDavScan> scan({
+    required String folder,
+    required String accountKey,
+    required String indexFile,
+  }) async {
+    final FakeWebDavScan scan = FakeWebDavScan(
+      _server,
+      folder: folder,
+      accountKey: accountKey,
+      batches: _server.scans.isEmpty ? <Object>[] : _server.scans.removeAt(0),
+    );
+    _server.started.add(scan);
+    return scan;
+  }
 }
+
+class FakeWebDavScan implements WebDavScan {
+  FakeWebDavScan(
+    this._server, {
+    required this.folder,
+    required this.accountKey,
+    required List<Object> batches,
+  }) : _batches = List<Object>.of(batches);
+
+  final FakeWebDavServer _server;
+  final String folder;
+  final String accountKey;
+  final List<Object> _batches;
+  bool stopped = false;
+  final List<(bool, bool)> told = <(bool, bool)>[];
+
+  @override
+  Future<WebdavBatch> next() async {
+    await _server.gate?.future;
+    if (stopped) return songBatch(<String>[], stopped: true);
+    final Object batch =
+        _batches.isEmpty ? songBatch(<String>[]) : _batches.removeAt(0);
+    return batch is WebdavBatch ? batch : throw batch;
+  }
+
+  @override
+  void stop() => stopped = true;
+
+  @override
+  void playback({required bool streaming, required bool waitsForSound}) =>
+      told.add((streaming, waitsForSound));
+}
+
+/// A batch with a song for each of [paths], the last one of its scan unless
+/// [more] follow.
+WebdavBatch songBatch(
+  List<String> paths, {
+  bool more = false,
+  bool stopped = false,
+  int unread = 0,
+}) =>
+    WebdavBatch(
+      deviceFailed: false,
+      stopped: stopped,
+      songs: <WebdavSong>[
+        for (final String path in paths)
+          WebdavSong(id: 'id-$path', uri: 'webdav:$path', title: path),
+      ],
+      foldersWaiting: more ? 1 : 0,
+      foldersUnread: unread,
+      finished: !more && !stopped,
+    );

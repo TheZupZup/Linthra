@@ -19,7 +19,7 @@ use ureq::unversioned::transport::{ConnectProxyConnector, Connector, TcpConnecto
 use ureq::Body;
 
 use super::certificate::Certificate;
-use super::multistatus::{self, Listing, Unusable};
+use super::multistatus::{self, Listing, Resource, Unusable};
 use super::path::DavPath;
 use super::tls::{Judge, TlsConnector};
 use crate::http::{self, Failure};
@@ -120,6 +120,9 @@ pub struct Client {
     /// Whether the server asked for the password. Before that it isn't sent
     /// over plain `http`.
     asked_for_login: AtomicBool,
+    /// Whether the server says what the account may do with each file, which
+    /// is how a Nextcloud or ownCloud is told from the others.
+    tells_permissions: AtomicBool,
 }
 
 impl Client {
@@ -154,6 +157,7 @@ impl Client {
             agent: ureq::Agent::with_parts(config, connector, DefaultResolver::default()),
             judge,
             asked_for_login: AtomicBool::new(false),
+            tells_permissions: AtomicBool::new(false),
         })
     }
 
@@ -164,7 +168,15 @@ impl Client {
 
     /// Whether `folder` is still there and the account may still see it.
     pub fn check(&self, folder: &DavPath) -> Result<(), Problem> {
-        self.folder(folder, Depth::Itself).map(|_| ())
+        self.look_at(folder).map(|_| ())
+    }
+
+    /// What the server says about `folder` itself.
+    pub fn look_at(&self, folder: &DavPath) -> Result<Option<Resource>, Problem> {
+        let itself = self.folder(folder, Depth::Itself)?.itself;
+        let tells = itself.as_ref().is_some_and(|r| r.permissions.is_some());
+        self.tells_permissions.store(tells, Ordering::Relaxed);
+        Ok(itself)
     }
 
     fn folder(&self, folder: &DavPath, depth: Depth) -> Result<Listing, Problem> {
@@ -258,9 +270,12 @@ impl Client {
         if let Some(login) = login {
             request = request.header(header::AUTHORIZATION, login.basic());
         }
-        let request = request
-            .body(multistatus::REQUEST)
-            .map_err(|_| Problem::BadAddress)?;
+        let wants = if depth == Depth::Itself || self.tells_permissions.load(Ordering::Relaxed) {
+            multistatus::REQUEST_WITH_PERMISSIONS
+        } else {
+            multistatus::REQUEST
+        };
+        let request = request.body(wants).map_err(|_| Problem::BadAddress)?;
         // Of an earlier connection: it says nothing about this one.
         self.judge.take_refused();
         self.agent.run(request).map_err(|e| self.failed(&e))

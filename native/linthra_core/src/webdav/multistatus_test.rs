@@ -1,7 +1,7 @@
 //! Listings as servers write them. The ones in `test/fixtures/webdav/` were
 //! recorded from real servers (see the README there).
 
-use super::multistatus::{read, Listing, Unusable};
+use super::multistatus::{read, Listing, Resource, Unusable, OWNCLOUD};
 use super::path::DavPath;
 
 fn path(encoded: &str) -> DavPath {
@@ -280,4 +280,45 @@ fn elements_nested_without_end_are_refused() {
         "<D:prop>".repeat(100_000)
     );
     assert_eq!(unusable(&body), "malformed");
+}
+
+#[test]
+fn an_etag_is_trusted_for_all_below_only_where_the_server_says_so() {
+    // As Nextcloud 32 writes them, with an external storage and a share.
+    let entry = |name: &str, permissions: &str| {
+        format!(
+            "<d:response><d:href>/dav/{name}/</d:href><d:propstat><d:prop><d:resourcetype>\
+             <d:collection/></d:resourcetype><d:getetag>&quot;6951b&quot;</d:getetag>{permissions}\
+             </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
+        )
+    };
+    let body = format!(
+        "<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\" xmlns:oc=\"{}\" \
+         xmlns:x=\"urn:other\">{}{}{}{}{}{}</d:multistatus>",
+        OWNCLOUD.0,
+        entry("", "<oc:permissions>RGDNVCK</oc:permissions>"),
+        entry("Own", "<oc:permissions>RGDNVCK</oc:permissions>"),
+        entry("Disk", "<oc:permissions>MGCK</oc:permissions>"),
+        entry("Shared", "<oc:permissions>SRGDNVCK</oc:permissions>"),
+        entry("Look only", "<oc:permissions/>").replace("Look only", "Look%20only"),
+        entry("Elsewhere", "<x:permissions>RGDNVCK</x:permissions>"),
+    );
+    let mut untagged = Resource {
+        is_folder: true,
+        permissions: Some("RGDNVCK".into()),
+        ..Resource::default()
+    };
+    assert!(!untagged.etag_covers_all());
+    untagged.etag = Some("1".into());
+    assert!(untagged.etag_covers_all());
+    let listing = listing(&body, "dav");
+    let trusted: Vec<String> = listing
+        .children
+        .iter()
+        .filter(|r| r.etag_covers_all())
+        .map(|r| r.path.name())
+        .collect();
+    assert_eq!(trusted, ["Own", "Look only"]);
+    assert_eq!(listing.children.len(), 5);
+    assert!(listing.itself.unwrap().etag_covers_all());
 }

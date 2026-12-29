@@ -44,6 +44,8 @@ import '../features/settings/playback/streaming_quality_controller.dart';
 import '../features/settings/plex/plex_settings_controller.dart';
 import '../features/settings/subsonic/subsonic_settings_controller.dart';
 import '../features/settings/subsonic/subsonic_sync_controller.dart';
+import '../features/settings/webdav/webdav_settings_controller.dart';
+import '../features/settings/webdav/webdav_sync_controller.dart';
 import '../shared/widgets/artwork_image.dart';
 import 'media_labels_for.dart';
 
@@ -430,6 +432,7 @@ Future<ApplicationHandle> bootstrapApplication(
       container
           .read(audiobookshelfSettingsControllerProvider.notifier)
           .ensureLoaded,
+      container.read(webDavSettingsControllerProvider.notifier).ensureLoaded,
     ]) {
       try {
         await ensureLoaded();
@@ -512,6 +515,11 @@ Future<ApplicationHandle> bootstrapApplication(
     unawaited(
       container
           .read(subsonicSyncControllerProvider.notifier)
+          .resumeIncompleteSync(),
+    );
+    unawaited(
+      container
+          .read(webDavSyncControllerProvider.notifier)
           .resumeIncompleteSync(),
     );
 

@@ -67,6 +67,13 @@ impl DavPath {
         String::from_utf8_lossy(&decode(last)).into_owned()
     }
 
+    /// The parts of the path as a person reads them, folders first.
+    pub fn names(&self) -> Vec<String> {
+        self.segments()
+            .map(|s| String::from_utf8_lossy(&decode(s)).into_owned())
+            .collect()
+    }
+
     /// The whole path as a person reads it.
     pub fn label(&self) -> String {
         let names: Vec<Vec<u8>> = self.segments().map(decode).collect();
