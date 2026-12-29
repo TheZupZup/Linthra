@@ -1287,6 +1287,42 @@ mod clearing {
     }
 
     #[test]
+    fn a_copy_being_cleared_does_not_come_back_when_its_successor_is_not_saved() {
+        let mut shown = Shown::with(vec![pre_cache("a")]);
+        let cleared = shown.ledger.clear(false);
+        assert!(shown.ledger.clears(&cleared[0]));
+        // Asked for again, and written to the same file, before the clear
+        // hears that the old one is gone.
+        let ticket = shown.start("a");
+        let again = Copy {
+            cached_at: Some(9),
+            ..download("a", 9)
+        };
+        shown.ledger.record(ticket, &account("me"), again);
+        assert!(shown.ledger.undo_record(ticket, &t("a.mp3")));
+        shown.ledger.deleted(&cleared[0]);
+        assert_eq!(shown.copy(&key("a")), None);
+        assert_eq!(shown.row(&key("a")), None);
+    }
+
+    #[test]
+    fn what_a_download_replaced_goes_with_the_file_a_clear_is_deleting() {
+        let mut shown = Shown::with(vec![pre_cache("a")]);
+        let ticket = shown.start("a");
+        let again = Copy {
+            cached_at: Some(9),
+            ..download("a", 9)
+        };
+        shown.ledger.record(ticket, &account("me"), again);
+        let cleared = shown.ledger.clear(false);
+        assert!(shown.ledger.clears(&cleared[0]));
+        shown.ledger.undo_record(ticket, &t("a.mp3"));
+        shown.ledger.deleted(&cleared[0]);
+        assert_eq!(shown.copy(&key("a")), None);
+        assert_eq!(shown.row(&key("a")), None);
+    }
+
+    #[test]
     fn leaves_the_file_a_download_is_writing_over_an_old_copy() {
         let mut shown = Shown::with(vec![pre_cache("a")]);
         let cleared = shown.ledger.clear(false);

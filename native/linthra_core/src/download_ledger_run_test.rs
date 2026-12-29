@@ -628,8 +628,14 @@ impl World {
     }
 }
 
-fn play(seeds: std::ops::Range<u64>, faults: bool) {
-    for seed in seeds {
+fn play(first: u64, faults: bool) {
+    // LEDGER_RUNS widens the range: rare orders need a --release run of a
+    // few million.
+    let count = std::env::var("LEDGER_RUNS")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(1500);
+    for seed in first..first + count {
         let run = std::panic::catch_unwind(|| World::new(seed, faults).run());
         assert!(run.is_ok(), "seed {seed} (faults: {faults})");
     }
@@ -637,10 +643,10 @@ fn play(seeds: std::ops::Range<u64>, faults: bool) {
 
 #[test]
 fn holds_whatever_lands_first() {
-    play(0..1500, false);
+    play(0, false);
 }
 
 #[test]
 fn holds_when_files_and_saves_fail_too() {
-    play(10_000..11_500, true);
+    play(10_000, true);
 }

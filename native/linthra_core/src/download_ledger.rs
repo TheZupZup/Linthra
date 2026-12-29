@@ -297,6 +297,8 @@ pub struct Ledger {
     /// Every connection change so far, so one that lands while a request is
     /// being decided isn't missed.
     network_changes: u64,
+    /// Copies whose file a clear is deleting: nothing may bring them back.
+    clearing: Vec<Copy>,
     changes: Vec<Change>,
 }
 
@@ -995,7 +997,8 @@ impl Ledger {
         };
         op.writing = false;
         op.recording = true;
-        op.replaced = self.in_use.get(&op.key).cloned();
+        let stays = |c: &&Copy| !self.clearing.iter().any(|gone| gone.is_same_as(c));
+        op.replaced = self.in_use.get(&op.key).filter(stays).cloned();
         copy.preloaded = op.kind == Kind::PreCache;
         copy.origin = op.origin.clone();
         if copy.preloaded {
@@ -1022,7 +1025,12 @@ impl Ledger {
         let Some(op) = self.operations.get_mut(&ticket) else {
             return true;
         };
-        let (key, kind, replaced) = (op.key.clone(), op.kind, op.replaced.take());
+        let (key, kind) = (op.key.clone(), op.kind);
+        // A clear may be deleting the file they share.
+        let replaced = op.replaced.take().filter(|before| {
+            let gone = |c: &Copy| c.file_name == before.file_name;
+            !self.clearing.iter().any(gone)
+        });
         let mut remove_file = true;
         // Removed meanwhile, it took its file along, and nothing comes back.
         if self.holds(&key, file) {
@@ -1232,7 +1240,11 @@ impl Ledger {
         if written_over {
             self.deleted(copy);
         }
-        here && !written_over
+        let deletes = here && !written_over;
+        if deletes && !self.clearing.iter().any(|c| c.is_same_as(copy)) {
+            self.clearing.push(copy.clone());
+        }
+        deletes
     }
 
     /// The file of `copy` was just deleted: forgets it wherever it is now,
@@ -1240,6 +1252,7 @@ impl Ledger {
     /// its place stays: another server's, or the same song fetched again
     /// since.
     pub fn deleted(&mut self, copy: &Copy) {
+        self.clearing.retain(|c| !c.is_same_as(copy));
         let aside_key = copy.aside_key();
         if self
             .aside
