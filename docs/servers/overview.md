@@ -332,7 +332,17 @@ address. On Nextcloud, copy it from the settings of its Files app (it ends with
 goes on where it stopped. They are sorted by the tags in the files, as local music
 is, and by folder and file name until those are read. They stream in their
 original format, seeking works even on servers that only send whole files, and a
-connection that drops is picked up again. They join the rest of the library, with favourites, playlists, history and
+connection that drops is picked up again.
+
+**On a slow connection.** A WebDAV server sends every file as it is, so the
+Streaming quality setting changes nothing here. What matters is whether the
+connection is as fast as the file: about 40 KB/s for a 320 kbps MP3, 16 KB/s for a
+128 kbps one, 100 to 125 KB/s for a CD-quality FLAC. As long as it is, songs play
+without a break. Below that Linthra loads as much ahead as it can, also while the
+song is paused, and waits a few longer times instead of every few seconds. For
+music far beyond what the connection carries, download it first.
+
+They join the rest of the library, with favourites, playlists, history and
 smart mixes, all kept on the device.
 
 **Covers and lyrics.** The cover is the image next to the songs, called `cover`,
@@ -357,7 +367,8 @@ file on the server has changed since. The copies belong to the account they came
 from.
 
 **What doesn't.** WebDAV is a file protocol, so there are no favourites or playlists
-on the server to sync with, and no lower quality to stream at.
+on the server to sync with, and no lower quality to stream at (see "On a slow
+connection").
 
 **Casting.** Songs in a format Chromecasts play (MP3, AAC, FLAC, Ogg, Opus, WAV)
 can be cast. They go through your phone, so the device never gets your server's

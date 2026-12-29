@@ -3,8 +3,9 @@
 //! and has it look for songs (see `crate::webdav`).
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use flutter_rust_bridge::frb;
 
@@ -21,6 +22,7 @@ use crate::webdav::playlist;
 use crate::webdav::running::{Running, Server};
 use crate::webdav::scan::{Batch, Halt};
 use crate::webdav::song::{self, Song};
+use crate::webdav::stream::Hint;
 
 /// Where a server is and how to sign in to it.
 pub struct WebdavAccount {
@@ -180,12 +182,28 @@ impl WebdavServer {
     /// Sends where the player finds the song at `path` into `sink`, then
     /// closes it, or with `to_keep` whoever saves it. `path` is what a song's
     /// `uri` holds. On a thread of its own, as `open_folder`.
-    pub fn open_song(&self, path: String, to_keep: bool, sink: StreamSink<WebdavStream>) {
+    ///
+    /// A song of `duration_ms` that plays is kept in `folder` as it comes, for
+    /// connections slower than the file. With neither it still plays.
+    pub fn open_song(
+        &self,
+        path: String,
+        to_keep: bool,
+        duration_ms: Option<i64>,
+        folder: Option<String>,
+        sink: StreamSink<WebdavStream>,
+    ) {
+        let hint = Hint {
+            duration: duration_ms
+                .and_then(|time| u64::try_from(time).ok())
+                .map(Duration::from_millis),
+            folder: folder.map(PathBuf::from),
+        };
         let server = Arc::clone(&self.0);
         let run = move || {
             let _ = sink.add(stream(|| {
                 let path = DavPath::parse(&path).ok_or(Problem::Missing)?;
-                server.open_song(&path, to_keep)
+                server.open_song(&path, to_keep, &hint)
             }));
         };
         let _ = std::thread::Builder::new()
@@ -199,6 +217,13 @@ impl WebdavServer {
     pub fn cover_url(&self, path: String) -> Option<String> {
         let path = DavPath::parse(&path)?;
         self.0.cover_url(&path)
+    }
+
+    /// Says whether the player waits for sound. On a connection slower than
+    /// the song it then gets the next of it once that is worth starting with.
+    #[frb(sync)]
+    pub fn playback(&self, waits_for_sound: bool) {
+        self.0.playback(waits_for_sound);
     }
 
     /// Ends the songs that play and gives no more: the account was left.

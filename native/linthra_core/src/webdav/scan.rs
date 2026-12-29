@@ -15,7 +15,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::client::{Client, Problem};
@@ -83,6 +83,8 @@ impl Folders for Client {
 pub struct Control {
     stopped: AtomicBool,
     readers: AtomicUsize,
+    /// Whether a song needs all of the connection.
+    is_crowded: Arc<AtomicBool>,
 }
 
 impl Default for Control {
@@ -90,11 +92,28 @@ impl Default for Control {
         Control {
             stopped: AtomicBool::new(false),
             readers: AtomicUsize::new(READERS),
+            is_crowded: Arc::default(),
         }
     }
 }
 
 impl Control {
+    /// For a scan that waits while `is_crowded` is true.
+    pub fn beside(is_crowded: Arc<AtomicBool>) -> Self {
+        Control {
+            is_crowded,
+            ..Control::default()
+        }
+    }
+
+    fn readers(&self) -> usize {
+        if self.is_crowded.load(Ordering::Relaxed) {
+            0
+        } else {
+            self.readers.load(Ordering::Relaxed)
+        }
+    }
+
     /// Ends the scan. What it found so far stays for the next one.
     pub fn stop(&self) {
         self.stopped.store(true, Ordering::Relaxed);
@@ -117,9 +136,9 @@ impl Control {
 
     /// Whether reader number `number` may go on. The last one left waits for
     /// that, the others leave it the rest.
-    fn turn(&self, number: usize) -> bool {
+    pub(super) fn turn(&self, number: usize) -> bool {
         let since = Instant::now();
-        while number >= self.readers.load(Ordering::Relaxed) && !self.is_stopped() {
+        while number >= self.readers() && !self.is_stopped() {
             if number > 0 {
                 return false;
             }

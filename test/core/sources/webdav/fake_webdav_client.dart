@@ -72,8 +72,22 @@ class FakeWebDavClient implements WebDavClient {
   final WebDavSession _session;
   bool closed = false;
 
+  /// Of the song opened last.
+  Duration? duration;
+
+  /// Whether the player waits, each time it was told.
+  final List<bool> waits = <bool>[];
+
   @override
-  Future<Uri> openSong(String path, {bool toKeep = false}) async {
+  void playback({required bool waitsForSound}) => waits.add(waitsForSound);
+
+  @override
+  Future<Uri> openSong(
+    String path, {
+    bool toKeep = false,
+    Duration? duration,
+  }) async {
+    this.duration = duration;
     (toKeep ? _server.downloaded : _server.opened).add(path);
     await _server.before?.call(path);
     final Object? refusal = _server.refuse?.call(_session);

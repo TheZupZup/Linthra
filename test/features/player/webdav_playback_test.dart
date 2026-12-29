@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/native/api/webdav.dart';
@@ -14,6 +15,7 @@ import 'package:linthra/features/settings/webdav/webdav_settings_controller.dart
 import 'package:linthra/features/settings/webdav/webdav_settings_providers.dart';
 
 import '../../core/sources/webdav/fake_webdav_client.dart';
+import 'fake_playback_controller.dart';
 
 // What signing in, out and elsewhere does to the songs of a WebDAV server that
 // play or are about to.
@@ -27,18 +29,24 @@ void main() {
   late InMemoryWebDavSessionStore store;
   late ProviderContainer app;
 
-  setUp(() async {
-    await LinthraBridgeLoader.ensureReady();
-    server = FakeWebDavServer();
-    store = InMemoryWebDavSessionStore();
-    app = ProviderContainer(overrides: <Override>[
+  ProviderContainer start({List<Override> also = const <Override>[]}) {
+    final ProviderContainer app = ProviderContainer(overrides: <Override>[
       webDavClientFactoryProvider.overrideWithValue(server.connect),
       webDavSessionStoreProvider.overrideWithValue(store),
       webDavIndexFileProvider.overrideWithValue(
         () async => '/nowhere/webdav_index.sqlite',
       ),
+      ...also,
     ]);
     addTearDown(app.dispose);
+    return app;
+  }
+
+  setUp(() async {
+    await LinthraBridgeLoader.ensureReady();
+    server = FakeWebDavServer();
+    store = InMemoryWebDavSessionStore();
+    app = start();
   });
 
   WebDavSettingsController settings() =>
@@ -88,6 +96,31 @@ void main() {
     await signIn(username: 'bob');
     expect(client.closed, isFalse);
     expect(playing(), same(client));
+  });
+
+  test('the server is told when the song waits for sound', () async {
+    final FakePlaybackController player = FakePlaybackController();
+    app = start(also: <Override>[
+      playbackControllerProvider.overrideWithValue(player),
+    ]);
+    app.read(webDavPlaybackProvider);
+    Future<void> emit(PlaybackStatus status, {bool plays = true}) {
+      player.emit(PlaybackState(
+        status: status,
+        currentTrack: _track,
+        playWhenReady: plays,
+      ));
+      return pumpEventQueue();
+    }
+
+    // Signed out, there is nobody to tell.
+    await emit(PlaybackStatus.loading);
+    await signIn();
+    await emit(PlaybackStatus.loading);
+    await emit(PlaybackStatus.playing);
+    await emit(PlaybackStatus.buffering);
+    await emit(PlaybackStatus.buffering, plays: false);
+    expect(playing().waits, <bool>[true, false, true, false]);
   });
 
   test('signing out ends it at once', () async {

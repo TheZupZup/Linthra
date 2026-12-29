@@ -2,6 +2,7 @@
 //! opened by the first question, on the thread that asks it.
 
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -10,7 +11,7 @@ use super::covers::{self, Covers};
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::scan::{Batch, Control, Folders, Halt, Pace, Scan};
-use super::stream::Streams;
+use super::stream::{Hint, Streams};
 use super::tag_reader::Files;
 use crate::local_server::lock;
 
@@ -19,6 +20,8 @@ pub struct Server {
     /// The system's trusted certificates are read when it is made.
     client: OnceLock<Result<Arc<Client>, Problem>>,
     serving: Mutex<Serving>,
+    /// Whether a song that plays needs all of the connection.
+    is_behind: Arc<AtomicBool>,
 }
 
 /// What this device serves of it, to the player and to the app.
@@ -29,6 +32,8 @@ struct Serving {
     /// the address of the one that plays.
     downloads: Option<Arc<Streams>>,
     covers: Option<Covers>,
+    /// Whether the player waits for sound.
+    waits: bool,
     closed: bool,
 }
 
@@ -38,6 +43,7 @@ impl Server {
             account,
             client: OnceLock::new(),
             serving: Mutex::default(),
+            is_behind: Arc::default(),
         }
     }
 
@@ -55,13 +61,19 @@ impl Server {
     /// An address on this device where the player finds the song at `path`, or
     /// with `to_keep` whoever saves it. None once closed, or when this device
     /// lets nobody listen.
-    pub fn open_song(&self, path: &DavPath, to_keep: bool) -> Result<Option<String>, Problem> {
+    pub fn open_song(
+        &self,
+        path: &DavPath,
+        to_keep: bool,
+        hint: &Hint,
+    ) -> Result<Option<String>, Problem> {
         let client = self.client()?;
         let streams = {
             let mut serving = lock(&self.serving);
             if serving.closed {
                 return Ok(None);
             }
+            let waits = serving.waits && !to_keep;
             let streams = if to_keep {
                 &mut serving.downloads
             } else {
@@ -69,13 +81,29 @@ impl Server {
             };
             match streams {
                 Some(streams) => Arc::clone(streams),
-                None => match Streams::start(Arc::clone(client)) {
-                    Ok(started) => Arc::clone(streams.insert(Arc::new(started))),
-                    Err(_) => return Ok(None),
-                },
+                None => {
+                    let is_behind = Arc::clone(&self.is_behind);
+                    let Ok(started) = Streams::start(Arc::clone(client), is_behind) else {
+                        return Ok(None);
+                    };
+                    started.playback(waits);
+                    Arc::clone(streams.insert(Arc::new(started)))
+                }
             }
         };
-        streams.open(path).map(Some)
+        streams.open(path, hint).map(Some)
+    }
+
+    /// Says whether the player waits for sound.
+    pub fn playback(&self, waits_for_sound: bool) {
+        let streams = {
+            let mut serving = lock(&self.serving);
+            serving.waits = waits_for_sound;
+            serving.streams.clone()
+        };
+        if let Some(streams) = streams {
+            streams.playback(waits_for_sound);
+        }
     }
 
     /// An address on this device where the app finds the cover at `path`. The
@@ -147,11 +175,11 @@ impl Running {
         index_file: String,
     ) -> Self {
         Running {
+            control: Control::beside(Arc::clone(&server.is_behind)),
             server,
             folder,
             account_key,
             index_file,
-            control: Control::default(),
             scan: Mutex::new(None),
         }
     }

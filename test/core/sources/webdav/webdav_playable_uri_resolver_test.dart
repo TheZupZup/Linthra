@@ -17,6 +17,7 @@ const Track _track = Track(
   id: 'a',
   title: 'A',
   uri: 'webdav:Jazz/A%20B/01%3Aintro.flac',
+  duration: Duration(seconds: 200),
 );
 
 void main() {
@@ -56,6 +57,8 @@ void main() {
     final ResolvedPlayable song = await resolver.resolve(_track);
 
     expect(server.opened, <String>['Jazz/A%20B/01%3Aintro.flac']);
+    // What tells whether the connection keeps up with it.
+    expect(server.clients.single.duration, _track.duration);
     expect(song.source, PlaybackSource.streamingDirect);
     expect(song.uri.host, '127.0.0.1');
   });

@@ -85,6 +85,9 @@ Legend: ☑ = verified on a real device for the current alpha · ☐ = re-verify
 - ☐ A **WebDAV / NAS** song: play, seek near the end and back, pause for more than ten
   minutes and go on, skip through several, switch Wi-Fi off and on while it plays.
   With the screen off too. Signing out stops it.
+- ☐ A **WebDAV / NAS** FLAC on a connection slower than it (a phone limited to
+  300 kbps): a few waits instead of one every few seconds, and none after it was
+  paused for as long as the song lasts. The next song starts at once then.
 
 ## 3a. Bluetooth, wired & LE audio
 

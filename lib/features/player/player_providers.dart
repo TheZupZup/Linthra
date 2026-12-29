@@ -537,6 +537,23 @@ final remotePrebufferServiceProvider = Provider<RemotePrebufferService>((ref) {
   return service;
 });
 
+/// Tells the WebDAV client whether the song that plays waits for sound. A
+/// WebDAV server can't send a smaller file, so on a connection slower than the
+/// song the client decides when going on is worth it (`webdav/ahead.rs`).
+/// Pinned for the session and instantiated once like
+/// [smartPrecacheServiceProvider].
+final webDavPlaybackProvider =
+    Provider<StreamSubscription<PlaybackState>>((ref) {
+  final StreamSubscription<PlaybackState> following =
+      ref.read(playbackControllerProvider).stateStream.listen(
+            (PlaybackState state) => ref.read(webDavClientProvider)?.playback(
+                  waitsForSound: state.isBusy && state.playWhenReady,
+                ),
+          );
+  ref.onDisposeAsync(following.cancel);
+  return following;
+});
+
 /// The reporter playback lifecycle events route through: Plex for
 /// `plex:<ratingKey>` tracks (PMS timelines), Jellyfin for `jellyfin:<itemId>`
 /// tracks (play-session reports), Subsonic for `subsonic:<id>` tracks

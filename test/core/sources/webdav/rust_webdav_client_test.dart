@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/webdav_session.dart';
@@ -63,7 +65,9 @@ void main() {
           ..headers.set('www-authenticate', 'Basic realm="nas"');
       } else if (request.method == 'GET') {
         if (request.uri.path.endsWith('song.flac')) {
-          response.add(_song);
+          response
+            ..contentLength = _song.length
+            ..add(_song);
         } else if (request.uri.path.endsWith('cover%20%231.jpg')) {
           response.add(_cover);
         } else if (request.uri.path.endsWith('Best.m3u8')) {
@@ -152,6 +156,85 @@ void main() {
       client.openSong('song.flac'),
       failsWith(WebdavProblem.internal),
     );
+  });
+
+  test('a song that plays is kept, without a trace in the folder', () async {
+    final Directory folder =
+        Directory('${Directory.systemTemp.createTempSync().path}/webdav');
+    addTearDown(() => folder.parent.delete(recursive: true));
+    final RustWebDavClient client = RustWebDavClient(
+      session(),
+      playingFolder: () async => folder.path,
+    )..playback(waitsForSound: true);
+    addTearDown(client.close);
+    const Duration duration = Duration(seconds: 1);
+    final Uri url = await client.openSong('song.flac', duration: duration);
+    client.playback(waitsForSound: true);
+
+    expect(await _load(url), _song);
+    client.playback(waitsForSound: false);
+    requests.clear();
+    expect(await client.openSong('song.flac', duration: duration), url);
+    expect(await _load(url), _song);
+    expect(requests, isEmpty);
+    expect(folder.listSync(), isEmpty);
+  });
+
+  test('the first song of a slow server starts once that is worth it',
+      () async {
+    // The start of a song of 100 seconds, and no more.
+    final HttpServer slow =
+        await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => slow.close(force: true));
+    slow.listen((HttpRequest request) async {
+      request.response
+        ..contentLength = 1000000
+        ..add(Uint8List(50000));
+      await request.response.flush();
+    });
+    final Directory folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.delete(recursive: true));
+    final RustWebDavClient client = RustWebDavClient(
+      WebDavSession(
+        address: 'http://127.0.0.1:${slow.port}',
+        username: 'alice',
+        password: 'hunter2',
+        allowCleartext: true,
+      ),
+      playingFolder: () async => folder.path,
+    );
+    addTearDown(client.close);
+
+    Future<int> comes() async {
+      final Uri url = await client.openSong(
+        'song.flac',
+        duration: const Duration(seconds: 100),
+      );
+      final HttpClient player = HttpClient()..findProxy = (_) => 'DIRECT';
+      int came = 0;
+      final HttpClientResponse song = await (await player.getUrl(url)).close();
+      final StreamSubscription<List<int>> reading =
+          song.listen((List<int> part) => came += part.length, onError: (_) {});
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await reading.cancel();
+      player.close(force: true);
+      return came;
+    }
+
+    // The player says so before the server was ever asked for anything.
+    client.playback(waitsForSound: true);
+    expect(await comes(), 0);
+    client.playback(waitsForSound: false);
+    expect(await comes(), 50000);
+  });
+
+  test('a song plays without a folder to keep it in', () async {
+    final RustWebDavClient client = RustWebDavClient(
+      session(),
+      playingFolder: () async => throw const FileSystemException('no'),
+    );
+    addTearDown(client.close);
+    expect(await _load(await client.openSong('song.flac')), _song);
   });
 
   test('a cover is loaded from this device, until the server is left',

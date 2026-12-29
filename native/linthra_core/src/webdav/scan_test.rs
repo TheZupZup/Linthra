@@ -1141,3 +1141,19 @@ fn run(seed: u64) {
         }
     }
 }
+
+#[test]
+fn a_song_that_needs_all_of_the_connection_gets_it() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let is_crowded = std::sync::Arc::new(AtomicBool::new(true));
+    let control = std::sync::Arc::new(Control::beside(std::sync::Arc::clone(&is_crowded)));
+    // All but the last reader leave.
+    assert!(!control.turn(1));
+    let last = std::sync::Arc::clone(&control);
+    let last = std::thread::spawn(move || last.turn(0));
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    assert!(!last.is_finished());
+    is_crowded.store(false, Ordering::Relaxed);
+    assert!(last.join().unwrap());
+    assert!(control.turn(1));
+}

@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/models/webdav_session.dart';
 import '../../../core/services/local_network/local_network_access.dart';
@@ -21,5 +23,9 @@ final webDavClientFactoryProvider =
               await access.blockerFor(Uri.parse(session.address));
           if (blocker != null) throw LocalNetworkBlockedException(blocker);
         },
+        // The app's own cache folder rather than `/tmp`, which is in memory on
+        // many desktops.
+        playingFolder: () async =>
+            p.join((await getApplicationCacheDirectory()).path, 'webdav'),
       );
 });

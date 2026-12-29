@@ -59,7 +59,18 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// Sends where the player finds the song at `path` into `sink`, then
   /// closes it, or with `to_keep` whoever saves it. `path` is what a song's
   /// `uri` holds. On a thread of its own, as `open_folder`.
-  Stream<WebdavStream> openSong({required String path, required bool toKeep});
+  ///
+  /// A song of `duration_ms` that plays is kept in `folder` as it comes, for
+  /// connections slower than the file. With neither it still plays.
+  Stream<WebdavStream> openSong(
+      {required String path,
+      required bool toKeep,
+      PlatformInt64? durationMs,
+      String? folder});
+
+  /// Says whether the player waits for sound. On a connection slower than
+  /// the song it then gets the next of it once that is worth starting with.
+  void playback({required bool waitsForSound});
 
   /// Sends what the file next to the song at `path`, called like it but for
   /// its `suffix`, says into `sink`, then closes it. On a thread of its

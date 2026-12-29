@@ -37,6 +37,7 @@ class WebDavPlayableUriResolver implements PlayableUriResolver {
     try {
       final Uri uri = await client.openSong(
         track.uri.substring(WebDavTrackMapper.uriScheme.length),
+        duration: track.duration,
       );
       return ResolvedPlayable(uri, PlaybackSource.streamingDirect);
     } on WebDavException catch (error) {

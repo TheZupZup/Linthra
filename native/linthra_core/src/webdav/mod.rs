@@ -5,6 +5,7 @@
 //! reads. The one place the password goes is the `Authorization` header of a
 //! request to the address the user typed.
 
+pub mod ahead;
 pub mod certificate;
 pub mod client;
 #[cfg(test)]

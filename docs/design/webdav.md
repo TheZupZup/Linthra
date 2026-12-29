@@ -162,6 +162,26 @@ Playback:
 - **A transfer that breaks goes on where it stopped**, after 0.2, 1 and 3 seconds,
   only if the size and ETag are still the same. Otherwise it ends short of the
   announced length, which the player reads as a failure and not as the end.
+- **A connection slower than the file gets time instead of a smaller file**
+  (`ahead.rs`), since there is none to ask for:
+  - A song that plays is kept in a file in the app's cache folder as it comes. On
+    a slow connection it is fetched to its end as fast as it goes, also while it
+    is paused. Going back in it, or playing it again, costs nothing. A fast one is
+    read 4 MB ahead, so a skipped song costs little.
+  - A player goes on after about a second of sound, which on such a connection is
+    a gap every few seconds. So while it waits, it gets nothing worth playing until
+    the rest can play through, or for at most 15 seconds at the start and 25 later
+    on. The app gives up on a silent song after 30. A trickle keeps the player from
+    hanging up.
+  - Once all of a song is here, the next one is fetched.
+  - While the song can't keep up, scans pause and downloads get next to nothing.
+  - The file is deleted while open, so nothing is left when the app ends or is
+    killed. At most 4 songs and 512 MB, and with no room left on the device songs
+    are only passed on, as they are when the server doesn't say how long a file is.
+  - Measured with libmpv over a link held to a speed, songs of 100 seconds: a 320
+    kbps MP3 at 256 kbps waits twice, 39 seconds in all, where it stopped 39 times
+    before. A 470 kbps FLAC at 300 kbps waits 3 times, 65 seconds in all, which is
+    what the link needs for it. At 480 kbps the MP3 plays without a break.
 - **A web page is never played.** An HTML content type, or a body that starts like
   a page, is said to be one.
 - **It never goes through a proxy.** On Linux the app adds `127.0.0.1` to

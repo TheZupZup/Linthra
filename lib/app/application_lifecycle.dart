@@ -326,6 +326,7 @@ Future<ApplicationHandle> bootstrapApplication(
     container.read(mediaArtworkPrewarmServiceProvider);
     // Before pre-cache, so the first song's own wait is seen first.
     container.read(playbackPriorityProvider);
+    container.read(webDavPlaybackProvider);
     container.read(smartPrecacheServiceProvider);
     container.read(remotePrebufferServiceProvider);
     // Filesystem watching for the local library. Reading it opens

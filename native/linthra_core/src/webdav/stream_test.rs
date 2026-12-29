@@ -78,7 +78,7 @@ impl Server {
 
     fn streams(&self) -> Streams {
         let client = Client::new(self.account()).unwrap();
-        Streams::start(Arc::new(client)).unwrap()
+        Streams::start(Arc::new(client), Arc::default()).unwrap()
     }
 
     fn asked(&self) -> Vec<Option<String>> {
@@ -210,7 +210,7 @@ fn ask(method: &str, url: &str, headers: &str) -> (String, Vec<u8>) {
 fn a_song_plays_without_the_player_knowing_the_server() {
     let server = Server::new(Habits::default());
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     assert!(url.starts_with("http://127.0.0.1:") && url.ends_with("/song.flac"));
     for secret in ["alice", "s3cret", "A%20B", &server.port.to_string()] {
         assert!(!url.contains(secret), "{secret}");
@@ -223,8 +223,26 @@ fn a_song_plays_without_the_player_knowing_the_server() {
     assert_eq!(server.asked(), [Some("bytes=0-".into())]);
 }
 
+/// Songs that are passed on, and songs that are kept in a folder of `name`.
+fn hints(name: &str) -> [Hint; 2] {
+    let name = format!("linthra-stream-{}-{name}", std::process::id());
+    let kept = Hint {
+        duration: Some(Duration::from_secs(60)),
+        folder: Some(std::env::temp_dir().join(name)),
+    };
+    [Hint::default(), kept]
+}
+
 #[test]
 fn any_part_can_be_had_from_any_server() {
+    let hints = hints("parts");
+    for hint in &hints {
+        any_part_can_be_had(hint);
+    }
+    let _ = std::fs::remove_dir(hints[1].folder.as_ref().unwrap());
+}
+
+fn any_part_can_be_had(hint: &Hint) {
     for habits in [
         Habits::default(),
         Habits {
@@ -238,7 +256,7 @@ fn any_part_can_be_had_from_any_server() {
     ] {
         let server = Server::new(habits);
         let streams = server.streams();
-        let url = streams.open(&path()).unwrap();
+        let url = streams.open(&path(), hint).unwrap();
         let all = &server.songs;
         let size = all.len();
         for (range, from, end) in [
@@ -275,7 +293,7 @@ fn a_transfer_that_breaks_goes_on_where_it_stopped() {
             ..Habits::default()
         });
         let streams = server.streams();
-        let url = streams.open(&path()).unwrap();
+        let url = streams.open(&path(), &Hint::default()).unwrap();
         let (_, body) = get(&url, "");
         if whole {
             // This one can never give the end of it, and what came is right.
@@ -297,7 +315,7 @@ fn half_of_another_file_is_never_added() {
             ..Habits::default()
         });
         let streams = server.streams();
-        let url = streams.open(&path()).unwrap();
+        let url = streams.open(&path(), &Hint::default()).unwrap();
         let (head, body) = get(&url, "");
         assert!(head.contains(&format!("Content-Length: {}\r\n", server.songs.len())));
         assert!(body == server.songs[..500_000]);
@@ -312,7 +330,7 @@ fn a_whole_file_that_ends_before_the_part_is_no_song() {
         ..Habits::default()
     });
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     let (head, body) = get(&url, "Range: bytes=700001-\r\n");
     assert!(head.starts_with("HTTP/1.1 502 "), "{head}");
     assert!(body.is_empty());
@@ -325,7 +343,7 @@ fn a_player_that_left_is_not_fetched_for() {
         ..Habits::default()
     });
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     let (address, target) = url
         .strip_prefix("http://")
         .unwrap()
@@ -347,7 +365,7 @@ fn a_file_of_unknown_length_plays_to_its_end() {
         ..Habits::default()
     });
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     let (head, body) = get(&url, "Range: bytes=0-\r\n");
     assert!(head.starts_with("HTTP/1.1 200 OK\r\n"), "{head}");
     assert!(!head.contains("Length") && !head.contains("Accept-Ranges"));
@@ -373,7 +391,11 @@ fn what_is_wrong_is_known_before_the_player_starts() {
             status: Some(status),
             ..Habits::default()
         });
-        assert_eq!(server.streams().open(&path()), Err(problem), "{status}");
+        assert_eq!(
+            server.streams().open(&path(), &Hint::default()),
+            Err(problem),
+            "{status}"
+        );
     }
     for (page, header, problem) in [
         (true, "", Problem::NotWebdav),
@@ -391,7 +413,11 @@ fn what_is_wrong_is_known_before_the_player_starts() {
             header,
             ..Habits::default()
         });
-        assert_eq!(server.streams().open(&path()), Err(problem), "{header}");
+        assert_eq!(
+            server.streams().open(&path(), &Hint::default()),
+            Err(problem),
+            "{header}"
+        );
     }
 }
 
@@ -399,7 +425,7 @@ fn what_is_wrong_is_known_before_the_player_starts() {
 fn only_who_was_given_an_address_gets_a_song() {
     let server = Server::new(Habits::default());
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     let base = url.split('/').take(3).collect::<Vec<_>>().join("/");
     for guess in [
         "/",
@@ -422,17 +448,18 @@ fn only_who_was_given_an_address_gets_a_song() {
 fn a_song_keeps_its_address_and_old_ones_go() {
     let server = Server::new(Habits::default());
     let streams = server.streams();
-    let first = streams.open(&path()).unwrap();
-    assert_eq!(streams.open(&path()).unwrap(), first);
+    let first = streams.open(&path(), &Hint::default()).unwrap();
+    assert_eq!(streams.open(&path(), &Hint::default()).unwrap(), first);
     assert_eq!(lock(&streams.songs).len(), 1);
     for n in 0..MAX_SONGS {
         lock(&streams.songs).push_back(Arc::new(Song {
+            id: 1000 + n as u64,
             path: DavPath::parse(&n.to_string()).unwrap(),
             token: n.to_string(),
             ready: Mutex::default(),
         }));
     }
-    streams.open(&path()).unwrap();
+    streams.open(&path(), &Hint::default()).unwrap();
     assert_eq!(lock(&streams.songs).len(), MAX_SONGS);
 }
 
@@ -443,7 +470,7 @@ fn signing_out_ends_what_plays() {
         ..Habits::default()
     });
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     let (address, target) = url
         .strip_prefix("http://")
         .unwrap()
@@ -467,7 +494,7 @@ fn whoever_keeps_a_song_can_tell_which_version_it_is() {
         ..Habits::default()
     });
     let streams = server.streams();
-    let url = streams.open(&path()).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
     for range in ["", "Range: bytes=9-\r\n"] {
         let (head, _) = get(&url, range);
         assert!(head.contains("ETag: \"0\"\r\n"), "{head}");
@@ -489,7 +516,7 @@ fn a_song_that_the_server_calls_text_is_still_a_song() {
             ..Habits::default()
         });
         let streams = server.streams();
-        let (head, body) = get(&streams.open(&path()).unwrap(), "");
+        let (head, body) = get(&streams.open(&path(), &Hint::default()).unwrap(), "");
         assert_eq!(body, server.songs);
         let kind = head
             .lines()
@@ -502,8 +529,14 @@ fn a_song_that_the_server_calls_text_is_still_a_song() {
 fn songs_being_kept_never_end_the_one_that_plays() {
     let server = Server::new(Habits::default());
     let held = super::super::running::Server::new(server.account());
-    let plays = held.open_song(&path(), false).unwrap().unwrap();
-    let kept = held.open_song(&path(), true).unwrap().unwrap();
+    let plays = held
+        .open_song(&path(), false, &Hint::default())
+        .unwrap()
+        .unwrap();
+    let kept = held
+        .open_song(&path(), true, &Hint::default())
+        .unwrap()
+        .unwrap();
     let address = |url: &str| url.split('/').nth(2).unwrap().to_owned();
     assert_ne!(address(&plays), address(&kept));
     assert!(get(&kept, "").1 == server.songs);
@@ -517,10 +550,18 @@ fn songs_being_kept_never_end_the_one_that_plays() {
 fn a_server_gives_no_song_once_it_was_left() {
     let server = Server::new(Habits::default());
     let held = super::super::running::Server::new(server.account());
-    let url = held.open_song(&path(), false).unwrap().unwrap();
-    assert_eq!(held.open_song(&path(), false).unwrap().unwrap(), url);
+    let url = held
+        .open_song(&path(), false, &Hint::default())
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        held.open_song(&path(), false, &Hint::default())
+            .unwrap()
+            .unwrap(),
+        url
+    );
     held.close();
-    assert_eq!(held.open_song(&path(), false), Ok(None));
+    assert_eq!(held.open_song(&path(), false, &Hint::default()), Ok(None));
     let address = url.split('/').nth(2).unwrap();
     assert!(TcpStream::connect(address).is_err());
 }
@@ -540,7 +581,7 @@ fn a_chromecast_gets_the_song_and_nothing_about_the_server() {
     let streams = server.streams();
     let here = Ipv4Addr::LOCALHOST;
     let relay = Relay::start(here, here).unwrap();
-    let opened = streams.open(&path()).unwrap();
+    let opened = streams.open(&path(), &Hint::default()).unwrap();
     let url = cast(&relay, &opened);
     let (head, body) = get(&url, "");
     assert!(head.starts_with("HTTP/1.1 200 OK\r\n"), "{head}");
@@ -576,7 +617,7 @@ fn a_chromecast_can_seek_and_go_on_whatever_the_server_does() {
         let streams = server.streams();
         let here = Ipv4Addr::LOCALHOST;
         let relay = Relay::start(here, here).unwrap();
-        let url = cast(&relay, &streams.open(&path()).unwrap());
+        let url = cast(&relay, &streams.open(&path(), &Hint::default()).unwrap());
         assert!(get(&url, "").1 == server.songs);
         let (head, body) = get(&url, "Range: bytes=500000-\r\n");
         assert!(
@@ -593,9 +634,37 @@ fn signing_out_ends_what_a_chromecast_plays() {
     let streams = server.streams();
     let here = Ipv4Addr::LOCALHOST;
     let relay = Relay::start(here, here).unwrap();
-    let url = cast(&relay, &streams.open(&path()).unwrap());
+    let url = cast(&relay, &streams.open(&path(), &Hint::default()).unwrap());
     streams.close();
     let (head, body) = get(&url, "");
     assert!(head.starts_with("HTTP/1.1 502"), "{head}");
     assert!(body.is_empty());
+}
+
+#[test]
+fn a_song_being_saved_leaves_the_connection_to_the_one_that_plays() {
+    let server = Server::new(Habits::default());
+    let client = Client::new(server.account()).unwrap();
+    let is_behind = Arc::new(AtomicBool::new(true));
+    let streams = Streams::start(Arc::new(client), Arc::clone(&is_behind)).unwrap();
+    let url = streams.open(&path(), &Hint::default()).unwrap();
+    let (address, target) = url[7..].split_once('/').unwrap();
+    let mut saved = TcpStream::connect(address).unwrap();
+    write!(saved, "GET /{target} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+    std::thread::sleep(MAKE_ROOM * 5 / 2);
+    // It got a little, for the downloader to stay.
+    let mut buffer = vec![0; CHUNK];
+    let mut came = 0;
+    saved.set_nonblocking(true).unwrap();
+    while let Ok(read) = saved.read(&mut buffer) {
+        came += read;
+    }
+    assert!((TRICKLE..TRICKLE * 2).contains(&came), "{came}");
+    // It goes on as soon as it can.
+    let since = Instant::now();
+    is_behind.store(false, Ordering::Relaxed);
+    saved.set_nonblocking(false).unwrap();
+    came += saved.read_to_end(&mut Vec::new()).unwrap();
+    assert!(came > server.songs.len());
+    assert!(since.elapsed() < MAKE_ROOM / 4);
 }

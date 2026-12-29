@@ -29,7 +29,16 @@ abstract interface class WebDavClient {
   /// the server.
   /// The songs opened [toKeep] are the ones being downloaded. They have
   /// addresses of their own, so many of them never end the one that plays.
-  Future<Uri> openSong(String path, {bool toKeep = false});
+  /// [duration] is how long the song plays: with it, a connection slower than
+  /// that is made the best of.
+  Future<Uri> openSong(
+    String path, {
+    bool toKeep = false,
+    Duration? duration,
+  });
+
+  /// Tells whether the player waits for sound.
+  void playback({required bool waitsForSound});
 
   /// Where on this device the cover at [path] is loaded from until [close],
   /// an image or a song with one in it. Null when it can't be. Asks the server
@@ -73,12 +82,22 @@ abstract interface class WebDavScan {
 class RustWebDavClient implements WebDavClient {
   /// [beforeAsking] runs before every request and stops it by throwing: how
   /// Android's local network permission is respected.
-  RustWebDavClient(this._session, {Future<void> Function()? beforeAsking})
-      : _beforeAsking = beforeAsking;
+  ///
+  /// The songs that play are kept in the folder of [playingFolder] as they
+  /// come, for connections slower than the file. They have no name there and
+  /// end with the app. Without that folder they are only passed on.
+  RustWebDavClient(
+    this._session, {
+    Future<void> Function()? beforeAsking,
+    Future<String> Function()? playingFolder,
+  })  : _beforeAsking = beforeAsking,
+        _playingFolder = playingFolder;
 
   final WebDavSession _session;
   final Future<void> Function()? _beforeAsking;
+  final Future<String> Function()? _playingFolder;
   WebdavServer? _server;
+  bool _waitsForSound = false;
   bool _closed = false;
 
   @override
@@ -106,15 +125,26 @@ class RustWebDavClient implements WebDavClient {
   }
 
   @override
-  Future<Uri> openSong(String path, {bool toKeep = false}) async {
+  Future<Uri> openSong(
+    String path, {
+    bool toKeep = false,
+    Duration? duration,
+  }) async {
     await _beforeAsking?.call();
+    final String? folder = toKeep ? null : await _folder();
     final WebdavServer server = await _connected();
     if (_closed) throw const WebDavException(WebdavProblem.internal);
-    final WebdavStream song =
-        await server.openSong(path: path, toKeep: toKeep).firstWhere(
-              (_) => true,
-              orElse: () => throw const WebDavException(WebdavProblem.internal),
-            );
+    final WebdavStream song = await server
+        .openSong(
+          path: path,
+          toKeep: toKeep,
+          durationMs: duration?.inMilliseconds,
+          folder: folder,
+        )
+        .firstWhere(
+          (_) => true,
+          orElse: () => throw const WebDavException(WebdavProblem.internal),
+        );
     final String? url = song.url;
     if (url == null) {
       throw WebDavException(
@@ -123,6 +153,22 @@ class RustWebDavClient implements WebDavClient {
       );
     }
     return Uri.parse(url);
+  }
+
+  Future<String?> _folder() async {
+    try {
+      return await _playingFolder?.call();
+    } on Exception {
+      // The song plays without it.
+      return null;
+    }
+  }
+
+  @override
+  void playback({required bool waitsForSound}) {
+    // The first song waits before there is a server to tell.
+    _waitsForSound = waitsForSound;
+    _server?.playback(waitsForSound: waitsForSound);
   }
 
   @override
@@ -186,7 +232,7 @@ class RustWebDavClient implements WebDavClient {
           allowCleartext: _session.allowCleartext,
           pinnedCertificate: _session.pinnedCertificate,
         ),
-      );
+      )..playback(waitsForSound: _waitsForSound);
 
   Future<WebdavAnswer> _ask(
     Stream<WebdavAnswer> Function(WebdavServer server) question,
