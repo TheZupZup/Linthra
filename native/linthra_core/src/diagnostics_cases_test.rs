@@ -60,6 +60,11 @@ fn data(d: &Value) -> DiagnosticsData {
         subsonic_host: text(d.get("subsonicHost")),
         subsonic_sync_state: text(d.get("subsonicSyncState")),
         subsonic_track_count: int(d.get("subsonicTrackCount")),
+        // Newer than the cases.
+        webdav_state: None,
+        webdav_host: None,
+        webdav_sync_state: None,
+        webdav_track_count: None,
         library_track_count: int(d.get("libraryTrackCount")),
         unavailable_track_count: int(d.get("unavailableTrackCount")),
         local_folder_selected: flag(d.get("localFolderSelected")),
@@ -138,4 +143,33 @@ fn replays_every_recorded_case() {
             .join("\n")
     );
     assert!(servers > 7000 && paths > 10 && sizes > 500 && reports > 500);
+}
+
+#[test]
+fn the_webdav_lines_name_no_server() {
+    let bare = json::parse(
+        r#"{"appVersion":"1","castAvailable":false,"castConnected":false,
+            "androidAutoSupported":false,"offlineCacheEnabled":true}"#,
+    )
+    .unwrap();
+    let without = report(&data(&bare), true, true);
+    assert!(!without.contains("WebDAV"), "{without}");
+    let used = DiagnosticsData {
+        webdav_state: Some("connected".into()),
+        webdav_host: Some("https://me@nas.example:5006/dav/Private".into()),
+        webdav_sync_state: Some("ok (12 songs)".into()),
+        webdav_track_count: Some(12),
+        ..data(&bare)
+    };
+    let with = report(&used, true, true);
+    let lines: Vec<&str> = with.lines().filter(|l| l.contains("WebDAV")).collect();
+    assert_eq!(
+        lines,
+        [
+            "WebDAV: connected",
+            "WebDAV server: https, unknown network (hostname), custom port",
+            "WebDAV sync: ok (12 songs)",
+            "WebDAV tracks: 12",
+        ]
+    );
 }

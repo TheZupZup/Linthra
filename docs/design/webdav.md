@@ -208,6 +208,10 @@ Playlist files:
 - `canListPlaylists` stays off: the server has files, not playlists to keep in step
   with.
 
+The diagnostics report has four lines for WebDAV: the connection or what it
+failed on (`serverError 503`), the address in fixed words, how the last sync went
+and how many of its songs are stored. No address, path or name.
+
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
 an address above a Nextcloud user's files answers without being WebDAV, which is
@@ -444,9 +448,8 @@ common and is the single most likely reason a user would otherwise be told to
   prompt, never a silent re-pin.
 - **It is visible and revocable.** The WebDAV settings card shows "Trusting a
   self-signed certificate" with the short fingerprint and a **Stop trusting**
-  action, and the diagnostics report includes a secret-free line
-  (`webdav: pinned self-signed certificate`) so a bug report makes the
-  configuration obvious. The fingerprint is a public value, so it is safe in
+  action, and the diagnostics report's WebDAV line says that the certificate is
+  one trusted by hand, so a bug report makes the configuration obvious. The fingerprint is a public value, so it is safe in
   diagnostics; it is stored with the session anyway, since it describes the
   connection.
 

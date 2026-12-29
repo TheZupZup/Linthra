@@ -21949,6 +21949,10 @@ impl SseDecode for crate::api::diagnostics::DiagnosticsData {
         let mut var_subsonicHost = <Option<String>>::sse_decode(deserializer);
         let mut var_subsonicSyncState = <Option<String>>::sse_decode(deserializer);
         let mut var_subsonicTrackCount = <Option<i64>>::sse_decode(deserializer);
+        let mut var_webdavState = <Option<String>>::sse_decode(deserializer);
+        let mut var_webdavHost = <Option<String>>::sse_decode(deserializer);
+        let mut var_webdavSyncState = <Option<String>>::sse_decode(deserializer);
+        let mut var_webdavTrackCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_libraryTrackCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_unavailableTrackCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_localFolderSelected = <Option<bool>>::sse_decode(deserializer);
@@ -21992,6 +21996,10 @@ impl SseDecode for crate::api::diagnostics::DiagnosticsData {
             subsonic_host: var_subsonicHost,
             subsonic_sync_state: var_subsonicSyncState,
             subsonic_track_count: var_subsonicTrackCount,
+            webdav_state: var_webdavState,
+            webdav_host: var_webdavHost,
+            webdav_sync_state: var_webdavSyncState,
+            webdav_track_count: var_webdavTrackCount,
             library_track_count: var_libraryTrackCount,
             unavailable_track_count: var_unavailableTrackCount,
             local_folder_selected: var_localFolderSelected,
@@ -30496,6 +30504,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::diagnostics::DiagnosticsData 
             self.subsonic_host.into_into_dart().into_dart(),
             self.subsonic_sync_state.into_into_dart().into_dart(),
             self.subsonic_track_count.into_into_dart().into_dart(),
+            self.webdav_state.into_into_dart().into_dart(),
+            self.webdav_host.into_into_dart().into_dart(),
+            self.webdav_sync_state.into_into_dart().into_dart(),
+            self.webdav_track_count.into_into_dart().into_dart(),
             self.library_track_count.into_into_dart().into_dart(),
             self.unavailable_track_count.into_into_dart().into_dart(),
             self.local_folder_selected.into_into_dart().into_dart(),
@@ -37084,6 +37096,10 @@ impl SseEncode for crate::api::diagnostics::DiagnosticsData {
         <Option<String>>::sse_encode(self.subsonic_host, serializer);
         <Option<String>>::sse_encode(self.subsonic_sync_state, serializer);
         <Option<i64>>::sse_encode(self.subsonic_track_count, serializer);
+        <Option<String>>::sse_encode(self.webdav_state, serializer);
+        <Option<String>>::sse_encode(self.webdav_host, serializer);
+        <Option<String>>::sse_encode(self.webdav_sync_state, serializer);
+        <Option<i64>>::sse_encode(self.webdav_track_count, serializer);
         <Option<i64>>::sse_encode(self.library_track_count, serializer);
         <Option<i64>>::sse_encode(self.unavailable_track_count, serializer);
         <Option<bool>>::sse_encode(self.local_folder_selected, serializer);

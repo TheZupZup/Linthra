@@ -66,6 +66,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
         errorMessage: _l10n.ctrlWebDavRestoreFailed(
           storageRemedyMessage(_l10n, error),
         ),
+        errorKind: webDavErrorKind(error),
       );
       return;
     }
@@ -116,7 +117,10 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
           return WebDavConnectResult.needsCertificateTrust;
         }
       }
-      _settle(errorMessage: webDavErrorMessage(_l10n, error));
+      _settle(
+        errorMessage: webDavErrorMessage(_l10n, error),
+        errorKind: webDavErrorKind(error),
+      );
       return WebDavConnectResult.failed;
     }
   }
@@ -145,6 +149,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
           errorMessage: _l10n.ctrlWebDavSaveFailed(
             storageRemedyMessage(_l10n, error),
           ),
+          errorKind: webDavErrorKind(error),
         );
       }
       return false;
@@ -201,6 +206,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
           errorMessage: _l10n.ctrlWebDavRemoveFailed(
             storageRemedyMessage(_l10n, error),
           ),
+          errorKind: webDavErrorKind(error),
         );
         return;
       }
@@ -217,16 +223,17 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
 
   /// Ends an attempt without a new connection: the one there was, if any,
   /// stays.
-  void _settle({String? errorMessage}) {
+  void _settle({String? errorMessage, String? errorKind}) {
     final WebDavSession? session = _session;
     state = session == null
-        ? WebDavSettingsState(errorMessage: errorMessage)
-        : _connected(session, errorMessage: errorMessage);
+        ? WebDavSettingsState(errorMessage: errorMessage, errorKind: errorKind)
+        : _connected(session, errorMessage: errorMessage, errorKind: errorKind);
   }
 
   static WebDavSettingsState _connected(
     WebDavSession session, {
     String? errorMessage,
+    String? errorKind,
   }) =>
       WebDavSettingsState(
         address: session.address,
@@ -234,6 +241,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
         musicFolder: session.musicFolderLabel,
         trustsOwnCertificate: session.pinnedCertificate != null,
         errorMessage: errorMessage,
+        errorKind: errorKind,
       );
 }
 

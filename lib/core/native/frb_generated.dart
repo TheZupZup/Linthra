@@ -16517,8 +16517,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   DiagnosticsData dco_decode_diagnostics_data(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 42)
-      throw Exception('unexpected arr length: expect 42 but see ${arr.length}');
+    if (arr.length != 46)
+      throw Exception('unexpected arr length: expect 46 but see ${arr.length}');
     return DiagnosticsData(
       appVersion: dco_decode_String(arr[0]),
       androidVersion: dco_decode_opt_String(arr[1]),
@@ -16533,35 +16533,39 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       subsonicHost: dco_decode_opt_String(arr[10]),
       subsonicSyncState: dco_decode_opt_String(arr[11]),
       subsonicTrackCount: dco_decode_opt_box_autoadd_i_64(arr[12]),
-      libraryTrackCount: dco_decode_opt_box_autoadd_i_64(arr[13]),
-      unavailableTrackCount: dco_decode_opt_box_autoadd_i_64(arr[14]),
-      localFolderSelected: dco_decode_opt_box_autoadd_bool(arr[15]),
-      localPersistedPermission: dco_decode_opt_box_autoadd_bool(arr[16]),
-      localScanFilesVisited: dco_decode_opt_box_autoadd_i_64(arr[17]),
-      localScanFoldersVisited: dco_decode_opt_box_autoadd_i_64(arr[18]),
-      localScanAudioCandidates: dco_decode_opt_box_autoadd_i_64(arr[19]),
-      localScanImportedTracks: dco_decode_opt_box_autoadd_i_64(arr[20]),
-      localScanSkippedUnsupported: dco_decode_opt_box_autoadd_i_64(arr[21]),
-      localScanReadFailures: dco_decode_opt_box_autoadd_i_64(arr[22]),
-      localScanUnopenableNames: dco_decode_opt_box_autoadd_i_64(arr[23]),
-      localScanRecursive: dco_decode_opt_box_autoadd_bool(arr[24]),
-      localSupportedExtensions: dco_decode_opt_list_String(arr[25]),
-      localScanError: dco_decode_opt_String(arr[26]),
-      cacheUsedBytes: dco_decode_opt_box_autoadd_i_64(arr[27]),
-      cacheLimitBytes: dco_decode_opt_box_autoadd_i_64(arr[28]),
-      playbackOutput: dco_decode_opt_String(arr[29]),
-      playbackStatus: dco_decode_opt_String(arr[30]),
-      currentTrackIdHash: dco_decode_opt_String(arr[31]),
-      lastErrorKind: dco_decode_opt_String(arr[32]),
-      notificationPermission: dco_decode_opt_String(arr[33]),
-      lastLifecycleState: dco_decode_opt_String(arr[34]),
-      playbackStateAtBackground: dco_decode_opt_String(arr[35]),
-      lastInterruptionKind: dco_decode_opt_String(arr[36]),
-      castAvailable: dco_decode_bool(arr[37]),
-      castConnected: dco_decode_bool(arr[38]),
-      androidAutoSupported: dco_decode_bool(arr[39]),
-      offlineCacheEnabled: dco_decode_bool(arr[40]),
-      smartPrecacheEnabled: dco_decode_opt_box_autoadd_bool(arr[41]),
+      webdavState: dco_decode_opt_String(arr[13]),
+      webdavHost: dco_decode_opt_String(arr[14]),
+      webdavSyncState: dco_decode_opt_String(arr[15]),
+      webdavTrackCount: dco_decode_opt_box_autoadd_i_64(arr[16]),
+      libraryTrackCount: dco_decode_opt_box_autoadd_i_64(arr[17]),
+      unavailableTrackCount: dco_decode_opt_box_autoadd_i_64(arr[18]),
+      localFolderSelected: dco_decode_opt_box_autoadd_bool(arr[19]),
+      localPersistedPermission: dco_decode_opt_box_autoadd_bool(arr[20]),
+      localScanFilesVisited: dco_decode_opt_box_autoadd_i_64(arr[21]),
+      localScanFoldersVisited: dco_decode_opt_box_autoadd_i_64(arr[22]),
+      localScanAudioCandidates: dco_decode_opt_box_autoadd_i_64(arr[23]),
+      localScanImportedTracks: dco_decode_opt_box_autoadd_i_64(arr[24]),
+      localScanSkippedUnsupported: dco_decode_opt_box_autoadd_i_64(arr[25]),
+      localScanReadFailures: dco_decode_opt_box_autoadd_i_64(arr[26]),
+      localScanUnopenableNames: dco_decode_opt_box_autoadd_i_64(arr[27]),
+      localScanRecursive: dco_decode_opt_box_autoadd_bool(arr[28]),
+      localSupportedExtensions: dco_decode_opt_list_String(arr[29]),
+      localScanError: dco_decode_opt_String(arr[30]),
+      cacheUsedBytes: dco_decode_opt_box_autoadd_i_64(arr[31]),
+      cacheLimitBytes: dco_decode_opt_box_autoadd_i_64(arr[32]),
+      playbackOutput: dco_decode_opt_String(arr[33]),
+      playbackStatus: dco_decode_opt_String(arr[34]),
+      currentTrackIdHash: dco_decode_opt_String(arr[35]),
+      lastErrorKind: dco_decode_opt_String(arr[36]),
+      notificationPermission: dco_decode_opt_String(arr[37]),
+      lastLifecycleState: dco_decode_opt_String(arr[38]),
+      playbackStateAtBackground: dco_decode_opt_String(arr[39]),
+      lastInterruptionKind: dco_decode_opt_String(arr[40]),
+      castAvailable: dco_decode_bool(arr[41]),
+      castConnected: dco_decode_bool(arr[42]),
+      androidAutoSupported: dco_decode_bool(arr[43]),
+      offlineCacheEnabled: dco_decode_bool(arr[44]),
+      smartPrecacheEnabled: dco_decode_opt_box_autoadd_bool(arr[45]),
     );
   }
 
@@ -22166,6 +22170,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_subsonicSyncState = sse_decode_opt_String(deserializer);
     final var_subsonicTrackCount =
         sse_decode_opt_box_autoadd_i_64(deserializer);
+    final var_webdavState = sse_decode_opt_String(deserializer);
+    final var_webdavHost = sse_decode_opt_String(deserializer);
+    final var_webdavSyncState = sse_decode_opt_String(deserializer);
+    final var_webdavTrackCount = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_libraryTrackCount = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_unavailableTrackCount =
         sse_decode_opt_box_autoadd_i_64(deserializer);
@@ -22222,6 +22230,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         subsonicHost: var_subsonicHost,
         subsonicSyncState: var_subsonicSyncState,
         subsonicTrackCount: var_subsonicTrackCount,
+        webdavState: var_webdavState,
+        webdavHost: var_webdavHost,
+        webdavSyncState: var_webdavSyncState,
+        webdavTrackCount: var_webdavTrackCount,
         libraryTrackCount: var_libraryTrackCount,
         unavailableTrackCount: var_unavailableTrackCount,
         localFolderSelected: var_localFolderSelected,
@@ -28747,6 +28759,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_String(self.subsonicHost, serializer);
     sse_encode_opt_String(self.subsonicSyncState, serializer);
     sse_encode_opt_box_autoadd_i_64(self.subsonicTrackCount, serializer);
+    sse_encode_opt_String(self.webdavState, serializer);
+    sse_encode_opt_String(self.webdavHost, serializer);
+    sse_encode_opt_String(self.webdavSyncState, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.webdavTrackCount, serializer);
     sse_encode_opt_box_autoadd_i_64(self.libraryTrackCount, serializer);
     sse_encode_opt_box_autoadd_i_64(self.unavailableTrackCount, serializer);
     sse_encode_opt_box_autoadd_bool(self.localFolderSelected, serializer);

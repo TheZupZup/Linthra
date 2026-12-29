@@ -13,6 +13,7 @@ import 'package:linthra/data/repositories/music_library_repository_provider.dart
 import 'package:linthra/data/repositories/webdav_scan_records.dart';
 import 'package:linthra/data/repositories/webdav_session_store_provider.dart';
 import 'package:linthra/features/player/player_providers.dart';
+import 'package:linthra/features/settings/diagnostics/diagnostics_collector.dart';
 import 'package:linthra/features/settings/webdav/webdav_settings_controller.dart';
 import 'package:linthra/features/settings/webdav/webdav_settings_providers.dart';
 import 'package:linthra/features/settings/webdav/webdav_sync_controller.dart';
@@ -221,6 +222,53 @@ void main() {
     final int scans = server.started.length;
     await sync().resumeIncompleteSync();
     expect(server.started, hasLength(scans));
+  });
+
+  test('the diagnostics report says how it went, and names nothing', () async {
+    start();
+    Future<WebDavDiagnostics> report() => app
+        .read(Provider<DiagnosticsCollector>(DiagnosticsCollector.new))
+        .collectWebDav();
+    expect((await report()).state, isNull);
+    expect((await report()).sync, isNull);
+
+    server.refuse =
+        (_) => const WebDavException(WebdavProblem.serverError, status: 503);
+    await settings().connect(
+      url: 'https://nas.example.com/dav',
+      username: 'alice',
+      password: 'hunter2-not-for-showing',
+    );
+    expect((await report()).state, 'failed: serverError 503');
+    expect((await report()).errorKind, 'serverError 503');
+
+    server.refuse = null;
+    await connect();
+    expect((await report()).state, 'connected');
+    expect((await report()).errorKind, isNull);
+    server.scans.addAll(<List<Object>>[
+      <Object>[
+        songBatch(<String>['a', 'b']),
+      ],
+      <Object>[
+        songBatch(<String>['a'], unread: 2),
+      ],
+      for (int i = 0; i < 6; i++) <Object>[_gone],
+    ]);
+    await sync().sync();
+    expect((await report()).sync, 'ok (2 songs)');
+    await sync().sync();
+    expect(
+      (await report()).sync,
+      startsWith('incomplete (1 songs, 2 folders unread, nothing taken out'),
+    );
+    await sync().sync();
+    expect((await report()).sync, 'failed: unreachable (0 saved, will retry)');
+    expect((await report()).errorKind, 'unreachable');
+
+    // The next run of the app only has what is on record.
+    app.invalidate(webDavSyncControllerProvider);
+    expect((await report()).sync, 'interrupted, will retry');
   });
 
   test('signing out mid-scan leaves no song behind', () async {

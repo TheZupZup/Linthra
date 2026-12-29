@@ -221,6 +221,7 @@ class WebDavSyncController
               ? WebDavSyncStatus.synced
               : WebDavSyncStatus.incomplete,
           trackCount: step.tracks,
+          unreadFolders: step.unreadAlbums,
           message: step.complete
               ? synced
               : '$synced ${l10n.ctrlWebDavUnreadFolders(step.unreadAlbums)}',
@@ -238,6 +239,7 @@ class WebDavSyncController
         return WebDavSyncState(
           status: WebDavSyncStatus.error,
           trackCount: step.tracks,
+          errorKind: error == null ? null : webDavErrorKind(error),
           message: step.tracks == 0
               ? message
               : step.retried
