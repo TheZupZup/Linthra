@@ -480,6 +480,7 @@ Future<ApplicationHandle> bootstrapApplication(
             artworkCacheDirectory ?? await ArtworkDiskCache.defaultDirectory(),
         resolveFetchUrl: (Uri key) => resolveArtworkReference(key) ?? key,
         httpClient: container.read(serverTransportProvider)(),
+        traffic: container.read(coverTrafficProvider),
         serverOf: (Uri key) => artworkServerOf(
           key,
           subsonic: container

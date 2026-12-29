@@ -7,13 +7,20 @@
 use flutter_rust_bridge::frb;
 
 use crate::ffi::fail_safe;
-use crate::transfer_slots::{self as core, Answer, Playback, Purpose};
+use crate::transfer_slots::{self as core, Answer, Covers, Playback, Purpose};
 
 /// Whether transfer `id` may go on, and the others that may go on now.
 pub struct TransferTurn {
     pub id: u32,
     pub go: bool,
     pub wake: Vec<u32>,
+}
+
+/// See `transfer_slots::Covers`.
+pub enum CoverPace {
+    Together,
+    Alone,
+    None,
 }
 
 /// See `transfer_slots::TransferSlots`, whose methods these are.
@@ -94,6 +101,22 @@ impl TransferSlots {
         let slots = &self.0;
         fail_safe(|| slots.sync_rest(took_ms, now_ms), || Some(0))
             .map(|ms| u32::try_from(ms).unwrap_or(u32::MAX))
+    }
+
+    #[frb(sync)]
+    pub fn covers(&self, slow_link: bool, now_ms: u64) -> CoverPace {
+        let slots = &self.0;
+        match fail_safe(|| slots.covers(slow_link, now_ms), || Covers::Together) {
+            Covers::Together => CoverPace::Together,
+            Covers::Alone => CoverPace::Alone,
+            Covers::None => CoverPace::None,
+        }
+    }
+
+    #[frb(sync)]
+    pub fn cover_ended(&mut self, came: bool, now_ms: u64) {
+        let slots = &mut self.0;
+        fail_safe(|| slots.cover_ended(came, now_ms), || ())
     }
 
     #[frb(sync)]

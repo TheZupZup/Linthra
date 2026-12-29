@@ -827,6 +827,9 @@ abstract class LinthraBridgeApiImplPlatform
   CopyServer dco_decode_copy_server(dynamic raw);
 
   @protected
+  CoverPace dco_decode_cover_pace(dynamic raw);
+
+  @protected
   DiagnosticsData dco_decode_diagnostics_data(dynamic raw);
 
   @protected
@@ -2744,6 +2747,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CopyServer sse_decode_copy_server(SseDeserializer deserializer);
+
+  @protected
+  CoverPace sse_decode_cover_pace(SseDeserializer deserializer);
 
   @protected
   DiagnosticsData sse_decode_diagnostics_data(SseDeserializer deserializer);
@@ -4814,6 +4820,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_copy_server(CopyServer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cover_pace(CoverPace self, SseSerializer serializer);
 
   @protected
   void sse_encode_diagnostics_data(

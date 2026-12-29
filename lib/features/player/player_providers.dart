@@ -12,6 +12,7 @@ import '../../core/models/track.dart';
 import '../../core/platform/host_platform.dart';
 import '../../core/repositories/download_store.dart';
 import '../../core/services/active_playback_controller.dart';
+import '../../core/services/cover_traffic.dart';
 import '../../core/services/just_audio_playback_controller.dart';
 import '../../core/services/linux_next_song.dart';
 import '../../core/services/linux_playback_controller.dart';
@@ -517,6 +518,17 @@ final playbackPriorityProvider =
       .follow(ref.read(playbackControllerProvider).stateStream);
   ref.onDisposeAsync(following.cancel);
   return following;
+});
+
+/// The covers' way to the network, shared by those on screen and the one the
+/// system's player card shows: they keep out of a song's way when it streams
+/// over a slow connection.
+final coverTrafficProvider = Provider<CoverTraffic>((ref) {
+  final StreamQualityService quality = ref.read(streamQualityServiceProvider);
+  return CoverTraffic(
+    scheduler: ref.read(downloadSchedulerProvider),
+    slow: () => quality.slowLink,
+  );
 });
 
 /// Remote prebuffer: as playback advances, warms the **current** remote track

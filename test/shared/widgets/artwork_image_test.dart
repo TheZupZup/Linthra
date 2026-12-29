@@ -1,14 +1,22 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/playback_source.dart';
+import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
+import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/services/artwork_disk_cache.dart';
+import 'package:linthra/core/services/cover_traffic.dart';
+import 'package:linthra/core/services/download_scheduler.dart';
 import 'package:linthra/core/sources/plex/plex_artwork.dart';
 import 'package:linthra/core/sources/plex/plex_track_mapper.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_artwork.dart';
 import 'package:linthra/shared/widgets/artwork_image.dart';
+import 'package:linthra/shared/widgets/saved_cover_image.dart';
 
 const _subsonicSession = SubsonicSession(
   baseUrl: 'https://music.example.com',
@@ -20,6 +28,10 @@ const _subsonicSession = SubsonicSession(
 /// Bytes that start like a PNG, which is all the disk cache checks before
 /// saving a cover (#739).
 const List<int> _coverBytes = <int>[0x89, 0x50, 0x4E, 0x47, 1, 2, 3];
+
+/// A 1x1 image.
+final List<int> _pngBytes = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
 void main() {
   // The resolver and the disk cache are process-globals on the single artwork
@@ -334,6 +346,49 @@ void main() {
       final File? cached = cache.cachedFile(key);
       expect(cached, isNotNull);
       expect(artworkImageProvider(key), isA<FileImage>());
+    });
+
+    testWidgets(
+        'while a song streams over a slow connection a miss is fetched once, '
+        'and shown from the cache', (WidgetTester tester) async {
+      int fetches = 0;
+      final DownloadScheduler scheduler = DownloadScheduler();
+      final StreamController<PlaybackState> player =
+          StreamController<PlaybackState>(sync: true);
+      final StreamSubscription<PlaybackState> following =
+          scheduler.follow(player.stream);
+      addTearDown(following.cancel);
+      player.add(const PlaybackState(
+        status: PlaybackStatus.playing,
+        currentTrack: Track(id: 'a', title: 'a', uri: 'jellyfin:a'),
+        source: PlaybackSource.streamingDirect,
+      ));
+      final cache = ArtworkDiskCache(
+        directory: dir,
+        traffic: CoverTraffic(scheduler: scheduler, slow: () => true),
+        fetch: (Uri url) async {
+          fetches++;
+          return url.path.contains('gone') ? null : _pngBytes;
+        },
+      );
+      installArtworkDiskCache(cache);
+      final Uri key = Uri.parse('https://server.example/Items/1/Primary');
+      final Uri gone = Uri.parse('https://server.example/Items/gone/Primary');
+      expect(artworkImageProvider(key), artworkImageProvider(key));
+
+      final List<Object> failures = <Object>[];
+      await tester.pumpWidget(const SizedBox());
+      final BuildContext context = tester.element(find.byType(SizedBox));
+      await tester.runAsync(() async {
+        await precacheImage(artworkImageProvider(key), context,
+            onError: (Object e, _) => failures.add(e));
+        expect(failures, isEmpty);
+        expect(fetches, 1);
+        expect(artworkImageProvider(key), isA<FileImage>());
+        await precacheImage(artworkImageProvider(gone), context,
+            onError: (Object e, _) => failures.add(e));
+      });
+      expect(failures.single, isA<CoverNotSavedException>());
     });
 
     test('a corrupt cache entry falls back to a fresh NetworkImage fetch',

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/native/native_hash.dart';
 import 'artwork_disk_cache.dart';
 import 'artwork_fetch.dart';
+import 'cover_traffic.dart';
 import 'media_artwork_content_uri.dart';
 import 'media_artwork_source.dart';
 
@@ -43,10 +44,12 @@ class MediaArtworkCache implements MediaArtworkSource {
     String? Function(Uri reference)? serverOf,
     Future<List<int>?> Function(Uri url)? fetch,
     Future<Directory> Function()? directory,
+    CoverTraffic? traffic,
     http.Client? httpClient,
   })  : _resolveUrl = resolveUrl,
         _serverOf = serverOf ?? _anyServer,
         _directory = directory ?? _defaultDirectory,
+        _traffic = traffic,
         _httpClient = httpClient ?? http.Client() {
     // Default to the shared-client fetcher (an instance method, so it can reuse
     // [_httpClient]); tests inject their own [fetch].
@@ -69,6 +72,8 @@ class MediaArtworkCache implements MediaArtworkSource {
   /// idle period instead of one per cover), trimming the per-cover latency.
   /// Closed in [dispose]. Unused when a custom [fetch] is injected (tests).
   final http.Client _httpClient;
+
+  final CoverTraffic? _traffic;
 
   /// Fetches the raw image bytes for an (authenticated) `url`, or `null` on any
   /// failure / a non-image response. Must never log the URL.
@@ -171,7 +176,8 @@ class MediaArtworkCache implements MediaArtworkSource {
     // disk lookup above; the URL names the one signed in now. A switch in
     // between would file the other server's cover under this one's key.
     if (_keyFor(reference) != key) return null;
-    final List<int>? bytes = await _fetch(url);
+    final List<int>? bytes =
+        await (_traffic?.send(() => _fetch(url)) ?? _fetch(url));
     if (bytes == null ||
         bytes.isEmpty ||
         !ArtworkDiskCache.looksLikeImage(bytes)) {

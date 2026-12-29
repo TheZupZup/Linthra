@@ -44,6 +44,9 @@ const UNKNOWN_ORIGINAL_KBPS: f64 = 1500.0;
 /// Asked for when the link couldn't be measured.
 const UNMEASURED_KBPS: u32 = 128;
 
+/// Below this a page of covers takes long enough for a song to miss it.
+const SLOW_KBPS: f64 = 2_000.0;
+
 /// How long a quality that made playback stop isn't used again, and the most
 /// that grows to when it keeps happening.
 const HOLD_MS: i64 = 3 * 60_000;
@@ -227,6 +230,12 @@ impl Planner {
     /// The link's speed as last known.
     pub fn link_kbps(&self) -> Option<f64> {
         self.link
+    }
+
+    /// Whether what else goes over the link should keep out of a song's way.
+    /// False while nothing is known about it.
+    pub fn slow_link(&self) -> bool {
+        self.link.is_some_and(|link| link < SLOW_KBPS)
     }
 
     /// Whether the original's size matters to the pick, so has to be asked.

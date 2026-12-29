@@ -51,6 +51,8 @@ abstract class StreamPlanner implements RustOpaqueInterface {
       required PlatformInt64 bytes,
       required PlatformInt64 durationMs});
 
+  bool slowLink();
+
   bool wantsMeasure();
 
   bool weighsOriginal();

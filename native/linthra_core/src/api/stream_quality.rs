@@ -89,6 +89,11 @@ impl StreamPlanner {
     }
 
     #[frb(sync)]
+    pub fn slow_link(&mut self) -> bool {
+        self.ask(|p| p.slow_link(), false)
+    }
+
+    #[frb(sync)]
     pub fn weighs_original(&mut self) -> bool {
         self.ask(|p| p.weighs_original(), false)
     }

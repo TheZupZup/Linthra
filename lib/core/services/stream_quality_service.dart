@@ -78,6 +78,9 @@ class StreamQualityService {
   /// picked.
   int get round => _planner.round();
 
+  /// Whether the connection is one that other traffic takes from a song.
+  bool get slowLink => _planner.slowLink();
+
   /// Whether the size of the original has a say in the pick.
   bool get weighsOriginal => _planner.weighsOriginal();
 

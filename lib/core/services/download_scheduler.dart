@@ -5,7 +5,7 @@ import '../models/playback_state.dart';
 import '../native/api/transfer_slots.dart' as rust;
 
 /// Gives offline downloads and pre-caches their turn on the network, and
-/// library syncs theirs beside playback.
+/// library syncs and covers theirs beside playback.
 ///
 /// Who goes, who waits and who stops is decided in the Rust core
 /// (native/linthra_core/src/transfer_slots.rs): a few at once, downloads
@@ -58,6 +58,9 @@ class DownloadScheduler {
   /// How many tasks have not started yet.
   int get pendingCount => _slots.waiting();
 
+  /// The time it all goes by.
+  Duration get elapsed => _elapsed();
+
   BigInt get _now => BigInt.from(_elapsed().inMilliseconds);
 
   /// Runs [task] once it is its turn, and gives the turn to the next when it
@@ -99,6 +102,15 @@ class DownloadScheduler {
     limit.cancel();
     _syncWaits.remove(wait);
   }
+
+  /// How covers may be fetched now. [slowLink] is what the songs streamed so
+  /// far say of the connection.
+  rust.CoverPace coverPace({required bool slowLink}) =>
+      _slots.covers(slowLink: slowLink, nowMs: _now);
+
+  /// A cover fetched by itself is over.
+  void coverEnded({required bool came}) =>
+      _slots.coverEnded(came: came, nowMs: _now);
 
   int? _syncRest(Duration took) => _slots.syncRest(
         tookMs: BigInt.from(took.inMilliseconds),

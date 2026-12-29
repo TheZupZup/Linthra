@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/services/artwork_disk_cache.dart';
 import '../../core/services/artwork_fetch.dart';
+import 'saved_cover_image.dart';
 import 'unredirected_network_image.dart';
 
 /// Turns a credential-free artwork *reference* into a loadable URL at render
@@ -298,6 +299,7 @@ ImageProvider _rawArtworkImageProvider(Uri uri) {
     // this same cover (this session or the next launch) is a hit. Fire-and-
     // forget and best-effort - never awaited, never blocks this render, and
     // never throws (see [ArtworkDiskCache.warm]).
+    if (cache.showsWhatItSaves) return SavedCoverImage(uri, cache);
     unawaited(cache.warm(uri));
   }
   final Uri target = _referenceResolver?.call(uri) ?? uri;

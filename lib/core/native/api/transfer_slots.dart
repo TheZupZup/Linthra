@@ -11,6 +11,10 @@ import '../frb_generated.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TransferSlots>>
 abstract class TransferSlots implements RustOpaqueInterface {
+  void coverEnded({required bool came, required BigInt nowMs});
+
+  CoverPace covers({required bool slowLink, required BigInt nowMs});
+
   TransferTurn enter({required bool preCache, required BigInt nowMs});
 
   TransferTurn goOn({required int id, required BigInt nowMs});
@@ -35,6 +39,14 @@ abstract class TransferSlots implements RustOpaqueInterface {
   int? syncRest({required BigInt tookMs, required BigInt nowMs});
 
   int waiting();
+}
+
+/// See `transfer_slots::Covers`.
+enum CoverPace {
+  together,
+  alone,
+  none,
+  ;
 }
 
 /// Whether transfer `id` may go on, and the others that may go on now.
