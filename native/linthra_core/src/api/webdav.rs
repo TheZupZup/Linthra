@@ -17,6 +17,7 @@ use crate::webdav::index;
 use crate::webdav::lyrics;
 use crate::webdav::multistatus::Listing;
 use crate::webdav::path::DavPath;
+use crate::webdav::playlist;
 use crate::webdav::running::{Running, Server};
 use crate::webdav::scan::{Batch, Halt};
 use crate::webdav::song::{self, Song};
@@ -76,6 +77,13 @@ pub struct WebdavFolder {
     pub name: String,
 }
 
+/// A playlist file. What is in it is read only when asked for.
+pub struct WebdavPlaylistFile {
+    /// Below the server's address.
+    pub path: String,
+    pub name: String,
+}
+
 /// What is in a folder, or why that can't be said: `problem`.
 pub struct WebdavAnswer {
     pub problem: Option<WebdavProblem>,
@@ -91,6 +99,8 @@ pub struct WebdavAnswer {
     /// The songs directly in it, by file name. They have no length, and are
     /// called what their file and the folders above it are.
     pub songs: Vec<WebdavSong>,
+    /// The playlists directly in it, by name.
+    pub playlists: Vec<WebdavPlaylistFile>,
 }
 
 /// A server, with the connections it keeps open between questions.
@@ -254,6 +264,71 @@ fn found_lyrics(read: impl FnOnce() -> Result<Option<String>, Problem>) -> Webda
         problem,
         status,
         text,
+    }
+}
+
+/// The songs a playlist lists, or why they can't be told: `problem`.
+pub struct WebdavPlaylist {
+    pub problem: Option<WebdavProblem>,
+    /// The HTTP status, for [WebdavProblem::ServerError].
+    pub status: Option<u16>,
+    pub name: String,
+    /// Uris of the library, in the playlist's order.
+    pub songs: Vec<String>,
+    /// How many of its songs the library doesn't have.
+    pub missing: u32,
+}
+
+impl WebdavServer {
+    /// Sends which of `songs` the playlist at `path` lists into
+    /// `sink`, then closes it. `songs` are the uris the library has of this server,
+    /// and `root` the music folder. On a thread of its own, as `open_folder`.
+    pub fn read_playlist(
+        &self,
+        path: String,
+        root: String,
+        songs: Vec<String>,
+        sink: StreamSink<WebdavPlaylist>,
+    ) {
+        let server = Arc::clone(&self.0);
+        let run = move || {
+            let _ = sink.add(listed(|| {
+                let path = DavPath::parse(&path).ok_or(Problem::Missing)?;
+                let root = DavPath::parse(&root).ok_or(Problem::Missing)?;
+                let text = playlist::fetch(&server, &path)?;
+                let address = &server.account().address;
+                Ok(playlist::read(&path, &text, &songs, &root, address))
+            }));
+        };
+        let _ = std::thread::Builder::new()
+            .name("linthra-webdav-playlist".to_owned())
+            .spawn(run);
+    }
+}
+
+fn listed(read: impl FnOnce() -> Result<playlist::Playlist, Problem>) -> WebdavPlaylist {
+    let (problem, status) = match catch_unwind(AssertUnwindSafe(read)) {
+        Ok(Ok(playlist)) => {
+            return WebdavPlaylist {
+                problem: None,
+                status: None,
+                name: playlist.name,
+                songs: playlist.songs,
+                missing: u32::try_from(playlist.missing).unwrap_or(u32::MAX),
+            }
+        }
+        Ok(Err(problem)) => {
+            let refused = WebdavAnswer::refused(problem);
+            (refused.problem, refused.status)
+        }
+        Err(_) => (Some(WebdavProblem::Internal), None),
+    };
+    WebdavPlaylist {
+        problem,
+        status,
+        name: String::new(),
+        songs: Vec::new(),
+        missing: 0,
     }
 }
 
@@ -451,6 +526,13 @@ fn contents(listing: &Listing, folder: &DavPath, root: &DavPath) -> WebdavAnswer
         label: folder.label(),
         folders,
         songs: songs.into_iter().map(WebdavSong::from).collect(),
+        playlists: playlist::in_folder(listing)
+            .into_iter()
+            .map(|file| WebdavPlaylistFile {
+                path: folder.join(file).as_str().to_owned(),
+                name: file.name(),
+            })
+            .collect(),
         ..WebdavAnswer::empty()
     }
 }
@@ -464,6 +546,7 @@ impl WebdavAnswer {
             label: String::new(),
             folders: Vec::new(),
             songs: Vec::new(),
+            playlists: Vec::new(),
         }
     }
 

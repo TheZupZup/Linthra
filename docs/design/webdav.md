@@ -192,6 +192,22 @@ Folders:
 - **A song there is the one the library has**, with its tags and cover. One the
   library hasn't got yet goes by its file name, with the image next to it.
 
+Playlist files:
+
+- **They are imported when the user asks**, from the Folders tab, as playlists of
+  this device. Not by the scan: many programs leave one in every album, and nobody
+  wants those in their playlists.
+- **An entry is a path as the program that wrote it saw it** (`playlist.rs`).
+  Relative ones are read from the playlist's folder and from the music folder, as
+  MPD writes them, and have to fit exactly. Absolute ones (`/volume1/music/…`,
+  `M:\…`, `file://`) start somewhere the server doesn't show, so the song is the
+  one whose path below the music folder ends the entry. When two could be meant,
+  neither is.
+- **Songs that aren't in the library are counted, not kept.** Radio streams and
+  other addresses count as such.
+- `canListPlaylists` stays off: the server has files, not playlists to keep in step
+  with.
+
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
 an address above a Nextcloud user's files answers without being WebDAV, which is
@@ -1097,7 +1113,7 @@ network code, which is correct and expected for PRs 2 and 4.
 | `canFavoriteTracks` | ✅ | ✅ | **The interesting one.** WebDAV is the first *remote* provider with *local* favourites: there is no server-side like state, so hearts are stored on-device exactly as they are for local music. |
 | `canReadFavoriteState` | ✅ | ✅ | Read from the on-device store. |
 | `canSyncFavorites` | ❌ | ❌ | There is no server state to mirror, ever. |
-| `canListPlaylists` | ❌ | 🔜 | `.m3u` import is a plausible follow-up. |
+| `canListPlaylists` | ❌ | ❌ | `.m3u` files are imported as playlists of this device, see [As built](#as-built). |
 | `canCreatePlaylist` | ❌ | ❌ | Would mean writing to the user's files. Out of scope permanently. |
 | `canEditPlaylist` | ❌ | ❌ | Same. |
 | `canDeletePlaylist` | ❌ | ❌ | Same. |
@@ -1123,7 +1139,7 @@ The only thing it cannot express is a per-server runtime fact
 | `canFavoriteTracks` | ✅ local | ✅ synced | ✅ synced | ❌ | ✅ local | ✅ local |
 | `canReadFavoriteState` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `canSyncFavorites` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| `canListPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | 🔜 `.m3u` |
+| `canListPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canCreatePlaylist` | ✅ local | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canSyncPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canLyrics` | ✅ sidecar | ✅ | ✅ | ✅ | ❌ | ✅ sidecar |

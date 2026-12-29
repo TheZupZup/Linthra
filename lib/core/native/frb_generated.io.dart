@@ -563,6 +563,10 @@ abstract class LinthraBridgeApiImplPlatform
       dynamic raw);
 
   @protected
+  RustStreamSink<WebdavPlaylist> dco_decode_StreamSink_webdav_playlist_Sse(
+      dynamic raw);
+
+  @protected
   RustStreamSink<WebdavStream> dco_decode_StreamSink_webdav_stream_Sse(
       dynamic raw);
 
@@ -1343,6 +1347,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<WebdavFolder> dco_decode_list_webdav_folder(dynamic raw);
 
   @protected
+  List<WebdavPlaylistFile> dco_decode_list_webdav_playlist_file(dynamic raw);
+
+  @protected
   List<WebdavSong> dco_decode_list_webdav_song(dynamic raw);
 
   @protected
@@ -2114,6 +2121,12 @@ abstract class LinthraBridgeApiImplPlatform
   WebdavLyrics dco_decode_webdav_lyrics(dynamic raw);
 
   @protected
+  WebdavPlaylist dco_decode_webdav_playlist(dynamic raw);
+
+  @protected
+  WebdavPlaylistFile dco_decode_webdav_playlist_file(dynamic raw);
+
+  @protected
   WebdavProblem dco_decode_webdav_problem(dynamic raw);
 
   @protected
@@ -2536,6 +2549,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   RustStreamSink<WebdavLyrics> sse_decode_StreamSink_webdav_lyrics_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<WebdavPlaylist> sse_decode_StreamSink_webdav_playlist_Sse(
       SseDeserializer deserializer);
 
   @protected
@@ -3400,6 +3417,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<WebdavPlaylistFile> sse_decode_list_webdav_playlist_file(
+      SseDeserializer deserializer);
+
+  @protected
   List<WebdavSong> sse_decode_list_webdav_song(SseDeserializer deserializer);
 
   @protected
@@ -4238,6 +4259,13 @@ abstract class LinthraBridgeApiImplPlatform
   WebdavLyrics sse_decode_webdav_lyrics(SseDeserializer deserializer);
 
   @protected
+  WebdavPlaylist sse_decode_webdav_playlist(SseDeserializer deserializer);
+
+  @protected
+  WebdavPlaylistFile sse_decode_webdav_playlist_file(
+      SseDeserializer deserializer);
+
+  @protected
   WebdavProblem sse_decode_webdav_problem(SseDeserializer deserializer);
 
   @protected
@@ -4662,6 +4690,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_StreamSink_webdav_lyrics_Sse(
       RustStreamSink<WebdavLyrics> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_webdav_playlist_Sse(
+      RustStreamSink<WebdavPlaylist> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_webdav_stream_Sse(
@@ -5602,6 +5634,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<WebdavFolder> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_webdav_playlist_file(
+      List<WebdavPlaylistFile> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_webdav_song(
       List<WebdavSong> self, SseSerializer serializer);
 
@@ -6490,6 +6526,14 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_webdav_lyrics(WebdavLyrics self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_playlist(
+      WebdavPlaylist self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_webdav_playlist_file(
+      WebdavPlaylistFile self, SseSerializer serializer);
 
   @protected
   void sse_encode_webdav_problem(WebdavProblem self, SseSerializer serializer);

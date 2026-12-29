@@ -51,6 +51,9 @@ class FakeWebDavServer {
   /// The files next to its songs, by path.
   Map<String, String> lyrics = <String, String>{};
 
+  /// What its playlist files list, by path.
+  Map<String, List<String>> playlists = <String, List<String>>{};
+
   /// The clients made, in order.
   final List<FakeWebDavClient> clients = <FakeWebDavClient>[];
 
@@ -91,6 +94,24 @@ class FakeWebDavClient implements WebDavClient {
   }
 
   @override
+  Future<WebdavPlaylist> readPlaylist(
+    String path, {
+    required String musicFolder,
+    required List<String> library,
+  }) async {
+    await _server.before?.call(path);
+    final Object? refusal = _server.refuse?.call(_session);
+    if (refusal != null) throw refusal;
+    final List<String> songs = _server.playlists[path]!;
+    final List<String> found = songs.where(library.contains).toList();
+    return WebdavPlaylist(
+      name: path.split('/').last.split('.').first,
+      songs: found,
+      missing: songs.length - found.length,
+    );
+  }
+
+  @override
   void close() => closed = true;
 
   @override
@@ -112,6 +133,11 @@ class FakeWebDavClient implements WebDavClient {
             path: folder.isEmpty ? name : '$folder/$name',
             name: name,
           ),
+      ],
+      playlists: <WebdavPlaylistFile>[
+        for (final String path in _server.playlists.keys)
+          if (path.startsWith('$folder/'))
+            WebdavPlaylistFile(path: path, name: path.split('/').last),
       ],
       songs: <WebdavSong>[
         for (int n = 1; n <= (_server.songs[folder] ?? 0); n++)

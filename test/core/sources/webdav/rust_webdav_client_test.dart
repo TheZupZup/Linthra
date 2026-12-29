@@ -20,6 +20,9 @@ const String _listing = '''
   <d:response><d:href>/dav/Caf%C3%A9%20Jazz/</d:href><d:propstat>
     <d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop>
     <d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+  <d:response><d:href>/dav/Best.m3u8</d:href><d:propstat>
+    <d:prop><d:resourcetype/></d:prop>
+    <d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
   <d:response><d:href>/dav/song.flac</d:href><d:propstat>
     <d:prop><d:resourcetype/></d:prop>
     <d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
@@ -63,6 +66,8 @@ void main() {
           response.add(_song);
         } else if (request.uri.path.endsWith('cover%20%231.jpg')) {
           response.add(_cover);
+        } else if (request.uri.path.endsWith('Best.m3u8')) {
+          response.add(utf8.encode('#PLAYLIST:Été\nCafé Jazz/1.mp3\nno.mp3'));
         } else if (request.uri.path.endsWith('song.lrc')) {
           response.write('[00:01.00]Only love');
         } else {
@@ -102,6 +107,31 @@ void main() {
       expect(request.method, 'PROPFIND');
       expect('${request.uri}', isNot(contains('hunter2')));
     }
+  });
+
+  test('a playlist file gives the songs the library has', () async {
+    final RustWebDavClient client = RustWebDavClient(session());
+    final WebdavPlaylistFile file =
+        (await client.openFolder('')).playlists.single;
+    expect((file.name, file.path), ('Best.m3u8', 'Best.m3u8'));
+
+    const List<String> library = <String>[
+      'webdav:song.flac',
+      'webdav:Caf%C3%A9%20Jazz/1.mp3',
+    ];
+    final WebdavPlaylist playlist = await client.readPlaylist(
+      file.path,
+      musicFolder: '',
+      library: library,
+    );
+    expect(playlist.name, 'Été');
+    expect(playlist.songs, <String>[library.last]);
+    expect(playlist.missing, 1);
+
+    await expectLater(
+      client.readPlaylist('gone.m3u', musicFolder: '', library: library),
+      failsWith(WebdavProblem.missing),
+    );
   });
 
   test('a song plays from an address that says nothing of the server',

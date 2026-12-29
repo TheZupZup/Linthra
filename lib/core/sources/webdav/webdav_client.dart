@@ -40,6 +40,14 @@ abstract interface class WebDavClient {
   /// [extension], says. Null when there is none.
   Future<String?> readLyrics(String path, {required String extension});
 
+  /// Which songs of [library], uris of this server, the playlist at [path]
+  /// lists. [musicFolder] is where the music starts.
+  Future<WebdavPlaylist> readPlaylist(
+    String path, {
+    required String musicFolder,
+    required List<String> library,
+  });
+
   /// Ends the songs that play, and opens no more: the server was left.
   void close();
 }
@@ -136,6 +144,27 @@ class RustWebDavClient implements WebDavClient {
     final WebdavProblem? problem = lyrics.problem;
     if (problem != null) throw WebDavException(problem, status: lyrics.status);
     return lyrics.text;
+  }
+
+  @override
+  Future<WebdavPlaylist> readPlaylist(
+    String path, {
+    required String musicFolder,
+    required List<String> library,
+  }) async {
+    await _beforeAsking?.call();
+    final WebdavServer server = await _connected();
+    final WebdavPlaylist playlist = await server
+        .readPlaylist(path: path, root: musicFolder, songs: library)
+        .firstWhere(
+          (_) => true,
+          orElse: () => throw const WebDavException(WebdavProblem.internal),
+        );
+    final WebdavProblem? problem = playlist.problem;
+    if (problem != null) {
+      throw WebDavException(problem, status: playlist.status);
+    }
+    return playlist;
   }
 
   @override

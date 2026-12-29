@@ -56,7 +56,7 @@ final webDavFolderBrowserSourceProvider =
   return WebDavFolderBrowserSource(
     session: webDav.session,
     client: webDav.client,
-    inLibrary: ref.watch(musicLibraryRepositoryProvider).getTrackByUri,
+    library: ref.watch(musicLibraryRepositoryProvider),
   );
 });
 

@@ -11,6 +11,7 @@ import '../../shared/widgets/loading_indicator.dart';
 import '../settings/source/local_music_controller.dart';
 import 'folder_browser_providers.dart';
 import 'selected_folder_controller.dart';
+import 'widgets/playlist_file_tile.dart';
 import 'widgets/track_tile.dart';
 
 /// Browses the real directory hierarchy exposed by Jellyfin,
@@ -571,7 +572,9 @@ class _FolderContents extends ConsumerWidget {
                     : ListView.builder(
                         key: const Key('folder_browser_contents'),
                         physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: data.folders.length + data.tracks.length,
+                        itemCount: data.folders.length +
+                            data.playlists.length +
+                            data.tracks.length,
                         itemBuilder: (BuildContext context, int index) {
                           if (index < data.folders.length) {
                             final MusicFolder folder = data.folders[index];
@@ -589,7 +592,18 @@ class _FolderContents extends ConsumerWidget {
                               onTap: () => onOpen(folder),
                             );
                           }
-                          final int trackIndex = index - data.folders.length;
+                          final int below = index - data.folders.length;
+                          if (below < data.playlists.length) {
+                            final MusicPlaylistFile file =
+                                data.playlists[below];
+                            return PlaylistFileTile(
+                              key: ValueKey<String>(
+                                  'folder_playlist_${file.id}'),
+                              sourceId: location.sourceId,
+                              file: file,
+                            );
+                          }
+                          final int trackIndex = below - data.playlists.length;
                           return TrackTile(
                             key: ValueKey<String>(
                               'folder_track_${data.tracks[trackIndex].uri}',

@@ -19,6 +19,7 @@ pub mod multistatus;
 #[cfg(test)]
 mod multistatus_test;
 pub mod path;
+pub mod playlist;
 pub mod running;
 pub mod scan;
 #[cfg(test)]

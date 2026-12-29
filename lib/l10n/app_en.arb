@@ -792,6 +792,54 @@
   "foldersOpenFailed": "Could not open this folder.",
   "foldersEmpty": "This folder is empty",
   "foldersEmptyHint": "No child folders or playable songs were found.",
+  "foldersPlaylistImport": "Playlist file. Tap to import it.",
+  "foldersPlaylistImported": "{count, plural, =1{Imported 1 song to “{playlist}”.} other{Imported {count} songs to “{playlist}”.}}",
+  "@foldersPlaylistImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistImportedSome": "{missing, plural, =1{Imported “{playlist}”. 1 of its songs isn't in your library.} other{Imported “{playlist}”. {missing} of its songs aren't in your library.}}",
+  "@foldersPlaylistImportedSome": {
+    "placeholders": {
+      "missing": {
+        "type": "int"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistNothing": "None of the songs in “{playlist}” are in your library. Sync it first, then try again.",
+  "@foldersPlaylistNothing": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistFailed": "Couldn't read “{playlist}”. Check the connection to your server, then try again.",
+  "@foldersPlaylistFailed": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistThere": "“{playlist}” is already in your playlists.",
+  "@foldersPlaylistThere": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPlaylistOpen": "Open",
   "commonTryAgain": "Try again",
   "libraryRemoveOneQuestion": "Remove “{title}” from Linthra? This will not delete the original file or server item.",
   "@libraryRemoveOneQuestion": {

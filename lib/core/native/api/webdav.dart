@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found_lyrics`, `found`, `guarded`, `halted`, `refused`, `stream`
+// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found_lyrics`, `found`, `guarded`, `halted`, `listed`, `refused`, `stream`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Empties the index scans keep in `index_file`, for a sign-out. A scan still
@@ -66,6 +66,14 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// own, as `open_folder`.
   Stream<WebdavLyrics> readLyrics(
       {required String path, required String suffix});
+
+  /// Sends which of `songs` the playlist at `path` lists into
+  /// `sink`, then closes it. `songs` are the uris the library has of this server,
+  /// and `root` the music folder. On a thread of its own, as `open_folder`.
+  Stream<WebdavPlaylist> readPlaylist(
+      {required String path,
+      required String root,
+      required List<String> songs});
 
   /// A scan of `folder`, which keeps what it finds in `index_file` until
   /// it is done. `account_key` stands for the server and the account: a scan
@@ -142,6 +150,9 @@ class WebdavAnswer {
   /// called what their file and the folders above it are.
   final List<WebdavSong> songs;
 
+  /// The playlists directly in it, by name.
+  final List<WebdavPlaylistFile> playlists;
+
   const WebdavAnswer({
     this.problem,
     this.status,
@@ -149,6 +160,7 @@ class WebdavAnswer {
     required this.label,
     required this.folders,
     required this.songs,
+    required this.playlists,
   });
 
   @override
@@ -158,7 +170,8 @@ class WebdavAnswer {
       certificate.hashCode ^
       label.hashCode ^
       folders.hashCode ^
-      songs.hashCode;
+      songs.hashCode ^
+      playlists.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -170,7 +183,8 @@ class WebdavAnswer {
           certificate == other.certificate &&
           label == other.label &&
           folders == other.folders &&
-          songs == other.songs;
+          songs == other.songs &&
+          playlists == other.playlists;
 }
 
 /// What a scan found since the last batch, or why it ended early.
@@ -332,6 +346,71 @@ class WebdavLyrics {
           problem == other.problem &&
           status == other.status &&
           text == other.text;
+}
+
+/// The songs a playlist lists, or why they can't be told: `problem`.
+class WebdavPlaylist {
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+  final String name;
+
+  /// Uris of the library, in the playlist's order.
+  final List<String> songs;
+
+  /// How many of its songs the library doesn't have.
+  final int missing;
+
+  const WebdavPlaylist({
+    this.problem,
+    this.status,
+    required this.name,
+    required this.songs,
+    required this.missing,
+  });
+
+  @override
+  int get hashCode =>
+      problem.hashCode ^
+      status.hashCode ^
+      name.hashCode ^
+      songs.hashCode ^
+      missing.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavPlaylist &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          name == other.name &&
+          songs == other.songs &&
+          missing == other.missing;
+}
+
+/// A playlist file. What is in it is read only when asked for.
+class WebdavPlaylistFile {
+  /// Below the server's address.
+  final String path;
+  final String name;
+
+  const WebdavPlaylistFile({
+    required this.path,
+    required this.name,
+  });
+
+  @override
+  int get hashCode => path.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavPlaylistFile &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          name == other.name;
 }
 
 /// Why a server gave no answer (see `webdav::client::Problem`).

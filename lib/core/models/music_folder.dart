@@ -19,6 +19,31 @@ class MusicFolder {
   int get hashCode => Object.hash(id, name);
 }
 
+/// A playlist file in a [MusicFolder]. [id] is opaque like the folder's.
+class MusicPlaylistFile {
+  const MusicPlaylistFile({required this.id, required this.name});
+
+  final String id;
+  final String name;
+}
+
+/// The songs a [MusicPlaylistFile] lists.
+class PlaylistContents {
+  const PlaylistContents({
+    required this.name,
+    required this.trackUris,
+    this.missing = 0,
+  });
+
+  final String name;
+
+  /// The ones the library has, in the file's order.
+  final List<String> trackUris;
+
+  /// How many it doesn't have.
+  final int missing;
+}
+
 /// The immediate children of one [MusicFolder].
 ///
 /// Folder browsing is intentionally non-recursive: the UI asks for one level at
@@ -27,12 +52,14 @@ class MusicFolderListing {
   const MusicFolderListing({
     this.folders = const <MusicFolder>[],
     this.tracks = const <Track>[],
+    this.playlists = const <MusicPlaylistFile>[],
   });
 
   static const MusicFolderListing empty = MusicFolderListing();
 
   final List<MusicFolder> folders;
   final List<Track> tracks;
+  final List<MusicPlaylistFile> playlists;
 
-  bool get isEmpty => folders.isEmpty && tracks.isEmpty;
+  bool get isEmpty => folders.isEmpty && tracks.isEmpty && playlists.isEmpty;
 }

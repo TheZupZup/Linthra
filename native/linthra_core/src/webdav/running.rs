@@ -41,6 +41,10 @@ impl Server {
         }
     }
 
+    pub fn account(&self) -> &Account {
+        &self.account
+    }
+
     pub fn client(&self) -> Result<&Arc<Client>, Problem> {
         self.client
             .get_or_init(|| Client::new(self.account.clone()).map(Arc::new))

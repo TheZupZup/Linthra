@@ -418,7 +418,8 @@ cache's knowledge survives a restart; it never holds a URL or token.
   Playing, on the lock screen and in Android Auto, also after a restart without
   network. A song with an `.lrc` next to it shows its lines in time.
 - ☐ WebDAV / NAS in the Folders tab: walk down to an album and play it from there,
-  and back up with the system's Back.
+  and back up with the system's Back. Tap an `.m3u8` there: it becomes a playlist,
+  and says how many of its songs aren't in the library.
 - ☐ WebDAV / NAS downloads: an album, with the network cut and back in the middle.
   Then without network: the songs play and seek, with their covers. Sign in as
   another user: the album isn't shown as downloaded there.

@@ -345,6 +345,12 @@ it is the picture inside the song. Lyrics are the `Song.lrc` (with times) or
 music folder down. A song shows under its file name until the library has read its
 tags.
 
+**Playlist files.** `.m3u` and `.m3u8` files show in the Folders tab too. Tap one to
+make a playlist of it on this device. It doesn't matter much what wrote the file:
+paths from the NAS itself, from a PC or from next to the music are all found. The
+playlist is yours from then on. The file is never changed, and later changes to it
+are picked up by importing it again.
+
 **Offline.** Songs can be downloaded, and the next ones are saved ahead as for any
 other server. A download that is cut off goes on where it stopped, unless the
 file on the server has changed since. The copies belong to the account they came
