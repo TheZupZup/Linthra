@@ -311,21 +311,21 @@ abstract final class MusicProviders {
   ///
   /// The server keeps files and knows nothing of music, so favourites stay on
   /// this device and playlists of its songs are Linthra's own. Nothing on it
-  /// is ever changed. Downloads aren't there yet.
+  /// is ever changed.
   static const MusicProvider webdav = MusicProvider(
     sourceId: 'webdav',
     displayName: 'WebDAV / NAS',
     serverUrlLabel: 'Server address',
     capabilities: MusicProviderCapabilities(
       canStream: true,
-      canCache: false,
+      canCache: true,
       canFavoriteTracks: true,
       canReadFavoriteState: true,
       canSyncFavorites: false,
       canLyrics: true,
       canCast: false,
       canRemoveFromLibrary: true,
-      canRemoveOfflineCopy: false,
+      canRemoveOfflineCopy: true,
       canDeleteLocalFile: false,
       canDeleteRemoteItem: false,
       canListPlaylists: false,

@@ -62,6 +62,7 @@ impl Files for Shelf {
             body: Box::new(Cursor::new(self.file[from as usize..end as usize].to_vec())),
             size: Some(size + if self.grows { asked.len() as u64 } else { 0 }),
             etag: None,
+            modified: None,
             content_type: None,
             is_part: self.sends_parts,
         })

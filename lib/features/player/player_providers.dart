@@ -54,6 +54,7 @@ import '../../core/sources/subsonic/subsonic_music_source.dart';
 import '../../core/sources/subsonic/subsonic_playable_uri_resolver.dart';
 import '../../core/sources/subsonic/subsonic_playback_reporter.dart';
 import '../../core/sources/subsonic/subsonic_track_mapper.dart';
+import '../../core/sources/webdav/webdav_client.dart';
 import '../../core/sources/webdav/webdav_music_source.dart';
 import '../../core/sources/webdav/webdav_playable_uri_resolver.dart';
 import '../../core/sources/webdav/webdav_track_mapper.dart';
@@ -682,14 +683,15 @@ final downloadAccountScopeOverride = downloadAccountScopeProvider.overrideWith(
   (ref) => (Track track) => _accountKeyForTrack(ref, track),
 );
 
-/// Production binding: a Plex or Subsonic download or pre-cache belongs to the
-/// server it came from. A Plex ratingKey, or the running number most Subsonic
+/// Production binding: a Plex, Subsonic or WebDAV download or pre-cache belongs
+/// to the server it came from. A Plex ratingKey, or the running number most Subsonic
 /// servers give a song (Airsonic, Ampache, gonic's `tr-N`), only means
 /// something on the server that issued it, and Navidrome's path-derived ids
 /// can name another file on another installation, so a copy from another
 /// server, or from before a reinstall, never plays or reads as downloaded for
-/// this server's song with the same id. It is kept, and comes back when its
-/// server is connected again. Read live; a change of server is announced so
+/// this server's song with the same id. A WebDAV song is a path, which leads to
+/// another file on another server or for another user. The copy is kept, and
+/// comes back when its server is connected again. Read live; a change of server is announced so
 /// the cache re-sorts. Applied in `main`; tests keep the data-layer default
 /// (nothing bound).
 final offlineCopyOriginsOverride =
@@ -697,6 +699,7 @@ final offlineCopyOriginsOverride =
   final _ServerCopyOrigins origins = _ServerCopyOrigins(
     plex: () => ref.read(plexMusicSourceProvider)?.session.machineIdentifier,
     subsonic: () => _subsonicServerOf(ref.read(subsonicMusicSourceProvider)),
+    webDav: () => _webDavAccountKey(ref),
   );
   ref.listen<String?>(
     plexMusicSourceProvider
@@ -705,6 +708,11 @@ final offlineCopyOriginsOverride =
   );
   ref.listen<String?>(
     subsonicMusicSourceProvider.select(_subsonicServerOf),
+    (_, __) => origins.changed(),
+  );
+  // Another music folder on the same account is the same songs.
+  ref.listen<WebDavClient?>(
+    webDavClientProvider,
     (_, __) => origins.changed(),
   );
   ref.onDispose(origins.close);
@@ -718,13 +726,15 @@ String? _subsonicServerOf(SubsonicMusicSource? source) {
   return session == null ? null : subsonicServerFingerprint(session);
 }
 
-/// Plex and Subsonic copies, bound to the server connected now.
+/// Plex, Subsonic and WebDAV copies, bound to the server connected now.
 class _ServerCopyOrigins implements OfflineCopyOrigins {
   _ServerCopyOrigins({
     required String? Function() plex,
     required String? Function() subsonic,
+    required String? Function() webDav,
   })  : _plexServer = plex,
-        _subsonicServer = subsonic;
+        _subsonicServer = subsonic,
+        _webDavAccount = webDav;
 
   /// The connected Plex server's `machineIdentifier`, or null when signed
   /// out.
@@ -732,6 +742,9 @@ class _ServerCopyOrigins implements OfflineCopyOrigins {
 
   /// The connected Subsonic server's fingerprint, or null when signed out.
   final String? Function() _subsonicServer;
+
+  /// The WebDAV account's fingerprint, or null when signed out.
+  final String? Function() _webDavAccount;
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
@@ -741,15 +754,20 @@ class _ServerCopyOrigins implements OfflineCopyOrigins {
       CachedTrack.schemeOf(PlexTrackMapper.uriScheme);
   static final String? _subsonicScheme =
       CachedTrack.schemeOf(SubsonicTrackMapper.uriScheme);
+  static final String? _webDavScheme =
+      CachedTrack.schemeOf(WebDavTrackMapper.uriScheme);
 
   @override
   bool binds(String scheme) =>
-      scheme == _plexScheme || scheme == _subsonicScheme;
+      scheme == _plexScheme ||
+      scheme == _subsonicScheme ||
+      scheme == _webDavScheme;
 
   @override
   String? current(String scheme) {
     if (scheme == _plexScheme) return _plexServer();
     if (scheme == _subsonicScheme) return _subsonicServer();
+    if (scheme == _webDavScheme) return _webDavAccount();
     return null;
   }
 

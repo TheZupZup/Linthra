@@ -217,6 +217,7 @@ impl Files for Nas {
             size: Some(bytes.len() as u64),
             body: Box::new(std::io::Cursor::new(bytes)),
             etag: None,
+            modified: None,
             content_type: None,
             is_part: true,
         })

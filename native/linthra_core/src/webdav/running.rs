@@ -25,6 +25,9 @@ pub struct Server {
 #[derive(Default)]
 struct Serving {
     streams: Option<Arc<Streams>>,
+    /// Apart from the player's, so that a hundred songs being kept don't take
+    /// the address of the one that plays.
+    downloads: Option<Arc<Streams>>,
     covers: Option<Covers>,
     closed: bool,
 }
@@ -45,19 +48,25 @@ impl Server {
             .map_err(Clone::clone)
     }
 
-    /// An address on this device where the player finds the song at `path`.
-    /// None once closed, or when this device lets nobody listen.
-    pub fn open_song(&self, path: &DavPath) -> Result<Option<String>, Problem> {
+    /// An address on this device where the player finds the song at `path`, or
+    /// with `to_keep` whoever saves it. None once closed, or when this device
+    /// lets nobody listen.
+    pub fn open_song(&self, path: &DavPath, to_keep: bool) -> Result<Option<String>, Problem> {
         let client = self.client()?;
         let streams = {
             let mut serving = lock(&self.serving);
             if serving.closed {
                 return Ok(None);
             }
-            match &serving.streams {
+            let streams = if to_keep {
+                &mut serving.downloads
+            } else {
+                &mut serving.streams
+            };
+            match streams {
                 Some(streams) => Arc::clone(streams),
                 None => match Streams::start(Arc::clone(client)) {
-                    Ok(started) => Arc::clone(serving.streams.insert(Arc::new(started))),
+                    Ok(started) => Arc::clone(streams.insert(Arc::new(started))),
                     Err(_) => return Ok(None),
                 },
             }
@@ -85,13 +94,16 @@ impl Server {
 
     /// Ends the songs that play, and opens no other: the account was left.
     pub fn close(&self) {
-        let (streams, covers) = {
+        let (songs, covers) = {
             let mut serving = lock(&self.serving);
             serving.closed = true;
-            (serving.streams.take(), serving.covers.take())
+            (
+                [serving.streams.take(), serving.downloads.take()],
+                serving.covers.take(),
+            )
         };
         drop(covers);
-        if let Some(streams) = streams {
+        for streams in songs.into_iter().flatten() {
             streams.close();
         }
     }

@@ -166,14 +166,14 @@ pub struct WebdavStream {
 
 impl WebdavServer {
     /// Sends where the player finds the song at `path` into `sink`, then
-    /// closes it. `path` is what a song's `uri` holds. On a thread of its own,
-    /// as `open_folder`.
-    pub fn open_song(&self, path: String, sink: StreamSink<WebdavStream>) {
+    /// closes it, or with `to_keep` whoever saves it. `path` is what a song's
+    /// `uri` holds. On a thread of its own, as `open_folder`.
+    pub fn open_song(&self, path: String, to_keep: bool, sink: StreamSink<WebdavStream>) {
         let server = Arc::clone(&self.0);
         let run = move || {
             let _ = sink.add(stream(|| {
                 let path = DavPath::parse(&path).ok_or(Problem::Missing)?;
-                server.open_song(&path)
+                server.open_song(&path, to_keep)
             }));
         };
         let _ = std::thread::Builder::new()

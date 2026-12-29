@@ -112,6 +112,8 @@ pub struct File {
     /// Of the whole file.
     pub size: Option<u64>,
     pub etag: Option<String>,
+    /// When it last changed, as the server writes it.
+    pub modified: Option<String>,
     pub content_type: Option<String>,
     /// Whether the server sent the part it was asked for, and not all of it.
     pub is_part: bool,
@@ -274,6 +276,7 @@ impl Client {
             return Err(NoFile::PastTheEnd(size));
         }
         let etag = given(&answer, header::ETAG).map(str::to_owned);
+        let modified = given(&answer, header::LAST_MODIFIED).map(str::to_owned);
         let mut body = answer
             .into_body()
             .into_with_config()
@@ -288,6 +291,7 @@ impl Client {
             body: Box::new(body),
             size,
             etag,
+            modified,
             content_type,
             is_part,
         })

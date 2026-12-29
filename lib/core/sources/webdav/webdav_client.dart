@@ -26,7 +26,9 @@ abstract interface class WebDavClient {
   /// Opens the song at [path], and gives an address on this device where the
   /// player finds it until [close]. It has no password in it, and nothing of
   /// the server.
-  Future<Uri> openSong(String path);
+  /// The songs opened [toKeep] are the ones being downloaded. They have
+  /// addresses of their own, so many of them never end the one that plays.
+  Future<Uri> openSong(String path, {bool toKeep = false});
 
   /// Where on this device the cover at [path] is loaded from until [close],
   /// an image or a song with one in it. Null when it can't be. Asks the server
@@ -92,14 +94,15 @@ class RustWebDavClient implements WebDavClient {
   }
 
   @override
-  Future<Uri> openSong(String path) async {
+  Future<Uri> openSong(String path, {bool toKeep = false}) async {
     await _beforeAsking?.call();
     final WebdavServer server = await _connected();
     if (_closed) throw const WebDavException(WebdavProblem.internal);
-    final WebdavStream song = await server.openSong(path: path).firstWhere(
-          (_) => true,
-          orElse: () => throw const WebDavException(WebdavProblem.internal),
-        );
+    final WebdavStream song =
+        await server.openSong(path: path, toKeep: toKeep).firstWhere(
+              (_) => true,
+              orElse: () => throw const WebDavException(WebdavProblem.internal),
+            );
     final String? url = song.url;
     if (url == null) {
       throw WebDavException(

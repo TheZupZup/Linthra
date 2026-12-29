@@ -70,6 +70,7 @@ mod tests {
                 body: Box::new(Cursor::new(bytes)),
                 size: self.size,
                 etag: None,
+                modified: None,
                 content_type: None,
                 is_part: false,
             })

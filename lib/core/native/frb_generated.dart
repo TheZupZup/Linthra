@@ -1200,7 +1200,7 @@ abstract class LinthraBridgeApi extends BaseApi {
       {required WebdavServer that, required String folder});
 
   Stream<WebdavStream> crateApiWebdavWebdavServerOpenSong(
-      {required WebdavServer that, required String path});
+      {required WebdavServer that, required String path, required bool toKeep});
 
   Stream<WebdavLyrics> crateApiWebdavWebdavServerReadLyrics(
       {required WebdavServer that,
@@ -10362,7 +10362,9 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
 
   @override
   Stream<WebdavStream> crateApiWebdavWebdavServerOpenSong(
-      {required WebdavServer that, required String path}) {
+      {required WebdavServer that,
+      required String path,
+      required bool toKeep}) {
     final sink = RustStreamSink<WebdavStream>();
     unawaited(handler.executeNormal(NormalTask(
       callFfi: (port_) {
@@ -10370,6 +10372,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
             that, serializer);
         sse_encode_String(path, serializer);
+        sse_encode_bool(toKeep, serializer);
         sse_encode_StreamSink_webdav_stream_Sse(sink, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
             funcId: 299, port: port_);
@@ -10379,7 +10382,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         decodeErrorData: null,
       ),
       constMeta: kCrateApiWebdavWebdavServerOpenSongConstMeta,
-      argValues: [that, path, sink],
+      argValues: [that, path, toKeep, sink],
       apiImpl: this,
     )));
     return sink.stream;
@@ -10388,7 +10391,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   TaskConstMeta get kCrateApiWebdavWebdavServerOpenSongConstMeta =>
       const TaskConstMeta(
         debugName: "WebdavServer_open_song",
-        argNames: ["that", "path", "sink"],
+        argNames: ["that", "path", "toKeep", "sink"],
       );
 
   @override
@@ -34335,11 +34338,11 @@ class WebdavServerImpl extends RustOpaque implements WebdavServer {
           .crateApiWebdavWebdavServerOpenFolder(that: this, folder: folder);
 
   /// Sends where the player finds the song at `path` into `sink`, then
-  /// closes it. `path` is what a song's `uri` holds. On a thread of its own,
-  /// as `open_folder`.
-  Stream<WebdavStream> openSong({required String path}) =>
-      LinthraBridge.instance.api
-          .crateApiWebdavWebdavServerOpenSong(that: this, path: path);
+  /// closes it, or with `to_keep` whoever saves it. `path` is what a song's
+  /// `uri` holds. On a thread of its own, as `open_folder`.
+  Stream<WebdavStream> openSong({required String path, required bool toKeep}) =>
+      LinthraBridge.instance.api.crateApiWebdavWebdavServerOpenSong(
+          that: this, path: path, toKeep: toKeep);
 
   /// Sends what the file next to the song at `path`, called like it but for
   /// its `suffix`, says into `sink`, then closes it. On a thread of its

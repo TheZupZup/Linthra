@@ -248,6 +248,7 @@ impl Files for Shelf {
             body: Box::new(Cursor::new(self.0.clone())),
             size: self.1,
             etag: None,
+            modified: None,
             content_type: None,
             is_part: false,
         })

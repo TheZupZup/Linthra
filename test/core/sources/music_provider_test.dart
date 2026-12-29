@@ -215,8 +215,9 @@ void main() {
     expect(caps.canDeletePlaylist, isFalse);
     expect(caps.canSyncPlaylists, isFalse);
     expect(caps.canStream, isTrue);
+    expect(caps.canCache, isTrue);
+    expect(caps.canRemoveOfflineCopy, isTrue);
     // Not built yet.
-    expect(caps.canCache, isFalse);
     expect(caps.canCast, isFalse);
   });
 

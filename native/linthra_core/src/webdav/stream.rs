@@ -20,6 +20,7 @@ use super::path::DavPath;
 use crate::local_server::{
     is_document, lock, read_request, refuse, token, LocalServer, Open, PLAYER_CONNECTIONS,
 };
+use crate::media::mime;
 
 /// How many songs have an address at a time: the one that plays, those the
 /// player prepares, and the ones it may go back to.
@@ -262,6 +263,7 @@ struct Flow {
     end: Option<u64>,
     size: Option<u64>,
     etag: Option<String>,
+    modified: Option<String>,
     content_type: Option<String>,
 }
 
@@ -296,7 +298,12 @@ impl Flow {
             end: file.size,
             size: file.size,
             etag: file.etag,
-            content_type: file.content_type,
+            modified: file.modified,
+            // What nginx calls any file it doesn't know, FLAC and M4A among
+            // them.
+            content_type: file
+                .content_type
+                .filter(|kind| mime(Some(kind)).as_deref() != Some("text/plain")),
         };
         flow.end_at(to);
         Ok(flow)
@@ -316,8 +323,16 @@ impl Flow {
         let mut add = |name: &str, value: &str| head += &format!("{name}: {value}\r\n");
         add("Connection", "close");
         add("Cache-Control", "no-store");
-        if let Some(content_type) = &self.content_type {
-            add("Content-Type", content_type);
+        for (name, value) in [
+            ("Content-Type", &self.content_type),
+            // By these a download that was cut off tells whether what is left
+            // is of the same file.
+            ("ETag", &self.etag),
+            ("Last-Modified", &self.modified),
+        ] {
+            if let Some(value) = value {
+                add(name, value);
+            }
         }
         let mut status = "200 OK";
         if let (Some(size), Some(end)) = (self.size, self.end) {

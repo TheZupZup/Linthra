@@ -35,7 +35,7 @@ so no secret reaches the persisted catalog.
 | Jellyfin              | `jellyfin` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Navidrome / Subsonic  | `subsonic` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Plex                  | `plex`     |   ✅   |  ✅   |    🔜     |    🔜     |   ✅   |  🔜  |
-| WebDAV / NAS          | `webdav`   |   ✅   |  🔜   | ✅ local  | ✅ local  |   ✅   |  ❌  |
+| WebDAV / NAS          | `webdav`   |   ✅   |  ✅   | ✅ local  | ✅ local  |   ✅   |  ❌  |
 
 ✅ implemented · 🔜 planned follow-up · ❌ not supported · - not applicable.
 "local" favourites/playlists stay on-device; "synced" ones mirror with the
@@ -341,9 +341,14 @@ album split into `CD1` and `CD2` also takes the one above them. Without an image
 it is the picture inside the song. Lyrics are the `Song.lrc` (with times) or
 `Song.txt` next to `Song.flac`, as for local music.
 
+**Offline.** Songs can be downloaded, and the next ones are saved ahead as for any
+other server. A download that is cut off goes on where it stopped, unless the
+file on the server has changed since. The copies belong to the account they came
+from.
+
 **What doesn't.** WebDAV is a file protocol, so there are no favourites or playlists
-on the server to sync with, and no lower quality to stream at. Downloads and
-casting are not there yet.
+on the server to sync with, and no lower quality to stream at. Casting is not
+there yet.
 
 How it works inside, and why, is in [webdav.md](../design/webdav.md).
 

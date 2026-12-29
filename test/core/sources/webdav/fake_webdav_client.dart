@@ -45,6 +45,9 @@ class FakeWebDavServer {
   /// The songs opened, by the path they were asked for with.
   final List<String> opened = <String>[];
 
+  /// The ones opened to be downloaded.
+  final List<String> downloaded = <String>[];
+
   /// The files next to its songs, by path.
   Map<String, String> lyrics = <String, String>{};
 
@@ -67,8 +70,8 @@ class FakeWebDavClient implements WebDavClient {
   bool closed = false;
 
   @override
-  Future<Uri> openSong(String path) async {
-    _server.opened.add(path);
+  Future<Uri> openSong(String path, {bool toKeep = false}) async {
+    (toKeep ? _server.downloaded : _server.opened).add(path);
     await _server.before?.call(path);
     final Object? refusal = _server.refuse?.call(_session);
     if (refusal != null) throw refusal;

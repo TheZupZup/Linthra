@@ -460,13 +460,66 @@ fn signing_out_ends_what_plays() {
 }
 
 #[test]
+fn whoever_keeps_a_song_can_tell_which_version_it_is() {
+    let server = Server::new(Habits {
+        header: "Last-Modified: Sun, 06 Nov 1994 08:49:37 GMT\r\n",
+        ..Habits::default()
+    });
+    let streams = server.streams();
+    let url = streams.open(&path()).unwrap();
+    for range in ["", "Range: bytes=9-\r\n"] {
+        let (head, _) = get(&url, range);
+        assert!(head.contains("ETag: \"0\"\r\n"), "{head}");
+        let modified = "Last-Modified: Sun, 06 Nov 1994 08:49:37 GMT\r\n";
+        assert!(head.contains(modified), "{head}");
+    }
+}
+
+#[test]
+fn a_song_that_the_server_calls_text_is_still_a_song() {
+    for (called, told) in [
+        ("text/plain", None),
+        ("Text/Plain; charset=utf-8", None),
+        ("application/json", Some("application/json")),
+        ("audio/flac", Some("audio/flac")),
+    ] {
+        let server = Server::new(Habits {
+            header: format!("Content-Type: {called}\r\n").leak(),
+            ..Habits::default()
+        });
+        let streams = server.streams();
+        let (head, body) = get(&streams.open(&path()).unwrap(), "");
+        assert_eq!(body, server.songs);
+        let kind = head
+            .lines()
+            .find_map(|line| line.strip_prefix("Content-Type: "));
+        assert_eq!(kind, told, "{called}");
+    }
+}
+
+#[test]
+fn songs_being_kept_never_end_the_one_that_plays() {
+    let server = Server::new(Habits::default());
+    let held = super::super::running::Server::new(server.account());
+    let plays = held.open_song(&path(), false).unwrap().unwrap();
+    let kept = held.open_song(&path(), true).unwrap().unwrap();
+    let address = |url: &str| url.split('/').nth(2).unwrap().to_owned();
+    assert_ne!(address(&plays), address(&kept));
+    assert!(get(&kept, "").1 == server.songs);
+    held.close();
+    for url in [plays, kept] {
+        assert!(TcpStream::connect(address(&url)).is_err());
+    }
+}
+
+#[test]
 fn a_server_gives_no_song_once_it_was_left() {
     let server = Server::new(Habits::default());
     let held = super::super::running::Server::new(server.account());
-    let url = held.open_song(&path()).unwrap().unwrap();
-    assert_eq!(held.open_song(&path()).unwrap().unwrap(), url);
+    let url = held.open_song(&path(), false).unwrap().unwrap();
+    assert_eq!(held.open_song(&path(), false).unwrap().unwrap(), url);
     held.close();
-    assert_eq!(held.open_song(&path()), Ok(None));
+    assert_eq!(held.open_song(&path(), false), Ok(None));
     let address = url.split('/').nth(2).unwrap();
     assert!(TcpStream::connect(address).is_err());
 }

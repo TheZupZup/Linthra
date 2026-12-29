@@ -15025,6 +15025,7 @@ fn wire__crate__api__webdav__WebdavServer_open_song_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
             >>::sse_decode(&mut deserializer);
             let api_path = <String>::sse_decode(&mut deserializer);
+            let api_to_keep = <bool>::sse_decode(&mut deserializer);
             let api_sink = <StreamSink<
                 crate::api::webdav::WebdavStream,
                 flutter_rust_bridge::for_generated::SseCodec,
@@ -15050,6 +15051,7 @@ fn wire__crate__api__webdav__WebdavServer_open_song_impl(
                         crate::api::webdav::WebdavServer::open_song(
                             &*api_that_guard,
                             api_path,
+                            api_to_keep,
                             api_sink,
                         );
                     })?;

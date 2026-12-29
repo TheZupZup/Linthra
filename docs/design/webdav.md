@@ -169,6 +169,22 @@ Playback:
 - The addresses end at sign-out, with the song that plays. Choosing another music
   folder leaves it alone.
 
+Downloads:
+
+- **They come from an address on this device too**, and so through the same code
+  that fetches songs for the player. It passes on the file's size, ETag and date,
+  which is all `fetchDownload` needs to go on with half a file and never join two
+  versions of one.
+- **They have a listener of their own**, so "Download all" can't push the song that
+  plays off the short list of open songs. Both end at sign-out.
+- **A saved file is named after the song's own ending** (`.flac`), before what the
+  server says it is: that is often only "a file".
+- **A copy belongs to the account it came from**, as for Plex and Subsonic. A path
+  is another file on another server, or for another user. A new password or another
+  music folder changes nothing.
+- What asking again can't mend (a login that is refused, a file that is gone) isn't
+  retried.
+
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
 an address above a Nextcloud user's files answers without being WebDAV, which is
@@ -911,6 +927,9 @@ gains `webdav` in the Rust core's remote source list (`SOURCES` in
 `native/linthra_core/src/remote_cache.rs`); that is the whole integration.
 
 ## Offline downloads and cache behaviour
+
+> The address and the file's ending are as in [As built](#as-built). The rest is
+> as written here.
 
 Nothing about the offline cache changes. `WebDavTrackDownloader` implements the
 existing `RemoteTrackDownloader` seam and inherits the entire policy:
