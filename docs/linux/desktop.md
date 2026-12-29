@@ -1008,8 +1008,12 @@ today) falls back to "configured, and therefore assumed reachable" — what the
 rest of the app already assumes about it. When one adopts the probe the way
 Jellyfin did, its indicator becomes real with no change to the sidebar.
 
-Where the deeper connection-management view goes is #427; this is only the
-indicator and the route to what already exists.
+With two or more sources set up, the **default source** sits first in the strip
+(`SidebarSourceSwitcher`): its name, and a menu with Automatic and every source
+that is set up. It is the same choice as the Default source card in Settings,
+through the same `defaultProviderControllerProvider`, and it leaves the queue
+alone. A server that is away reads as such in the menu and can't be picked until
+it is back; the button turns to the error colour when it is the chosen one.
 
 ### Pointer, not width
 

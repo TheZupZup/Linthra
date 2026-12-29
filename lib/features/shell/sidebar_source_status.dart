@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/dimens.dart';
 import '../../l10n/l10n_context.dart';
+import 'sidebar_source_switcher.dart';
 import 'source_status.dart';
 import 'source_status_providers.dart';
 
 /// The desktop sidebar's source-status strip: one compact indicator per
-/// configured self-hosted source, under the navigation destinations.
+/// configured self-hosted source, under the navigation destinations, with the
+/// [SidebarSourceSwitcher] first when there is a choice to make.
 ///
 /// It answers the question the rail could not before - *is my music actually
 /// going to play?* - without the user opening Settings to find out. A healthy
@@ -46,6 +48,7 @@ class SidebarSourceStatusStrip extends ConsumerWidget {
         children: <Widget>[
           const Divider(indent: 16, endIndent: 16, height: 1),
           const SizedBox(height: 8),
+          const SidebarSourceSwitcher(),
           for (final ConfiguredSourceStatus source in sources)
             SidebarSourceStatusTile(
               key: ValueKey<String>('source-status-${source.sourceId}'),
