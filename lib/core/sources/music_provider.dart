@@ -323,7 +323,7 @@ abstract final class MusicProviders {
       canReadFavoriteState: true,
       canSyncFavorites: false,
       canLyrics: true,
-      canCast: false,
+      canCast: true,
       canRemoveFromLibrary: true,
       canRemoveOfflineCopy: true,
       canDeleteLocalFile: false,

@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::super::client::{Account, Login};
 use super::*;
+use crate::cast::relay::{Kind, Relay};
 
 /// How the server behind sends files.
 #[derive(Clone, Default)]
@@ -522,4 +523,79 @@ fn a_server_gives_no_song_once_it_was_left() {
     assert_eq!(held.open_song(&path(), false), Ok(None));
     let address = url.split('/').nth(2).unwrap();
     assert!(TcpStream::connect(address).is_err());
+}
+
+/// An address on a Chromecast's side of the relay, for the song at `url`.
+fn cast(relay: &Relay, url: &str) -> String {
+    let (url, kind) = (url.to_owned(), "audio/flac".to_owned());
+    relay.publish(1, Kind::Audio, url, kind).unwrap()
+}
+
+#[test]
+fn a_chromecast_gets_the_song_and_nothing_about_the_server() {
+    let server = Server::new(Habits {
+        header: "Server: nas\r\nSet-Cookie: sid=1\r\nContent-Type: audio/x-flac\r\n",
+        ..Habits::default()
+    });
+    let streams = server.streams();
+    let here = Ipv4Addr::LOCALHOST;
+    let relay = Relay::start(here, here).unwrap();
+    let opened = streams.open(&path()).unwrap();
+    let url = cast(&relay, &opened);
+    let (head, body) = get(&url, "");
+    assert!(head.starts_with("HTTP/1.1 200 OK\r\n"), "{head}");
+    assert!(body == server.songs);
+    let token = opened.split('/').nth(3).unwrap();
+    let told = format!("{url} {head}").to_ascii_lowercase();
+    for secret in ["alice", "s3cret", "nas", "sid", "etag", "%20", token] {
+        assert!(!told.contains(secret), "{secret}: {told}");
+    }
+    assert!(!told.contains(&format!(":{}", server.port)), "{told}");
+
+    let (head, body) = get(&url, "Range: bytes=700000-\r\n");
+    assert!(
+        head.starts_with("HTTP/1.1 206 Partial Content\r\n"),
+        "{head}"
+    );
+    assert!(body == server.songs[700_000..]);
+}
+
+#[test]
+fn a_chromecast_can_seek_and_go_on_whatever_the_server_does() {
+    for habits in [
+        Habits {
+            whole: true,
+            ..Habits::default()
+        },
+        Habits {
+            cuts_after: Some(400_000),
+            ..Habits::default()
+        },
+    ] {
+        let server = Server::new(habits);
+        let streams = server.streams();
+        let here = Ipv4Addr::LOCALHOST;
+        let relay = Relay::start(here, here).unwrap();
+        let url = cast(&relay, &streams.open(&path()).unwrap());
+        assert!(get(&url, "").1 == server.songs);
+        let (head, body) = get(&url, "Range: bytes=500000-\r\n");
+        assert!(
+            head.starts_with("HTTP/1.1 206 Partial Content\r\n"),
+            "{head}"
+        );
+        assert!(body == server.songs[500_000..]);
+    }
+}
+
+#[test]
+fn signing_out_ends_what_a_chromecast_plays() {
+    let server = Server::new(Habits::default());
+    let streams = server.streams();
+    let here = Ipv4Addr::LOCALHOST;
+    let relay = Relay::start(here, here).unwrap();
+    let url = cast(&relay, &streams.open(&path()).unwrap());
+    streams.close();
+    let (head, body) = get(&url, "");
+    assert!(head.starts_with("HTTP/1.1 502"), "{head}");
+    assert!(body.is_empty());
 }

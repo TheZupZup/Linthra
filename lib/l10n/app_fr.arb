@@ -875,7 +875,7 @@
   "castNoticeNoPlayer": "Cet appareil a répondu, mais n’a pas pu démarrer la lecture. Réessayez ou redémarrez l’appareil.",
   "castNoticeConnectionLost": "La connexion à l’appareil de diffusion a été perdue.",
   "castNoticeStoppedElsewhere": "La diffusion a été arrêtée depuis l’appareil ou une autre application.",
-  "castNoticeLocalTrack": "Ce morceau est un fichier sur cet appareil. Pour l’instant, seuls les morceaux de Jellyfin, Navidrome ou Subsonic peuvent être diffusés.",
+  "castNoticeLocalTrack": "Ce morceau ne peut pas être diffusé. Ceux de Jellyfin, Navidrome, Subsonic et WebDAV peuvent l’être, dans un format que les appareils de diffusion lisent.",
   "castNoticeSignInNeeded": "Reconnectez-vous au serveur de ce morceau pour le diffuser.",
   "castNoticeTrackUnavailable": "Impossible d’obtenir ce morceau depuis votre serveur.",
   "castNoticeTrackNotPlayed": "L’appareil de diffusion n’a pas pu lire ce morceau.",

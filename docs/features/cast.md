@@ -1,6 +1,6 @@
 # Cast / Chromecast
 
-Linthra can play your Jellyfin and Navidrome/Subsonic music on a **Chromecast**
+Linthra can play your Jellyfin, Navidrome/Subsonic and WebDAV music on a **Chromecast**
 or another Google Cast speaker, TV or display. It needs **no Google Play
 Services and no Google SDK**, so it works the same on an F-Droid or sideloaded
 build.
@@ -67,7 +67,8 @@ How all this works is in [the cast agent](../design/cast-agent.md).
 - **A long pause with the screen off** can end the session, when Android puts
   Linthra to sleep. Playback is then back on the phone, paused.
 - **Some formats** aren't played by every device. What a device refuses goes
-  back to the phone with a message.
+  back to the phone with a message. A WebDAV server can't convert its files, so
+  of those only MP3, AAC, FLAC, Ogg, Opus and WAV are sent.
 - **On Linux** casting isn't available yet.
 
 ## Receiver app name / logo (branding)

@@ -217,8 +217,7 @@ void main() {
     expect(caps.canStream, isTrue);
     expect(caps.canCache, isTrue);
     expect(caps.canRemoveOfflineCopy, isTrue);
-    // Not built yet.
-    expect(caps.canCast, isFalse);
+    expect(caps.canCast, isTrue);
   });
 
   group('MusicProviders.forTrackUri', () {

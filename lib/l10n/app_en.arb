@@ -1695,7 +1695,7 @@
   "castNoticeNoPlayer": "This device answered but couldn't start playing. Try again, or restart the device.",
   "castNoticeConnectionLost": "The connection to the cast device was lost.",
   "castNoticeStoppedElsewhere": "Casting was stopped from the device or another app.",
-  "castNoticeLocalTrack": "This track is a file on this device. Only tracks from Jellyfin, Navidrome or Subsonic can be cast for now.",
+  "castNoticeLocalTrack": "This track can't be cast. Tracks from Jellyfin, Navidrome, Subsonic and WebDAV can, in a format cast devices play.",
   "castNoticeSignInNeeded": "Sign in to this track's server again to cast it.",
   "castNoticeTrackUnavailable": "Couldn't get this track from your server.",
   "castNoticeTrackNotPlayed": "The cast device couldn't play this track.",

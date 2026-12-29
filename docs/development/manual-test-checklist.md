@@ -209,6 +209,8 @@ The pass, with a queue of a few **Jellyfin** tracks, then again with
    track changes either. Back in the app, track and position are right.
 9. ☐ **Disconnect**: the phone is at the device's last position, **paused**.
 10. ☐ Connect again: the device is recognised without a question.
+    Then play a song from a WebDAV server: it plays and seeks there too, and one
+    in WMA says that it can't be cast.
 11. ☐ In `adb logcat | grep -iE "api_key|AccessToken|Bearer|[?&](t|s|p)="` and in
     a diagnostics report, **no token and no authenticated address**.
 

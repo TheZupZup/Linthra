@@ -208,6 +208,18 @@ Playlist files:
 - `canListPlaylists` stays off: the server has files, not playlists to keep in step
   with.
 
+Casting:
+
+- **The receiver gets an address of the cast relay**, as for the other servers
+  (see [the cast agent](cast-agent.md)). The relay in turn asks the address the
+  player on this device would use, so the password is in no address at all, and
+  neither the receiver nor the relay learns it.
+- **Everything that guards playback guards casting**: the certificate the user
+  trusts, transfers that go on after a cut, seeking on a server without ranges,
+  and an address that is gone once the user signs out.
+- **Only files that the relay can blank the tags of are sent**
+  (`cast::type_of`), which are also the ones receivers play.
+
 The diagnostics report has four lines for WebDAV: the connection or what it
 failed on (`serverError 503`), the address in fixed words, how the last sync went
 and how many of its songs are stored. No address, path or name.
@@ -1122,7 +1134,7 @@ network code, which is correct and expected for PRs 2 and 4.
 | `canDeletePlaylist` | ❌ | ❌ | Same. |
 | `canSyncPlaylists` | ❌ | ❌ | Same. |
 | `canLyrics` | ❌ | ✅ (PR 5) | Sidecar `.lrc`/`.txt` beside the audio file, which local music already supports and which a WebDAV walk can see. |
-| `canCast` | ❌ | ❌ | **Permanent, and principled.** A Cast receiver fetches the URL itself and cannot send an `Authorization` header, so casting would require a credential in the URL. Linthra will not mint one. |
+| `canCast` | ❌ | ✅ | A Cast receiver cannot send an `Authorization` header, and Linthra will not put a credential in a URL. The cast relay solves both, see [As built](#as-built). |
 | `canRemoveFromLibrary` | ✅ | ✅ | Safe and reversible, true for every provider. |
 | `canRemoveOfflineCopy` | ❌ | ✅ (PR 6) | Follows `canCache`. |
 | `canDeleteLocalFile` | ❌ | ❌ | Not an on-device file. |
@@ -1146,7 +1158,7 @@ The only thing it cannot express is a per-server runtime fact
 | `canCreatePlaylist` | ✅ local | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canSyncPlaylists` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `canLyrics` | ✅ sidecar | ✅ | ✅ | ✅ | ❌ | ✅ sidecar |
-| `canCast` | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `canCast` | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
 | `canDeleteRemoteItem` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 And the properties that are not capability flags but do differ, which is where
@@ -1382,7 +1394,7 @@ Honest list. None of these blocks starting; each has a defined fallback.
 | **v1 has no durations and no real tags**, so the library looks thinner than a Jellyfin one. | Weak first impression; no cross-provider dedupe yet. | PR 5 is the fix and should follow quickly. Consider shipping PRs 2 to 4 behind a settings flag until PR 5 lands if the first impression matters more than early feedback. |
 | **Large-library scan cost** over a slow link. | Long first sync. | Progressive writes, off-isolate parse, skip-unchanged, bounded concurrency, cancellable and resumable. Measure against a 20k-file fixture before PR 3 is called done. |
 | **Server quirk variety** is the long tail (double-encoded `href`s, `Depth` refusals, mis-reported ranges, `octet-stream` for everything). | Works for the author, breaks for a user. | Capture real response bodies from each target family as test fixtures, which is cheap and is what makes the parser trustworthy. A compatibility page like [jellyfin-compatibility.md](../servers/jellyfin-compatibility.md) should grow from real reports. |
-| **Cast stays off permanently.** | A user with a Chromecast cannot cast their NAS music. | Correct and intentional: casting would require a credential in a URL. Documented as a deliberate non-goal, with "download it, then cast from a provider that supports it" as the honest answer. |
+| **Cast can only send files as they are.** | Songs in WMA, APE or DSD cannot be cast from a NAS. | They are not offered to the device, and the cast sheet says why. |
 
 ## Notes
 

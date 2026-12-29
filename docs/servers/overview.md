@@ -35,7 +35,7 @@ so no secret reaches the persisted catalog.
 | Jellyfin              | `jellyfin` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Navidrome / Subsonic  | `subsonic` |   ✅   |  ✅   | ✅ synced | ✅ synced |   ✅   |  ✅  |
 | Plex                  | `plex`     |   ✅   |  ✅   |    🔜     |    🔜     |   ✅   |  🔜  |
-| WebDAV / NAS          | `webdav`   |   ✅   |  ✅   | ✅ local  | ✅ local  |   ✅   |  ❌  |
+| WebDAV / NAS          | `webdav`   |   ✅   |  ✅   | ✅ local  | ✅ local  |   ✅   |  ✅  |
 
 ✅ implemented · 🔜 planned follow-up · ❌ not supported · - not applicable.
 "local" favourites/playlists stay on-device; "synced" ones mirror with the
@@ -357,8 +357,11 @@ file on the server has changed since. The copies belong to the account they came
 from.
 
 **What doesn't.** WebDAV is a file protocol, so there are no favourites or playlists
-on the server to sync with, and no lower quality to stream at. Casting is not
-there yet.
+on the server to sync with, and no lower quality to stream at.
+
+**Casting.** Songs in a format Chromecasts play (MP3, AAC, FLAC, Ogg, Opus, WAV)
+can be cast. They go through your phone, so the device never gets your server's
+address or password. See [Cast](../features/cast.md).
 
 How it works inside, and why, is in [webdav.md](../design/webdav.md).
 

@@ -24,7 +24,7 @@ mod device_auth;
 mod device_auth_test;
 pub mod office;
 mod proto;
-mod relay;
+pub(crate) mod relay;
 mod revocation;
 pub mod session;
 #[cfg(test)]
@@ -32,6 +32,32 @@ mod session_test;
 #[cfg(test)]
 mod testing;
 mod wire;
+
+/// What `file` is, by its ending, when a Cast device plays it. For files sent
+/// as they are. [blanks] knows its way around each of these, so none of them
+/// tells the device what is in its tags.
+pub fn type_of(file: &str) -> Option<&'static str> {
+    let (_, ending) = file.rsplit_once('.')?;
+    Some(match ending.to_ascii_lowercase().as_str() {
+        "mp3" => "audio/mpeg",
+        "flac" => "audio/flac",
+        "ogg" | "oga" | "opus" => "audio/ogg",
+        "m4a" | "m4b" | "mp4" => "audio/mp4",
+        "aac" => "audio/aac",
+        "wav" => "audio/wav",
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn only_what_a_device_plays_has_a_type() {
+    assert_eq!(type_of("webdav:A/B.C/01.FLAC"), Some("audio/flac"));
+    assert_eq!(type_of("x.opus"), Some("audio/ogg"));
+    for other in ["x.wma", "x.ape", "x.dsf", "x.aiff", "flac", "a.flac/x", ""] {
+        assert_eq!(type_of(other), None, "{other}");
+    }
+}
 
 /// Everything a device can send, and a server's music, for `cast_device` and
 /// `cast_file` in `fuzz/fuzz_targets/`. Built only when `cargo fuzz` builds the
