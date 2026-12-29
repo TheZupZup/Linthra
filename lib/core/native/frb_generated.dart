@@ -1197,7 +1197,9 @@ abstract class LinthraBridgeApi extends BaseApi {
   WebdavServer crateApiWebdavWebdavServerNew({required WebdavAccount account});
 
   Stream<WebdavAnswer> crateApiWebdavWebdavServerOpenFolder(
-      {required WebdavServer that, required String folder});
+      {required WebdavServer that,
+      required String folder,
+      required String root});
 
   Stream<WebdavStream> crateApiWebdavWebdavServerOpenSong(
       {required WebdavServer that, required String path, required bool toKeep});
@@ -10331,7 +10333,9 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
 
   @override
   Stream<WebdavAnswer> crateApiWebdavWebdavServerOpenFolder(
-      {required WebdavServer that, required String folder}) {
+      {required WebdavServer that,
+      required String folder,
+      required String root}) {
     final sink = RustStreamSink<WebdavAnswer>();
     unawaited(handler.executeNormal(NormalTask(
       callFfi: (port_) {
@@ -10339,6 +10343,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
             that, serializer);
         sse_encode_String(folder, serializer);
+        sse_encode_String(root, serializer);
         sse_encode_StreamSink_webdav_answer_Sse(sink, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
             funcId: 298, port: port_);
@@ -10348,7 +10353,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         decodeErrorData: null,
       ),
       constMeta: kCrateApiWebdavWebdavServerOpenFolderConstMeta,
-      argValues: [that, folder, sink],
+      argValues: [that, folder, root, sink],
       apiImpl: this,
     )));
     return sink.stream;
@@ -10357,7 +10362,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   TaskConstMeta get kCrateApiWebdavWebdavServerOpenFolderConstMeta =>
       const TaskConstMeta(
         debugName: "WebdavServer_open_folder",
-        argNames: ["that", "folder", "sink"],
+        argNames: ["that", "folder", "root", "sink"],
       );
 
   @override
@@ -20275,7 +20280,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       certificate: dco_decode_opt_box_autoadd_webdav_certificate(arr[2]),
       label: dco_decode_String(arr[3]),
       folders: dco_decode_list_webdav_folder(arr[4]),
-      audioFiles: dco_decode_u_32(arr[5]),
+      songs: dco_decode_list_webdav_song(arr[5]),
     );
   }
 
@@ -26805,14 +26810,14 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_decode_opt_box_autoadd_webdav_certificate(deserializer);
     final var_label = sse_decode_String(deserializer);
     final var_folders = sse_decode_list_webdav_folder(deserializer);
-    final var_audioFiles = sse_decode_u_32(deserializer);
+    final var_songs = sse_decode_list_webdav_song(deserializer);
     return WebdavAnswer(
         problem: var_problem,
         status: var_status,
         certificate: var_certificate,
         label: var_label,
         folders: var_folders,
-        audioFiles: var_audioFiles);
+        songs: var_songs);
   }
 
   @protected
@@ -32338,7 +32343,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_box_autoadd_webdav_certificate(self.certificate, serializer);
     sse_encode_String(self.label, serializer);
     sse_encode_list_webdav_folder(self.folders, serializer);
-    sse_encode_u_32(self.audioFiles, serializer);
+    sse_encode_list_webdav_song(self.songs, serializer);
   }
 
   @protected
@@ -34327,15 +34332,17 @@ class WebdavServerImpl extends RustOpaque implements WebdavServer {
       .crateApiWebdavWebdavServerCoverUrl(that: this, path: path);
 
   /// Sends what is in `folder` into `sink`, then closes it. `folder` is a
-  /// path a listing gave, or empty for the server's address itself.
+  /// path a listing gave, or empty for the server's address itself. `root`
+  /// is where the music starts: folders above it name no artist.
   ///
   /// On a thread of its own, as `http_fetch` is: a NAS that has to wake its
   /// disks holds that thread and none the bridge's other calls need. If no
   /// thread can be had the stream closes with no answer, which Dart reads
   /// as the core breaking.
-  Stream<WebdavAnswer> openFolder({required String folder}) =>
-      LinthraBridge.instance.api
-          .crateApiWebdavWebdavServerOpenFolder(that: this, folder: folder);
+  Stream<WebdavAnswer> openFolder(
+          {required String folder, required String root}) =>
+      LinthraBridge.instance.api.crateApiWebdavWebdavServerOpenFolder(
+          that: this, folder: folder, root: root);
 
   /// Sends where the player finds the song at `path` into `sink`, then
   /// closes it, or with `to_keep` whoever saves it. `path` is what a song's

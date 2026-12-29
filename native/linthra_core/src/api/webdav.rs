@@ -10,7 +10,6 @@ use flutter_rust_bridge::frb;
 
 use crate::ffi::fail_safe;
 use crate::frb_generated::StreamSink;
-use crate::scan::documents::{is_audio_mime_type, is_supported};
 use crate::webdav::certificate::Certificate;
 use crate::webdav::client::{Account, Client, Login, Problem};
 use crate::webdav::folders::is_system;
@@ -20,7 +19,7 @@ use crate::webdav::multistatus::Listing;
 use crate::webdav::path::DavPath;
 use crate::webdav::running::{Running, Server};
 use crate::webdav::scan::{Batch, Halt};
-use crate::webdav::song::Song;
+use crate::webdav::song::{self, Song};
 
 /// Where a server is and how to sign in to it.
 pub struct WebdavAccount {
@@ -89,8 +88,9 @@ pub struct WebdavAnswer {
     pub label: String,
     /// By name, without the ones a server keeps for itself.
     pub folders: Vec<WebdavFolder>,
-    /// How many audio files are directly in it.
-    pub audio_files: u32,
+    /// The songs directly in it, by file name. They have no length, and are
+    /// called what their file and the folders above it are.
+    pub songs: Vec<WebdavSong>,
 }
 
 /// A server, with the connections it keeps open between questions.
@@ -113,17 +113,19 @@ impl WebdavServer {
     }
 
     /// Sends what is in `folder` into `sink`, then closes it. `folder` is a
-    /// path a listing gave, or empty for the server's address itself.
+    /// path a listing gave, or empty for the server's address itself. `root`
+    /// is where the music starts: folders above it name no artist.
     ///
     /// On a thread of its own, as `http_fetch` is: a NAS that has to wake its
     /// disks holds that thread and none the bridge's other calls need. If no
     /// thread can be had the stream closes with no answer, which Dart reads
     /// as the core breaking.
-    pub fn open_folder(&self, folder: String, sink: StreamSink<WebdavAnswer>) {
-        self.ask(folder, sink, |client, folder| {
+    pub fn open_folder(&self, folder: String, root: String, sink: StreamSink<WebdavAnswer>) {
+        self.ask(folder, sink, move |client, folder| {
+            let root = DavPath::parse(&root).ok_or(Problem::Missing)?;
             client
                 .list(folder)
-                .map(|listing| contents(&listing, folder))
+                .map(|listing| contents(&listing, folder, &root))
         });
     }
 
@@ -432,10 +434,11 @@ fn guarded(question: impl FnOnce() -> Result<WebdavAnswer, Problem>) -> WebdavAn
     }
 }
 
-fn contents(listing: &Listing, folder: &DavPath) -> WebdavAnswer {
-    let (folders, files): (Vec<_>, Vec<_>) = listing.children.iter().partition(|r| r.is_folder);
-    let mut folders: Vec<WebdavFolder> = folders
+fn contents(listing: &Listing, folder: &DavPath, root: &DavPath) -> WebdavAnswer {
+    let mut folders: Vec<WebdavFolder> = listing
+        .children
         .iter()
+        .filter(|r| r.is_folder)
         .map(|r| WebdavFolder {
             path: folder.join(&r.path).as_str().to_owned(),
             name: r.path.name(),
@@ -443,14 +446,11 @@ fn contents(listing: &Listing, folder: &DavPath) -> WebdavAnswer {
         .filter(|f| !is_system(&f.name))
         .collect();
     folders.sort_by_cached_key(|f| f.name.to_lowercase());
-    let audio = files
-        .iter()
-        .filter(|r| is_supported(&r.path.name()) || is_audio_mime_type(r.content_type.as_deref()))
-        .count();
+    let songs = song::next_to_each_other(listing, folder, root);
     WebdavAnswer {
         label: folder.label(),
         folders,
-        audio_files: u32::try_from(audio).unwrap_or(u32::MAX),
+        songs: songs.into_iter().map(WebdavSong::from).collect(),
         ..WebdavAnswer::empty()
     }
 }
@@ -463,7 +463,7 @@ impl WebdavAnswer {
             certificate: None,
             label: String::new(),
             folders: Vec::new(),
-            audio_files: 0,
+            songs: Vec::new(),
         }
     }
 
@@ -546,7 +546,11 @@ mod tests {
                 resource("live.mp3", true, None),
             ],
         };
-        let answer = contents(&listing, &DavPath::parse("Music").expect("a path"));
+        let answer = contents(
+            &listing,
+            &DavPath::parse("Music").expect("a path"),
+            &DavPath::default(),
+        );
         let shown: Vec<(&str, &str)> = answer
             .folders
             .iter()
@@ -560,7 +564,7 @@ mod tests {
                 ("live.mp3", "Music/live.mp3")
             ]
         );
-        assert_eq!(answer.audio_files, 2);
+        assert_eq!(answer.songs.len(), 2);
     }
 
     #[test]

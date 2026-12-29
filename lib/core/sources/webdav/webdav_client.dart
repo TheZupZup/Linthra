@@ -8,8 +8,9 @@ import 'webdav_exception.dart';
 /// Every call throws a [WebDavException] when the server can't answer it.
 abstract interface class WebDavClient {
   /// What is in [folder], a path another listing gave, or empty for the
-  /// server's address itself.
-  Future<WebdavAnswer> openFolder(String folder);
+  /// server's address itself. The folders below [musicFolder] name the artist
+  /// and album of the songs.
+  Future<WebdavAnswer> openFolder(String folder, {String musicFolder = ''});
 
   /// Checks that [folder] is still there and this account may see it.
   Future<void> checkFolder(String folder);
@@ -73,8 +74,11 @@ class RustWebDavClient implements WebDavClient {
   bool _closed = false;
 
   @override
-  Future<WebdavAnswer> openFolder(String folder) =>
-      _ask((WebdavServer server) => server.openFolder(folder: folder));
+  Future<WebdavAnswer> openFolder(String folder, {String musicFolder = ''}) =>
+      _ask(
+        (WebdavServer server) =>
+            server.openFolder(folder: folder, root: musicFolder),
+      );
 
   @override
   Future<void> checkFolder(String folder) =>

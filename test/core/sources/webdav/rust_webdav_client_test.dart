@@ -97,7 +97,7 @@ void main() {
 
     expect(answer.folders.single.name, 'Café Jazz');
     expect(answer.folders.single.path, 'Caf%C3%A9%20Jazz');
-    expect(answer.audioFiles, 1);
+    expect(answer.songs, hasLength(1));
     for (final HttpRequest request in requests) {
       expect(request.method, 'PROPFIND');
       expect('${request.uri}', isNot(contains('hunter2')));

@@ -341,6 +341,10 @@ album split into `CD1` and `CD2` also takes the one above them. Without an image
 it is the picture inside the song. Lyrics are the `Song.lrc` (with times) or
 `Song.txt` next to `Song.flac`, as for local music.
 
+**Folders.** The Folders tab opens the server's folders as they are now, from the
+music folder down. A song shows under its file name until the library has read its
+tags.
+
 **Offline.** Songs can be downloaded, and the next ones are saved ahead as for any
 other server. A download that is cut off goes on where it stopped, unless the
 file on the server has changed since. The copies belong to the account they came

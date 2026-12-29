@@ -46,13 +46,15 @@ abstract class WebdavServer implements RustOpaqueInterface {
           .crateApiWebdavWebdavServerNew(account: account);
 
   /// Sends what is in `folder` into `sink`, then closes it. `folder` is a
-  /// path a listing gave, or empty for the server's address itself.
+  /// path a listing gave, or empty for the server's address itself. `root`
+  /// is where the music starts: folders above it name no artist.
   ///
   /// On a thread of its own, as `http_fetch` is: a NAS that has to wake its
   /// disks holds that thread and none the bridge's other calls need. If no
   /// thread can be had the stream closes with no answer, which Dart reads
   /// as the core breaking.
-  Stream<WebdavAnswer> openFolder({required String folder});
+  Stream<WebdavAnswer> openFolder(
+      {required String folder, required String root});
 
   /// Sends where the player finds the song at `path` into `sink`, then
   /// closes it, or with `to_keep` whoever saves it. `path` is what a song's
@@ -136,8 +138,9 @@ class WebdavAnswer {
   /// By name, without the ones a server keeps for itself.
   final List<WebdavFolder> folders;
 
-  /// How many audio files are directly in it.
-  final int audioFiles;
+  /// The songs directly in it, by file name. They have no length, and are
+  /// called what their file and the folders above it are.
+  final List<WebdavSong> songs;
 
   const WebdavAnswer({
     this.problem,
@@ -145,7 +148,7 @@ class WebdavAnswer {
     this.certificate,
     required this.label,
     required this.folders,
-    required this.audioFiles,
+    required this.songs,
   });
 
   @override
@@ -155,7 +158,7 @@ class WebdavAnswer {
       certificate.hashCode ^
       label.hashCode ^
       folders.hashCode ^
-      audioFiles.hashCode;
+      songs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -167,7 +170,7 @@ class WebdavAnswer {
           certificate == other.certificate &&
           label == other.label &&
           folders == other.folders &&
-          audioFiles == other.audioFiles;
+          songs == other.songs;
 }
 
 /// What a scan found since the last batch, or why it ended early.

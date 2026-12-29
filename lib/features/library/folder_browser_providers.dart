@@ -6,9 +6,13 @@ import '../../core/models/music_folder.dart';
 import '../../core/services/folder_browsable_music_source.dart';
 import '../../core/sources/jellyfin/jellyfin_folder_browser_source.dart';
 import '../../core/sources/subsonic/subsonic_folder_browser_source.dart';
+import '../../core/sources/webdav/webdav_folder_browser_source.dart';
+import '../../core/sources/webdav/webdav_music_source.dart';
+import '../../data/repositories/music_library_repository_provider.dart';
 import '../settings/jellyfin/jellyfin_settings_controller.dart';
 import '../settings/local_network/local_network_providers.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
 
 /// Live Jellyfin folder browser, present only while a session is connected.
 final jellyfinFolderBrowserSourceProvider =
@@ -44,6 +48,18 @@ final subsonicFolderBrowserSourceProvider =
   return source;
 });
 
+/// Live WebDAV folder browser, present only while connected.
+final webDavFolderBrowserSourceProvider =
+    Provider<WebDavFolderBrowserSource?>((ref) {
+  final WebDavMusicSource? webDav = ref.watch(webDavMusicSourceProvider);
+  if (webDav == null) return null;
+  return WebDavFolderBrowserSource(
+    session: webDav.session,
+    client: webDav.client,
+    inLibrary: ref.watch(musicLibraryRepositoryProvider).getTrackByUri,
+  );
+});
+
 /// Every currently connected source that can expose a directory hierarchy.
 final folderBrowsableSourcesProvider =
     Provider<List<FolderBrowsableMusicSource>>((ref) {
@@ -51,9 +67,12 @@ final folderBrowsableSourcesProvider =
       ref.watch(jellyfinFolderBrowserSourceProvider);
   final SubsonicFolderBrowserSource? subsonic =
       ref.watch(subsonicFolderBrowserSourceProvider);
+  final WebDavFolderBrowserSource? webDav =
+      ref.watch(webDavFolderBrowserSourceProvider);
   return <FolderBrowsableMusicSource>[
     if (jellyfin != null) jellyfin,
     if (subsonic != null) subsonic,
+    if (webDav != null) webDav,
   ];
 });
 

@@ -417,6 +417,8 @@ cache's knowledge survives a restart; it never holds a URL or token.
   only in the songs, one with neither. The covers show in the lists, on Now
   Playing, on the lock screen and in Android Auto, also after a restart without
   network. A song with an `.lrc` next to it shows its lines in time.
+- ☐ WebDAV / NAS in the Folders tab: walk down to an album and play it from there,
+  and back up with the system's Back.
 - ☐ WebDAV / NAS downloads: an album, with the network cut and back in the middle.
   Then without network: the songs play and seek, with their covers. Sign in as
   another user: the album isn't shown as downloaded there.

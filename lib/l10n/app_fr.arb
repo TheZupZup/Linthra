@@ -265,7 +265,7 @@
   "foldersAddMusicFolder": "Ajouter un dossier de musique",
   "foldersLoading": "Chargement des dossiers",
   "foldersNone": "Pas encore de dossier de musique",
-  "foldersNoneHint": "Ajoutez un dossier de cet appareil, ou connectez Jellyfin ou Navidrome / Subsonic pour parcourir ses dossiers.",
+  "foldersNoneHint": "Ajoutez un dossier de cet appareil, ou connectez Jellyfin, Navidrome / Subsonic ou WebDAV pour parcourir ses dossiers.",
   "foldersAddFolder": "Ajouter un dossier",
   "foldersOnThisDevice": "Sur cet appareil",
   "foldersManageHint": "Réanalysez, retirez ou oubliez-les dans Paramètres ▸ Connexions ▸ Musique locale.",

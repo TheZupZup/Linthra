@@ -3,10 +3,13 @@
 //! those of a song on this device ([crate::scan::mapper]), so one that is in
 //! both places is seen as the same.
 
+use super::cover;
 use super::date;
 use super::index::File;
+use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use crate::hash::sha256_hex;
+use crate::scan::documents::{is_audio_mime_type, is_supported};
 use crate::scan::mapper::{self, Metadata};
 
 /// How a song's uri starts. What follows is its path below the server's
@@ -84,6 +87,31 @@ pub fn found(file: &File, root: &DavPath) -> Song {
     }
 }
 
+/// The songs directly in `folder`, by file name: what can be said of them
+/// without looking into them. Their cover is the image next to them.
+pub fn next_to_each_other(listing: &Listing, folder: &DavPath, root: &DavPath) -> Vec<Song> {
+    let image = cover::pick(listing.children.iter()).map(|image| {
+        let path = folder.join(&image.path);
+        cover::reference(path.as_str(), &cover::version_of(image))
+    });
+    let mut files: Vec<_> = listing
+        .children
+        .iter()
+        .filter(|file| {
+            let kind = file.content_type.as_deref();
+            !file.is_folder && (is_supported(&file.path.name()) || is_audio_mime_type(kind))
+        })
+        .collect();
+    files.sort_by_cached_key(|file| file.path.name().to_lowercase());
+    let song = |file: &Resource| File {
+        path: folder.join(&file.path),
+        modified: file.modified.clone(),
+        cover: image.clone(),
+        ..File::default()
+    };
+    files.into_iter().map(|f| found(&song(f), root)).collect()
+}
+
 /// The disc a folder called `CD1`, `Disc 2` or `disk_03` is.
 pub(super) fn disc(folder: &str) -> Option<i64> {
     let folder = folder.to_ascii_lowercase();
@@ -117,6 +145,49 @@ mod tests {
             ..File::default()
         };
         found(&file, &DavPath::parse(root).expect("a path"))
+    }
+
+    #[test]
+    fn a_folder_shows_its_songs_by_name_with_the_image_next_to_them() {
+        let child = |path: &str, kind: Option<&str>, is_folder| Resource {
+            path: DavPath::parse(path).expect("a path"),
+            content_type: kind.map(str::to_owned),
+            is_folder,
+            ..Resource::default()
+        };
+        let listing = Listing {
+            children: vec![
+                child("b%20side.FLAC", None, false),
+                child("01%20-%20A.mp3", None, false),
+                child("cover.jpg", Some("image/jpeg"), false),
+                child("Live.mp3", None, true),
+                child("notes.txt", Some("text/plain"), false),
+                child("voice", Some("audio/ogg"), false),
+            ],
+            ..Listing::default()
+        };
+        let folder = DavPath::parse("Music/Bon%20Iver/For%20Emma").expect("a path");
+        let root = DavPath::parse("Music").expect("a path");
+        let songs = next_to_each_other(&listing, &folder, &root);
+        let titles: Vec<&str> = songs.iter().map(|song| song.title.as_str()).collect();
+        assert_eq!(titles, ["A", "b side", "voice"]);
+        let first = &songs[0];
+        // The same as the scan has it.
+        assert_eq!(
+            first.id,
+            song("Music/Bon%20Iver/For%20Emma/01%20-%20A.mp3", "Music").id
+        );
+        assert_eq!(
+            first.uri,
+            "webdav:Music/Bon%20Iver/For%20Emma/01%20-%20A.mp3"
+        );
+        assert_eq!(first.artist.as_deref(), Some("Bon Iver"));
+        assert_eq!(first.album.as_deref(), Some("For Emma"));
+        let cover = first.cover.as_deref().expect("a cover");
+        assert!(cover.starts_with("webdav-cover:Music/Bon%20Iver/For%20Emma/cover.jpg#"));
+        // Above the music, folders name nobody.
+        let loose = next_to_each_other(&listing, &root, &root);
+        assert_eq!((&loose[0].artist, &loose[0].album), (&None, &None));
     }
 
     #[test]

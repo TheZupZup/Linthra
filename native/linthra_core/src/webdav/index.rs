@@ -585,15 +585,11 @@ fn is_unchanged(tx: &Transaction, folder: &DavPath, told: Option<&str>) -> Resul
 }
 
 fn set_cover(tx: &Transaction, folder: &DavPath, image: Option<&Resource>) -> Result<()> {
-    let version = image.map(|image| {
-        let size = image.size.and_then(|size| i64::try_from(size).ok());
-        cover::version(size, image.modified.as_deref(), image.etag.as_deref())
-    });
     tx.prepare_cached("UPDATE folders SET cover = ?2, cover_version = ?3 WHERE path = ?1")?
         .execute(params![
             folder.as_str(),
             image.map(|image| image.path.as_str()),
-            version
+            image.map(cover::version_of)
         ])?;
     Ok(())
 }

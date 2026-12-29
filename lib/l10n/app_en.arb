@@ -506,7 +506,7 @@
   "foldersAddMusicFolder": "Add music folder",
   "foldersLoading": "Loading folders",
   "foldersNone": "No music folders yet",
-  "foldersNoneHint": "Add a folder from this device, or connect Jellyfin or Navidrome / Subsonic to browse its folder hierarchy.",
+  "foldersNoneHint": "Add a folder from this device, or connect Jellyfin, Navidrome / Subsonic or WebDAV to browse its folder hierarchy.",
   "foldersAddFolder": "Add folder",
   "foldersOnThisDevice": "On this device",
   "foldersManageHint": "Rescan, remove or forget these in Settings ▸ Connections ▸ Local music.",

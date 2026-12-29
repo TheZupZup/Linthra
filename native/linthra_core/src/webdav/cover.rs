@@ -56,6 +56,12 @@ pub fn version(size: Option<i64>, modified: Option<&str>, etag: Option<&str>) ->
     version
 }
 
+/// [version] of what a listing says of `file`.
+pub fn version_of(file: &Resource) -> String {
+    let size = file.size.and_then(|size| i64::try_from(size).ok());
+    version(size, file.modified.as_deref(), file.etag.as_deref())
+}
+
 /// What a song keeps of its cover in the file at `path`.
 pub fn reference(path: &str, version: &str) -> String {
     format!("{SCHEME}{path}#{version}")

@@ -13,8 +13,8 @@ import 'folder_browser_providers.dart';
 import 'selected_folder_controller.dart';
 import 'widgets/track_tile.dart';
 
-/// Browses the real directory hierarchy exposed by Jellyfin and
-/// Navidrome/Subsonic, one level at a time.
+/// Browses the real directory hierarchy exposed by Jellyfin,
+/// Navidrome/Subsonic and WebDAV, one level at a time.
 ///
 /// A top-level destination beside Library, Playlists, Downloads and Settings,
 /// with its own navigation branch - so a folder you were three levels deep in

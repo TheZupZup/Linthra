@@ -143,7 +143,7 @@ class _WebDavFolderPickerState extends State<_WebDavFolderPicker> {
                       style: theme.textTheme.titleSmall,
                     ),
                     Text(
-                      context.l10n.providerWebDavSongsHere(open.audioFiles),
+                      context.l10n.providerWebDavSongsHere(open.songs.length),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

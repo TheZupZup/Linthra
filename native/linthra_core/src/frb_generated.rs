@@ -14965,6 +14965,7 @@ fn wire__crate__api__webdav__WebdavServer_open_folder_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>,
             >>::sse_decode(&mut deserializer);
             let api_folder = <String>::sse_decode(&mut deserializer);
+            let api_root = <String>::sse_decode(&mut deserializer);
             let api_sink = <StreamSink<
                 crate::api::webdav::WebdavAnswer,
                 flutter_rust_bridge::for_generated::SseCodec,
@@ -14990,6 +14991,7 @@ fn wire__crate__api__webdav__WebdavServer_open_folder_impl(
                         crate::api::webdav::WebdavServer::open_folder(
                             &*api_that_guard,
                             api_folder,
+                            api_root,
                             api_sink,
                         );
                     })?;
@@ -27770,14 +27772,14 @@ impl SseDecode for crate::api::webdav::WebdavAnswer {
             <Option<crate::api::webdav::WebdavCertificate>>::sse_decode(deserializer);
         let mut var_label = <String>::sse_decode(deserializer);
         let mut var_folders = <Vec<crate::api::webdav::WebdavFolder>>::sse_decode(deserializer);
-        let mut var_audioFiles = <u32>::sse_decode(deserializer);
+        let mut var_songs = <Vec<crate::api::webdav::WebdavSong>>::sse_decode(deserializer);
         return crate::api::webdav::WebdavAnswer {
             problem: var_problem,
             status: var_status,
             certificate: var_certificate,
             label: var_label,
             folders: var_folders,
-            audio_files: var_audioFiles,
+            songs: var_songs,
         };
     }
 }
@@ -35734,7 +35736,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavAnswer {
             self.certificate.into_into_dart().into_dart(),
             self.label.into_into_dart().into_dart(),
             self.folders.into_into_dart().into_dart(),
-            self.audio_files.into_into_dart().into_dart(),
+            self.songs.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -41570,7 +41572,7 @@ impl SseEncode for crate::api::webdav::WebdavAnswer {
         <Option<crate::api::webdav::WebdavCertificate>>::sse_encode(self.certificate, serializer);
         <String>::sse_encode(self.label, serializer);
         <Vec<crate::api::webdav::WebdavFolder>>::sse_encode(self.folders, serializer);
-        <u32>::sse_encode(self.audio_files, serializer);
+        <Vec<crate::api::webdav::WebdavSong>>::sse_encode(self.songs, serializer);
     }
 }
 

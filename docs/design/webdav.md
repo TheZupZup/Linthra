@@ -185,6 +185,13 @@ Downloads:
 - What asking again can't mend (a login that is refused, a file that is gone) isn't
   retried.
 
+Folders:
+
+- **The Folders tab lists the server live**, one level at a time, from the music
+  folder down. It needs no sync first, and shows what a scan is still to find.
+- **A song there is the one the library has**, with its tags and cover. One the
+  library hasn't got yet goes by its file name, with the image next to it.
+
 The answers of Apache 2.4, nginx with `dav_ext`, rclone and Nextcloud 32 are
 fixtures in `test/fixtures/webdav/`. nginx gives no ETag and no content type, and
 an address above a Nextcloud user's files answers without being WebDAV, which is

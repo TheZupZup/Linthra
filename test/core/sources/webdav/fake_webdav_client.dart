@@ -94,7 +94,10 @@ class FakeWebDavClient implements WebDavClient {
   void close() => closed = true;
 
   @override
-  Future<WebdavAnswer> openFolder(String folder) async {
+  Future<WebdavAnswer> openFolder(
+    String folder, {
+    String musicFolder = '',
+  }) async {
     _server.asked.add(folder);
     await _server.before?.call(folder);
     final Object? refusal = _server.refuse?.call(_session);
@@ -110,7 +113,15 @@ class FakeWebDavClient implements WebDavClient {
             name: name,
           ),
       ],
-      audioFiles: _server.songs[folder] ?? 0,
+      songs: <WebdavSong>[
+        for (int n = 1; n <= (_server.songs[folder] ?? 0); n++)
+          WebdavSong(
+            id: '$folder/$n',
+            uri: 'webdav:$folder/$n.mp3',
+            title: '$n',
+            durationMicros: 0,
+          ),
+      ],
     );
   }
 
