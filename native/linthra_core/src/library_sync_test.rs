@@ -301,7 +301,7 @@ fn a_reading_that_was_cut_off_goes_on_from_where_it_was() {
         assert_eq!(step.act, Act::ShowLibrary);
         let step = rig.answer(ok());
         // Plex never says what was edited, so the next sync reads it all.
-        let whole = Some(("b", 100)).filter(|_| provider != Provider::Plex);
+        let whole = (provider != Provider::Plex).then_some(("b", 100));
         assert_eq!(step.act, saves(&record(false, whole, None)));
         assert_eq!(rig.acts(step, &ok()).1, Some(synced(100)));
     }

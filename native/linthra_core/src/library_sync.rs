@@ -754,7 +754,7 @@ impl Desk {
                 let told = run.only_changes
                     || mark
                         .total
-                        .map_or(true, |total| total == fetched.count + fetched.skipped);
+                        .is_none_or(|total| total == fetched.count + fetched.skipped);
                 tells_all && fetched.complete && !fetched.moved && told
             });
             // Reading only what changed doesn't renew the trust in the rest.
