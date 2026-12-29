@@ -73,7 +73,9 @@ void main() {
       expect(sync.over(const Duration(seconds: 20)), lessThanOrEqualTo(1));
 
       sync.plays(_playing);
-      expect(sync.over(const Duration(seconds: 1)), greaterThan(0));
+      // The song gets a few seconds ahead first.
+      expect(sync.over(const Duration(seconds: 4)), 0);
+      expect(sync.over(const Duration(seconds: 2)), greaterThan(0));
     });
   });
 
