@@ -14,9 +14,10 @@ import 'remote_cache/remote_stream_prebufferer.dart';
 ///
 /// It listens to the unified [PlaybackState] and reacts only when something that
 /// affects *what plays next* changes - not on every position tick. It is the
-/// aggressive successor to warming only the immediate next track: warming the
-/// current track too covers a resume/retry on a flaky connection, and [ahead]
-/// can warm more than one upcoming item.
+/// aggressive successor to warming only the immediate next track: a current
+/// track that isn't open yet (a restored session) is warmed too, and [ahead]
+/// can warm more than one upcoming item. While a track waits for its sound,
+/// nothing is warmed: the connection is its own.
 ///
 /// A warmed URL only stays fresh for a couple of minutes, and most songs are
 /// longer than that, so the next track is warmed once more as the current one
@@ -39,8 +40,14 @@ class RemotePrebufferService {
     required RemoteStreamPrebufferer prebufferer,
     int ahead = 1,
     this.refreshLead = defaultRefreshLead,
+    Future<void> Function(Uri uri)? openAhead,
+    void Function(int stream)? onOpenedAhead,
+    Future<bool> Function(Track track)? isOnDevice,
   })  : _prebufferer = prebufferer,
-        _ahead = ahead {
+        _ahead = ahead,
+        _openAhead = openAhead,
+        _onOpenedAhead = onOpenedAhead,
+        _isOnDevice = isOnDevice {
     _subscription = playbackStates.listen(_onState);
   }
 
@@ -56,6 +63,12 @@ class RemotePrebufferService {
 
   final RemoteStreamPrebufferer _prebufferer;
   final int _ahead;
+
+  /// Has the player start reading a stream while another one plays, null for
+  /// a player that can't.
+  final Future<void> Function(Uri uri)? _openAhead;
+  final void Function(int stream)? _onOpenedAhead;
+  final Future<bool> Function(Track track)? _isOnDevice;
   late final StreamSubscription<PlaybackState> _subscription;
 
   /// The last set of inputs we prepared against, so pure position/status ticks
@@ -73,13 +86,54 @@ class RemotePrebufferService {
   /// gone stale again by the time it gets back there.
   bool _refreshArmed = true;
   bool _running = false;
+  bool _nextDue = false;
+
+  /// The song last seen being opened.
+  String? _opened;
+
+  /// The last state heard, position and all.
+  PlaybackState? _latest;
+
+  /// The song playing has all come in: has the player start on the next one,
+  /// so the change to it waits for nothing.
+  void openNext() {
+    if (_openAhead == null) return;
+    _nextDue = true;
+    unawaited(_drain());
+  }
+
+  Future<void> _openNext() async {
+    final PlaybackState? state = _latest;
+    final Track? next = state == null ? null : _nextToPlay(state);
+    if (next == null || (await _isOnDevice?.call(next) ?? false)) return;
+    final int? stream = await _prebufferer.openAhead(
+      next,
+      startsIn: state!.duration - state.position,
+      open: (Uri uri) async {
+        // Something else plays next by now, or already.
+        final PlaybackState now = _latest!;
+        if (now.currentTrack?.uri != state.currentTrack?.uri ||
+            _nextToPlay(now)?.uri != next.uri) {
+          throw StateError('no longer next');
+        }
+        await _openAhead!(uri);
+      },
+    );
+    if (stream != null) _onOpenedAhead?.call(stream);
+  }
 
   void _onState(PlaybackState state) {
+    _latest = state;
+    if (state.isBusy) _opened = state.currentTrack?.uri;
     // Only the inputs that decide what to prepare count: the playing track,
     // shuffle, repeat, and the head of up-next this service warms. A position
     // tick moves none of them and costs a few reference checks here (see
     // [samePlaybackLookahead]), plus the end-of-track check below.
     if (samePlaybackLookahead(state, _lastInputs, ahead: _ahead)) {
+      if (_pending != null) {
+        _pending = state;
+        _warm(state);
+      }
       _refreshNearEnd(state);
       return;
     }
@@ -87,7 +141,13 @@ class RemotePrebufferService {
     _refreshArmed = true;
     if (state.currentTrack == null) return;
     _pending = state;
-    unawaited(_drain());
+    _warm(state);
+  }
+
+  /// Starts a pass, once the song being opened is no longer waiting for its
+  /// sound: on a slow connection every request beside it keeps it waiting.
+  void _warm(PlaybackState state) {
+    if (!state.isBusy) unawaited(_drain());
   }
 
   /// Warms the track after this one again once the current track is playing
@@ -131,9 +191,14 @@ class RemotePrebufferService {
     if (_running) return;
     _running = true;
     try {
-      while (_pending != null || _pendingRefresh != null) {
+      while (_pending != null || _pendingRefresh != null || _nextDue) {
         final PlaybackState? state = _pending;
         _pending = null;
+        if (state == null && _nextDue) {
+          _nextDue = false;
+          await _openNext();
+          continue;
+        }
         if (state == null) {
           final ({List<Track> tracks, Duration remaining}) refresh =
               _pendingRefresh!;
@@ -157,7 +222,10 @@ class RemotePrebufferService {
         final List<Track> upNext =
             state.repeatMode == RepeatMode.one ? const <Track>[] : state.upNext;
         await _prebufferer.prepare(
-          current: state.currentTrack,
+          // One the player has open was resolved a moment ago.
+          current: state.source == null && state.currentTrack?.uri != _opened
+              ? state.currentTrack
+              : null,
           upNext: upNext,
           ahead: _ahead,
         );

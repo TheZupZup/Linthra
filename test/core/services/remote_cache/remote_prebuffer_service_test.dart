@@ -37,14 +37,15 @@ class _GatedResolver implements PlayableUriResolver {
 
 Track _t(String id) => Track(id: id, title: id, uri: 'jellyfin:$id');
 
-PlaybackState _playing(
+/// A queue nothing of which is open yet, as after a restart.
+PlaybackState _restored(
   Track current,
   List<Track> upNext, {
   bool shuffle = false,
   RepeatMode repeat = RepeatMode.off,
 }) =>
     PlaybackState(
-      status: PlaybackStatus.playing,
+      status: PlaybackStatus.paused,
       currentTrack: current,
       upNext: upNext,
       shuffleEnabled: shuffle,
@@ -75,7 +76,7 @@ void main() {
         () async {
       final RemotePrebufferService service = build();
 
-      states.add(_playing(_t('a'), <Track>[_t('b'), _t('c'), _t('d')]));
+      states.add(_restored(_t('a'), <Track>[_t('b'), _t('c'), _t('d')]));
       await _settle();
 
       // Current + exactly one ahead - never the whole queue.
@@ -83,11 +84,194 @@ void main() {
       await service.dispose();
     });
 
+    test('leaves the connection to the song that is being opened', () async {
+      final RemotePrebufferService service = build();
+      PlaybackState opening(PlaybackStatus status, {PlaybackSource? source}) =>
+          PlaybackState(
+            status: status,
+            source: source,
+            currentTrack: _t('a'),
+            upNext: <Track>[_t('b')],
+          );
+
+      states.add(opening(PlaybackStatus.loading));
+      states.add(opening(PlaybackStatus.buffering,
+          source: PlaybackSource.streamingDirect));
+      await _settle();
+      expect(inner.resolved, isEmpty);
+
+      states.add(opening(PlaybackStatus.playing,
+          source: PlaybackSource.streamingDirect));
+      await _settle();
+      // Not the one playing: the player has just been given it.
+      expect(inner.resolved, <String>['b']);
+      await service.dispose();
+    });
+
+    group('the next song read ahead', () {
+      late List<Uri> opened;
+      late List<int> filed;
+      Completer<void>? opening;
+      bool onDevice = false;
+      String? account = 'a';
+      int round = 0;
+      late DateTime now;
+
+      setUp(() {
+        opened = <Uri>[];
+        filed = <int>[];
+        opening = null;
+        onDevice = false;
+        account = 'a';
+        round = 0;
+        now = DateTime(2026);
+      });
+
+      String? scope(Track _) => account == null ? null : '$account:$round';
+
+      RemotePrebufferService ahead() => RemotePrebufferService(
+            playbackStates: states.stream,
+            prebufferer: RemoteStreamPrebufferer(
+              resolver: inner,
+              cache: cache,
+              clock: () => now,
+              accountScopeOf: scope,
+              accountOf: (Track _) => account,
+            ),
+            openAhead: (Uri uri) async {
+              opened.add(uri);
+              await opening?.future;
+            },
+            onOpenedAhead: filed.add,
+            isOnDevice: (Track _) async => onDevice,
+          );
+
+      Future<ResolvedPlayable> play(String id) => RemoteCacheResolver(
+            inner: inner,
+            cache: cache,
+            clock: () => now,
+            accountScopeOf: scope,
+            accountOf: (Track _) => account,
+          ).resolve(_t(id));
+
+      PlaybackState at(int seconds, {List<String> next = const ['b']}) =>
+          PlaybackState(
+            status: PlaybackStatus.playing,
+            source: PlaybackSource.streamingDirect,
+            currentTrack: _t('a'),
+            upNext: next.map(_t).toList(),
+            position: Duration(seconds: seconds),
+            duration: const Duration(seconds: 240),
+          );
+
+      test('is the very stream that plays, however long until then', () async {
+        final RemotePrebufferService service = ahead();
+        states.add(at(20));
+        await _settle();
+        service.openNext();
+        await _settle();
+        expect(opened, hasLength(1));
+        expect(filed, <int>[0]);
+
+        // Past the usual two minutes, and the warm near the end leaves it be.
+        now = now.add(const Duration(seconds: 215));
+        states.add(at(235));
+        await _settle();
+        expect(inner.resolved, <String>['b']);
+        expect((await play('b')).uri, opened.single);
+        // Once: another go at it is a new stream.
+        expect((await play('b')).uri, isNot(opened.single));
+        await service.dispose();
+      });
+
+      test('plays on a connection that is gone or slower by then', () async {
+        final RemotePrebufferService service = ahead();
+        states.add(at(20));
+        await _settle();
+        service.openNext();
+        await _settle();
+        round++;
+        inner.fail = true;
+        expect((await play('b')).uri, opened.single);
+        await service.dispose();
+      });
+
+      test('is not played with an account that signed out', () async {
+        final RemotePrebufferService service = ahead();
+        states.add(at(20));
+        await _settle();
+        service.openNext();
+        await _settle();
+        account = 'other';
+        expect((await play('b')).uri, isNot(opened.single));
+        await service.dispose();
+      });
+
+      test('is not fetched when it is on the device', () async {
+        onDevice = true;
+        final RemotePrebufferService service = ahead();
+        states.add(at(20));
+        await _settle();
+        service.openNext();
+        await _settle();
+        expect(opened, isEmpty);
+        await service.dispose();
+      });
+
+      test('is the one that is next once its address is known', () async {
+        final _GatedResolver slow = _GatedResolver();
+        final List<Uri> given = <Uri>[];
+        final RemotePrebufferService service = RemotePrebufferService(
+          playbackStates: states.stream,
+          prebufferer: RemoteStreamPrebufferer(resolver: slow, cache: cache),
+          openAhead: (Uri uri) async => given.add(uri),
+        );
+        states.add(at(20));
+        await _settle();
+        service.openNext();
+        states.add(at(21, next: const <String>['c']));
+        slow.gate.complete();
+        await _settle();
+        await _settle();
+        expect(given.map((Uri uri) => uri.path), <String>['/c']);
+        await service.dispose();
+      });
+
+      test('that the player takes too long over is not kept twice', () async {
+        opening = Completer<void>();
+        final RemotePrebufferService service = ahead();
+        states.add(at(20));
+        await _settle();
+        service.openNext();
+        await _settle();
+        final ResolvedPlayable playing = await play('b');
+        opening!.complete();
+        await _settle();
+        expect(filed, isEmpty);
+        expect((await play('b')).uri, isNot(playing.uri));
+        await service.dispose();
+      });
+
+      test('is none after the last song or on repeat-one', () async {
+        final RemotePrebufferService service = ahead();
+        states.add(at(20, next: const <String>[]));
+        await _settle();
+        service.openNext();
+        await _settle();
+        states.add(at(20).copyWith(repeatMode: RepeatMode.one));
+        await _settle();
+        service.openNext();
+        await _settle();
+        expect(opened, isEmpty);
+        await service.dispose();
+      });
+    });
+
     test('prepares the shuffled-next track when shuffle is on', () async {
       final RemotePrebufferService service = build();
 
       states.add(
-        _playing(_t('a'), <Track>[_t('d'), _t('b'), _t('c')], shuffle: true),
+        _restored(_t('a'), <Track>[_t('d'), _t('b'), _t('c')], shuffle: true),
       );
       await _settle();
 
@@ -99,7 +283,7 @@ void main() {
       final RemotePrebufferService service = build();
 
       states.add(
-        _playing(_t('a'), <Track>[_t('b'), _t('c')], repeat: RepeatMode.one),
+        _restored(_t('a'), <Track>[_t('b'), _t('c')], repeat: RepeatMode.one),
       );
       await _settle();
 
@@ -110,11 +294,11 @@ void main() {
     test('starts preparing up-next once repeat-one is turned off', () async {
       final RemotePrebufferService service = build();
 
-      states.add(_playing(_t('a'), <Track>[_t('b')], repeat: RepeatMode.one));
+      states.add(_restored(_t('a'), <Track>[_t('b')], repeat: RepeatMode.one));
       await _settle();
       expect(inner.resolved, <String>['a']); // only current under repeat-one
 
-      states.add(_playing(_t('a'), <Track>[_t('b')]));
+      states.add(_restored(_t('a'), <Track>[_t('b')]));
       await _settle();
       // 'a' is already warm so it is skipped; the next 'b' is warmed now.
       expect(inner.resolved, <String>['a', 'b']);
@@ -125,10 +309,10 @@ void main() {
     test('reacts to a next-track change, not to every state update', () async {
       final RemotePrebufferService service = build();
 
-      states.add(_playing(_t('a'), <Track>[_t('b')]));
+      states.add(_restored(_t('a'), <Track>[_t('b')]));
       await _settle();
       // A position-only update keeps the same current and next track.
-      states.add(_playing(_t('a'), <Track>[_t('b')]));
+      states.add(_restored(_t('a'), <Track>[_t('b')]));
       await _settle();
 
       expect(inner.resolved, <String>['a', 'b']); // one pass only
@@ -138,9 +322,9 @@ void main() {
     test('re-prepares against the new next track after advancing', () async {
       final RemotePrebufferService service = build();
 
-      states.add(_playing(_t('a'), <Track>[_t('b'), _t('c')]));
+      states.add(_restored(_t('a'), <Track>[_t('b'), _t('c')]));
       await _settle();
-      states.add(_playing(_t('b'), <Track>[_t('c'), _t('d')]));
+      states.add(_restored(_t('b'), <Track>[_t('c'), _t('d')]));
       await _settle();
 
       // Pass 1: a, b. Pass 2: b already warm (skipped), c warmed.
@@ -151,7 +335,7 @@ void main() {
     test('does only the current track with an empty up-next list', () async {
       final RemotePrebufferService service = build();
 
-      states.add(_playing(_t('a'), const <Track>[]));
+      states.add(_restored(_t('a'), const <Track>[]));
       await _settle();
 
       expect(inner.resolved, <String>['a']);
@@ -165,12 +349,12 @@ void main() {
         prebufferer: RemoteStreamPrebufferer(resolver: gated, cache: cache),
       );
 
-      states.add(_playing(_t('a'), <Track>[_t('b')]));
+      states.add(_restored(_t('a'), <Track>[_t('b')]));
       await _settle();
       expect(gated.started, <String>['a']); // blocked warming the current track
 
       // Advance while 'a''s warm is still in flight - must not deadlock.
-      states.add(_playing(_t('b'), <Track>[_t('c')]));
+      states.add(_restored(_t('b'), <Track>[_t('c')]));
       await _settle();
       expect(gated.started, <String>['a']); // still one at a time, nothing hung
 

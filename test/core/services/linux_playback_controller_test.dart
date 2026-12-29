@@ -144,8 +144,21 @@ void main() {
       // problem, so a broad `cache=no` would cost normal network buffering.
       expect(
         resolveLinuxMpvProperties(const {}).keys,
-        <String>['cache-on-disk', 'ytdl'],
+        <String>[
+          'cache-on-disk',
+          'ytdl',
+          'prefetch-playlist',
+          'keep-open',
+          'demuxer',
+          'network-timeout',
+        ],
       );
+    });
+
+    test('reads the next song ahead without ever moving to it alone', () {
+      final Map<String, String> resolved = resolveLinuxMpvProperties(const {});
+      expect(resolved['prefetch-playlist'], 'yes');
+      expect(resolved['keep-open'], 'always');
     });
 
     test('never hands a stream URL to youtube-dl', () {

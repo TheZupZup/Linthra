@@ -45,9 +45,25 @@ typedef LinuxPlaybackBackendRegistration = void Function();
 /// its query: it would sit in the process list for any local user to read, and
 /// yt-dlp would fetch it again. Linthra never needs a site extractor; every
 /// URL it plays is one it resolved itself.
+///
+/// `prefetch-playlist=yes` and `keep-open=always` are for the next song, see
+/// `openAheadInLibmpv`: it is read ahead, and libmpv stops at the end of every
+/// song, not only of the last one, for the controller to go on.
+///
+/// `demuxer=lavf`: when ffmpeg can't open an HLS stream at the first go, libmpv
+/// would take its playlist for a list of files and play the pieces one by one,
+/// each of them a song that ends after three seconds. Everything Linthra plays
+/// is ffmpeg's to read.
+///
+/// `network-timeout=10`: media_kit's 5 seconds without data are nothing
+/// unusual on a slow connection that brings something else too.
 const Map<String, String> linuxMpvProperties = <String, String>{
   'cache-on-disk': 'no',
   'ytdl': 'no',
+  'prefetch-playlist': 'yes',
+  'keep-open': 'always',
+  'demuxer': 'lavf',
+  'network-timeout': '10',
 };
 
 /// [linuxMpvProperties] with anything a caller already configured layered on

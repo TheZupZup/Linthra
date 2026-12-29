@@ -99,7 +99,7 @@ void main() {
     expect(reports.last.stream, 8);
   });
 
-  test('a song that is not a stream reports nothing', () async {
+  test('a file on the device is reported as no stream', () async {
     final _Player player = _Player();
     final List<StreamEngineReport> reports = <StreamEngineReport>[];
     final JustAudioPlaybackController controller = JustAudioPlaybackController(
@@ -112,6 +112,7 @@ void main() {
         const <Track>[Track(id: '0', title: 'a', uri: '/music/a.flac')]);
     player.events
         .add(PlaybackEvent(bufferedPosition: const Duration(seconds: 9)));
-    expect(reports, isEmpty);
+    expect(reports.single.stream, 0);
+    expect(reports.single.buffered, const Duration(seconds: 9));
   });
 }

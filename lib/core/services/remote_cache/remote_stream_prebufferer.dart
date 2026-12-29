@@ -45,12 +45,14 @@ class RemoteStreamPrebufferer implements StreamPreloader {
     RemoteCacheIndex? index,
     DateTime Function()? clock,
     String? Function(Track track)? accountScopeOf,
+    String? Function(Track track)? accountOf,
   })  : _resolver = resolver,
         _cache = cache,
         _policy = policy,
         _index = index,
         _now = clock ?? DateTime.now,
-        _accountScopeOf = accountScopeOf;
+        _accountScopeOf = accountScopeOf,
+        _accountOf = accountOf;
 
   final PlayableUriResolver _resolver;
   final RemotePlaybackCache _cache;
@@ -66,6 +68,9 @@ class RemoteStreamPrebufferer implements StreamPreloader {
   /// The non-secret identity of the account [Track]'s provider is signed in
   /// with right now, or null when signed out. Null when not wired (tests).
   final String? Function(Track track)? _accountScopeOf;
+
+  /// The account alone, for an entry that is [RemoteCacheEntry.held].
+  final String? Function(Track track)? _accountOf;
 
   @override
   Future<void> preload(Track track) => _prebuffer(track);
@@ -95,6 +100,36 @@ class RemoteStreamPrebufferer implements StreamPreloader {
     }
   }
 
+  /// Has the player start reading [track], which plays in [startsIn], through
+  /// [open]. Answers the stream it was given, or null when there is none for
+  /// it. Never throws.
+  Future<int?> openAhead(
+    Track track, {
+    required Duration startsIn,
+    required Future<void> Function(Uri uri) open,
+  }) async {
+    final RemoteCacheKey? key = RemoteCacheKey.forTrack(track);
+    if (key == null) return null;
+    await _prebuffer(track);
+    final RemoteCacheEntry? entry = _cache.peek(key, _now());
+    if (entry == null || entry.held) return null;
+    final String? account = accountScopeFor(_accountOf, track);
+    try {
+      await open(entry.streamUri);
+    } catch (_) {
+      // It is opened as usual once it is its turn.
+      return null;
+    }
+    // Taken meanwhile: the song has started.
+    final DateTime now = _now();
+    if (!identical(_cache.peek(key, now), entry)) return null;
+    _cache.store(entry.hold(
+      until: now.add(startsIn + _policy.ttl),
+      account: account,
+    ));
+    return entry.stream;
+  }
+
   Future<void> _prebuffer(Track track, {DateTime? neededUntil}) async {
     final RemoteCacheKey? key = RemoteCacheKey.forTrack(track);
     // Not a remote stream (local / content:// / tokenized): nothing to warm.
@@ -108,7 +143,8 @@ class RemoteStreamPrebufferer implements StreamPreloader {
     // account, or about to expire, is replaced below.
     final RemoteCacheEntry? warm = _cache.peek(key, _now());
     if (warm != null &&
-        warm.accountScope == scope &&
+        warm.accountScope ==
+            (warm.held ? accountScopeFor(_accountOf, track) : scope) &&
         (neededUntil == null || warm.isFresh(neededUntil))) {
       return;
     }

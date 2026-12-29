@@ -203,8 +203,12 @@ class StreamQualityService {
         durationMs: duration.inMilliseconds,
       );
 
-  /// What the player says about the stream it holds.
-  void onEngine(StreamEngineReport report) => _planner.engine(
+  /// The player was given [stream] before the song ahead of it has ended.
+  void openedAhead(int stream) => _planner.openedAhead(stream: stream);
+
+  /// What the player says about what it holds. True when it is time to get the
+  /// next song ready.
+  bool onEngine(StreamEngineReport report) => _planner.engine(
         report: rust.StreamReport(
           stream: report.stream,
           positionMs: report.position.inMilliseconds,
@@ -230,7 +234,7 @@ class StreamEngineReport {
     required this.waiting,
   });
 
-  /// The [AdaptiveStream.stream] it was opened as.
+  /// The [AdaptiveStream.stream] it was opened as, 0 for a file on the device.
   final int stream;
   final Duration position;
   final Duration buffered;

@@ -36,11 +36,13 @@ class RemoteCacheResolver implements PlayableUriResolver {
     RemoteCachePolicy policy = const RemoteCachePolicy(),
     DateTime Function()? clock,
     String? Function(Track track)? accountScopeOf,
+    String? Function(Track track)? accountOf,
   })  : _inner = inner,
         _cache = cache,
         _policy = policy,
         _now = clock ?? DateTime.now,
-        _accountScopeOf = accountScopeOf;
+        _accountScopeOf = accountScopeOf,
+        _accountOf = accountOf;
 
   final PlayableUriResolver _inner;
   final RemotePlaybackCache _cache;
@@ -51,6 +53,9 @@ class RemoteCacheResolver implements PlayableUriResolver {
   /// with right now, or null when signed out. Null when not wired (tests),
   /// where every entry counts as the one account's.
   final String? Function(Track track)? _accountScopeOf;
+
+  /// The account alone, for an entry that is [RemoteCacheEntry.held].
+  final String? Function(Track track)? _accountOf;
 
   @override
   bool handles(Track track) => _inner.handles(track);
@@ -67,7 +72,10 @@ class RemoteCacheResolver implements PlayableUriResolver {
           _policy.shouldReuse(
             entry,
             now,
-            accountScope: accountScopeFor(_accountScopeOf, track),
+            accountScope: accountScopeFor(
+              entry.held ? _accountOf : _accountScopeOf,
+              track,
+            ),
           )) {
         return ResolvedPlayable(
           entry.streamUri,
