@@ -105,14 +105,15 @@ network hiccup is absorbed instead of stalling playback:
 What else uses the network makes room for the song that streams:
 
 - **Library syncs** wait while the song waits for sound, send one request at a
-  time while it plays, and on a slow connection leave it alone for as long as
+  time while it plays, let a song that was slow to start get a few seconds
+  ahead first, and on a slow connection leave it alone for as long as
   their last request took.
 - **Downloads and smart pre-cache** stop while the song waits for sound, and
   fewer run at once after it had to wait for long.
 - **Covers** keep coming all at once on a good connection. On a slow one they
   come one at a time like a sync's requests, those asked for last first. When two
-  in a row don't come within 20 seconds, no more are fetched for five minutes and
-  the placeholder stays.
+  in a row don't come within 20 seconds, the placeholder stays for a minute, then
+  for longer each time another one fails.
 
 The rules are in `native/linthra_core/src/transfer_slots.rs`. Nothing makes room
 while nothing streams.

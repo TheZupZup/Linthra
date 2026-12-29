@@ -107,7 +107,9 @@ void main() {
       async.elapse(const Duration(seconds: 10));
       expect(world.started, isEmpty);
       world.plays(_playing);
-      async.elapse(const Duration(seconds: 20));
+      async.elapse(const Duration(seconds: 4));
+      expect(world.started, isEmpty, reason: 'the song gets some ahead first');
+      async.elapse(const Duration(seconds: 16));
       expect(world.ended, <(int, int?)>[(0, 0)]);
     });
   });
@@ -156,13 +158,13 @@ void main() {
       for (int i = 0; i < 6; i++) {
         world.ask(i, takes: const Duration(seconds: 20), comes: false);
       }
-      async.elapse(const Duration(minutes: 2));
+      async.elapse(const Duration(seconds: 70));
       expect(world.started, <int>[5, 4]);
       expect(world.ended, hasLength(6), reason: 'the others show none');
       world.ask(6);
       async.elapse(const Duration(seconds: 1));
       expect(world.started, hasLength(2));
-      async.elapse(const Duration(minutes: 6));
+      async.elapse(const Duration(minutes: 1));
       world.ask(7);
       async.elapse(const Duration(minutes: 1));
       expect(world.ended.last, (7, 7));

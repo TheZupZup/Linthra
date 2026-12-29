@@ -89,18 +89,22 @@ class DownloadScheduler {
   /// Waits until a library sync may send its next request, after one that
   /// took [lastTook].
   Future<void> syncTurn(Duration lastTook) async {
-    final int? rest = _syncRest(lastTook);
-    if (rest == 0) return;
-    if (rest != null) {
-      await Future<void>.delayed(Duration(milliseconds: rest));
-      if (_syncRest(Duration.zero) != null) return;
+    final Duration until = _elapsed() + syncWaitsAtMost;
+    int? rest = _syncRest(lastTook);
+    while (rest != 0) {
+      if (rest != null) {
+        await Future<void>.delayed(Duration(milliseconds: rest));
+      } else {
+        final Completer<void> wait = Completer<void>();
+        _syncWaits.add(wait);
+        final Timer limit = Timer(until - _elapsed(), wait.complete);
+        await wait.future;
+        limit.cancel();
+        _syncWaits.remove(wait);
+      }
+      if (_elapsed() >= until) return;
+      rest = _syncRest(Duration.zero);
     }
-    final Completer<void> wait = Completer<void>();
-    _syncWaits.add(wait);
-    final Timer limit = Timer(syncWaitsAtMost, wait.complete);
-    await wait.future;
-    limit.cancel();
-    _syncWaits.remove(wait);
   }
 
   /// How covers may be fetched now. [slowLink] is what the songs streamed so
