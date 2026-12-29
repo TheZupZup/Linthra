@@ -117,6 +117,8 @@ Playback:
   announced length, which the player reads as a failure and not as the end.
 - **A web page is never played.** An HTML content type, or a body that starts like
   a page, is said to be one.
+- **It never goes through a proxy.** On Linux the app adds `127.0.0.1` to
+  `no_proxy` when it starts: libmpv and Dart would else ask a system proxy for it.
 - The addresses end at sign-out, with the song that plays. Choosing another music
   folder leaves it alone.
 
