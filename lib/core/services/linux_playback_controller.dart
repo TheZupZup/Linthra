@@ -235,7 +235,7 @@ class LinuxPlaybackBackendInitializer {
     JustAudioMediaKit.mpvProperties =
         resolveLinuxMpvProperties(JustAudioMediaKit.mpvProperties);
     JustAudioMediaKit.ensureInitialized(linux: true, windows: false);
-    silenceFfmpegLog();
+    keepFfmpegLog();
   }
 }
 
