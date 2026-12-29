@@ -4,6 +4,7 @@ import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_exception.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_music_source.dart';
+import 'package:linthra/core/sources/library_reading.dart';
 
 import 'fake_jellyfin_client.dart';
 
@@ -70,19 +71,13 @@ void main() {
       );
     });
 
-    group('fetchLibraryForSync', () {
-      test('returns mapped tracks plus the skipped count', () async {
+    group('readLibrary', () {
+      test('hands over mapped tracks and says how many were skipped', () async {
         final client = FakeJellyfinClient(
           itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
             JellyfinItemKind.audio: <JellyfinItemDto>[
               const JellyfinItemDto(id: 't1', name: 'One'),
               const JellyfinItemDto(id: 't2', name: 'Two'),
-            ],
-            JellyfinItemKind.album: <JellyfinItemDto>[
-              const JellyfinItemDto(id: 'a1', name: 'Album'),
-            ],
-            JellyfinItemKind.artist: <JellyfinItemDto>[
-              const JellyfinItemDto(id: 'ar1', name: 'Artist'),
             ],
           },
         );
@@ -90,34 +85,37 @@ void main() {
           JellyfinItemKind.audio: 3,
         };
 
-        final library = await _source(client).fetchLibraryForSync();
+        final batches = <LibraryBatch>[];
+        final read = await _source(client).readLibrary(
+          LibraryReading(
+            onBatch: (LibraryBatch batch) async {
+              batches.add(batch);
+              return true;
+            },
+          ),
+        );
 
-        expect(library.tracks.map((t) => t.id).toList(), <String>['t1', 't2']);
-        expect(library.albums.single.title, 'Album');
-        expect(library.artists.single.name, 'Artist');
-        expect(library.skippedCount, 3);
+        expect(batches.single.tracks.map((t) => t.id), <String>['t1', 't2']);
+        expect(batches.single.position, '2');
+        expect(read.skipped, 3);
+        // The catalog keeps neither albums nor artists.
+        expect(client.requestedKinds, <JellyfinItemKind>[
+          JellyfinItemKind.audio,
+        ]);
       });
 
-      test('albums/artists are best-effort - a failure there keeps the tracks',
-          () async {
-        final client = FakeJellyfinClient(
-          itemsByKind: <JellyfinItemKind, List<JellyfinItemDto>>{
-            JellyfinItemKind.audio: <JellyfinItemDto>[
-              const JellyfinItemDto(id: 't1', name: 'One'),
-            ],
-          },
-          // Tracks succeed; the secondary album/artist reads fail.
+      test('goes on from a position, or reads only what changed', () async {
+        final client = FakeJellyfinClient();
+        final source = _source(client);
+
+        await source.readLibrary(
+          LibraryReading(onBatch: (_) async => true, from: '4000'),
         );
-        client.errorByKind = <JellyfinItemKind, JellyfinException>{
-          JellyfinItemKind.album: JellyfinException.serverError(500),
-          JellyfinItemKind.artist: JellyfinException.serverError(500),
-        };
+        await source.readLibrary(
+          LibraryReading(onBatch: (_) async => true, since: 'then'),
+        );
 
-        final library = await _source(client).fetchLibraryForSync();
-
-        expect(library.tracks.single.id, 't1');
-        expect(library.albums, isEmpty);
-        expect(library.artists, isEmpty);
+        expect(client.listings, <(int, String?)>[(4000, null), (0, 'then')]);
       });
 
       test('a tracks failure propagates (so the caller preserves the catalog)',
@@ -127,7 +125,8 @@ void main() {
         );
 
         await expectLater(
-          _source(client).fetchLibraryForSync(),
+          _source(client)
+              .readLibrary(LibraryReading(onBatch: (_) async => true)),
           throwsA(isA<JellyfinException>().having(
             (JellyfinException e) => e.kind,
             'kind',

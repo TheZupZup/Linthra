@@ -76,6 +76,7 @@ Uri? resolveMediaSessionArtworkUrl(
 final mediaArtworkCacheProvider = Provider<MediaArtworkCache>((ref) {
   final cache = MediaArtworkCache(
     httpClient: ref.read(serverTransportProvider)(),
+    traffic: ref.read(coverTrafficProvider),
     resolveUrl: (Uri reference) => resolveMediaSessionArtworkUrl(
       reference,
       subsonic: ref.read(subsonicSettingsControllerProvider.notifier).session,

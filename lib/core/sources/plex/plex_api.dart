@@ -148,6 +148,7 @@ class PlexDirectory {
     required this.title,
     this.type,
     this.uuid,
+    this.changedAt,
   });
 
   /// The section id used to build its listing path. A short server-local
@@ -162,6 +163,10 @@ class PlexDirectory {
 
   /// The section's stable UUID, when reported.
   final String? uuid;
+
+  /// Goes up when items are added to the section or leave it, not when one is
+  /// edited.
+  final int? changedAt;
 
   /// Whether this is a music library (PMS types a music section as `artist`).
   bool get isMusic => type == 'artist';
@@ -272,16 +277,16 @@ class PlexMetadata {
   /// one of artist/album/track.
   PlexMetadataType? get metadataType => PlexMetadataType.fromTypeName(type);
 
-  /// The stream path of the first available [PlexPart], or `null` when the item
-  /// carries no media (e.g. an album/artist listing entry).
+  /// The first available [PlexPart], or `null` when the item carries no media
+  /// (e.g. an album/artist listing entry).
   ///
-  /// This is the `Media[0].Part[0].key` the documented two-step play resolution
+  /// This is the `Media[0].Part[0]` whose `key` the documented two-step play resolution
   /// reads after a `GET /library/metadata/{ratingKey}` - a *path*, fed to
   /// [PlexEndpoints.streamUrl] with the token at play time, never persisted.
-  String? get firstPartKey {
+  PlexPart? get firstPart {
     for (final PlexMedia m in media) {
       for (final PlexPart part in m.parts) {
-        return part.key;
+        return part;
       }
     }
     return null;
@@ -312,7 +317,10 @@ class PlexMedia {
 /// not a credential; the token is added only by [PlexEndpoints.streamUrl] when
 /// the URL is minted, and that tokened URL is never persisted.
 class PlexPart {
-  const PlexPart({required this.key, this.container, this.duration});
+  const PlexPart({required this.key, this.container, this.duration, this.size});
+
+  /// The file's bytes, when reported.
+  final int? size;
 
   /// The stream path for this file. A server path, not a credential.
   final String key;

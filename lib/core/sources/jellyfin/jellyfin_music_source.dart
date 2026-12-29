@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import '../../models/album.dart';
 import '../../models/artist.dart';
 import '../../models/jellyfin_session.dart';
 import '../../models/track.dart';
 import '../../native/api/jellyfin.dart' as rust;
+import '../../native/api/stream_quality.dart' show StreamPick;
 import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
+import '../../services/stream_quality_service.dart';
+import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
+import 'jellyfin_account_fingerprint.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_client.dart';
 import 'jellyfin_download_source.dart';
@@ -28,7 +35,11 @@ import 'jellyfin_track_mapper.dart';
 /// [resolvePlayableUri] at play time so the token is only ever woven into a URL
 /// on demand.
 class JellyfinMusicSource
-    implements MusicSource, JellyfinStreamSource, JellyfinDownloadSource {
+    implements
+        MusicSource,
+        JellyfinStreamSource,
+        AdaptiveStreamSource,
+        JellyfinDownloadSource {
   const JellyfinMusicSource({
     required this.session,
     required JellyfinClient client,
@@ -78,47 +89,39 @@ class JellyfinMusicSource
     ];
   }
 
-  /// Pulls the whole library for a sync in one call: [Track]s - the only slice
-  /// the catalog persists and the part a sync exists to deliver - plus albums
-  /// and artists as **best-effort** extras, and a count of track entries the
-  /// server returned that were too malformed to map.
+  /// Reads the library's songs for a sync, in batches as they arrive. Albums
+  /// and artists aren't asked for: the library derives them from the songs, and
+  /// listing them only kept a slow connection busy.
   ///
-  /// Tracks are fetched first, so any *global* failure (an expired session, an
-  /// unreachable server, a 5xx that outlived its retries) throws here and aborts
-  /// the sync - leaving the previous catalog untouched. Albums and artists are
-  /// then fetched independently and a [JellyfinException] in either is swallowed
-  /// to an empty list: they are secondary (the Library derives them from tracks
-  /// and the durable catalog doesn't store them), so a hiccup reading them must
-  /// never sink an otherwise-good track sync.
-  Future<JellyfinLibrarySync> fetchLibraryForSync() async {
-    final JellyfinItemListing trackListing =
-        await _client.fetchItems(session, kind: JellyfinItemKind.audio);
-    final List<Track> tracks = <Track>[
-      for (final JellyfinItemDto item in trackListing.items)
-        JellyfinTrackMapper.toTrack(item, baseUrl: session.baseUrl),
-    ];
-    return JellyfinLibrarySync(
-      tracks: tracks,
-      albums: await _bestEffort(fetchAlbums, const <Album>[]),
-      artists: await _bestEffort(fetchArtists, const <Artist>[]),
-      skippedCount: trackListing.skippedCount,
+  /// Any failure (an expired session, an unreachable server, a 5xx that
+  /// outlived its retries) throws, after what was read before it.
+  Future<LibraryRead> readLibrary(LibraryReading reading) async {
+    final JellyfinItemListing listing = await _client.fetchItems(
+      session,
+      kind: JellyfinItemKind.audio,
+      traffic: reading.traffic,
+      from: int.tryParse(reading.from ?? '') ?? 0,
+      changedSince: reading.since,
+      onBatch: (List<JellyfinItemDto> items, int position) => reading.onBatch(
+        LibraryBatch(
+          <Track>[
+            for (final JellyfinItemDto item in items)
+              JellyfinTrackMapper.toTrack(item, baseUrl: session.baseUrl),
+          ],
+          position: '$position',
+        ),
+      ),
+    );
+    return LibraryRead(
+      skipped: listing.skippedCount,
+      capped: listing.capped,
+      moved: listing.moved,
     );
   }
 
-  /// Runs [fetch] and returns its result, or [fallback] if it raises a
-  /// [JellyfinException] - the best-effort wrapper for the secondary
-  /// albums/artists reads. Only the typed Jellyfin failure is swallowed; an
-  /// unexpected error still propagates so it isn't masked.
-  Future<List<T>> _bestEffort<T>(
-    Future<List<T>> Function() fetch,
-    List<T> fallback,
-  ) async {
-    try {
-      return await fetch();
-    } on JellyfinException {
-      return fallback;
-    }
-  }
+  /// What the library is like now, and what changed since [since].
+  Future<LibraryMark?> libraryMark(SyncTraffic traffic, {String? since}) =>
+      _client.libraryMark(session, traffic: traffic, since: since);
 
   /// Confirms the session is still valid and the server reachable, so the
   /// player can surface a precise error before attempting to stream. Throws a
@@ -141,7 +144,71 @@ class JellyfinMusicSource
   @override
   Future<Uri?> resolvePlayableUri(Track track) async {
     final Uri url = _streamUri(track);
-    final JellyfinStreamProbe probe = await _client.probeStream(url);
+    _checkStream(track, await _client.probeStream(url));
+    return url;
+  }
+
+  /// The stream to play [track] from at the quality [quality] picks. A server
+  /// that can't or may not convert it plays the original.
+  @override
+  Future<AdaptiveStream?> resolveStream(
+    Track track,
+    StreamQualityService quality,
+  ) async {
+    final Uri original = _streamUri(track);
+    return quality.open<JellyfinStreamProbe>(
+      server: 'jellyfin:${jellyfinAccountFingerprint(session)}',
+      duration: track.duration,
+      original: original,
+      probe: () => _client.probeStream(original),
+      measure: (void Function(int, int) onProgress) =>
+          _client.measureStream(original, onProgress),
+      check: (JellyfinStreamProbe probe) {
+        _checkStream(track, probe);
+        return probe.totalBytes;
+      },
+      convert: (StreamPick _, int maxKbps) => _convertedUri(track, maxKbps),
+    );
+  }
+
+  /// [track] converted down to [maxKbps], once the server has shown it can, or
+  /// null when it doesn't.
+  Future<Uri?> _convertedUri(Track track, int maxKbps) async {
+    final String itemId = _itemId(track);
+    try {
+      final String? playSessionId = await _client
+          .openConversion(session, itemId, maxKbps: maxKbps)
+          .timeout(StreamQualityService.answerTime);
+      if (playSessionId == null) return null;
+      final JellyfinStreamProbe start = await _client
+          .probeStream(JellyfinEndpoints.convertedStart(
+            session.baseUrl,
+            itemId: itemId,
+            accessToken: session.accessToken,
+            userId: session.userId,
+            deviceId: session.deviceId,
+            playSessionId: playSessionId,
+            maxKbps: maxKbps,
+          ))
+          .timeout(StreamQualityService.answerTime);
+      if (!start.isSuccess || start.isHtml) return null;
+      return JellyfinEndpoints.convertedStream(
+        session.baseUrl,
+        itemId: itemId,
+        accessToken: session.accessToken,
+        userId: session.userId,
+        deviceId: session.deviceId,
+        playSessionId: playSessionId,
+        maxKbps: maxKbps,
+      );
+    } on JellyfinException {
+      return null;
+    } on TimeoutException {
+      return null;
+    }
+  }
+
+  void _checkStream(Track track, JellyfinStreamProbe probe) {
     // Log the (non-secret) probe outcome before classifying, so a rejected
     // stream is still diagnosable from a debug log.
     PlaybackDiagnostics.resolved(
@@ -152,7 +219,6 @@ class JellyfinMusicSource
       contentType: probe.contentType,
     );
     _ensurePlayableAudio(probe);
-    return url;
   }
 
   /// The direct-play stream URL for [track], built by the single
@@ -207,25 +273,4 @@ class JellyfinMusicSource
       track.uri.startsWith(JellyfinTrackMapper.uriScheme)
           ? track.uri.substring(JellyfinTrackMapper.uriScheme.length)
           : track.id;
-}
-
-/// The result of [JellyfinMusicSource.fetchLibraryForSync]: the mapped catalog
-/// plus the number of track entries dropped as unparseable, so the sync can
-/// commit the good data and report skips calmly ("some items could not be
-/// synced") instead of failing outright.
-class JellyfinLibrarySync {
-  const JellyfinLibrarySync({
-    required this.tracks,
-    required this.albums,
-    required this.artists,
-    required this.skippedCount,
-  });
-
-  final List<Track> tracks;
-  final List<Album> albums;
-  final List<Artist> artists;
-
-  /// How many track entries the server returned that were too malformed to map
-  /// (missing id/name, or not an object). Zero on a clean sync.
-  final int skippedCount;
 }

@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `container`, `fill`, `next`, `of`, `opt16`, `step`, `step`, `utf16`
+// These functions are ignored because they are not marked as `pub`: `container`, `ended`, `fetch`, `fill`, `next`, `of`, `opt16`, `step`, `utf16`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// A body read as a `MediaContainer`, or none when it isn't one (not JSON,
@@ -63,6 +63,20 @@ String plexTimelineQuery(
 PlexAddress? plexCoverArt({required String thumbPath, PlatformInt64? size}) =>
     LinthraBridge.instance.api
         .crateApiPlexPlexCoverArt(thumbPath: thumbPath, size: size);
+
+/// None on a panic: the original is played.
+PlexConversion? plexConversion(
+        {required String ratingKey,
+        required String session,
+        required String clientIdentifier,
+        required String product,
+        required int maxKbps}) =>
+    LinthraBridge.instance.api.crateApiPlexPlexConversion(
+        ratingKey: ratingKey,
+        session: session,
+        clientIdentifier: clientIdentifier,
+        product: product,
+        maxKbps: maxKbps);
 
 /// A part's query asking for the file as a download; `query` none when the
 /// part's URL has no `?`. A panic gets the download parameter alone.
@@ -132,16 +146,32 @@ abstract class PlexAddressProbe implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<PlexListing>>
 abstract class PlexListing implements RustOpaqueInterface {
-  factory PlexListing({required int pageSize, required int maxPages}) =>
-      LinthraBridge.instance.api
-          .crateApiPlexPlexListingNew(pageSize: pageSize, maxPages: maxPages);
+  /// The page failed in passing.
+  PlexListingStep lost();
+
+  factory PlexListing(
+          {required int pageSize,
+          required int maxPages,
+          required int attempts,
+          required int answeredAttempts,
+          required int backoffMs,
+          required int from}) =>
+      LinthraBridge.instance.api.crateApiPlexPlexListingNew(
+          pageSize: pageSize,
+          maxPages: maxPages,
+          attempts: attempts,
+          answeredAttempts: answeredAttempts,
+          backoffMs: backoffMs,
+          from: from);
 
   /// A page read: how many entries it had (its `size`, or its items when
-  /// it gave none), its `totalSize`, and its items' rating keys.
+  /// it gave none), its `totalSize`, its items' rating keys, and how long
+  /// it took to come.
   PlexListingStep pageRead(
       {required PlatformInt64 received,
       PlatformInt64? total,
-      required List<String> ids});
+      required List<String> ids,
+      required int tookMs});
 
   PlexListingStep start();
 }
@@ -291,22 +321,61 @@ class PlexContainerRead {
           metadata == other.metadata;
 }
 
+/// Where a song converted down to `max_kbps` is asked for (see
+/// `plex::request::Conversion`).
+class PlexConversion {
+  final String decisionPath;
+  final String startPath;
+  final String indexPath;
+  final String query;
+
+  const PlexConversion({
+    required this.decisionPath,
+    required this.startPath,
+    required this.indexPath,
+    required this.query,
+  });
+
+  @override
+  int get hashCode =>
+      decisionPath.hashCode ^
+      startPath.hashCode ^
+      indexPath.hashCode ^
+      query.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlexConversion &&
+          runtimeType == other.runtimeType &&
+          decisionPath == other.decisionPath &&
+          startPath == other.startPath &&
+          indexPath == other.indexPath &&
+          query == other.query;
+}
+
 class PlexDirectoryRead {
   final Uint16List key;
   final Uint16List title;
   final Uint16List? kind;
   final Uint16List? uuid;
+  final PlatformInt64? changedAt;
 
   const PlexDirectoryRead({
     required this.key,
     required this.title,
     this.kind,
     this.uuid,
+    this.changedAt,
   });
 
   @override
   int get hashCode =>
-      key.hashCode ^ title.hashCode ^ kind.hashCode ^ uuid.hashCode;
+      key.hashCode ^
+      title.hashCode ^
+      kind.hashCode ^
+      uuid.hashCode ^
+      changedAt.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -316,7 +385,8 @@ class PlexDirectoryRead {
           key == other.key &&
           title == other.title &&
           kind == other.kind &&
-          uuid == other.uuid;
+          uuid == other.uuid &&
+          changedAt == other.changedAt;
 }
 
 class PlexHomeUserRead {
@@ -360,11 +430,15 @@ class PlexHomeUserRead {
 
 /// What a section listing asks for next.
 enum PlexListingAction {
+  /// The page at `start`, `size` items, after `wait_ms` when it is set.
   fetch,
   done,
 
   /// Cut short of the server's own total.
   short,
+
+  /// The last failure stands.
+  fail,
   ;
 }
 
@@ -372,20 +446,46 @@ class PlexListingStep {
   final PlexListingAction action;
   final int start;
   final int size;
+  final int? waitMs;
+
+  /// Done at the cap: there may be more.
+  final bool capped;
 
   /// For a page read: which of its items to keep.
   final List<bool> keep;
+
+  /// The same: whether what was read is to be handed over now, and where
+  /// a later listing would go on from after that.
+  final bool batchDue;
+  final int position;
+
+  /// The same, once it is over: items moved meanwhile, so some may never
+  /// have come.
+  final bool moved;
 
   const PlexListingStep({
     required this.action,
     required this.start,
     required this.size,
+    this.waitMs,
+    required this.capped,
     required this.keep,
+    required this.batchDue,
+    required this.position,
+    required this.moved,
   });
 
   @override
   int get hashCode =>
-      action.hashCode ^ start.hashCode ^ size.hashCode ^ keep.hashCode;
+      action.hashCode ^
+      start.hashCode ^
+      size.hashCode ^
+      waitMs.hashCode ^
+      capped.hashCode ^
+      keep.hashCode ^
+      batchDue.hashCode ^
+      position.hashCode ^
+      moved.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -395,7 +495,12 @@ class PlexListingStep {
           action == other.action &&
           start == other.start &&
           size == other.size &&
-          keep == other.keep;
+          waitMs == other.waitMs &&
+          capped == other.capped &&
+          keep == other.keep &&
+          batchDue == other.batchDue &&
+          position == other.position &&
+          moved == other.moved;
 }
 
 /// What a lyric stream's body is (see `plex::response::LyricBody`).
@@ -557,15 +662,18 @@ class PlexPartRead {
   final Uint16List key;
   final Uint16List? container;
   final PlatformInt64? duration;
+  final PlatformInt64? size;
 
   const PlexPartRead({
     required this.key,
     this.container,
     this.duration,
+    this.size,
   });
 
   @override
-  int get hashCode => key.hashCode ^ container.hashCode ^ duration.hashCode;
+  int get hashCode =>
+      key.hashCode ^ container.hashCode ^ duration.hashCode ^ size.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -574,13 +682,17 @@ class PlexPartRead {
           runtimeType == other.runtimeType &&
           key == other.key &&
           container == other.container &&
-          duration == other.duration;
+          duration == other.duration &&
+          size == other.size;
 }
 
 /// What else can be read out of a Plex or plex.tv answer.
 enum PlexRead {
   identity,
   lyricStream,
+
+  /// Whether the server agrees to convert a song.
+  conversion,
   pin,
   authToken,
   resources,
@@ -603,6 +715,7 @@ class PlexReply {
   /// A lyric stream's key and format.
   final Uint16List? streamKey;
   final Uint16List? streamFormat;
+  final bool converts;
 
   /// A PIN: its id, code and lifetime.
   final PlatformInt64? pinId;
@@ -621,6 +734,7 @@ class PlexReply {
     this.version,
     this.streamKey,
     this.streamFormat,
+    required this.converts,
     this.pinId,
     this.pinCode,
     this.pinExpiresIn,
@@ -637,6 +751,7 @@ class PlexReply {
       version.hashCode ^
       streamKey.hashCode ^
       streamFormat.hashCode ^
+      converts.hashCode ^
       pinId.hashCode ^
       pinCode.hashCode ^
       pinExpiresIn.hashCode ^
@@ -655,6 +770,7 @@ class PlexReply {
           version == other.version &&
           streamKey == other.streamKey &&
           streamFormat == other.streamFormat &&
+          converts == other.converts &&
           pinId == other.pinId &&
           pinCode == other.pinCode &&
           pinExpiresIn == other.pinExpiresIn &&

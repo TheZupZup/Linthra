@@ -341,15 +341,26 @@ impl Catalog {
         tx.commit()
     }
 
+    /// Writes `rows` over those with the same uri. A row that already says
+    /// the same isn't written: a sync goes over the whole library again, and
+    /// most of it never changed.
     fn insert(&self, source_id: &str, rows: &[NewRow]) -> Result<()> {
         if rows.is_empty() {
             return Ok(());
         }
         let quoted: Vec<String> = COLUMNS.iter().map(|c| format!("\"{c}\"")).collect();
+        let of = |table: &str| {
+            let columns: Vec<String> = quoted.iter().map(|c| format!("{table}.{c}")).collect();
+            columns.join(", ")
+        };
         let sql = format!(
-            "INSERT OR REPLACE INTO \"tracks\" ({}) VALUES ({})",
-            quoted.join(", "),
-            vec!["?"; COLUMNS.len()].join(", ")
+            "INSERT INTO \"tracks\" ({columns}) VALUES ({values}) \
+             ON CONFLICT (\"uri\") DO UPDATE SET ({columns}) = ({new}) \
+             WHERE ({old}) IS NOT ({new})",
+            columns = quoted.join(", "),
+            values = vec!["?"; COLUMNS.len()].join(", "),
+            new = of("excluded"),
+            old = of("\"tracks\""),
         );
         let mut statement = self.conn.prepare(&sql)?;
         for row in rows {

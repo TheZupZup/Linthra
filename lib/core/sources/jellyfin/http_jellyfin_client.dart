@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -9,6 +10,9 @@ import '../../models/jellyfin_session.dart';
 import '../../models/lyrics.dart';
 import '../../native/api/jellyfin.dart' as rust;
 import '../../native/linthra_bridge.dart';
+import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
+import '../stream_reading.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_auth_header.dart';
 import 'jellyfin_client.dart';
@@ -30,12 +34,12 @@ import 'jellyfin_sync_diagnostics.dart';
 class HttpJellyfinClient implements JellyfinClient {
   HttpJellyfinClient({
     http.Client? httpClient,
-    int maxItemFetchAttempts = 3,
-    Duration retryBackoff = const Duration(milliseconds: 400),
-    int itemPageSize = 500,
+    int? maxItemFetchAttempts,
+    Duration retryBackoff = const Duration(seconds: 1),
+    int itemPageSize = 1000,
     Duration pageGap = const Duration(milliseconds: 30),
     int maxItemPages = 10000,
-  })  : assert(maxItemFetchAttempts >= 1),
+  })  : assert(maxItemFetchAttempts == null || maxItemFetchAttempts >= 1),
         assert(itemPageSize >= 1),
         assert(maxItemPages >= 1),
         _client = httpClient ?? http.Client(),
@@ -50,17 +54,21 @@ class HttpJellyfinClient implements JellyfinClient {
   static const Duration _timeout = Duration(seconds: 20);
 
   /// How many times a single library page is attempted before its transient
-  /// failure surfaces - bounded, so a flaky network/server is ridden out but a
-  /// genuinely down one fails in finite time rather than retrying forever.
-  final int _maxItemFetchAttempts;
+  /// failure surfaces. Null for [_attempts], then [_answeredAttempts] once the
+  /// server has answered: one that is off is reported within seconds, and a
+  /// connection that drops for a minute is waited for.
+  final int? _maxItemFetchAttempts;
+  static const int _attempts = 3;
+  static const int _answeredAttempts = 8;
 
-  /// Base backoff between page retries; the wait grows exponentially per
-  /// attempt. Injectable (and `Duration.zero` in tests) so the retry path is
+  /// Base backoff between page retries; the wait doubles per attempt, up to 15
+  /// seconds. Injectable (and `Duration.zero` in tests) so the retry path is
   /// covered without slowing the suite.
   final Duration _retryBackoff;
 
-  /// How many items a single library page requests. Bounds each request so a
-  /// large/slow server can't time out one unbounded fetch of the whole library.
+  /// The most items a single library page requests. How many one does ask for
+  /// follows how long the last ones took
+  /// (native/linthra_core/src/sync_pace.rs).
   final int _itemPageSize;
 
   /// A brief yield between library pages, to keep playback/UI responsive and
@@ -131,6 +139,10 @@ class HttpJellyfinClient implements JellyfinClient {
   Future<JellyfinItemListing> fetchItems(
     JellyfinSession session, {
     required JellyfinItemKind kind,
+    SyncTraffic? traffic,
+    int from = 0,
+    String? changedSince,
+    JellyfinItemBatch? onBatch,
   }) async {
     // Paged by the Rust core (native/linthra_core/src/jellyfin/listing.rs):
     // which page to ask for next, a page that failed in passing asked for
@@ -140,14 +152,27 @@ class HttpJellyfinClient implements JellyfinClient {
     // catalog with part of it. A single unusable item is skipped and counted,
     // never thrown.
     await LinthraBridgeLoader.ensureReady();
+    final SyncTraffic way = traffic ?? SyncTraffic();
+    final int attempts = _maxItemFetchAttempts ?? _attempts;
     final rust.JellyfinListing listing = rust.JellyfinListing(
       pageSize: _itemPageSize,
       maxPages: _maxItemPages,
-      maxAttempts: _maxItemFetchAttempts,
+      attempts: attempts,
+      answeredAttempts: _maxItemFetchAttempts ?? _answeredAttempts,
       backoffMs: _retryBackoff.inMilliseconds,
+      from: from,
     );
     try {
-      final List<JellyfinItemDto> items = <JellyfinItemDto>[];
+      List<JellyfinItemDto> items = <JellyfinItemDto>[];
+      int kept = 0;
+      int position = from;
+      Future<void> handOver() async {
+        final List<JellyfinItemDto> batch = items;
+        if (onBatch == null || batch.isEmpty) return;
+        items = <JellyfinItemDto>[];
+        if (!await onBatch(batch, position)) throw const SyncCalledOff();
+      }
+
       int skipped = 0;
       int pages = 0;
       rust.JellyfinListingStep step = listing.start();
@@ -158,15 +183,11 @@ class HttpJellyfinClient implements JellyfinClient {
               JellyfinSyncDiagnostics.retry(
                 kind: kind,
                 attempt: step.attempt,
-                maxAttempts: _maxItemFetchAttempts,
+                maxAttempts: _maxItemFetchAttempts ?? _answeredAttempts,
               );
             } else if (pages++ > 0) {
               // A brief yield between pages, not before a page's retry.
               await _pageDelay();
-            }
-            final int? wait = step.waitMs;
-            if (wait != null) {
-              await Future<void>.delayed(Duration(milliseconds: wait));
             }
             final Uri uri = JellyfinEndpoints.items(
               session.baseUrl,
@@ -174,14 +195,21 @@ class HttpJellyfinClient implements JellyfinClient {
               kind: kind,
               startIndex: step.start,
               limit: step.limit,
+              changedSince: changedSince,
             );
             final http.Response response;
+            final int tookMs;
             try {
-              response = await _client.get(uri, headers: <String, String>{
-                'Accept': 'application/json',
-                'Authorization': JellyfinAuthHeader.forToken(
-                    session.deviceId, session.accessToken),
-              }).timeout(_timeout);
+              (response, tookMs) = await way.send(
+                () => _client.get(uri, headers: <String, String>{
+                  'Accept': 'application/json',
+                  'Authorization': JellyfinAuthHeader.forToken(
+                      session.deviceId, session.accessToken),
+                }).timeout(_timeout),
+                waitMs: step.waitMs,
+              );
+            } on SyncCalledOff {
+              rethrow;
             } on Exception {
               // A timeout, a dropped connection: never the low-level text.
               step = listing.transportFailed();
@@ -199,28 +227,92 @@ class HttpJellyfinClient implements JellyfinClient {
               ids: <String>[
                 for (final rust.JellyfinItem item in reply.items) item.id,
               ],
+              tookMs: tookMs,
             );
             for (int i = 0; i < reply.items.length; i++) {
-              if (step.keep[i]) items.add(itemDto(reply.items[i]));
+              if (!step.keep[i]) continue;
+              items.add(itemDto(reply.items[i]));
+              kept++;
             }
+            position = step.position;
+            if (step.batchDue) await handOver();
           case rust.JellyfinListingAction.read:
             throw StateError('the listing asked to read without an answer');
           case rust.JellyfinListingAction.fail:
+            await handOver();
             throw jellyfinExceptionFor(step.problem!, step.problemStatus);
           case rust.JellyfinListingAction.done:
+            await handOver();
             if (step.capped) {
               JellyfinSyncDiagnostics.capped(kind: kind, pages: step.pages);
             }
             JellyfinSyncDiagnostics.skipped(
               kind: kind,
               skipped: skipped,
-              kept: items.length,
+              kept: kept,
             );
-            return JellyfinItemListing(items: items, skippedCount: skipped);
+            return JellyfinItemListing(
+              items: items,
+              skippedCount: skipped,
+              capped: step.capped,
+              moved: step.moved,
+            );
         }
       }
     } finally {
       listing.dispose();
+    }
+  }
+
+  @override
+  Future<LibraryMark?> libraryMark(
+    JellyfinSession session, {
+    String? since,
+    SyncTraffic? traffic,
+  }) async {
+    final SyncTraffic way = traffic ?? SyncTraffic();
+    Future<(int?, String?)> count(String? changedSince) async {
+      final Uri uri = JellyfinEndpoints.items(
+        session.baseUrl,
+        userId: session.userId,
+        kind: JellyfinItemKind.audio,
+        limit: 0,
+        changedSince: changedSince,
+      );
+      final (http.Response response, _) = await way.send(
+        () => _send(
+          () => _client.get(uri, headers: <String, String>{
+            'Accept': 'application/json',
+            'Authorization': JellyfinAuthHeader.forToken(
+                session.deviceId, session.accessToken),
+          }),
+        ),
+      );
+      _checkStatus(response);
+      final JellyfinReply reply =
+          await readJellyfinAnswer(response.bodyBytes, JellyfinRead.itemPage);
+      return (reply.total, response.headers['date']);
+    }
+
+    // The time first: what changes from now on is after it.
+    final (int? total, String? date) = await count(null);
+    final String? now = _aMinuteBefore(date);
+    if (total == null || now == null) return null;
+    final int? changed = since == null ? null : (await count(since)).$1;
+    return LibraryMark(now, total: total, changed: changed);
+  }
+
+  /// The time in a `Date` header, less a minute: an item can be saved with the
+  /// time its scan reached it, a little before others can see it.
+  static String? _aMinuteBefore(String? date) {
+    if (date == null) return null;
+    try {
+      return HttpDate.parse(date)
+          .subtract(const Duration(minutes: 1))
+          .toUtc()
+          .toIso8601String();
+    } on Exception {
+      return null;
     }
   }
 
@@ -259,20 +351,88 @@ class HttpJellyfinClient implements JellyfinClient {
     // drops Range) would otherwise send the entire file here, before the engine
     // fetches it again, and on a slow link that wait runs into the timeout and
     // reads as a server that can't be reached. The body is let go of instead.
-    final http.StreamedResponse response = await _send(
-      () => _client.send(
-        http.Request('GET', url)
-          ..headers.addAll(const <String, String>{
-            'Accept': '*/*',
-            'Range': 'bytes=0-1',
-          }),
+    final http.StreamedResponse response = await _openStream(url, 'bytes=0-1');
+    await _release(response);
+    return _probeOf(response);
+  }
+
+  @override
+  Future<JellyfinStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    final Stopwatch watch = Stopwatch()..start();
+    final http.StreamedResponse response =
+        await _openStream(url, timedReadRange);
+    await timeStreamRead(response, watch, onProgress);
+    return _probeOf(response);
+  }
+
+  Future<http.StreamedResponse> _openStream(Uri url, String range) => _send(
+        () => _client.send(
+          http.Request('GET', url)
+            ..headers.addAll(<String, String>{
+              'Accept': '*/*',
+              'Range': range,
+            }),
+        ),
+      );
+
+  static JellyfinStreamProbe _probeOf(http.StreamedResponse response) =>
+      JellyfinStreamProbe(
+        statusCode: response.statusCode,
+        contentType: response.headers['content-type'],
+        totalBytes: wholeStreamBytes(response),
+      );
+
+  @override
+  Future<String?> openConversion(
+    JellyfinSession session,
+    String itemId, {
+    required int maxKbps,
+  }) async {
+    final Uri uri = JellyfinEndpoints.playbackInfo(
+      session.baseUrl,
+      itemId: itemId,
+      userId: session.userId,
+    );
+    final http.Response response = await _send(
+      () => _client.post(
+        uri,
+        headers: <String, String>{
+          ..._authHeaders(session),
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(<String, Object>{
+          'MaxStreamingBitrate': maxKbps * 1000,
+          'EnableDirectPlay': false,
+          'EnableDirectStream': false,
+          'EnableTranscoding': true,
+          'DeviceProfile': <String, Object>{
+            'MaxStreamingBitrate': maxKbps * 1000,
+            'MusicStreamingTranscodingBitrate': maxKbps * 1000,
+            'DirectPlayProfiles': const <Object>[],
+            'TranscodingProfiles': const <Object>[
+              <String, Object>{
+                'Type': 'Audio',
+                'Protocol': 'hls',
+                'Container': JellyfinEndpoints.convertedContainer,
+                'AudioCodec': JellyfinEndpoints.convertedCodec,
+                'Context': 'Streaming',
+                'MaxAudioChannels': '2',
+              },
+            ],
+          },
+        }),
       ),
     );
-    await _release(response);
-    return JellyfinStreamProbe(
-      statusCode: response.statusCode,
-      contentType: response.headers['content-type'],
-    );
+    _checkStatus(response);
+    final Uint16List? units = (await readJellyfinAnswer(
+      response.bodyBytes,
+      JellyfinRead.conversion,
+    ))
+        .id;
+    return units == null ? null : String.fromCharCodes(units);
   }
 
   /// Lets go of [response]'s body without reading it. A transport error while

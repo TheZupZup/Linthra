@@ -1,16 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/native/api/library_sync.dart';
-import '../../../core/repositories/plex_sync_cache_store.dart';
 import '../../../core/repositories/reconciling_catalog_writer.dart';
+import '../../../core/services/sync_traffic.dart';
+import '../../../core/sources/library_reading.dart';
 import '../../../core/sources/music_provider.dart';
 import '../../../core/sources/plex/plex_exception.dart';
 import '../../../core/sources/plex/plex_music_source.dart';
 import '../../../data/repositories/music_library_repository_provider.dart';
-import '../../../data/repositories/plex_sync_cache_store_provider.dart';
 import '../source/connection_messages.dart';
 import '../source/remote_sync_controller.dart';
-import 'plex_library_signature.dart';
 import 'plex_settings_controller.dart';
 import 'plex_sync_state.dart';
 
@@ -18,11 +17,8 @@ import 'plex_sync_state.dart';
 /// to stay smooth on large libraries (1000+ tracks).
 ///
 /// Only **tracks** are read: the library screen derives albums and artists
-/// from them. They are written in batches over the rows already there, and
-/// what the server no longer lists goes once every batch has landed, so a sync
-/// cut off halfway never leaves the library shorter than it was. A library
-/// that comes back with the same signature as at the last sync isn't written
-/// again, even on the first sync after a restart (see [PlexSyncCacheStore]).
+/// from them. Plex doesn't say when a song was edited, so every sync reads all
+/// of them; those that didn't change aren't written again.
 ///
 /// The library mirrors the music sections picked: with none picked, or
 /// nothing in them, the stored Plex songs go. The settings controller calls
@@ -74,44 +70,45 @@ class PlexSyncController
       ),
     );
     await refreshLibrary();
-    // It described the rows just cleared. Best-effort: a stale one is
-    // checked against the rows the library holds.
-    await quietly(_cache.clear);
+    await forgetRecord();
   }
 
-  PlexSyncCacheStore get _cache => ref.read(plexSyncCacheStoreProvider);
+  @override
+  Future<void> askServer(PlexMusicSource source) => source.verifyReachable();
 
   @override
-  Future<SyncAnswer> fetch(SyncRun<PlexMusicSource> run) async {
-    final List<String> sections = run.source.session.selectedSectionKeys;
+  Future<LibraryMark?> look(
+    PlexMusicSource source,
+    SyncTraffic traffic,
+    String? since,
+  ) =>
+      source.libraryMark(traffic);
+
+  @override
+  Future<SyncAnswer> fetch(
+    SyncRun<PlexMusicSource> run,
+    LibraryReading reading,
+  ) async {
     // Nothing picked is an empty library, and asks the server nothing.
-    if (sections.isNotEmpty) run.tracks = await run.source.fetchTracks();
+    final LibraryRead read = await run.source.readLibrary(reading);
     return SyncAnswer(
-      count: run.tracks.length,
-      text: plexLibrarySignature(sections, run.tracks),
+      count: run.seen.length,
+      total: run.ever.length,
+      complete: !read.capped,
+      moved: read.moved,
     );
   }
 
   @override
-  Future<SyncAnswer> carryOut(
-    SyncStep step,
-    SyncRun<PlexMusicSource>? run,
-  ) async {
-    final String server = run!.live.account;
-    switch (step.act) {
-      case SyncAct.readSignature:
-        return SyncAnswer(text: await _cache.readSignature(server));
-      case SyncAct.saveSignature:
-        await _cache.writeSignature(server, step.text!);
-        return const SyncAnswer();
-      default:
-        return super.carryOut(step, run);
-    }
-  }
-
-  @override
-  SyncFault faultOf(Object error) =>
-      error is PlexException ? SyncFault.refused : SyncFault.device;
+  SyncFault faultOf(Object error) => switch (error) {
+        PlexException(kind: PlexErrorKind.notReachable) =>
+          SyncFault.unreachable,
+        PlexException(kind: PlexErrorKind.unauthorized) =>
+          SyncFault.unauthorized,
+        PlexException(kind: PlexErrorKind.serverError) => SyncFault.serverError,
+        PlexException() => SyncFault.refused,
+        _ => SyncFault.device,
+      };
 
   @override
   PlexSyncState? card(
@@ -127,16 +124,15 @@ class PlexSyncController
       case SyncShows.connectFirst:
         return PlexSyncState.error(l10n.ctrlPlexSyncConnectFirst);
       case SyncShows.reading:
-        return nothingPicked
-            ? null
-            : PlexSyncState.scanning(message: l10n.ctrlPlexScanning);
-      case SyncShows.saving:
+        if (nothingPicked) return null;
+        if (step.tracks == 0) {
+          return PlexSyncState.scanning(message: l10n.ctrlPlexScanning);
+        }
         return PlexSyncState.syncing(
           trackCount: step.tracks,
           message: l10n.ctrlPlexSaving,
         );
       case SyncShows.synced:
-      case SyncShows.upToDate:
         final String tracks = l10n.ctrlSyncTracks(step.tracks);
         return PlexSyncState.done(
           trackCount: step.tracks,
@@ -144,15 +140,16 @@ class PlexSyncController
               ? l10n.ctrlPlexSyncNoLibraries
               : step.tracks == 0
                   ? l10n.ctrlPlexSyncNoTracks
-                  : step.shows == SyncShows.upToDate
-                      ? l10n.ctrlPlexSyncUpToDate(tracks)
-                      : l10n.ctrlPlexSynced(tracks),
+                  : l10n.ctrlPlexSynced(tracks),
         );
       case SyncShows.failed:
         return PlexSyncState.error(
-          error is PlexException
-              ? _friendlyMessage(error)
-              : l10n.ctrlPlexSyncSaveFailed,
+          withSaved(
+            error is PlexException
+                ? _friendlyMessage(error)
+                : l10n.ctrlPlexSyncSaveFailed,
+            step,
+          ),
         );
     }
   }

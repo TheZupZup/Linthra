@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/playlist.dart';
 import '../../../core/native/api/library_sync.dart';
 import '../../../core/repositories/account_record_store.dart';
+import '../../../core/services/sync_traffic.dart';
+import '../../../core/sources/library_reading.dart';
 import '../../../core/sources/music_provider.dart';
 import '../../../core/sources/subsonic/subsonic_account_fingerprint.dart';
 import '../../../core/sources/subsonic/subsonic_catalog_walk.dart';
 import '../../../core/sources/subsonic/subsonic_exception.dart';
 import '../../../core/sources/subsonic/subsonic_music_source.dart';
 import '../../../data/repositories/subsonic_auto_sync_store_provider.dart';
-import '../../../data/repositories/subsonic_sync_pending_store_provider.dart';
 import '../source/account_sync_controller.dart';
 import '../source/connection_messages.dart';
 import '../source/remote_sync_controller.dart';
@@ -19,11 +20,10 @@ import 'subsonic_sync_state.dart';
 /// Drives the "Sync Navidrome library" action (see [RemoteSyncController]).
 ///
 /// A Navidrome library of ~80k tracks takes thousands of requests to read,
-/// long enough for Android to freeze or kill the app partway. So each batch is
-/// saved as soon as it arrives, nothing is deleted up front, and a sync that
-/// was cut off is on record (`SubsonicSyncPendingStore`) for
-/// [resumeIncompleteSync] to run again. Songs the walk did not see go only
-/// after a walk that is provably complete ([SubsonicCatalogWalk.isComplete]).
+/// long enough for Android to freeze or kill the app partway. Songs the walk did
+/// not see go only after a walk that is provably complete
+/// ([SubsonicCatalogWalk.isComplete]), and a library the server hasn't scanned
+/// since the last sync isn't read again.
 class SubsonicSyncController
     extends AccountSyncController<SubsonicSyncState, SubsonicMusicSource> {
   SubsonicSyncController()
@@ -33,12 +33,9 @@ class SubsonicSyncController
           PlaylistSource.subsonic,
         );
 
-  /// Tracks per batch. Each batch costs a transaction plus a pass over the
-  /// whole "recently added" record (the Recording repository loads and saves
-  /// it per write), so small batches make a big library's sync quadratic: at
-  /// 80k tracks, 500-track batches measured ~20 s of bookkeeping against
-  /// ~7 s at 2000. An interruption still loses at most one batch of reading
-  /// (a couple of hundred albums).
+  /// Tracks per batch, as many as in the other servers' (`BATCH_ITEMS`,
+  /// native/linthra_core/src/sync_pace.rs). On a slow connection the walk hands
+  /// over what it has every ten seconds instead.
   static const int syncBatchSize = 2000;
 
   /// Counts the sign-outs. Signing out takes the songs out of the library, so
@@ -71,23 +68,29 @@ class SubsonicSyncController
     return super.leaveLibrary(account);
   }
 
-  /// Re-runs a sync that started for the signed-in account but never finished:
-  /// the app was frozen, backgrounded or killed partway, or the server dropped
-  /// out. Called on launch and on every resume; a no-op unless such a sync is
-  /// on record for *this* account and the server answers. Never throws.
-  Future<void> resumeIncompleteSync() =>
-      run(why: SyncWhy.back, lane: SyncLane.resume);
-
   @override
   Future<void> askServer(SubsonicMusicSource source) =>
       source.verifyReachable();
 
   @override
-  Future<SyncAnswer> fetch(SyncRun<SubsonicMusicSource> run) async {
+  Future<LibraryMark?> look(
+    SubsonicMusicSource source,
+    SyncTraffic traffic,
+    String? since,
+  ) =>
+      source.libraryMark(traffic);
+
+  @override
+  Future<SyncAnswer> fetch(
+    SyncRun<SubsonicMusicSource> run,
+    LibraryReading reading,
+  ) async {
     final SubsonicCatalogWalk walk = await run.source.walkTracks(
       batchSize: syncBatchSize,
+      traffic: reading.traffic,
+      from: reading.from,
       retryDelays: ref.read(subsonicSyncRetryDelaysProvider),
-      onBatch: (batch) => saveBatch(run, batch),
+      onBatch: reading.onBatch,
     );
     return SyncAnswer(
       leftOut: walk.stopped,
@@ -96,26 +99,6 @@ class SubsonicSyncController
       complete: walk.isComplete,
       worthResuming: walk.worthResuming,
     );
-  }
-
-  @override
-  Future<SyncAnswer> carryOut(
-    SyncStep step,
-    SyncRun<SubsonicMusicSource>? run,
-  ) async {
-    final AccountRecordStore pending =
-        ref.read(subsonicSyncPendingStoreProvider);
-    switch (step.act) {
-      case SyncAct.markPending:
-        await pending.write(run!.live.account);
-      case SyncAct.clearPending:
-        await quietly(pending.clear);
-      case SyncAct.readPending:
-        return SyncAnswer(text: await pending.read());
-      default:
-        return super.carryOut(step, run);
-    }
-    return const SyncAnswer();
   }
 
   @override
@@ -144,13 +127,11 @@ class SubsonicSyncController
       case SyncShows.connectFirst:
         return SubsonicSyncState.error(l10n.ctrlSubsonicSyncConnectFirst);
       case SyncShows.reading:
-      case SyncShows.saving:
         return SubsonicSyncState.syncing(
           savedTrackCount: step.tracks,
           message: l10n.ctrlSubsonicSyncing,
         );
       case SyncShows.synced:
-      case SyncShows.upToDate:
         return SubsonicSyncState.success(
           trackCount: step.tracks,
           complete: step.complete,
@@ -169,11 +150,7 @@ class SubsonicSyncController
             ? _friendlyMessage(error)
             : l10n.ctrlSubsonicSyncSaveFailed;
         return SubsonicSyncState.error(
-          step.tracks == 0
-              ? message
-              : step.retried
-                  ? l10n.ctrlSubsonicSavedRetry(message, step.tracks)
-                  : l10n.ctrlSubsonicSavedKept(message, step.tracks),
+          withSaved(message, step),
           errorKind: error is SubsonicException
               ? error.kind.name
               : SubsonicSyncState.unexpectedErrorKind,

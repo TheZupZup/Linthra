@@ -191,7 +191,7 @@ void main() {
       expect(part.container, 'flac');
 
       // The two-step play resolution reads Media[0].Part[0].key.
-      expect(track.firstPartKey, '/library/parts/12345/167/file.flac');
+      expect(track.firstPart?.key, '/library/parts/12345/167/file.flac');
     });
 
     test('parses a track\'s originalTitle and parentThumb fallback fields',
@@ -231,7 +231,7 @@ void main() {
       });
       expect(track.duration, isNull);
       expect(track.media, isEmpty);
-      expect(track.firstPartKey, isNull);
+      expect(track.firstPart, isNull);
     });
 
     test('leaves index / year / leafCount null when PMS omits them', () async {
@@ -329,7 +329,7 @@ void main() {
       final String dump = <Object?>[
         track.ratingKey,
         track.thumb,
-        track.firstPartKey,
+        track.firstPart?.key,
       ].join(' ');
       expect(dump.toLowerCase(), isNot(contains('x-plex-token')));
       expect(dump.toLowerCase(), isNot(contains('token')));

@@ -115,7 +115,7 @@ class SubsonicSyncState {
   /// there is nothing to say (no sync this session and none left unfinished).
   ///
   /// [pendingRetry] is whether an unfinished sync for the current account is on
-  /// record (see `SubsonicSyncPendingStore`). With the in-memory state still
+  /// record (see `SyncRecordStore`). With the in-memory state still
   /// idle, that is the one trace a sync interrupted by the process being killed
   /// leaves behind.
   String? diagnosticsLabel({required bool pendingRetry}) {

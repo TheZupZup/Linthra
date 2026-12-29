@@ -10,7 +10,7 @@
 
 use flutter_rust_bridge::frb;
 
-use crate::paging::{Next, Pager};
+use crate::paging::{Limits, Next, Page, Pages};
 use crate::plex::response::{self, LyricBody};
 use crate::plex::{request, sign_in};
 
@@ -27,12 +27,14 @@ pub struct PlexDirectoryRead {
     pub title: Vec<u16>,
     pub kind: Option<Vec<u16>>,
     pub uuid: Option<Vec<u16>>,
+    pub changed_at: Option<i64>,
 }
 
 pub struct PlexPartRead {
     pub key: Vec<u16>,
     pub container: Option<Vec<u16>>,
     pub duration: Option<i64>,
+    pub size: Option<i64>,
 }
 
 pub struct PlexMediaRead {
@@ -94,6 +96,7 @@ fn container(body: &[u8]) -> Option<PlexContainerRead> {
                 title: utf16(&d.title),
                 kind: opt16(d.kind),
                 uuid: opt16(d.uuid),
+                changed_at: d.changed_at,
             })
             .collect(),
         metadata: c
@@ -126,6 +129,7 @@ fn container(body: &[u8]) -> Option<PlexContainerRead> {
                                 key: utf16(&p.key),
                                 container: opt16(p.container),
                                 duration: p.duration,
+                                size: p.size,
                             })
                             .collect(),
                     })
@@ -139,6 +143,8 @@ fn container(body: &[u8]) -> Option<PlexContainerRead> {
 pub enum PlexRead {
     Identity,
     LyricStream,
+    /// Whether the server agrees to convert a song.
+    Conversion,
     Pin,
     AuthToken,
     Resources,
@@ -183,6 +189,7 @@ pub struct PlexReply {
     /// A lyric stream's key and format.
     pub stream_key: Option<Vec<u16>>,
     pub stream_format: Option<Vec<u16>>,
+    pub converts: bool,
     /// A PIN: its id, code and lifetime.
     pub pin_id: Option<i64>,
     pub pin_code: Option<Vec<u16>>,
@@ -202,6 +209,7 @@ pub fn read_plex(body: Vec<u8>, what: PlexRead) -> PlexReply {
         version: None,
         stream_key: None,
         stream_format: None,
+        converts: false,
         pin_id: None,
         pin_code: None,
         pin_expires_in: None,
@@ -237,6 +245,7 @@ fn fill(reply: &mut PlexReply, root: &crate::subsonic::json::Value, what: PlexRe
                 reply.stream_format = opt16(format);
             }
         }
+        PlexRead::Conversion => reply.converts = response::converts(root),
         PlexRead::Pin => {
             if let Some((id, code, expires_in)) = response::pin(root) {
                 reply.pin_id = Some(id);
@@ -347,37 +356,58 @@ pub fn read_plex_lyrics(body: Vec<u8>, format: Option<String>) -> PlexLyrics {
 
 /// What a section listing asks for next.
 pub enum PlexListingAction {
+    /// The page at `start`, `size` items, after `wait_ms` when it is set.
     Fetch,
     Done,
     /// Cut short of the server's own total.
     Short,
+    /// The last failure stands.
+    Fail,
 }
 
 pub struct PlexListingStep {
     pub action: PlexListingAction,
     pub start: u32,
     pub size: u32,
+    pub wait_ms: Option<u32>,
+    /// Done at the cap: there may be more.
+    pub capped: bool,
     /// For a page read: which of its items to keep.
     pub keep: Vec<bool>,
+    /// The same: whether what was read is to be handed over now, and where
+    /// a later listing would go on from after that.
+    pub batch_due: bool,
+    pub position: u32,
+    /// The same, once it is over: items moved meanwhile, so some may never
+    /// have come.
+    pub moved: bool,
 }
 
-/// A section listing in progress, paged as Jellyfin's is
-/// (`crate::paging`), up to `max_pages` pages.
+/// A section listing in progress, paged and retried as Jellyfin's is
+/// (`crate::paging`). A panic ends it as one cut short.
 #[frb(opaque)]
-pub struct PlexListing {
-    pager: Pager,
-    pages: u32,
-    max_pages: u32,
-}
+pub struct PlexListing(Pages);
 
 impl PlexListing {
     #[frb(sync)]
-    pub fn new(page_size: u32, max_pages: u32) -> Self {
-        PlexListing {
-            pager: Pager::new(page_size),
-            pages: 0,
-            max_pages,
-        }
+    pub fn new(
+        page_size: u32,
+        max_pages: u32,
+        attempts: u32,
+        answered_attempts: u32,
+        backoff_ms: u32,
+        from: u32,
+    ) -> Self {
+        PlexListing(Pages::new(
+            Limits {
+                page_size,
+                max_pages,
+                attempts,
+                answered_attempts,
+                backoff_ms,
+            },
+            u64::from(from),
+        ))
     }
 
     #[frb(sync)]
@@ -385,42 +415,84 @@ impl PlexListing {
         self.next(Vec::new())
     }
 
+    /// The page failed in passing.
+    #[frb(sync)]
+    pub fn lost(&mut self) -> PlexListingStep {
+        let pages = &mut self.0;
+        match crate::ffi::fail_safe(|| pages.lost(), || None) {
+            Some(page) => fetch(page, Vec::new()),
+            None => ended(PlexListingAction::Fail, Vec::new()),
+        }
+    }
+
     /// A page read: how many entries it had (its `size`, or its items when
-    /// it gave none), its `totalSize`, and its items' rating keys.
+    /// it gave none), its `totalSize`, its items' rating keys, and how long
+    /// it took to come.
     #[frb(sync)]
     pub fn page_read(
         &mut self,
         received: i64,
         total: Option<i64>,
         ids: Vec<String>,
+        took_ms: u32,
     ) -> PlexListingStep {
-        let pager = &mut self.pager;
+        let pages = &mut self.0;
         let (keep, next) = crate::ffi::fail_safe(
-            || pager.page(received, total, &ids),
+            || pages.read(received, total, &ids, took_ms),
             || (Vec::new(), Next::Short),
         );
-        match next {
+        let batch_due = pages.batch_due();
+        let position = u32::try_from(pages.position()).unwrap_or(u32::MAX);
+        let moved = pages.moved();
+        let step = match next {
             Next::Fetch(_) => self.next(keep),
-            Next::Done => self.step(PlexListingAction::Done, keep),
-            Next::Short => self.step(PlexListingAction::Short, keep),
+            Next::Done => ended(PlexListingAction::Done, keep),
+            Next::Short => ended(PlexListingAction::Short, keep),
+        };
+        PlexListingStep {
+            batch_due,
+            position,
+            moved,
+            ..step
         }
     }
 
     fn next(&mut self, keep: Vec<bool>) -> PlexListingStep {
-        if self.pages >= self.max_pages {
-            return self.step(PlexListingAction::Done, keep);
+        match self.0.ask() {
+            Some(page) => fetch(page, keep),
+            None => PlexListingStep {
+                capped: true,
+                ..ended(PlexListingAction::Done, keep)
+            },
         }
-        self.pages += 1;
-        self.step(PlexListingAction::Fetch, keep)
     }
+}
 
-    fn step(&self, action: PlexListingAction, keep: Vec<bool>) -> PlexListingStep {
-        PlexListingStep {
-            action,
-            start: u32::try_from(self.pager.start()).unwrap_or(u32::MAX),
-            size: self.pager.page_size(),
-            keep,
-        }
+fn fetch(page: Page, keep: Vec<bool>) -> PlexListingStep {
+    PlexListingStep {
+        action: PlexListingAction::Fetch,
+        start: u32::try_from(page.start).unwrap_or(u32::MAX),
+        size: page.limit,
+        wait_ms: page.wait_ms,
+        capped: false,
+        keep,
+        batch_due: false,
+        position: 0,
+        moved: false,
+    }
+}
+
+fn ended(action: PlexListingAction, keep: Vec<bool>) -> PlexListingStep {
+    PlexListingStep {
+        action,
+        start: 0,
+        size: 0,
+        wait_ms: None,
+        capped: false,
+        keep,
+        batch_due: false,
+        position: 0,
+        moved: false,
     }
 }
 
@@ -478,6 +550,44 @@ pub fn plex_timeline_query(
 pub fn plex_cover_art(thumb_path: String, size: Option<i64>) -> Option<PlexAddress> {
     crate::ffi::fail_safe(
         || request::cover_art(&thumb_path, size).map(|(path, query)| PlexAddress { path, query }),
+        || None,
+    )
+}
+
+/// Where a song converted down to `max_kbps` is asked for (see
+/// `plex::request::Conversion`).
+pub struct PlexConversion {
+    pub decision_path: String,
+    pub start_path: String,
+    pub index_path: String,
+    pub query: String,
+}
+
+/// None on a panic: the original is played.
+#[frb(sync)]
+pub fn plex_conversion(
+    rating_key: String,
+    session: String,
+    client_identifier: String,
+    product: String,
+    max_kbps: u32,
+) -> Option<PlexConversion> {
+    crate::ffi::fail_safe(
+        || {
+            let c = request::conversion(
+                &rating_key,
+                &session,
+                &client_identifier,
+                &product,
+                max_kbps,
+            );
+            Some(PlexConversion {
+                decision_path: c.decision,
+                start_path: c.start,
+                index_path: c.index,
+                query: c.query,
+            })
+        },
         || None,
     )
 }
@@ -739,12 +849,12 @@ mod tests {
 
     #[test]
     fn a_listing_stops_at_its_page_cap() {
-        let mut listing = PlexListing::new(1, 2);
+        let mut listing = PlexListing::new(1, 2, 1, 1, 0, 0);
         let mut fetches = 0;
         let mut step = listing.start();
         while matches!(step.action, PlexListingAction::Fetch) {
             fetches += 1;
-            step = listing.page_read(1, None, vec![format!("k{fetches}")]);
+            step = listing.page_read(1, None, vec![format!("k{fetches}")], 10);
         }
         assert_eq!(fetches, 2);
         assert!(matches!(step.action, PlexListingAction::Done));

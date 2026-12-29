@@ -34,7 +34,8 @@ streaming first and deferred the rest:
   fallback.
 - Discover and let the user **select** which music libraries (sections) to use.
 - List artists, albums, and tracks.
-- **Stream** tracks - **direct play only** (no server-side transcoding).
+- **Stream** tracks - **direct play only**. Songs converted to a lower
+  bitrate came later, see [Converted streams](#converted-streams).
 - Load cover art.
 - **No writes to the server.**
 
@@ -77,12 +78,28 @@ All endpoints are relative to the chosen server base URL.
 - **Pagination:** large libraries page via `X-Plex-Container-Start` /
   `X-Plex-Container-Size` (header or query); `MediaContainer.totalSize` reports
   the total. Reuse the paged-walk shape Subsonic already uses for album lists.
-- **Direct play only:** the transcoder (`/music/:/transcode/universal`) is
-  explicitly out of scope for phase 1. A sizing photo transcoder
+- The music transcoder is [below](#converted-streams). A sizing photo transcoder
   (`/photo/:/transcode?url=…&width=…&height=…`) exists for art but is optional.
 - **Two-step play resolution:** because the Part `key` differs from the
   `ratingKey`, a track's playable URL needs a `GET /library/metadata/{ratingKey}`
   lookup at play time (see [MusicSource mapping](#musicsource-mapping)).
+
+### Converted streams
+
+With a [streaming quality](../features/streaming.md#streaming-quality) below the
+original, a song is asked for through `/music/:/transcode/universal` as HLS (AAC
+in MPEG-TS, `musicBitrate`, `secondsPerSegment=3`). Seen on Plex Media Server
+1.43:
+
+- `decision` has to be asked before `start.m3u8`, which answers 400 without it.
+- The platform must be one the server has a profile for (`Generic`), extended
+  with `X-Plex-Client-Profile-Extra`.
+- The conversion starts when the session's `index.m3u8` is read, and **reading it
+  ends the account's previous conversion**. So the next song is only decided on
+  while this one plays, and the player starts it once it has all of this one.
+- A server can agree and then fail for lack of an encoder (it downloads its AAC
+  one). The first song is therefore tried before it is handed to the player, and
+  a server that fails plays the original.
 
 ## Authentication
 
@@ -285,24 +302,15 @@ library is instant and survives restarts without re-fetching. A sync writes
 (`core/catalog/library_grouping.dart`), so they're cached implicitly with no
 extra library walks.
 
-Re-syncing an **unchanged** library is cheap, even across launches. After each
-successful sync the controller stores a credential-free **content signature** -
-the selected sections plus a one-way hash of every track's identity/display
-fields - through `PlexSyncCacheStore` (plain `shared_preferences`, scoped by the
-server's `machineIdentifier`). On the next sync - a manual *Sync* tap, a
-same-server reconnect, or the auto-sync after a selection change - a scan that
-produces the same signature **skips the catalog rebuild and the Library
-refresh** instead of rewriting rows that didn't change. Previously that
-signature lived only in memory, so the first sync after a restart always rebuilt.
+Songs are saved page by page as they are read, over what is there. A sync that
+is cut off (the app closed, the server gone) goes on from its last saved page the
+next time the app opens or comes back.
 
-**Invalidation is conservative on purpose.** The signature is computed *after*
-the scan, so a sync still lists the library every time and can never miss a real
-change - the fast path only avoids redundant *writes*, never the fetch. Any
-change to the selection, or to a track's id / title / artist / album / duration /
-track number / artwork, changes the signature and forces a rebuild. Disconnecting
-or connecting to a *different* server clears the stored signature (and the
-`machineIdentifier` scope means another server's fingerprint never matches), so a
-freshly-emptied catalog is never mistaken for "already in sync".
+**Every sync reads the whole selection.** Plex moves a library's
+`contentChangedAt` when a song is added or removed, but not when a tag or a
+rating is edited (seen on Plex Media Server 1.43.6), so nothing says that a
+library is unchanged. A sync writes only what differs, and drops the songs a
+library no longer lists once it has read all of it.
 
 **Artwork.** Covers stay credential-free `plex-thumb:` references in the catalog
 (see *Artwork references* above), resolved to a tokened URL only at render time.
@@ -419,9 +427,8 @@ token-free, and the reporter swallows every failure kind.
   a plain typed URL. → The PIN flow now probes the plex.tv-advertised
   connections in order (relay kept as the last resort, since it is
   bandwidth-capped); the manual flow still takes a typed URL.
-- **Direct-play codec fit.** Without the transcoder, a Part may be a codec the
-  device can't decode. → Phase 1 is direct-play only; transcoding is a later
-  capability.
+- **Direct-play codec fit.** A Part may be a codec the device can't decode. The
+  transcoder is only used for a lower bitrate, not for this.
 - **Library selection (new UX).** Jellyfin/Subsonic sync the whole server; Plex
   needs a section-picker, a small new surface to design and test.
 
@@ -542,7 +549,7 @@ Small, incremental, each independently reviewable:
     "Reconnect with Plex" right at the error.
 11. **Scan performance & reliability** - make a large-library sync (≈1000+
     tracks) non-blocking and incremental, fixing the UI freeze / "app not
-    responding" reports. Four changes, all Plex-scoped:
+    responding" reports. Three changes, all Plex-scoped:
     - **Off-isolate decode.** A library page's `jsonDecode` + `MediaContainer`
       parse - the heaviest synchronous step - runs on a background isolate
       (`HttpPlexClient` decodes bodies over a size threshold via `compute`);
@@ -554,10 +561,6 @@ Small, incremental, each independently reviewable:
     - **Batched, progressive writes.** Results are written in chunks through
       `ReconcilingCatalogWriter`, refreshing after the first chunk
       so the library fills as it goes instead of after one monolithic write.
-    - **Skip unchanged.** A credential-free content signature of the last
-      successful sync lets a re-sync that finds the same library skip the
-      database rebuild entirely (the durable catalog already lives in SQLite, so
-      launch never re-scans - this only avoids redundant re-syncs).
 
     Playback is untouched - a `plex:` track resolves its stream URL lazily at
     play time, so music keeps playing during a scan - and the sync status gains

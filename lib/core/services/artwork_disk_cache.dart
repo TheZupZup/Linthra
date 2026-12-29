@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/native/native_hash.dart';
 import '../native/api/caches.dart' as rust;
 import 'artwork_fetch.dart';
+import 'cover_traffic.dart';
 
 /// Persists remote artwork bytes to a small, Linthra-managed disk cache keyed
 /// by the credential-free artwork identity ([artworkImageProvider]'s `Uri`
@@ -69,10 +70,12 @@ class ArtworkDiskCache {
     http.Client? httpClient,
     this.maxBytes = defaultMaxBytes,
     this.refreshAfter = defaultRefreshAfter,
+    CoverTraffic? traffic,
     DateTime Function()? now,
   })  : _directory = directory,
         _resolveFetchUrl = resolveFetchUrl ?? _identity,
         _serverOf = serverOf ?? _anyServer,
+        _traffic = traffic,
         _now = now ?? DateTime.now,
         _httpClient = httpClient ?? http.Client() {
     _fetch = fetch ?? _defaultFetch;
@@ -114,6 +117,12 @@ class ArtworkDiskCache {
   final String? Function(Uri key) _serverOf;
 
   final DateTime Function() _now;
+
+  final CoverTraffic? _traffic;
+
+  /// Whether a missing cover is better shown from here once it has come than
+  /// fetched a second time to be shown: the connection is a song's.
+  bool get showsWhatItSaves => _traffic?.waits ?? false;
 
   final http.Client _httpClient;
   late final Future<List<int>?> Function(Uri url) _fetch;
@@ -274,7 +283,8 @@ class ArtworkDiskCache {
         // in) retries.
         return;
       }
-      final List<int>? bytes = await _fetch(url);
+      final List<int>? bytes =
+          await (_traffic?.send(() => _fetch(url)) ?? _fetch(url));
       if (bytes == null || bytes.isEmpty || !looksLikeImage(bytes)) return;
       // Written to a temp sibling then renamed (in the Rust core), so a crash
       // mid-write can't leave a truncated image that would fail to decode

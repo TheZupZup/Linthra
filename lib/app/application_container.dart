@@ -30,7 +30,6 @@ import '../data/repositories/playback_preferences_provider.dart';
 import '../data/repositories/playback_session_store_provider.dart';
 import '../data/repositories/playlist_repository_provider.dart';
 import '../data/repositories/plex_session_store_provider.dart';
-import '../data/repositories/plex_sync_cache_store_provider.dart';
 import '../data/repositories/preferred_source_store_provider.dart';
 import '../data/repositories/remote_catalog_owner_store_provider.dart';
 import '../data/repositories/selected_music_folder_repository_provider.dart';
@@ -38,7 +37,7 @@ import '../data/repositories/share_service_provider.dart';
 import '../data/repositories/song_origins_provider.dart';
 import '../data/repositories/subsonic_auto_sync_store_provider.dart';
 import '../data/repositories/subsonic_session_store_provider.dart';
-import '../data/repositories/subsonic_sync_pending_store_provider.dart';
+import '../data/repositories/sync_record_store_provider.dart';
 import '../data/repositories/theme_mode_store_provider.dart';
 import '../data/repositories/webdav_session_store_provider.dart';
 import '../features/appearance/theme_mode_controller.dart';
@@ -119,10 +118,9 @@ List<Override> productionApplicationOverrides({
     sharedPreferencesJellyfinAutoSyncStoreOverride,
     secureSubsonicSessionStoreOverride,
     sharedPreferencesSubsonicAutoSyncStoreOverride,
-    sharedPreferencesSubsonicSyncPendingStoreOverride,
+    sharedPreferencesSyncRecordStoreOverride,
     sharedPreferencesRemoteCatalogOwnerStoreOverride,
     securePlexSessionStoreOverride,
-    sharedPreferencesPlexSyncCacheStoreOverride,
     secureWebDavSessionStoreOverride,
     // The audiobook seam's own credential, stored the same encrypted way as
     // the music providers' but entirely separate from them.

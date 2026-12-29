@@ -14,14 +14,15 @@
 //!   the library over, or when a whole reading of the server didn't have them;
 //! - signed out, only downloaded songs are left once everything has ended;
 //! - an account counts as synced only once its whole library was read;
+//! - a sync that reads only part of the library reads enough of it;
 //! - once everything has ended nothing spins on the card, and a sync that
 //!   nothing goes wrong with leaves exactly the server's library;
-//! - a Navidrome sync cut off by its server ends up there on the next return
-//!   to the app.
+//! - a sync cut off by its server ends up there on the next return to the app.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::library_sync::*;
+use crate::sync_record::Record;
 
 /// xorshift64*: small, seeded, and the same on every machine.
 struct Rng(u64);
@@ -43,15 +44,29 @@ const ACCOUNTS: [&str; 2] = ["ada", "bob"];
 
 type Songs = BTreeSet<u32>;
 
+/// A server's library: each song, and at which of the library's revisions it
+/// last changed.
+#[derive(Clone, Default)]
+struct Library {
+    songs: BTreeMap<u32, i64>,
+    revision: i64,
+}
+
 /// A sync as Dart carries it: who it is for, and what it has read.
 #[derive(Clone)]
-struct Reading {
+struct Fetching {
     live: Live,
-    /// The server's library when the fetch began.
-    library: Songs,
-    /// The songs of it that were read, and written so far.
+    /// What of the server's library this fetch reads, as it was when it
+    /// began, and where in the listing that starts.
+    library: Option<BTreeMap<u32, i64>>,
+    from: usize,
+    /// The songs of it that were read.
     read: Vec<u32>,
+    /// Those that were written, and those of all readings of this sync.
     seen: Songs,
+    ever: Songs,
+    /// A song the listing never gives, because it moved.
+    hidden: Option<u32>,
     stopped: bool,
 }
 
@@ -60,8 +75,7 @@ struct Reading {
 enum Write {
     /// Makes the library its account's. `tells` is who waits for it.
     Adopt,
-    Batch(Vec<u32>),
-    Replace,
+    Batch(BTreeMap<u32, i64>),
     Prune,
     /// A sign-out, or a Plex disconnect.
     Leave,
@@ -87,7 +101,7 @@ struct Turn {
 struct Task {
     lane: Lane,
     step: Step,
-    reading: Option<Reading>,
+    reading: Option<Fetching>,
     /// Waits for a write.
     parked: bool,
     /// The record its step saves couldn't be saved.
@@ -108,27 +122,22 @@ struct World {
     desk: Desk,
     live: Option<Live>,
     visits: i64,
-    servers: BTreeMap<&'static str, Songs>,
+    servers: BTreeMap<&'static str, Library>,
     next_song: u32,
-    /// The library: each song, and whose server it came from.
-    rows: BTreeMap<u32, String>,
+    /// The library: each song, whose server it came from, and how it was
+    /// then.
+    rows: BTreeMap<u32, (String, i64)>,
+    now_ms: i64,
     downloaded: Songs,
     owner: Option<String>,
-    pending: Option<String>,
+    record: Option<String>,
     auto_synced: Option<String>,
-    signature: Option<String>,
     /// The accounts whose library was read to its end since they signed in.
     whole: BTreeSet<String>,
     card: Card,
     tasks: Vec<Task>,
     sign_ins: Vec<SignIn>,
     turns: VecDeque<Turn>,
-}
-
-fn signature(songs: &[u32]) -> String {
-    let mut sorted = songs.to_vec();
-    sorted.sort_unstable();
-    format!("{sorted:?}")
 }
 
 impl World {
@@ -145,9 +154,9 @@ impl World {
             rows: BTreeMap::new(),
             downloaded: Songs::new(),
             owner: None,
-            pending: None,
+            record: None,
+            now_ms: 0,
             auto_synced: None,
-            signature: None,
             whole: BTreeSet::new(),
             card: Card::Idle,
             tasks: Vec::new(),
@@ -155,8 +164,11 @@ impl World {
             turns: VecDeque::new(),
         };
         for account in ACCOUNTS {
-            let songs = (0..world.rng.below(8)).map(|_| world.song()).collect();
-            world.servers.insert(account, songs);
+            let songs = (0..world.rng.below(8)).map(|_| (world.song(), 0));
+            let songs = songs.collect();
+            world
+                .servers
+                .insert(account, Library { songs, revision: 0 });
         }
         world
     }
@@ -213,9 +225,7 @@ impl World {
         };
         self.visits += 1;
         self.card = Card::Idle;
-        if self.provider == Provider::Plex {
-            self.signature = None;
-        } else {
+        if self.provider != Provider::Plex {
             self.owner.get_or_insert(live.account);
             self.auto_synced = None;
         }
@@ -224,13 +234,21 @@ impl World {
 
     fn change_a_server(&mut self) {
         let account = ACCOUNTS[self.rng.below(2)];
+        let (adds, removes, edits) = (self.rng.one_in(2), self.rng.one_in(2), self.rng.one_in(2));
         let song = self.song();
-        let songs = self.servers.get_mut(account).unwrap();
-        if songs.len() > 3 {
-            let first = *songs.iter().next().unwrap();
-            songs.remove(&first);
+        let library = self.servers.get_mut(account).unwrap();
+        let first = library.songs.keys().next().copied();
+        let last = library.songs.keys().next_back().copied();
+        library.revision += 1;
+        if removes {
+            first.map(|first| library.songs.remove(&first));
         }
-        songs.insert(song);
+        if let Some(last) = last.filter(|s| edits && library.songs.contains_key(s)) {
+            library.songs.insert(last, library.revision);
+        }
+        if adds && library.songs.len() < 9 {
+            library.songs.insert(song, library.revision);
+        }
     }
 
     fn ask(&mut self, record: Option<String>, why: Why) {
@@ -275,12 +293,15 @@ impl World {
         assert!(running <= 1, "two syncs at once");
     }
 
-    fn reading(&self) -> Reading {
-        Reading {
+    fn reading(&self) -> Fetching {
+        Fetching {
             live: self.live.clone().expect("a sync began signed out"),
-            library: Songs::new(),
+            library: None,
+            from: 0,
             read: Vec::new(),
             seen: Songs::new(),
+            ever: Songs::new(),
+            hidden: None,
             stopped: false,
         }
     }
@@ -295,6 +316,10 @@ impl World {
     }
 
     fn answer(&mut self, at: usize, answer: Answer) {
+        let answer = Answer {
+            now_ms: self.now_ms,
+            ..answer
+        };
         let task = &mut self.tasks[at];
         task.parked = false;
         let lane = task.lane;
@@ -314,6 +339,14 @@ impl World {
                 let begins = step.begins.then(|| self.reading());
                 let task = &mut self.tasks[at];
                 task.reading = begins.or(task.reading.take());
+                if let (Act::Fetch(_), Some(reading)) = (&step.act, task.reading.as_mut()) {
+                    *reading = Fetching {
+                        library: None,
+                        read: Vec::new(),
+                        seen: Songs::new(),
+                        ..reading.clone()
+                    };
+                }
                 task.step = step;
                 self.save(at);
             }
@@ -338,21 +371,15 @@ impl World {
     /// settled at once, however long the answer takes.
     fn save(&mut self, at: usize) {
         let task = &self.tasks[at];
-        let account = task.reading.as_ref().map(|r| r.live.account.clone());
         let act = task.step.act.clone();
-        let saves = matches!(
-            act,
-            Act::MarkPending | Act::ClearPending | Act::SaveSignature(_) | Act::RecordAccount(_)
-        );
+        let saves = matches!(act, Act::SaveRecord(_) | Act::RecordAccount(_));
         let unsaved = saves && self.fails();
         self.tasks[at].unsaved = unsaved;
         if unsaved {
             return;
         }
         match act {
-            Act::MarkPending => self.pending = account,
-            Act::ClearPending => self.pending = None,
-            Act::SaveSignature(text) => self.signature = Some(text),
+            Act::SaveRecord(record) => self.record = record,
             Act::RecordAccount(account) => {
                 assert!(
                     self.whole.contains(&account),
@@ -374,13 +401,12 @@ impl World {
             fault: Some(fault),
             ..Answer::default()
         };
-        // Saved batch by batch, inside the fetch or the write.
-        if matches!(act, Act::Fetch | Act::SaveAll) {
-            return self.batches(at, act == Act::Fetch);
+        // Saved batch by batch, inside the fetch.
+        if let Act::Fetch(what) = act {
+            return self.batches(at, what);
         }
         let write = match act {
             Act::Adopt => Some(Write::Adopt),
-            Act::Replace => Some(Write::Replace),
             Act::Prune => Some(Write::Prune),
             _ => None,
         };
@@ -408,20 +434,29 @@ impl World {
         }
         let reads = matches!(
             act,
-            Act::ReadPending | Act::ReadSignature | Act::Count | Act::ShowLibrary
+            Act::ReadRecord | Act::Look(_) | Act::Count | Act::ShowLibrary
         );
         if self.tasks[at].unsaved || reads && self.fails() {
             return self.answer(at, failed(Fault::Device));
         }
         let mut answer = Answer::default();
         match act {
-            Act::MarkPending
-            | Act::ClearPending
-            | Act::SaveSignature(_)
-            | Act::RecordAccount(_)
-            | Act::ShowLibrary => {}
-            Act::ReadPending => answer.text = self.pending.clone(),
-            Act::ReadSignature => answer.text = self.signature.clone(),
+            Act::SaveRecord(_) | Act::RecordAccount(_) | Act::ShowLibrary => {}
+            Act::ReadRecord => answer.text = self.record.clone(),
+            Act::Look(since) => {
+                let account = &self.tasks[at].reading.as_ref().unwrap().live.account;
+                let library = &self.servers[account.as_str()];
+                // A server that scans, or doesn't say.
+                let tells = !self.faults || !self.rng.one_in(4);
+                answer.text = tells.then(|| library.revision.to_string());
+                if self.provider == Provider::Jellyfin {
+                    answer.total = Some(library.songs.len() as i64);
+                    answer.changed = since.map(|since| {
+                        let since: i64 = since.parse().unwrap();
+                        library.songs.values().filter(|r| **r > since).count() as i64
+                    });
+                }
+            }
             Act::Count => answer.count = self.rows.len() as i64,
             Act::LoadExtras => {
                 answer.playlists = (!self.fails()).then_some(2);
@@ -432,25 +467,51 @@ impl World {
         self.answer(at, answer);
     }
 
-    /// Reads the next songs of a fetch, or writes the next batch of what was
-    /// fetched, one batch each time it is called.
-    fn batches(&mut self, at: usize, fetching: bool) {
-        let whole = self.provider != Provider::Subsonic;
+    /// Reads the next songs of a fetch, one batch each time it is called.
+    fn batches(&mut self, at: usize, what: Reading) {
         let faulty = self.fails();
         let fault = self.fault();
         let mut reading = self.tasks[at].reading.take().unwrap();
-        if fetching && reading.library.is_empty() && reading.read.is_empty() {
-            reading.library = self.servers[reading.live.account.as_str()].clone();
+        let begins = reading.library.is_none();
+        let hides = begins && self.faults && self.rng.one_in(3);
+        let server = &self.servers[reading.live.account.as_str()];
+        if reading.library.is_none() {
+            let songs = server.songs.clone().into_iter();
+            reading.from = 0;
+            reading.library = Some(match &what {
+                Reading::All => songs.collect(),
+                Reading::From(position) => {
+                    reading.from = position.parse().unwrap();
+                    songs.skip(reading.from).collect()
+                }
+                Reading::Since(revision) => {
+                    let since: i64 = revision.parse().unwrap();
+                    songs.filter(|(_, revision)| *revision > since).collect()
+                }
+            });
         }
-        let left: Vec<u32> = reading
-            .library
+        let library = reading.library.as_ref().unwrap();
+        if begins {
+            // Never one that didn't come the last time either: nothing would
+            // tell that from a server that lists some of its songs twice.
+            let hidden = library.keys().nth(self.rng.below(9)).copied();
+            let came = |h: &u32| reading.ever.is_empty() || reading.ever.contains(h);
+            reading.hidden = hidden.filter(|h| hides && came(h));
+            // It moved because the server saved it.
+            let server = self.servers.get_mut(reading.live.account.as_str());
+            if let (Some(hidden), Some(server)) = (reading.hidden, server) {
+                server.revision += 1;
+                server.songs.insert(hidden, server.revision);
+            }
+        }
+        let batch: BTreeMap<u32, i64> = library
             .iter()
-            .filter(|s| !reading.read.contains(s))
-            .copied()
+            .filter(|(song, _)| !reading.read.contains(song) && reading.hidden != Some(**song))
+            .map(|(song, revision)| (*song, *revision))
+            .take(2)
             .collect();
         let mut answer = None;
-        let mut write = None;
-        if fetching && faulty {
+        if faulty {
             answer = Some(Answer {
                 fault: Some(fault),
                 ..Answer::default()
@@ -460,37 +521,28 @@ impl World {
                 left_out: true,
                 ..Answer::default()
             });
-        } else if fetching && !left.is_empty() && !whole {
-            let batch: Vec<u32> = left.into_iter().take(2).collect();
-            reading.read.extend(&batch);
-            write = Some(batch);
-        } else if fetching {
-            reading.read.extend(left);
-            let missed = self.faults && !whole && self.rng.one_in(3);
+        } else if batch.is_empty() {
+            let missed = self.faults && self.rng.one_in(3);
             self.whole.insert(reading.live.account.clone());
             answer = Some(Answer {
-                count: reading.read.len() as i64,
+                count: reading.seen.len() as i64,
+                total: Some(reading.ever.len() as i64),
                 complete: !missed,
+                moved: reading.hidden.is_some(),
                 worth_resuming: missed && self.rng.one_in(2),
-                text: (self.provider == Provider::Plex).then(|| signature(&reading.read)),
                 ..Answer::default()
             });
         } else {
-            let rest = reading.read.iter().filter(|s| !reading.seen.contains(s));
-            let batch: Vec<u32> = rest.take(2).copied().collect();
-            if batch.is_empty() {
-                answer = Some(Answer::default());
-            } else {
-                write = Some(batch);
-            }
+            reading.read.extend(batch.keys());
         }
         let live = reading.live.clone();
         self.tasks[at].reading = Some(reading);
-        if let Some(batch) = write {
-            self.tasks[at].parked = true;
-            self.queue(Write::Batch(batch), Some(live), For::Task(Lane::Main));
-        } else if let Some(answer) = answer {
-            self.answer(at, answer);
+        match answer {
+            Some(answer) => self.answer(at, answer),
+            None => {
+                self.tasks[at].parked = true;
+                self.queue(Write::Batch(batch), Some(live), For::Task(Lane::Main));
+            }
         }
     }
 
@@ -529,6 +581,7 @@ impl World {
                     _ => Songs::new(),
                 };
                 self.rows.retain(|song, _| kept.contains(song));
+                self.record = None;
             }
             Write::Adopt => {
                 let account = account.unwrap();
@@ -545,26 +598,19 @@ impl World {
                 }
             }
             Write::Batch(songs) => {
-                for song in songs {
-                    self.rows.insert(*song, account.clone().unwrap());
+                for (song, revision) in songs {
+                    self.rows
+                        .insert(*song, (account.clone().unwrap(), *revision));
                 }
-            }
-            Write::Replace => {
-                let songs = reading.unwrap().read;
-                assert!(!songs.is_empty(), "nothing replaced a library");
-                self.rows = songs
-                    .into_iter()
-                    .map(|s| (s, account.clone().unwrap()))
-                    .collect();
             }
             Write::Prune => {
                 let reading = reading.unwrap();
-                assert_eq!(
-                    reading.read.iter().copied().collect::<Songs>(),
-                    reading.library,
+                let library = reading.library.unwrap();
+                assert!(
+                    library.keys().all(|song| reading.seen.contains(song)),
                     "a partial reading took songs out"
                 );
-                self.rows.retain(|song, _| reading.library.contains(song));
+                self.rows.retain(|song, _| reading.seen.contains(song));
             }
         }
         self.landed(&turn, false, fails);
@@ -611,13 +657,20 @@ impl World {
                     reading.stopped = true;
                     return;
                 }
-                reading.seen.extend(songs);
+                reading.seen.extend(songs.keys());
+                reading.ever.extend(songs.keys());
                 let count = reading.seen.len() as i64;
                 let saved = Answer {
                     count,
+                    text: Some((reading.from + reading.seen.len()).to_string()),
                     ..Answer::default()
                 };
                 let step = self.desk.answer(Lane::Batch, live, saved);
+                if let Some(record) = &step.record {
+                    if !self.fails() {
+                        self.record = Some(record.clone());
+                    }
+                }
                 if step.act == Act::Stop {
                     self.tasks[at].reading.as_mut().unwrap().stopped = true;
                 }
@@ -627,7 +680,7 @@ impl World {
     }
 
     fn check(&self) {
-        let of: BTreeSet<&String> = self.rows.values().collect();
+        let of: BTreeSet<&String> = self.rows.values().map(|(of, _)| of).collect();
         assert!(of.len() <= 1, "two accounts' songs: {:?}", self.rows);
         if self.provider == Provider::Plex {
             return;
@@ -667,25 +720,22 @@ impl World {
             2..=4 if self.live.is_none() => self.sign_in(),
             5 | 6 => self.ask(None, Why::Asked),
             7 if self.provider == Provider::Plex => self.ask(None, Why::Changed),
-            7 | 8 if self.provider == Provider::Subsonic => self.ask(None, Why::Back),
+            7 | 8 => self.ask(None, Why::Back),
             9 => self.change_a_server(),
             10 => {
                 let first = self.rows.keys().next().copied();
                 self.downloaded.extend(first);
             }
+            11 => self.now_ms += 4 * 24 * 60 * 60 * 1000,
             _ => {}
         }
-    }
-
-    fn library(&self, account: &str) -> Songs {
-        self.servers[account].clone()
     }
 
     fn settled(&mut self) {
         self.drain();
         assert!(!self.desk.syncing());
         assert!(
-            !matches!(self.card, Card::Reading { .. } | Card::Saving { .. }),
+            !matches!(self.card, Card::Reading { .. }),
             "the card spins on: {:?}",
             self.card
         );
@@ -709,18 +759,15 @@ impl World {
             self.settled();
         }
         let account = self.live.clone().unwrap().account;
-        let resumes = self.pending.as_deref() == Some(&account);
-        let why = if self.provider == Provider::Subsonic && resumes {
-            Why::Back
-        } else {
-            Why::Asked
-        };
+        let left = self.record.as_deref().map(Record::read);
+        let resumes = left.is_some_and(|l| l.pending && l.account == account);
+        let why = if resumes { Why::Back } else { Why::Asked };
         self.ask(None, why);
         self.settled();
-        let library = self.library(&account);
+        let library = self.servers[account.as_str()].songs.clone();
         // An empty answer takes nothing out, except on Plex.
         if !library.is_empty() || self.provider == Provider::Plex {
-            let held: Songs = self.rows.keys().copied().collect();
+            let held: BTreeMap<u32, i64> = self.rows.iter().map(|(s, (_, r))| (*s, *r)).collect();
             assert_eq!(held, library, "after {why:?}");
         }
         assert!(
@@ -728,7 +775,7 @@ impl World {
             "{:?}",
             self.card
         );
-        assert_eq!(self.pending, None);
+        assert!(!Record::read(self.record.as_deref().unwrap()).pending);
     }
 }
 
@@ -747,6 +794,10 @@ fn runs(provider: Provider, faults: bool) {
                 }
                 world.settled();
             }
+            world.finishes();
+            // And again, with little to read this time.
+            world.change_a_server();
+            world.finishes();
             world.finishes();
         });
         assert!(run.is_ok(), "{provider:?} seed {seed}, faults: {faults}");

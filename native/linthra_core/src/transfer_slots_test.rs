@@ -66,6 +66,115 @@ fn a_download_under_way_is_never_stopped_for_another() {
 }
 
 #[test]
+fn a_sync_runs_beside_any_number_of_downloads() {
+    let mut slots = TransferSlots::new(1);
+    enter(&mut slots, Download, 0);
+    enter(&mut slots, Download, 0);
+    assert!(!slots.sync_alone());
+    assert_eq!(slots.sync_rest(5_000, 0), Some(0));
+}
+
+#[test]
+fn a_sync_stops_while_a_stream_waits_and_gives_it_half_a_slow_connection() {
+    let mut slots = TransferSlots::new(3);
+    slots.playback(WAITS, 0);
+    assert_eq!(slots.sync_rest(10, 100), None);
+    // It played soon: the connection is good until a request says otherwise.
+    slots.playback(PLAYS, 500);
+    assert!(slots.sync_alone());
+    assert_eq!(slots.sync_rest(300, 600), Some(0));
+    assert_eq!(slots.sync_rest(2_500, 600), Some(2_500));
+    assert_eq!(slots.sync_rest(19_000, 600), Some(10_000));
+    // It ran dry for long: slow, until it has played well for a while.
+    slots.playback(WAITS, 1_000);
+    slots.playback(PLAYS, 5_000);
+    assert_eq!(slots.sync_rest(300, 9_000), Some(300));
+    assert_eq!(slots.sync_rest(300, 125_000), Some(0));
+    // Paused, or a song on this device: nothing to give way to.
+    slots.playback(
+        Playback {
+            wanted: false,
+            ..PLAYS
+        },
+        6_000,
+    );
+    assert!(!slots.sync_alone());
+    assert_eq!(slots.sync_rest(2_500, 6_000), Some(0));
+}
+
+#[test]
+fn a_song_that_was_slow_to_start_fills_its_buffer_before_a_sync_goes_on() {
+    let mut slots = TransferSlots::new(3);
+    slots.playback(WAITS, 0);
+    slots.playback(PLAYS, 2_000);
+    assert_eq!(slots.sync_rest(0, 2_000), Some(2_000));
+    assert_eq!(slots.sync_rest(0, 3_500), Some(500));
+    assert_eq!(slots.sync_rest(1_800, 3_500), Some(1_800));
+    assert_eq!(slots.sync_rest(0, 4_000), Some(0));
+    // However long it waited.
+    slots.playback(WAITS, 10_000);
+    slots.playback(PLAYS, 40_000);
+    assert_eq!(slots.sync_rest(0, 40_000), Some(5_000));
+    // Paused meanwhile: the connection is free.
+    slots.playback(
+        Playback {
+            wanted: false,
+            ..PLAYS
+        },
+        41_000,
+    );
+    assert_eq!(slots.sync_rest(0, 41_000), Some(0));
+}
+
+#[test]
+fn covers_come_together_unless_a_song_streams_over_a_slow_link() {
+    let mut slots = TransferSlots::new(3);
+    assert_eq!(slots.covers(true, 0), Covers::Together, "nothing plays");
+    slots.playback(PLAYS, 0);
+    assert_eq!(slots.covers(false, 0), Covers::Together);
+    assert_eq!(slots.covers(true, 0), Covers::Alone);
+    // Another song starting on a good connection changes nothing for them.
+    slots.playback(WAITS, 1_000);
+    assert_eq!(slots.covers(false, 1_100), Covers::Alone);
+    slots.playback(PLAYS, 1_500);
+    assert_eq!(slots.covers(false, 1_500), Covers::Together);
+    // It ran dry for long.
+    slots.playback(WAITS, 2_000);
+    slots.playback(PLAYS, 8_000);
+    assert_eq!(slots.covers(false, 8_000), Covers::Alone);
+    assert_eq!(slots.covers(false, 130_000), Covers::Together);
+}
+
+#[test]
+fn covers_that_never_come_in_time_are_left_alone_for_a_while() {
+    let mut slots = TransferSlots::new(3);
+    slots.playback(PLAYS, 0);
+    slots.cover_ended(false, 20_000);
+    slots.cover_ended(true, 40_000);
+    slots.cover_ended(false, 60_000);
+    assert_eq!(slots.covers(true, 60_000), Covers::Alone, "not in a row");
+    slots.cover_ended(false, 80_000);
+    assert_eq!(slots.covers(true, 80_000), Covers::None);
+    assert_eq!(
+        slots.covers(false, 80_000),
+        Covers::Together,
+        "a better link"
+    );
+    assert_eq!(slots.covers(true, 140_000), Covers::Alone, "one more try");
+    slots.cover_ended(false, 160_000);
+    assert_eq!(slots.covers(true, 279_000), Covers::None, "twice as long");
+    assert_eq!(slots.covers(true, 280_000), Covers::Alone);
+    for _ in 0..50 {
+        slots.cover_ended(false, 300_000);
+    }
+    assert_eq!(slots.covers(true, 779_000), Covers::None);
+    assert_eq!(slots.covers(true, 780_000), Covers::Alone, "never longer");
+    slots.cover_ended(true, 800_000);
+    slots.cover_ended(false, 820_000);
+    assert_eq!(slots.covers(true, 820_000), Covers::Alone);
+}
+
+#[test]
 fn everything_stops_while_a_stream_waits_for_sound() {
     let mut slots = TransferSlots::new(2);
     let (a, _) = enter(&mut slots, Download, 0);

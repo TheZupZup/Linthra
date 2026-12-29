@@ -13,21 +13,29 @@
 //!   sync whose sign-in is over stops there and leaves the card idle;
 //! - another account's songs leave before anything is fetched
 //!   ([`Act::Adopt`]);
+//! - songs are saved as they are read, over what is there;
 //! - songs the server no longer lists go only after a fetch that is proven to
 //!   have seen the whole library, and with something in it;
 //! - an account counts as synced only once its sync went through, so a first
 //!   sync that failed runs again at the next sign-in.
+//!
+//! A sync reads as little as it can prove to be enough ([`Reading`]): nothing
+//! when the server says nothing changed, what changed since, the rest of a
+//! reading that was cut off, or everything. Whatever isn't everything is
+//! checked against the number of songs then in the library, and when that
+//! doesn't add up everything is read after all, once. So is a listing whose
+//! songs moved about while it was read.
+
+use crate::sync_record::{Mark, Part as ReadSoFar, Record, Whole};
 
 /// Whose library a desk syncs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provider {
-    /// Written batch by batch as the walk reads it, and resumed when it was
-    /// cut off.
     Subsonic,
-    /// Fetched whole, then replaced whole.
     Jellyfin,
-    /// Fetched whole for the libraries picked, then written in batches,
-    /// unless nothing changed since the last sync.
+    /// Only the libraries picked, and none of an account's own: no
+    /// playlists or favourites, and another server's songs are cleared when
+    /// it is connected.
     Plex,
 }
 
@@ -116,17 +124,29 @@ pub struct Answer {
     /// A write whose turn came after its sign-in had ended, so it wasn't
     /// made; or a reading that stopped because it was told to.
     pub left_out: bool,
-    /// The record that was read; for a fetch, what the library is made of, to
-    /// tell whether it changed (Plex).
+    /// The record that was read; the mark the server gives its library
+    /// ([`Mark::text`]); or, with a batch, where a later reading could go on.
     pub text: Option<String>,
     /// The songs counted, written so far, or fetched, each once.
     pub count: i64,
+    /// The songs the server has ([`Mark::total`]); with a batch, those up to
+    /// where `text` says, when that isn't all of them; or, with a reading,
+    /// those of every reading of this sync together.
+    pub total: Option<i64>,
+    /// How many songs changed since the mark it was asked about, when it can
+    /// say.
+    pub changed: Option<i64>,
+    /// The device's clock.
+    pub now_ms: i64,
     /// Entries too broken to read.
     pub skipped: i64,
     /// Albums that kept failing while the server answered.
     pub unread_albums: i64,
     /// Whether it is proven that nothing the server has was missed.
     pub complete: bool,
+    /// Songs moved about in the listing while it was read, so some may never
+    /// have come.
+    pub moved: bool,
     /// Whether reading it all again soon could get further.
     pub worth_resuming: bool,
     pub playlists: Part,
@@ -140,9 +160,13 @@ impl Default for Answer {
             left_out: false,
             text: None,
             count: 0,
+            total: None,
+            changed: None,
+            now_ms: 0,
             skipped: 0,
             unread_albums: 0,
             complete: true,
+            moved: false,
             worth_resuming: false,
             playlists: Some(0),
             favorites: Some(0),
@@ -162,10 +186,6 @@ pub enum Card {
     Reading {
         saved: i64,
     },
-    /// Writing this many songs.
-    Saving {
-        tracks: i64,
-    },
     Synced {
         tracks: i64,
         skipped: i64,
@@ -173,8 +193,6 @@ pub enum Card {
         complete: bool,
         playlists: Part,
         favorites: Part,
-        /// Nothing had changed, so nothing was written.
-        up_to_date: bool,
     },
     Failed {
         reason: Reason,
@@ -184,6 +202,16 @@ pub enum Card {
         retried: bool,
         checked: Checked,
     },
+}
+
+/// What of the library to read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reading {
+    All,
+    /// The rest, from a position a batch came with.
+    From(String),
+    /// What changed since the time a mark gave.
+    Since(String),
 }
 
 /// What Dart does next.
@@ -196,22 +224,16 @@ pub enum Act {
     /// this server's song with the same number would play under the old
     /// title.
     Adopt,
-    /// Record that a sync for this account has begun.
-    MarkPending,
-    /// Forget that record.
-    ClearPending,
-    /// Read that record.
-    ReadPending,
-    /// Read what the library was made of at the last sync.
-    ReadSignature,
-    SaveSignature(String),
-    Fetch,
+    /// Read what the last sync left on record.
+    ReadRecord,
+    /// Save this record, or none.
+    SaveRecord(Option<String>),
+    /// Ask the server for its library's mark, and how much changed since the
+    /// time given.
+    Look(Option<String>),
+    Fetch(Reading),
     /// Count the provider's songs in the library.
     Count,
-    /// Write what was fetched, in batches, over what is there.
-    SaveAll,
-    /// Put what was fetched in place of what is there.
-    Replace,
     /// Take out the songs the fetch didn't see.
     Prune,
     /// Show the library as it is now.
@@ -238,6 +260,8 @@ pub enum Act {
 pub struct Step {
     /// A sync starts here, for the account signed in now.
     pub begins: bool,
+    /// After a batch: how far the reading has come, to save first.
+    pub record: Option<String>,
     pub card: Option<Card>,
     pub act: Act,
 }
@@ -246,6 +270,7 @@ impl Step {
     fn new(act: Act) -> Self {
         Step {
             begins: false,
+            record: None,
             card: None,
             act,
         }
@@ -254,6 +279,7 @@ impl Step {
     fn show(card: Card, act: Act) -> Self {
         Step {
             begins: false,
+            record: None,
             card: Some(card),
             act,
         }
@@ -264,22 +290,25 @@ impl Step {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum At {
     Adopting,
-    Marking,
-    ReadingSignature,
-    Fetching,
-    Counting,
-    Saving,
-    Replacing,
+    ReadingRecord,
+    Looking,
+    /// Counting the songs here, to tell what is worth reading.
+    Sizing,
+    /// Putting on record that a reading begins.
+    Marking(Reading),
+    Fetching(Reading),
+    /// Counting the songs here, to tell whether reading only some was enough.
+    Checking(Reading),
     Pruning,
     Showing,
     Settling,
     LoadingExtras,
-    SavingSignature,
     Recording,
     /// A failure is being looked into: the server is asked.
     Asking(Fault),
-    /// A failure nothing will retry: its record goes before the card says so.
-    GivingUp(Fault),
+    /// A failure nothing will retry: that goes on record before the card says
+    /// so.
+    GivingUp(Reason, Checked),
     /// A failure is on the card, and what was saved is being shown.
     Failed,
 }
@@ -291,14 +320,28 @@ struct Run {
     record: Option<String>,
     why: Why,
     at: At,
-    /// The songs written so far by a sync that writes as it reads.
+    /// What is on record, and will be once this ends.
+    left: Record,
+    /// Whether this sync is on record as having begun.
+    marked: bool,
+    /// The server's mark when the reading began.
+    mark: Option<Mark>,
+    /// The songs an earlier sync had saved of the reading this one goes on
+    /// with.
+    before: i64,
+    /// The songs written so far.
     saved: i64,
+    /// Only the songs that changed were read, and that was enough.
+    only_changes: bool,
     library_shown: bool,
+    /// How many songs a reading of everything gave, when some may never have
+    /// come.
+    moved: Option<i64>,
     fetched: Answer,
 }
 
 impl Run {
-    fn synced_card(&self, up_to_date: bool) -> Card {
+    fn synced_card(&self) -> Card {
         let fetched = &self.fetched;
         Card::Synced {
             tracks: fetched.count,
@@ -307,7 +350,43 @@ impl Run {
             complete: fetched.complete,
             playlists: fetched.playlists,
             favorites: fetched.favorites,
-            up_to_date,
+        }
+    }
+
+    /// What to read, with `held` songs in the library. None for nothing.
+    fn worth_reading(&self, held: i64, changed: Option<i64>, now_ms: i64) -> Option<Reading> {
+        let Some(mark) = &self.mark else {
+            return Some(Reading::All);
+        };
+        if let Some(part) = &self.left.part {
+            let same = mark.total == part.mark.total
+                && (mark.text == part.mark.text || changed == Some(0));
+            if same && held >= part.count {
+                return Some(Reading::From(part.position.clone()));
+            }
+        }
+        match self.left.whole.as_ref().filter(|w| w.trusted(now_ms)) {
+            Some(whole) if mark.total.is_some() && whole.mark.total.is_some() => {
+                Some(Reading::Since(whole.mark.text.clone()))
+            }
+            Some(whole) if whole.mark == *mark && whole.count == held => None,
+            _ => Some(Reading::All),
+        }
+    }
+
+    /// Whether a reading of only some of the library left all of it here,
+    /// with `held` songs in it now.
+    fn adds_up(&self, reading: &Reading, held: i64) -> bool {
+        match (reading, &self.left.whole, &self.mark) {
+            (Reading::Since(_), Some(whole), Some(mark)) => {
+                // A server can count songs that can't be read.
+                let (Some(then), Some(now)) = (whole.mark.total, mark.total) else {
+                    return false;
+                };
+                now - held == then - whole.count
+            }
+            (Reading::From(_), _, _) => held == self.before + self.fetched.count,
+            _ => false,
         }
     }
 }
@@ -339,12 +418,6 @@ pub struct Desk {
     /// The app came back while a sync ran. If that sync then fails in a way
     /// worth retrying, it runs once more straight away.
     resume_wanted: bool,
-    /// What the Plex library was made of at the last sync, whether that was
-    /// read from the device yet, and the visit it belongs to: removing the
-    /// synced songs starts another, and what it says is then wrong.
-    signature: Option<String>,
-    signature_read: bool,
-    signature_visit: i64,
 }
 
 impl Desk {
@@ -356,9 +429,6 @@ impl Desk {
             again_record: None,
             resuming: None,
             resume_wanted: false,
-            signature: None,
-            signature_read: false,
-            signature_visit: 0,
         }
     }
 
@@ -413,37 +483,28 @@ impl Desk {
                 ..step
             };
         };
-        let mut run = Run {
+        let (at, act) = match self.provider {
+            Provider::Plex => (At::ReadingRecord, Act::ReadRecord),
+            _ => (At::Adopting, Act::Adopt),
+        };
+        self.run = Some(Run {
             live,
             record,
             why,
-            at: At::Adopting,
+            at,
+            left: Record::default(),
+            marked: false,
+            mark: None,
+            before: 0,
             saved: 0,
+            only_changes: false,
             library_shown: false,
+            moved: None,
             fetched: Answer::default(),
-        };
-        let reading = Card::Reading { saved: 0 };
-        let step = if self.provider != Provider::Plex {
-            Step::show(reading, Act::Adopt)
-        } else {
-            if run.live.visit != self.signature_visit {
-                self.signature = None;
-                self.signature_read = true;
-                self.signature_visit = run.live.visit;
-            }
-            if self.signature_read {
-                run.at = At::Fetching;
-                Step::show(reading, Act::Fetch)
-            } else {
-                self.signature_read = true;
-                run.at = At::ReadingSignature;
-                Step::new(Act::ReadSignature)
-            }
-        };
-        self.run = Some(run);
+        });
         Step {
             begins: true,
-            ..step
+            ..Step::show(Card::Reading { saved: 0 }, act)
         }
     }
 
@@ -471,27 +532,33 @@ impl Desk {
         }
     }
 
-    /// A batch was written, `saved` songs so far. Says whether to go on,
+    /// A batch was written, `count` songs so far. Says whether to go on,
     /// stop, or show the library first: the first batch is on screen at once.
-    fn saved(&mut self, live: Option<Live>, saved: i64) -> Step {
+    fn saved(&mut self, live: Option<Live>, batch: Answer) -> Step {
         let Some(run) = self.run.as_mut().filter(|r| live.as_ref() == Some(&r.live)) else {
             return Step::new(Act::Stop);
         };
+        run.saved = run.before + batch.count;
         let first = !std::mem::replace(&mut run.library_shown, true);
         let act = if first { Act::ShowLibrary } else { Act::GoOn };
-        if run.at == At::Fetching {
-            run.saved = saved;
-            Step::show(Card::Reading { saved }, act)
-        } else {
-            Step::new(act)
+        let mut step = Step::show(Card::Reading { saved: run.saved }, act);
+        let whole = !matches!(run.at, At::Fetching(Reading::Since(_)));
+        if let (true, Some(mark), Some(position)) = (whole, &run.mark, batch.text) {
+            run.left.part = Some(ReadSoFar {
+                mark: mark.clone(),
+                position,
+                count: run.before + batch.total.unwrap_or(batch.count),
+            });
+            step.record = Some(run.left.write());
         }
+        step
     }
 
     /// A step went as `answer` says, with `live` signed in now.
     pub fn answer(&mut self, lane: Lane, live: Option<Live>, answer: Answer) -> Step {
         match lane {
             Lane::Main => self.sync_answer(live, answer),
-            Lane::Batch => self.saved(live, answer.count),
+            Lane::Batch => self.saved(live, answer),
             Lane::Resume => self.resume_answer(live, answer),
         }
     }
@@ -521,55 +588,79 @@ impl Desk {
     }
 
     fn next(&mut self, live: Option<Live>, answer: Answer) -> Step {
-        let provider = self.provider;
         let Some(run) = self.run.as_mut() else {
             return Step::new(Act::Over);
         };
         match run.at.clone() {
-            At::Adopting if provider == Provider::Subsonic => {
-                self.to(At::Marking, Act::MarkPending)
+            At::Adopting => self.to(At::ReadingRecord, Act::ReadRecord),
+            At::ReadingRecord => {
+                let account = &run.live.account;
+                run.left = answer
+                    .text
+                    .map(|text| Record::read(&text))
+                    .filter(|left| left.account == *account)
+                    .unwrap_or_else(|| Record {
+                        account: account.clone(),
+                        ..Record::default()
+                    });
+                let since = run.left.part.as_ref().map(|p| p.mark.text.clone());
+                self.to(At::Looking, Act::Look(since))
             }
-            At::Adopting | At::Marking => self.to(At::Fetching, Act::Fetch),
-            At::ReadingSignature => {
-                self.signature = answer.text;
-                let step = self.to(At::Fetching, Act::Fetch);
-                Step {
-                    card: Some(Card::Reading { saved: 0 }),
-                    ..step
+            At::Looking => {
+                run.mark = answer.text.map(|text| Mark {
+                    text,
+                    total: answer.total,
+                });
+                run.fetched.changed = answer.changed;
+                if run.left.part.is_none() && run.left.whole.is_none() {
+                    return self.read(Reading::All);
+                }
+                self.to(At::Sizing, Act::Count)
+            }
+            At::Sizing => {
+                // Not counted, nothing here can be relied on.
+                let held = answer.fault.map_or(answer.count, |_| -1);
+                let changed = run.fetched.changed;
+                match run.worth_reading(held, changed, answer.now_ms) {
+                    Some(reading) => self.read(reading),
+                    None => {
+                        run.fetched = Answer {
+                            count: held,
+                            ..Answer::default()
+                        };
+                        self.settle(None)
+                    }
                 }
             }
-            At::Fetching => {
+            At::Marking(reading) => self.to(At::Fetching(reading.clone()), Act::Fetch(reading)),
+            At::Fetching(reading) => {
                 run.fetched = Answer {
                     playlists: Some(0),
                     favorites: Some(0),
                     ..answer
                 };
-                self.fetched()
+                self.fetched(reading)
             }
-            At::Counting => {
-                if answer.fault.is_none() && answer.count == run.fetched.count {
-                    let card = run.synced_card(true);
-                    return self.end_with(card, live);
+            At::Checking(reading) => {
+                let held = answer.fault.map_or(answer.count, |_| -1);
+                if !run.adds_up(&reading, held) {
+                    return self.read(Reading::All);
                 }
-                self.save_all()
+                run.fetched.count = held;
+                run.only_changes = matches!(reading, Reading::Since(_));
+                self.to(At::Showing, Act::ShowLibrary)
             }
-            At::Saving => self.to(At::Pruning, Act::Prune),
-            At::Replacing | At::Pruning => self.to(At::Showing, Act::ShowLibrary),
-            At::Showing if provider == Provider::Plex => {
-                self.signature = run.fetched.text.clone();
-                match self.signature.clone() {
-                    Some(text) => self.to(At::SavingSignature, Act::SaveSignature(text)),
-                    None => self.synced(live),
-                }
+            At::Pruning => self.to(At::Showing, Act::ShowLibrary),
+            At::Showing => self.settle(Some(answer.now_ms)),
+            At::Settling if self.provider != Provider::Plex => {
+                self.to(At::LoadingExtras, Act::LoadExtras)
             }
-            At::Showing => self.settle(),
-            At::Settling => self.to(At::LoadingExtras, Act::LoadExtras),
+            At::Settling => self.synced(live),
             At::LoadingExtras => {
                 run.fetched.playlists = answer.playlists;
                 run.fetched.favorites = answer.favorites;
                 self.synced(live)
             }
-            At::SavingSignature => self.synced(live),
             At::Asking(fault) => {
                 // It answers, so only the sync itself failed.
                 let checked = Checked {
@@ -578,63 +669,116 @@ impl Desk {
                 };
                 self.fail(fault, Reason::LibraryOnly, checked, live)
             }
-            At::GivingUp(fault) => self.fail(fault, static_reason(fault), Checked::default(), live),
+            At::GivingUp(reason, checked) => self.failed_with(reason, checked, live),
             At::Recording | At::Failed => self.end(live),
         }
     }
 
-    fn fetched(&mut self) -> Step {
+    /// Starts reading, once that is on record: whatever cuts it off, it runs
+    /// again.
+    fn read(&mut self, reading: Reading) -> Step {
         let Some(run) = self.run.as_mut() else {
             return Step::new(Act::Over);
         };
-        let fetched = &run.fetched;
-        match self.provider {
-            // An empty library never takes the songs already here out: a
-            // server that suddenly lists nothing is more likely broken than
-            // emptied.
-            Provider::Subsonic if fetched.count == 0 => self.settle(),
-            Provider::Subsonic if fetched.complete => self.to(At::Pruning, Act::Prune),
-            Provider::Subsonic => self.to(At::Showing, Act::ShowLibrary),
-            Provider::Jellyfin if fetched.count == 0 => self.settle(),
-            Provider::Jellyfin => self.to(At::Replacing, Act::Replace),
-            // The signature only describes the server: the songs may have
-            // gone from the library since, so they are counted too.
-            Provider::Plex if fetched.text.is_some() && fetched.text == self.signature => {
-                self.to(At::Counting, Act::Count)
-            }
-            Provider::Plex => self.save_all(),
-        }
-    }
-
-    fn save_all(&mut self) -> Step {
-        let tracks = self.run.as_ref().map_or(0, |run| run.fetched.count);
-        let step = self.to(At::Saving, Act::SaveAll);
-        Step {
-            card: Some(Card::Saving { tracks }),
-            ..step
-        }
-    }
-
-    /// The songs are in. A sync that missed albums because the server was
-    /// changing stays on record, to run again; one that would only fail the
-    /// same way doesn't.
-    fn settle(&mut self) -> Step {
-        let keeps = self.run.as_ref().is_some_and(|r| r.fetched.worth_resuming);
-        if self.provider == Provider::Subsonic && !keeps {
-            self.to(At::Settling, Act::ClearPending)
+        if let (Reading::From(_), Some(part)) = (&reading, &run.left.part) {
+            run.before = part.count;
         } else {
-            self.to(At::LoadingExtras, Act::LoadExtras)
+            run.before = 0;
+            run.left.part = None;
         }
+        run.marked = true;
+        run.left.pending = true;
+        let record = run.left.write();
+        self.to(At::Marking(reading), Act::SaveRecord(Some(record)))
+    }
+
+    fn fetched(&mut self, reading: Reading) -> Step {
+        let Some(run) = self.run.as_mut() else {
+            return Step::new(Act::Over);
+        };
+        let fetched = &mut run.fetched;
+        if !fetched.complete {
+            fetched.count += run.before;
+            return self.to(At::Showing, Act::ShowLibrary);
+        }
+        if reading != Reading::All {
+            if fetched.moved {
+                return self.read(Reading::All);
+            }
+            return self.to(At::Checking(reading), Act::Count);
+        }
+        // Read again, those that never came turn up. If it gives the very same
+        // ones, the server just lists some twice.
+        let count = fetched.count;
+        let same = count > 0 && run.moved == Some(count) && fetched.total == Some(count);
+        if fetched.moved && !same {
+            if run.moved.is_none() {
+                run.moved = Some(fetched.count);
+                return self.read(Reading::All);
+            }
+            // It is still at it: later, then, and until then nothing goes.
+            fetched.count = fetched.total.unwrap_or(count);
+            fetched.complete = false;
+            fetched.worth_resuming = true;
+            return self.to(At::Showing, Act::ShowLibrary);
+        }
+        // An empty library never takes the songs already here out: a server
+        // that suddenly lists nothing is more likely broken than emptied. On
+        // Plex no library may be picked, or an empty one.
+        if fetched.count == 0 && self.provider != Provider::Plex {
+            return self.settle(None);
+        }
+        self.to(At::Pruning, Act::Prune)
+    }
+
+    /// The songs are in, and what the next sync needs to know goes on record.
+    /// `read_at` is when a reading ended, none when the library was left as
+    /// it was. A sync that missed albums because the server was changing
+    /// stays on record, to run again; one that would only fail the same way
+    /// doesn't.
+    fn settle(&mut self, read_at: Option<i64>) -> Step {
+        // Plex says nothing of a song that was edited, so its library is read
+        // every time.
+        let tells_all = self.provider != Provider::Plex;
+        let Some(run) = self.run.as_mut() else {
+            return Step::new(Act::Over);
+        };
+        run.left.pending = run.fetched.worth_resuming;
+        run.left.part = None;
+        if let Some(now_ms) = read_at {
+            let fetched = &run.fetched;
+            let mark = run.mark.clone().filter(|mark| {
+                // A library that changed while it was read has another number
+                // of songs than its mark says: comparing the two later would
+                // prove nothing.
+                let told = run.only_changes
+                    || mark
+                        .total
+                        .is_none_or(|total| total == fetched.count + fetched.skipped);
+                tells_all && fetched.complete && !fetched.moved && told
+            });
+            // Reading only what changed doesn't renew the trust in the rest.
+            let since = run.left.whole.as_ref().filter(|_| run.only_changes);
+            let at_ms = since.map_or(now_ms, |whole| whole.at_ms);
+            run.left.whole = mark.map(|mark| Whole {
+                mark,
+                count: run.fetched.count,
+                at_ms,
+            });
+        }
+        let record = run.left.write();
+        self.to(At::Settling, Act::SaveRecord(Some(record)))
     }
 
     fn synced(&mut self, live: Option<Live>) -> Step {
         let Some(run) = self.run.as_mut() else {
             return Step::new(Act::Over);
         };
-        let card = run.synced_card(false);
+        let card = run.synced_card();
         // A sync that waited behind another account's syncs whoever is signed
         // in when it starts, which may not be who it was asked for.
-        match run.record.take().filter(|r| *r == run.live.account) {
+        let record = run.record.take().filter(|r| *r == run.live.account);
+        match record.filter(|_| self.provider != Provider::Plex) {
             Some(account) => {
                 run.at = At::Recording;
                 Step::show(card, Act::RecordAccount(account))
@@ -647,16 +791,17 @@ impl Desk {
     fn failed(&mut self, fault: Fault, live: Option<Live>) -> Option<Step> {
         let run = self.run.as_mut()?;
         match run.at.clone() {
-            // Records that only save work later, and a count: without an
-            // answer everything is written again.
-            At::Marking
-            | At::ReadingSignature
-            | At::Counting
+            // Records that only save work later, a count, and a mark: without
+            // an answer everything is read again.
+            At::ReadingRecord
+            | At::Looking
+            | At::Sizing
+            | At::Marking(_)
+            | At::Checking(_)
             | At::Settling
             | At::LoadingExtras
-            | At::SavingSignature
             | At::Recording
-            | At::GivingUp(_)
+            | At::GivingUp(..)
             | At::Failed => return None,
             At::Asking(first) => {
                 let (reason, reachable, signed_in) = match fault {
@@ -685,19 +830,34 @@ impl Desk {
             Provider::Jellyfin if fault != Fault::Device => {
                 self.to(At::Asking(fault), Act::AskServer)
             }
-            Provider::Subsonic if !fault.worth_retrying() => {
-                self.to(At::GivingUp(fault), Act::ClearPending)
-            }
             _ => self.fail(fault, static_reason(fault), Checked::default(), live),
         })
     }
 
+    /// The sync failed. One that waiting won't fix comes off the record as
+    /// cut off first, keeping how far it had come.
     fn fail(&mut self, fault: Fault, reason: Reason, checked: Checked, live: Option<Live>) -> Step {
-        let saved = self.run.as_ref().map_or(0, |run| run.saved);
+        if let Some(run) = self.run.as_mut().filter(|r| r.marked) {
+            if !fault.worth_retrying() || reason == Reason::SignInRequired {
+                run.marked = false;
+                run.left.pending = false;
+                let record = run.left.write();
+                let at = At::GivingUp(reason, checked);
+                return self.to(at, Act::SaveRecord(Some(record)));
+            }
+        }
+        self.failed_with(reason, checked, live)
+    }
+
+    fn failed_with(&mut self, reason: Reason, checked: Checked, live: Option<Live>) -> Step {
+        let (saved, retried) = self
+            .run
+            .as_ref()
+            .map_or((0, false), |r| (r.saved, r.marked));
         let card = Card::Failed {
             reason,
             saved,
-            retried: self.provider == Provider::Subsonic && fault.worth_retrying(),
+            retried,
             checked,
         };
         if saved > 0 {
@@ -727,7 +887,7 @@ impl Desk {
     fn look_again(&mut self) -> Step {
         self.resume_wanted = false;
         self.resuming = Some(Resuming::Reading);
-        Step::new(Act::ReadPending)
+        Step::new(Act::ReadRecord)
     }
 
     fn resumed(&mut self) -> Step {
@@ -749,12 +909,13 @@ impl Desk {
         };
         match at {
             Resuming::Reading | Resuming::Confirming(_) => {
-                let (Some(live), Some(pending)) = (live, answer.text) else {
+                let left = answer.text.map(|text| Record::read(&text));
+                let (Some(live), Some(left)) = (live, left.filter(|l| l.pending)) else {
                     return self.resumed();
                 };
-                if pending != live.account {
+                if left.account != live.account {
                     self.resuming = Some(Resuming::Dropping);
-                    return Step::new(Act::ClearPending);
+                    return Step::new(Act::SaveRecord(None));
                 }
                 if let Resuming::Confirming(asked) = at {
                     // A sync started by hand meanwhile covers this.
@@ -790,7 +951,7 @@ impl Desk {
                     }
                     _ => {
                         self.resuming = Some(Resuming::Confirming(asked));
-                        Step::new(Act::ReadPending)
+                        Step::new(Act::ReadRecord)
                     }
                 }
             }

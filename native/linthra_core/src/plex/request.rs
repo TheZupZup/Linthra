@@ -54,6 +54,66 @@ pub fn metadata(rating_key: &str) -> String {
     format!("{METADATA_PATH}/{rating_key}")
 }
 
+/// How a song is asked for in less than its original size: HLS, AAC in
+/// MPEG-TS, in pieces of three seconds (the server's own default is one,
+/// which a distant server can't keep up with).
+///
+/// The server refuses a conversion it wasn't asked to decide on first, starts
+/// it when the index is read, and stops the account's last one then: the next
+/// song's index must not be read while this one still plays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Conversion {
+    /// Asks whether the server would.
+    pub decision: String,
+    /// What the player opens. It names the index.
+    pub start: String,
+    pub index: String,
+    /// The query of the first two.
+    pub query: String,
+}
+
+const CONVERT_PATH: &str = "/music/:/transcode/universal";
+
+/// What the converted song may be. The server knows no profile for a player
+/// like this one, so it is asked as its generic one, told what plays.
+const CONVERT_PROFILE: &str = "add-transcode-target(type=musicProfile&context=streaming\
+    &protocol=hls&container=mpegts&audioCodec=aac)\
+    +add-limitation(scope=musicCodec&scopeName=aac&type=upperBound&name=audio.channels&value=2)";
+
+pub fn conversion(
+    rating_key: &str,
+    session: &str,
+    client_identifier: &str,
+    product: &str,
+    max_kbps: u32,
+) -> Conversion {
+    let path = metadata(rating_key);
+    let kbps = max_kbps.to_string();
+    let query = query(&[
+        ("path", &path),
+        ("mediaIndex", "0"),
+        ("partIndex", "0"),
+        ("protocol", "hls"),
+        ("directPlay", "0"),
+        ("directStream", "0"),
+        ("directStreamAudio", "0"),
+        ("musicBitrate", &kbps),
+        ("secondsPerSegment", "3"),
+        ("session", session),
+        ("X-Plex-Session-Identifier", session),
+        ("X-Plex-Client-Identifier", client_identifier),
+        ("X-Plex-Product", product),
+        ("X-Plex-Platform", "Generic"),
+        ("X-Plex-Client-Profile-Extra", CONVERT_PROFILE),
+    ]);
+    Conversion {
+        decision: format!("{CONVERT_PATH}/decision"),
+        start: format!("{CONVERT_PATH}/start.m3u8"),
+        index: format!("{CONVERT_PATH}/session/{session}/base/index.m3u8"),
+        query,
+    }
+}
+
 /// The query of a playback report on `/:/timeline`.
 pub fn timeline(rating_key: &str, state: &str, time_ms: i64, duration_ms: Option<i64>) -> String {
     let key = metadata(rating_key);
@@ -310,6 +370,27 @@ mod tests {
             with_token("%zz=1&X-Plex-Tok%=2", "t"),
             "%zz=1&X-Plex-Tok%=2&X-Plex-Token=t"
         );
+    }
+
+    #[test]
+    fn a_conversion_names_the_song_the_limit_and_its_own_session() {
+        let c = conversion("3", "s1", "dev 1", "Linthra", 64);
+        assert_eq!(c.decision, "/music/:/transcode/universal/decision");
+        assert_eq!(
+            c.index,
+            "/music/:/transcode/universal/session/s1/base/index.m3u8"
+        );
+        for part in [
+            "path=%2Flibrary%2Fmetadata%2F3&",
+            "&musicBitrate=64&",
+            "&directPlay=0&",
+            "&session=s1&",
+            "&X-Plex-Client-Identifier=dev+1&",
+            "protocol%3Dhls%26container%3Dmpegts%26audioCodec%3Daac%29%2Badd-limitation",
+        ] {
+            assert!(c.query.contains(part), "{part} in {}", c.query);
+        }
+        assert!(!c.query.contains("%0A") && !c.query.contains("++"));
     }
 
     #[test]

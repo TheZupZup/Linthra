@@ -350,7 +350,7 @@
   "settingsAudioLooking": "Looking for audio outputs…",
   "settingsAudioDevice": "Output device",
   "streamingQualityTitle": "Streaming quality",
-  "streamingQualityIntro": "For songs streamed from Navidrome or Subsonic, from the next song on. Downloads always keep the original. A server that can't convert a song plays the original.",
+  "streamingQualityIntro": "For songs streamed from a server, from the next song on. Downloads always keep the original. A server that can't convert a song plays the original.",
   "streamingQualityAutomatic": "Automatic",
   "streamingQualityAutomaticHint": "As good as your connection can play without stopping",
   "streamingQualityDataSaver": "Data Saver",
@@ -2200,14 +2200,6 @@
   "ctrlPlexSyncSaveFailed": "Something went wrong saving your Plex library. Please try again.",
   "ctrlPlexSyncNoLibraries": "No music libraries are selected - choose at least one above to sync its music.",
   "ctrlPlexSyncNoTracks": "Your selected libraries have no tracks yet - nothing to sync.",
-  "ctrlPlexSyncUpToDate": "Your Plex library is already up to date ({tracks}).",
-  "@ctrlPlexSyncUpToDate": {
-    "placeholders": {
-      "tracks": {
-        "type": "String"
-      }
-    }
-  },
   "ctrlPlexSynced": "Synced {tracks} from your Plex libraries.",
   "@ctrlPlexSynced": {
     "placeholders": {

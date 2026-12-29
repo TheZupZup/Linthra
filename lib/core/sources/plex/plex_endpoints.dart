@@ -184,6 +184,29 @@ abstract final class PlexEndpoints {
   }) =>
       _withToken(_join(baseUrl, partKey), token);
 
+  /// Whether the server would convert a song as [conversion] asks. The token
+  /// rides in the client's header, as for every API call.
+  static Uri conversionDecision(
+          String baseUrl, rust.PlexConversion conversion) =>
+      _join(baseUrl, conversion.decisionPath).replace(query: conversion.query);
+
+  /// The converted song's HLS playlist, which the player opens: it carries the
+  /// [token], like [streamUrl].
+  static Uri convertedStream(
+    String baseUrl,
+    rust.PlexConversion conversion, {
+    required String token,
+  }) =>
+      _withToken(
+        _join(baseUrl, conversion.startPath).replace(query: conversion.query),
+        token,
+      );
+
+  /// The list of the converted song's pieces. Asking for it starts the
+  /// conversion, and ends the account's last one.
+  static Uri convertedIndex(String baseUrl, rust.PlexConversion conversion) =>
+      _join(baseUrl, conversion.indexPath);
+
   /// The direct-download URL for a track's [partKey] - the original media file,
   /// for the offline cache. The mirror of [streamUrl]: the same server-absolute
   /// Part path (`/library/parts/…`, appended to [baseUrl] as-is) and the same

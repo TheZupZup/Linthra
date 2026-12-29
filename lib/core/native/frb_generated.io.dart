@@ -734,6 +734,9 @@ abstract class LinthraBridgeApiImplPlatform
   PlexContainerRead dco_decode_box_autoadd_plex_container_read(dynamic raw);
 
   @protected
+  PlexConversion dco_decode_box_autoadd_plex_conversion(dynamic raw);
+
+  @protected
   ReachabilityStatus dco_decode_box_autoadd_reachability_status(dynamic raw);
 
   @protected
@@ -855,6 +858,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CopyServer dco_decode_copy_server(dynamic raw);
+
+  @protected
+  CoverPace dco_decode_cover_pace(dynamic raw);
 
   @protected
   DiagnosticsData dco_decode_diagnostics_data(dynamic raw);
@@ -1538,6 +1544,9 @@ abstract class LinthraBridgeApiImplPlatform
       dynamic raw);
 
   @protected
+  PlexConversion? dco_decode_opt_box_autoadd_plex_conversion(dynamic raw);
+
+  @protected
   ReachabilityStatus? dco_decode_opt_box_autoadd_reachability_status(
       dynamic raw);
 
@@ -1761,6 +1770,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PlexContainerRead dco_decode_plex_container_read(dynamic raw);
+
+  @protected
+  PlexConversion dco_decode_plex_conversion(dynamic raw);
 
   @protected
   PlexDirectoryRead dco_decode_plex_directory_read(dynamic raw);
@@ -2681,6 +2693,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  PlexConversion sse_decode_box_autoadd_plex_conversion(
+      SseDeserializer deserializer);
+
+  @protected
   ReachabilityStatus sse_decode_box_autoadd_reachability_status(
       SseDeserializer deserializer);
 
@@ -2819,6 +2835,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CopyServer sse_decode_copy_server(SseDeserializer deserializer);
+
+  @protected
+  CoverPace sse_decode_cover_pace(SseDeserializer deserializer);
 
   @protected
   DiagnosticsData sse_decode_diagnostics_data(SseDeserializer deserializer);
@@ -3582,6 +3601,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  PlexConversion? sse_decode_opt_box_autoadd_plex_conversion(
+      SseDeserializer deserializer);
+
+  @protected
   ReachabilityStatus? sse_decode_opt_box_autoadd_reachability_status(
       SseDeserializer deserializer);
 
@@ -3828,6 +3851,9 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   PlexContainerRead sse_decode_plex_container_read(
       SseDeserializer deserializer);
+
+  @protected
+  PlexConversion sse_decode_plex_conversion(SseDeserializer deserializer);
 
   @protected
   PlexDirectoryRead sse_decode_plex_directory_read(
@@ -4792,6 +4818,10 @@ abstract class LinthraBridgeApiImplPlatform
       PlexContainerRead self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_plex_conversion(
+      PlexConversion self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_reachability_status(
       ReachabilityStatus self, SseSerializer serializer);
 
@@ -4936,6 +4966,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_copy_server(CopyServer self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cover_pace(CoverPace self, SseSerializer serializer);
 
   @protected
   void sse_encode_diagnostics_data(
@@ -5757,6 +5790,10 @@ abstract class LinthraBridgeApiImplPlatform
       PlexContainerRead? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_plex_conversion(
+      PlexConversion? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_reachability_status(
       ReachabilityStatus? self, SseSerializer serializer);
 
@@ -6009,6 +6046,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_plex_container_read(
       PlexContainerRead self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plex_conversion(
+      PlexConversion self, SseSerializer serializer);
 
   @protected
   void sse_encode_plex_directory_read(

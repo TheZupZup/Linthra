@@ -325,6 +325,14 @@ abstract final class SubsonicEndpoints {
       .split('&')
       .any((String pair) => pair.split('=').first == passwordParam);
 
+  /// `GET /rest/getScanStatus.view`: when the server last scanned its library.
+  static Uri getScanStatus(
+    String baseUrl, {
+    required String username,
+    required SubsonicCredentials credentials,
+  }) =>
+      _build(baseUrl, 'getScanStatus', username, credentials);
+
   /// `GET /rest/getMusicFolders.view`: the server's top-level music folders,
   /// the roots of the folder browser.
   static Uri getMusicFolders(

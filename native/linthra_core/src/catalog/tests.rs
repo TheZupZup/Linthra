@@ -213,16 +213,39 @@ fn a_migration_that_fails_leaves_the_file_as_it_was() {
     assert_eq!(dump(&catalog.conn), before);
 }
 
+/// A sync goes over the whole library again: what didn't change costs no
+/// write.
+#[test]
+fn a_row_that_says_the_same_isnt_written_again() {
+    let catalog = Catalog::open_in_memory().unwrap();
+    let written = |rows: &[NewRow]| {
+        let before = catalog.conn.total_changes();
+        catalog.put("a", rows).unwrap();
+        catalog.conn.total_changes() - before
+    };
+    let other = NewRow {
+        disc_number: Some(2),
+        ..row("y")
+    };
+    assert_eq!(written(&[row("x"), row("y")]), 2);
+    assert_eq!(written(&[row("x"), row("y")]), 0);
+    assert_eq!(written(&[row("x"), other]), 1);
+    let y = catalog.by_uri("y").unwrap().unwrap();
+    assert_eq!(y.disc_number, Some(2));
+    // Back to having none.
+    assert_eq!(written(&[row("y")]), 1);
+}
+
 #[test]
 fn writes_replace_by_uri_and_reads_keep_the_table_order() {
     let catalog = Catalog::open_in_memory().unwrap();
     catalog.put("a", &[row("x"), row("y"), row("x")]).unwrap();
     catalog.put("b", &[row("z")]).unwrap();
-    // A replaced row moves to the end, as INSERT OR REPLACE moves it.
-    assert_eq!(uris(&catalog.all().unwrap()), ["y", "x", "z"]);
+    // A row written again stays where it is.
+    assert_eq!(uris(&catalog.all().unwrap()), ["x", "y", "z"]);
     catalog.put("b", &[row("y")]).unwrap();
     assert_eq!(uris(&catalog.for_source("a").unwrap()), ["x"]);
-    assert_eq!(uris(&catalog.for_source("b").unwrap()), ["z", "y"]);
+    assert_eq!(uris(&catalog.for_source("b").unwrap()), ["y", "z"]);
     assert_eq!(catalog.count(None).unwrap(), 3);
     assert_eq!(catalog.count(Some("b")).unwrap(), 2);
     catalog.replace_source("b", &[row("w")]).unwrap();

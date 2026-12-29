@@ -7,7 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `album`, `artist`, `count`, `named`, `not_subsonic`, `of`, `read`, `song`, `step`, `walk_step`
+// These functions are ignored because they are not marked as `pub`: `album`, `artist`, `count`, `named`, `not_subsonic`, `of`, `read`, `song`, `tell`, `walk_step`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`
 
 /// `{base_url}/rest/{method}.view` with the credentials and `params` in its
@@ -61,29 +61,40 @@ SubsonicStreamVerdict judgeSubsonicStream(
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SubsonicWalk>>
 abstract class SubsonicWalk implements RustOpaqueInterface {
-  SubsonicWalkStep albumRead({required int songCount});
+  void albumRead(
+      {required String albumId, required int songCount, required int tookMs});
 
-  SubsonicWalkStep batchDelivered({required bool keepGoing});
+  void batchDelivered({required bool keepGoing});
 
-  SubsonicWalkStep failed({required SubsonicFailureKind kind});
+  /// `album_id` is empty for a page of the list or a ping.
+  void failed({required String albumId, required SubsonicFailureKind kind});
 
   factory SubsonicWalk(
           {required int pageSize,
           required int maxPages,
           required int batchSize,
-          required List<int> retryMs}) =>
+          required List<int> retryMs,
+          required int unansweredRetries,
+          required int afterAlbums}) =>
       LinthraBridge.instance.api.crateApiSubsonicSubsonicWalkNew(
           pageSize: pageSize,
           maxPages: maxPages,
           batchSize: batchSize,
-          retryMs: retryMs);
+          retryMs: retryMs,
+          unansweredRetries: unansweredRetries,
+          afterAlbums: afterAlbums);
 
-  SubsonicWalkStep pageRead(
-      {required List<String> albumIds, required int entryCount});
+  SubsonicWalkStep next({required bool alone, required BigInt nowMs});
 
-  SubsonicWalkStep pinged();
+  void pageRead(
+      {required List<String> albumIds,
+      required int entryCount,
+      required int tookMs});
 
-  SubsonicWalkStep start();
+  void pinged();
+
+  /// The sync is over before the walk is.
+  void stop();
 }
 
 class SubsonicAlbum {
@@ -321,6 +332,10 @@ enum SubsonicRead {
   structuredLyrics,
   legacyLyrics,
   musicFolders,
+
+  /// `getScanStatus`: `text` tells one state of the library from the next,
+  /// none when the server is scanning or doesn't say.
+  scanStatus,
   indexes,
   directory,
   ;
@@ -508,14 +523,15 @@ enum SubsonicWalkAction {
   /// A ping.
   ping,
 
+  /// Nothing until a request under way comes back.
+  wait,
+
   /// Hand the tracks read so far to the sync.
   deliverBatch,
 
-  /// End with the error the last request failed with.
-  failWithLast,
-
-  /// End with the error the album being read failed with.
-  failWithAlbum,
+  /// End with the error album `album_id` failed with, or when that is empty,
+  /// the last page or ping.
+  fail,
 
   /// Over: see `summary`.
   done,
@@ -530,6 +546,11 @@ class SubsonicWalkStep {
 
   /// Set on a retry: wait this long before the request.
   final int? waitMs;
+
+  /// For a batch: how many albums, and songs, are read with it, all in a
+  /// row. None where a later walk couldn't go on from there.
+  final int? reachedAlbums;
+  final int? reachedSongs;
   final SubsonicWalkSummary? summary;
 
   const SubsonicWalkStep({
@@ -538,6 +559,8 @@ class SubsonicWalkStep {
     required this.size,
     required this.albumId,
     this.waitMs,
+    this.reachedAlbums,
+    this.reachedSongs,
     this.summary,
   });
 
@@ -548,6 +571,8 @@ class SubsonicWalkStep {
       size.hashCode ^
       albumId.hashCode ^
       waitMs.hashCode ^
+      reachedAlbums.hashCode ^
+      reachedSongs.hashCode ^
       summary.hashCode;
 
   @override
@@ -560,6 +585,8 @@ class SubsonicWalkStep {
           size == other.size &&
           albumId == other.albumId &&
           waitMs == other.waitMs &&
+          reachedAlbums == other.reachedAlbums &&
+          reachedSongs == other.reachedSongs &&
           summary == other.summary;
 }
 

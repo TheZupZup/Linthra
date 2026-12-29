@@ -22,6 +22,14 @@ model and the capability matrix see
 - **Manually, any time.** The **Sync library** button stays available for an
   on-demand refresh, and is also the **Retry** if the first sync couldn't finish.
 
+- **When one was cut off** (the app closed partway, the server went away), it
+  goes on by itself from the last songs saved the next time the app opens or comes
+  back.
+
+After a first full sync, the next ones only ask for the songs added or edited
+since (`minDateLastSaved`). When the number of songs then doesn't match the
+server's, because some were removed, the whole library is read again.
+
 ## What syncs by default
 
 When you connect to Jellyfin (the automatic first sync), tap **Sync library**, or
@@ -116,10 +124,10 @@ library** does that.
 - **The first sync is taking a while.** A large library takes a moment to pull;
   the app stays responsive and the Library shows a "syncing" note until the
   tracks land. There's nothing to do but wait - it finishes in the background.
-  The library is pulled in **bounded pages** with brief yields between them, so a
-  big/slow server can't time out one giant request, playback keeps working
-  throughout, and a brief network/server blip is **retried a few times** before
-  it gives up.
+  The library is pulled in **bounded pages**, shorter on a slow connection, so a
+  big/slow server can't time out one giant request. Playback goes first: the
+  sync waits while a stream looks for its sound. A connection that drops is
+  **waited for, about a minute**, before it gives up.
 - **"Some items could not be synced."** A few tracks had metadata too malformed
   to read (a missing title, a wrong-typed field). They are **skipped** so the
   rest of your library still syncs - this is a calm note, not a failure, and the

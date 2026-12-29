@@ -48,6 +48,11 @@ abstract interface class SubsonicClient {
     required int offset,
   });
 
+  /// What tells the library [session] sees now from the one it sees after the
+  /// server's next scan, or after an administrator gave the account other
+  /// music folders. Null from a server that is scanning or doesn't say.
+  Future<String?> getLibraryMark(SubsonicSession session);
+
   /// The songs of one album.
   Future<List<SubsonicSongDto>> getAlbumSongs(
     SubsonicSession session,

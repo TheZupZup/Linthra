@@ -42,8 +42,8 @@ import '../features/settings/playback/audio_output_controller.dart';
 import '../features/settings/playback/normalize_volume_controller.dart';
 import '../features/settings/playback/streaming_quality_controller.dart';
 import '../features/settings/plex/plex_settings_controller.dart';
+import '../features/settings/source/resume_library_syncs.dart';
 import '../features/settings/subsonic/subsonic_settings_controller.dart';
-import '../features/settings/subsonic/subsonic_sync_controller.dart';
 import '../shared/widgets/artwork_image.dart';
 import 'media_labels_for.dart';
 
@@ -480,6 +480,7 @@ Future<ApplicationHandle> bootstrapApplication(
             artworkCacheDirectory ?? await ArtworkDiskCache.defaultDirectory(),
         resolveFetchUrl: (Uri key) => resolveArtworkReference(key) ?? key,
         httpClient: container.read(serverTransportProvider)(),
+        traffic: container.read(coverTrafficProvider),
         serverOf: (Uri key) => artworkServerOf(
           key,
           subsonic: container
@@ -504,16 +505,12 @@ Future<ApplicationHandle> bootstrapApplication(
     unawaited(container.read(favoritesRepositoryProvider).refreshFromRemote());
     unawaited(container.read(playlistRepositoryProvider).refreshFromRemote());
 
-    // Resume a Navidrome/Subsonic library sync the previous run never finished
-    // (Android froze or killed the app partway). A no-op unless one is on
-    // record for the account just restored above. Not owned, for the same
+    // Resume a library sync the previous run never finished (Android froze or
+    // killed the app partway). A no-op unless one is on record for an account
+    // just restored above. Not owned, for the same
     // reason as the refreshes: it is network-bound, it swallows its own
     // failures, and whatever it already saved is kept if shutdown cuts it off.
-    unawaited(
-      container
-          .read(subsonicSyncControllerProvider.notifier)
-          .resumeIncompleteSync(),
-    );
+    container.read(resumeLibrarySyncsProvider)();
 
     // Desktop volume: come back at the level the listener left, before anything
     // can play. Never blocks launch, and never restores a mute.

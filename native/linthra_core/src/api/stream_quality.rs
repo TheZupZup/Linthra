@@ -89,6 +89,11 @@ impl StreamPlanner {
     }
 
     #[frb(sync)]
+    pub fn slow_link(&mut self) -> bool {
+        self.ask(|p| p.slow_link(), false)
+    }
+
+    #[frb(sync)]
     pub fn weighs_original(&mut self) -> bool {
         self.ask(|p| p.weighs_original(), false)
     }
@@ -162,7 +167,13 @@ impl StreamPlanner {
     }
 
     #[frb(sync)]
-    pub fn engine(&mut self, report: StreamReport, now_ms: i64) {
+    pub fn opened_ahead(&mut self, stream: u32) {
+        self.ask(|p| p.opened_ahead(stream), ())
+    }
+
+    /// Whether it is time to get the next song ready.
+    #[frb(sync)]
+    pub fn engine(&mut self, report: StreamReport, now_ms: i64) -> bool {
         self.ask(
             |p| {
                 p.engine(
@@ -177,7 +188,7 @@ impl StreamPlanner {
                     now_ms,
                 )
             },
-            (),
+            false,
         )
     }
 }

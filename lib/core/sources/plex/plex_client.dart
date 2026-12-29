@@ -1,4 +1,5 @@
 import '../../models/lyrics.dart';
+import '../../services/sync_traffic.dart';
 import 'plex_api.dart';
 import 'plex_exception.dart';
 
@@ -63,6 +64,20 @@ class PlexClientIdentity {
       };
 }
 
+/// Takes the [items] just read; a later listing can go on from [position].
+/// Answers whether to go on.
+typedef PlexItemBatch = Future<bool> Function(
+  List<PlexMetadata> items,
+  int position,
+);
+
+/// How a listing that went through ended: at the page cap, or with items that
+/// moved about in it meanwhile, so that some may never have come.
+typedef PlexListingEnd = void Function({
+  required bool capped,
+  required bool moved,
+});
+
 /// The single seam through which Linthra talks HTTP to a Plex Media Server.
 ///
 /// Every request to Plex goes through this interface, so the rest of the app
@@ -107,12 +122,23 @@ abstract interface class PlexClient {
   /// Lists every item of one music [itemType] (artist 8 / album 9 / track 10)
   /// in the section [sectionKey], walking **all pages** internally via
   /// `X-Plex-Container-Start` / `X-Plex-Container-Size` so the caller gets the
-  /// complete set in one call.
+  /// complete set in one call. A page that fails in passing is asked for again a
+  /// bounded number of times. A sync sends its requests through [traffic], and
+  /// gets a [SyncCalledOff] once it isn't wanted any more.
+  ///
+  /// With [onBatch] the items go there as they arrive, with the position a
+  /// later listing can go on [from], instead of being returned: also those read
+  /// before a failure. [onEnd] hears how a listing that
+  /// went through ended.
   Future<List<PlexMetadata>> fetchSectionItems({
     required String baseUrl,
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   });
 
   /// Fetches a single item from `GET /library/metadata/{ratingKey}`, including
@@ -144,6 +170,24 @@ abstract interface class PlexClient {
     required String baseUrl,
     required String token,
     required String ratingKey,
+  });
+
+  /// Reads the start of the stream at [url] to time the connection:
+  /// [onProgress] hears how many bytes had come in how long after the request.
+  /// At most 256 KB, for at most about two seconds.
+  Future<void> timeStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  );
+
+  /// The stream of the track [ratingKey] converted down to [maxKbps], or null
+  /// when the server can't or won't convert it. The URL carries the [token].
+  /// Throws a [PlexException] on failure.
+  Future<Uri?> openConversion({
+    required String baseUrl,
+    required String token,
+    required String ratingKey,
+    required int maxKbps,
   });
 
   /// Reports playback of one item to `GET /:/timeline`, which is what makes

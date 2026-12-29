@@ -79,6 +79,7 @@ abstract class AccountSyncController<S, M extends Object>
   }
 
   Future<void> _dropLibrary() async {
+    unawaited(forgetRecord());
     final bool Function(Track track) stays = await keptSignedOut();
     final MusicLibraryRepository library =
         ref.read(musicLibraryRepositoryProvider);

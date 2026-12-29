@@ -43,13 +43,13 @@ const SubsonicSession _subsonicSession = SubsonicSession(
 
 /// A Jellyfin server that counts how often its playlists were listed.
 class _CountingJellyfinClient extends FakeJellyfinClient {
-  int listings = 0;
+  int playlistListings = 0;
 
   @override
   Future<List<JellyfinPlaylistDto>> fetchPlaylists(
     JellyfinSession session,
   ) {
-    listings++;
+    playlistListings++;
     return super.fetchPlaylists(session);
   }
 }
@@ -57,7 +57,7 @@ class _CountingJellyfinClient extends FakeJellyfinClient {
 /// A Navidrome that counts how often its playlists were listed, and whose
 /// listing can be held on the wire until the test lets it through.
 class _GatedSubsonicClient extends FakeSubsonicClient {
-  int listings = 0;
+  int playlistListings = 0;
   Completer<void>? _hold;
   Completer<void> _listingStarted = Completer<void>();
 
@@ -76,7 +76,7 @@ class _GatedSubsonicClient extends FakeSubsonicClient {
   Future<List<SubsonicPlaylistDto>> getPlaylists(
     SubsonicSession session,
   ) async {
-    listings++;
+    playlistListings++;
     if (!_listingStarted.isCompleted) _listingStarted.complete();
     final Completer<void>? gate = _hold;
     if (gate != null) await gate.future;
@@ -167,14 +167,14 @@ void main() {
   });
 
   test('a refresh of Jellyfin alone that fails never asks Navidrome', () async {
-    final int navidromeBefore = subsonic.listings;
+    final int navidromeBefore = subsonic.playlistListings;
     jellyfin.playlistError = JellyfinException.notReachable();
 
     final PlaylistSyncResult result =
         await repository.refreshFromRemote(source: PlaylistSource.jellyfin);
 
     expect(result.didFail, isTrue);
-    expect(subsonic.listings, navidromeBefore);
+    expect(subsonic.playlistListings, navidromeBefore);
     expect(await synced(), <String, List<String>>{
       'j-1': <String>['jellyfin:a'],
       's-1': <String>['subsonic:x'],
@@ -183,7 +183,7 @@ void main() {
 
   test('a refresh of Navidrome alone syncs while Jellyfin is failing',
       () async {
-    final int jellyfinBefore = jellyfin.listings;
+    final int jellyfinBefore = jellyfin.playlistListings;
     jellyfin.playlistError = JellyfinException.notReachable();
     subsonic.playlistSongIds = <String, List<String>>{
       's-1': <String>['x', 'w'],
@@ -194,7 +194,7 @@ void main() {
 
     expect(result.didSync, isTrue);
     expect(result.playlistCount, 1);
-    expect(jellyfin.listings, jellyfinBefore);
+    expect(jellyfin.playlistListings, jellyfinBefore);
     expect(await synced(), <String, List<String>>{
       'j-1': <String>['jellyfin:a'],
       's-1': <String>['subsonic:x', 'subsonic:w'],
@@ -204,14 +204,14 @@ void main() {
   test(
       'a refresh of Jellyfin alone does not join a refresh of every server '
       'still out', () async {
-    final int jellyfinBefore = jellyfin.listings;
+    final int jellyfinBefore = jellyfin.playlistListings;
     // Navidrome's answer is still on the wire, so the refresh of both servers
     // is out, waiting on it.
     subsonic.hold();
     final Future<PlaylistSyncResult> everything =
         repository.refreshFromRemote();
     await subsonic.listingStarted;
-    expect(jellyfin.listings, jellyfinBefore + 1);
+    expect(jellyfin.playlistListings, jellyfinBefore + 1);
 
     jellyfin.playlists = const <JellyfinPlaylistDto>[
       JellyfinPlaylistDto(id: 'j-1', name: 'Jelly Mix'),
@@ -224,7 +224,7 @@ void main() {
     await pumpEventQueue();
 
     // It asked Jellyfin itself, and did not wait on Navidrome to answer.
-    expect(jellyfin.listings, jellyfinBefore + 2);
+    expect(jellyfin.playlistListings, jellyfinBefore + 2);
     expect(scoped, isNotNull, reason: 'it waited on the refresh still out');
     expect(scoped!.didSync, isTrue);
     expect(scoped!.playlistCount, 2);
@@ -233,6 +233,6 @@ void main() {
     subsonic.release();
     final PlaylistSyncResult all = await everything;
     expect(all.didSync, isTrue);
-    expect(subsonic.listings, 2);
+    expect(subsonic.playlistListings, 2);
   });
 }

@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import '../../models/album.dart';
 import '../../models/artist.dart';
 import '../../models/plex_session.dart';
 import '../../models/track.dart';
+import '../../native/api/stream_quality.dart' show StreamPick;
 import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
+import '../../services/stream_quality_service.dart';
+import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'plex_api.dart';
 import 'plex_client.dart';
 import 'plex_download_source.dart';
@@ -40,7 +46,11 @@ import 'plex_track_mapper.dart';
 /// then is the tokenized stream URL minted - the token never reaches a
 /// [Track], the catalog, or an error message.
 class PlexMusicSource
-    implements MusicSource, PlexStreamSource, PlexDownloadSource {
+    implements
+        MusicSource,
+        PlexStreamSource,
+        AdaptiveStreamSource,
+        PlexDownloadSource {
   const PlexMusicSource({required this.session, required PlexClient client})
       : _client = client;
 
@@ -69,6 +79,67 @@ class PlexMusicSource
     return <Track>[
       for (final PlexMetadata item in items) PlexTrackMapper.toTrack(item),
     ];
+  }
+
+  /// Reads the songs of the sections picked for a sync, in batches as they
+  /// arrive. A position is a section's place among those picked, and one in
+  /// its listing.
+  Future<LibraryRead> readLibrary(LibraryReading reading) async {
+    final List<String> sections = session.selectedSectionKeys;
+    final List<int> from = <int>[
+      for (final String part in (reading.from ?? '').split(':'))
+        int.tryParse(part) ?? 0,
+    ];
+    bool anyCapped = false;
+    bool anyMoved = false;
+    for (int i = from.first; i < sections.length; i++) {
+      await _client.fetchSectionItems(
+        baseUrl: session.baseUrl,
+        token: session.token,
+        sectionKey: sections[i],
+        itemType: PlexMetadataType.track,
+        traffic: reading.traffic,
+        from: i == from.first ? from.last : 0,
+        onBatch: (List<PlexMetadata> items, int position) => reading.onBatch(
+          LibraryBatch(
+            <Track>[
+              for (final PlexMetadata item in items)
+                PlexTrackMapper.toTrack(item),
+            ],
+            position: '$i:$position',
+          ),
+        ),
+        onEnd: ({required bool capped, required bool moved}) {
+          anyCapped |= capped;
+          anyMoved |= moved;
+        },
+      );
+    }
+    return LibraryRead(capped: anyCapped, moved: anyMoved);
+  }
+
+  /// What the sections picked are like now, in the order they are read. Null
+  /// when the server doesn't say.
+  ///
+  /// It tells of songs added and removed, not of one that was edited, so it
+  /// only says whether a listing that was cut off can be gone on with.
+  Future<LibraryMark?> libraryMark(SyncTraffic traffic) async {
+    final List<String> picked = session.selectedSectionKeys;
+    if (picked.isEmpty) return null;
+    final (List<PlexDirectory> sections, _) = await traffic.send(
+      () => _client.fetchSections(
+        baseUrl: session.baseUrl,
+        token: session.token,
+      ),
+    );
+    final Map<String, int?> changedAt = <String, int?>{
+      for (final PlexDirectory section in sections)
+        section.key: section.changedAt,
+    };
+    if (picked.any((String key) => changedAt[key] == null)) return null;
+    return LibraryMark(
+      picked.map((String key) => '$key:${changedAt[key]}').join(','),
+    );
   }
 
   @override
@@ -118,20 +189,61 @@ class PlexMusicSource
   }
 
   /// Resolves a `plex:<ratingKey>` track to its direct-play stream URL on
-  /// demand: look up its first `Part` key (see [_resolvePartKey]) and mint
+  /// demand: look up its first `Part` key (see [_resolvePart]) and mint
   /// `{baseUrl}{partKey}?X-Plex-Token=…` - the only moment the token is woven
   /// into a stream URL, which is handed to the audio engine and never persisted.
   /// Returns `null` when the item carries no playable part.
   @override
   Future<Uri?> resolvePlayableUri(Track track) async {
-    final String? partKey = await _resolvePartKey(track);
-    if (partKey == null) return null;
-    return _mintStreamUrl(partKey);
+    final PlexPart? part = await _resolvePart(track);
+    return part == null ? null : _mintStreamUrl(part.key);
+  }
+
+  /// The stream to play [track] from at the quality [quality] picks. A server
+  /// that can't convert it plays the original.
+  @override
+  Future<AdaptiveStream?> resolveStream(
+    Track track,
+    StreamQualityService quality,
+  ) async {
+    final PlexPart? part = await _resolvePart(track);
+    if (part == null) return null;
+    final Uri original = _mintStreamUrl(part.key);
+    return quality.open<int?>(
+      server: 'plex:${session.machineIdentifier}',
+      duration: track.duration,
+      original: original,
+      // The lookup said it already.
+      probe: () async => part.size,
+      measure: (void Function(int, int) onProgress) async {
+        await _client.timeStream(original, onProgress);
+        return part.size;
+      },
+      check: (int? size) => size,
+      convert: (StreamPick _, int maxKbps) => _convertedUri(track, maxKbps),
+    );
+  }
+
+  Future<Uri?> _convertedUri(Track track, int maxKbps) async {
+    try {
+      return await _client
+          .openConversion(
+            baseUrl: session.baseUrl,
+            token: session.token,
+            ratingKey: _ratingKey(track),
+            maxKbps: maxKbps,
+          )
+          .timeout(StreamQualityService.answerTime);
+    } on PlexException {
+      return null;
+    } on TimeoutException {
+      return null;
+    }
   }
 
   /// Resolves a `plex:<ratingKey>` track to its original file's *download* URL
   /// on demand - the bytes the offline cache stores. The mirror of
-  /// [resolvePlayableUri]: the same `Part` lookup ([_resolvePartKey]), but mints
+  /// [resolvePlayableUri]: the same `Part` lookup ([_resolvePart]), but mints
   /// a `download=1` Part URL ([PlexEndpoints.downloadUrl]) so PMS serves the
   /// original media (not a transcode) and doesn't count the fetch as a play. The
   /// token is woven into the query only now, at fetch time, handed to the
@@ -140,12 +252,11 @@ class PlexMusicSource
   /// path does.
   @override
   Future<Uri?> resolveDownloadUri(Track track) async {
-    final String? partKey = await _resolvePartKey(track);
-    if (partKey == null) return null;
-    return _mintDownloadUrl(partKey);
+    final PlexPart? part = await _resolvePart(track);
+    return part == null ? null : _mintDownloadUrl(part.key);
   }
 
-  /// The first playable `Part` key for [track]'s `plex:<ratingKey>` item, via a
+  /// The first playable `Part` of [track]'s `plex:<ratingKey>` item, via a
   /// `GET /library/metadata/{ratingKey}` lookup, or `null` when the item carries
   /// no part. Shared by the stream- and download-URL resolvers so both read the
   /// same Part the same way and surface the same typed failures.
@@ -154,7 +265,7 @@ class PlexMusicSource
   /// rejected, server unreachable) - and *only* `PlexException`: a track whose
   /// uri carries no ratingKey at all (a corrupt catalog row) fails as
   /// [PlexErrorKind.notFound] without issuing a junk request.
-  Future<String?> _resolvePartKey(Track track) async {
+  Future<PlexPart?> _resolvePart(Track track) async {
     final String ratingKey = _ratingKey(track);
     if (ratingKey.trim().isEmpty) {
       // No ratingKey can name no item; `GET /library/metadata/` (no id) is a
@@ -182,7 +293,7 @@ class PlexMusicSource
     // available" instead. An item that names no type is taken as before.
     final String? type = item.type;
     if (type != null && type != 'track') throw PlexException.notFound();
-    return item.firstPartKey;
+    return item.firstPart;
   }
 
   /// Mints the tokenized direct-play URL for [partKey] - the only call site of

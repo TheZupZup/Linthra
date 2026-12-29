@@ -1,6 +1,15 @@
 import '../../models/jellyfin_session.dart';
 import '../../models/lyrics.dart';
+import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'jellyfin_api.dart';
+
+/// Takes the [items] just read; a later listing can go on from [position].
+/// Answers whether to go on.
+typedef JellyfinItemBatch = Future<bool> Function(
+  List<JellyfinItemDto> items,
+  int position,
+);
 
 /// The single seam through which Linthra talks HTTP to a Jellyfin server.
 ///
@@ -39,10 +48,29 @@ abstract interface class JellyfinClient {
   /// retried a bounded number of times before it surfaces as a
   /// [JellyfinException]; auth (401/403) and other client errors are not
   /// retried. A failure *between* pages throws (so the caller keeps the
-  /// previous catalog) rather than returning a truncated listing.
+  /// previous catalog) rather than returning a truncated listing. A sync sends
+  /// its requests through [traffic], and gets a [SyncCalledOff] once it isn't
+  /// wanted any more.
+  ///
+  /// With [onBatch] the items go there as they arrive, with the position a
+  /// later listing can go on [from], instead of being returned: also those read
+  /// before a failure. It answers whether to go on. [changedSince] lists only
+  /// the songs saved on the server since a [LibraryMark].
   Future<JellyfinItemListing> fetchItems(
     JellyfinSession session, {
     required JellyfinItemKind kind,
+    SyncTraffic? traffic,
+    int from = 0,
+    String? changedSince,
+    JellyfinItemBatch? onBatch,
+  });
+
+  /// What the songs of [session]'s library are like now, and how many changed
+  /// since [since]. Null when the server's clock isn't known.
+  Future<LibraryMark?> libraryMark(
+    JellyfinSession session, {
+    String? since,
+    SyncTraffic? traffic,
   });
 
   /// Confirms [session] is still accepted by the server - the token is valid
@@ -65,6 +93,24 @@ abstract interface class JellyfinClient {
   /// carries the session token, so it must never be logged or placed in a
   /// thrown error.
   Future<JellyfinStreamProbe> probeStream(Uri url);
+
+  /// [probeStream], reading on for a moment to time the connection:
+  /// [onProgress] hears how many bytes had come in how long after the request.
+  /// Reads at most 256 KB, for at most about two seconds.
+  Future<JellyfinStreamProbe> measureStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  );
+
+  /// Asks the server to have [itemId] converted down to [maxKbps] for the
+  /// signed-in user. Answers the play session the conversion runs under, or
+  /// null when the server or the account's rights don't allow it. Throws a
+  /// [JellyfinException] on failure.
+  Future<String?> openConversion(
+    JellyfinSession session,
+    String itemId, {
+    required int maxKbps,
+  });
 
   /// Fetches lyrics for the audio item [itemId], or `null` when the server has
   /// none (a 404 - a normal outcome, not an error). Throws a [JellyfinException]

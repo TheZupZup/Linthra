@@ -104,6 +104,7 @@ abstract final class JellyfinEndpoints {
     required JellyfinItemKind kind,
     int? startIndex,
     int? limit,
+    String? changedSince,
   }) {
     final List<_Param> paging = <_Param>[
       if (startIndex != null) ('StartIndex', '$startIndex'),
@@ -118,6 +119,7 @@ abstract final class JellyfinEndpoints {
           ('SortBy', 'AlbumArtist,Album,IndexNumber,SortName'),
           ('SortOrder', 'Ascending'),
           ('Fields', 'RunTimeTicks,DateCreated'),
+          if (changedSince != null) ('MinDateLastSaved', changedSince),
           ...paging,
         ]);
       case JellyfinItemKind.album:
@@ -344,6 +346,85 @@ abstract final class JellyfinEndpoints {
         (userIdParam, userId),
         (deviceIdParam, deviceId),
       ]);
+
+  /// `POST /Items/<id>/PlaybackInfo`: whether, and how, the user may play it.
+  static Uri playbackInfo(
+    String baseUrl, {
+    required String itemId,
+    required String userId,
+  }) =>
+      _url(baseUrl, <String>[
+        'Items',
+        itemId,
+        'PlaybackInfo'
+      ], <_Param>[
+        (userIdParam, userId),
+      ]);
+
+  /// What a converted song is sent as. MPEG-TS and not fragmented MP4: libmpv
+  /// never plays on after a seek in Jellyfin's fragmented MP4.
+  static const String convertedContainer = 'ts';
+  static const String convertedCodec = 'aac';
+
+  /// A song converted down to [maxKbps], as an HLS playlist of three-second
+  /// pieces: `/Audio/<id>/main.m3u8`. Its length is known before anything is
+  /// converted, and any part of it can be asked for. Each conversion runs under
+  /// a [playSessionId] of its own. The token is woven in as in [audioStream];
+  /// the server repeats it in the playlist.
+  static Uri convertedStream(
+    String baseUrl, {
+    required String itemId,
+    required String accessToken,
+    required String userId,
+    required String deviceId,
+    required String playSessionId,
+    required int maxKbps,
+  }) =>
+      _url(
+        baseUrl,
+        <String>['Audio', itemId, 'main.m3u8'],
+        _converted(accessToken, userId, deviceId, playSessionId, maxKbps),
+      );
+
+  /// The first piece of [convertedStream]: asking for it starts the conversion.
+  static Uri convertedStart(
+    String baseUrl, {
+    required String itemId,
+    required String accessToken,
+    required String userId,
+    required String deviceId,
+    required String playSessionId,
+    required int maxKbps,
+  }) =>
+      _url(baseUrl, <String>[
+        'Audio',
+        itemId,
+        'hls1',
+        'main',
+        '0.$convertedContainer'
+      ], <_Param>[
+        ..._converted(accessToken, userId, deviceId, playSessionId, maxKbps),
+        ('runtimeTicks', '0'),
+        ('actualSegmentLengthTicks', '30000000'),
+      ]);
+
+  static List<_Param> _converted(
+    String accessToken,
+    String userId,
+    String deviceId,
+    String playSessionId,
+    int maxKbps,
+  ) =>
+      <_Param>[
+        ('AudioCodec', convertedCodec),
+        ('AudioBitRate', '${maxKbps * 1000}'),
+        ('MaxAudioChannels', '2'),
+        ('SegmentContainer', convertedContainer),
+        ('PlaySessionId', playSessionId),
+        (apiKeyParam, accessToken),
+        (userIdParam, userId),
+        (deviceIdParam, deviceId),
+      ];
 
   /// The original-file download URL: `/Items/<id>/Download?ApiKey=…`, used so
   /// the offline copy is the real source file rather than a transcode. Like

@@ -2,6 +2,7 @@ import '../../models/playback_failure.dart';
 import '../../models/playback_source.dart';
 import '../../models/track.dart';
 import '../../services/playable_uri_resolver.dart';
+import '../../services/stream_quality_service.dart';
 import 'plex_exception.dart';
 import 'plex_stream_source.dart';
 import 'plex_track_mapper.dart';
@@ -23,10 +24,13 @@ import 'plex_track_mapper.dart';
 /// unavailable. The resolver depends only on the narrow [PlexStreamSource],
 /// never on Riverpod or HTTP.
 class PlexPlayableUriResolver implements PlayableUriResolver {
-  const PlexPlayableUriResolver(this._source);
+  const PlexPlayableUriResolver(this._source, {this.quality});
 
   /// Supplies the current signed-in source, or `null` when not connected.
   final PlexStreamSource? Function() _source;
+
+  /// Picks how much data each song may take. Null always plays the original.
+  final StreamQualityService? quality;
 
   @override
   bool handles(Track track) => track.uri.startsWith(PlexTrackMapper.uriScheme);
@@ -45,20 +49,19 @@ class PlexPlayableUriResolver implements PlayableUriResolver {
     // Confirm the session still works while minting the stream URL. Both can
     // throw a typed [PlexException], which becomes a precise, secret-free
     // message rather than the engine's opaque "couldn't play".
-    final Uri? uri;
+    final AdaptiveStream? stream;
     try {
-      uri = await sessionCheckedWhileMinting(
+      stream = await sessionCheckedWhileMinting(
         source.verifyReachable,
-        () => source.resolvePlayableUri(track),
+        () => _mint(source, track),
       );
     } on PlexException catch (error) {
       throw _mapFailure(error);
     }
 
-    if (uri == null) {
+    if (stream == null) {
       // A null is precise, not vague: the lookup *succeeded* but the item
-      // carries no Part - there is no file to direct-play (phase 1 has no
-      // transcode fallback) - so say that instead of a generic "couldn't
+      // carries no Part - there is no file to play - so say that instead of a generic "couldn't
       // stream" that reads like a network failure.
       throw const PlaybackResolutionException(
         'This track has no playable file on your Plex server.',
@@ -66,7 +69,21 @@ class PlexPlayableUriResolver implements PlayableUriResolver {
         kind: PlaybackResolutionErrorKind.streamUnavailable,
       );
     }
-    return ResolvedPlayable(uri, PlaybackSource.streamingDirect);
+    return ResolvedPlayable(
+      stream.uri,
+      PlaybackSource.streamingDirect,
+      stream: stream.stream,
+      provisional: stream.provisional,
+    );
+  }
+
+  Future<AdaptiveStream?> _mint(PlexStreamSource source, Track track) async {
+    final StreamQualityService? quality = this.quality;
+    if (quality != null && source is AdaptiveStreamSource) {
+      return (source as AdaptiveStreamSource).resolveStream(track, quality);
+    }
+    final Uri? uri = await source.resolvePlayableUri(track);
+    return uri == null ? null : AdaptiveStream(uri);
   }
 
   /// Maps a Plex failure to a friendly, secret-free playback error. Branches

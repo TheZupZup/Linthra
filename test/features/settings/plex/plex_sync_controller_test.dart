@@ -5,22 +5,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/plex_session.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
-import 'package:linthra/core/repositories/plex_sync_cache_store.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/plex/plex_api.dart';
+import 'package:linthra/core/sources/plex/plex_client.dart';
 import 'package:linthra/core/sources/plex/plex_exception.dart';
 import 'package:linthra/data/database/catalog_database.dart';
 import 'package:linthra/data/repositories/catalog_music_library_repository.dart';
 import 'package:linthra/data/repositories/in_memory_plex_session_store.dart';
-import 'package:linthra/data/repositories/in_memory_plex_sync_cache_store.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
 import 'package:linthra/data/repositories/plex_session_store_provider.dart';
-import 'package:linthra/data/repositories/plex_sync_cache_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/settings/plex/plex_settings_controller.dart';
 import 'package:linthra/features/settings/plex/plex_settings_providers.dart';
 import 'package:linthra/features/settings/plex/plex_sync_controller.dart';
 import 'package:linthra/features/settings/plex/plex_sync_state.dart';
 
 import '../../../core/sources/plex/fake_plex_client.dart';
+import '../../../support/sync_records.dart';
 import '../source/recording_catalog.dart';
 
 const String _token = 'super-secret-plex-token';
@@ -37,6 +40,13 @@ const PlexSession _session = PlexSession(
 
 const PlexDirectory _musicSection =
     PlexDirectory(key: '5', title: 'Music', type: 'artist');
+
+const PlexDirectory _sectionAt100 = PlexDirectory(
+  key: '5',
+  title: 'Music',
+  type: 'artist',
+  changedAt: 100,
+);
 
 const PlexMetadata _trackItem = PlexMetadata(
   ratingKey: '101',
@@ -94,6 +104,10 @@ class _GatedPlexClient extends FakePlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   }) async {
     await gate.future;
     return super.fetchSectionItems(
@@ -101,6 +115,10 @@ class _GatedPlexClient extends FakePlexClient {
       token: token,
       sectionKey: sectionKey,
       itemType: itemType,
+      traffic: traffic,
+      from: from,
+      onBatch: onBatch,
+      onEnd: onEnd,
     );
   }
 }
@@ -111,7 +129,7 @@ ProviderContainer _container({
   FakePlexClient? client,
   PlexSession? session,
   MusicLibraryRepository? repository,
-  PlexSyncCacheStore? cacheStore,
+  SyncRecordStore? records,
 }) {
   final container = ProviderContainer(
     overrides: <Override>[
@@ -127,10 +145,9 @@ ProviderContainer _container({
       ),
       musicLibraryRepositoryProvider
           .overrideWithValue(repository ?? RecordingCatalog()),
-      // A caller passes a shared cache store to model the durable signature
-      // surviving a "restart" (a fresh container built over the same store).
-      plexSyncCacheStoreProvider
-          .overrideWithValue(cacheStore ?? InMemoryPlexSyncCacheStore()),
+      // Passed in to survive a "restart" (another container over the same one).
+      syncRecordStoreProvider(MusicProviders.plex)
+          .overrideWithValue(records ?? InMemorySyncRecordStore()),
     ],
   );
   addTearDown(container.dispose);
@@ -305,122 +322,134 @@ void main() {
       expect(container.read(plexSyncControllerProvider).isDone, isTrue);
     });
 
-    test('an unchanged library skips the rebuild on a re-sync', () async {
+    test('every sync reads the whole library, which may have been edited',
+        () async {
       final repo = RecordingCatalog();
-      final container = _container(session: _session, repository: repo);
+      final client = FakePlexClient(
+        sections: const [_sectionAt100],
+        itemsByType: _libraryItems,
+      );
+      final container =
+          _container(client: client, session: _session, repository: repo);
       final sync = container.read(plexSyncControllerProvider.notifier);
       await container
           .read(plexSettingsControllerProvider.notifier)
           .ensureLoaded();
-
-      await sync.sync();
-      expect(repo.wholeWrites, 1);
-      expect(repo.tracks, hasLength(2));
-
       await sync.sync();
 
-      // Nothing changed, so the database was not rebuilt a second time.
-      expect(repo.wholeWrites, 1);
-      expect(repo.batches, hasLength(1));
-      final state = container.read(plexSyncControllerProvider);
-      expect(state.isDone, isTrue);
-      expect(state.trackCount, 2);
-      expect(state.message, contains('already up to date'));
+      // Plex moves nothing for an edited song.
+      client.itemsByType = const <PlexMetadataType, List<PlexMetadata>>{
+        PlexMetadataType.track: <PlexMetadata>[
+          PlexMetadata(ratingKey: '101', type: 'track', title: 'Edited'),
+          _secondTrackItem,
+        ],
+      };
+      await sync.sync();
+
+      expect(client.listedFrom, <int>[0, 0]);
+      expect(
+        repo.tracks.map((Track t) => t.title),
+        unorderedEquals(<String>['Edited', 'Dusk']),
+      );
     });
   });
 
-  group('durable signature (across restarts)', () {
-    test(
-        'a persisted signature skips the rebuild on the first sync after a '
-        'restart', () async {
-      final repo = RecordingCatalog();
-      final cache = InMemoryPlexSyncCacheStore();
+  group('a sync that was cut off', () {
+    final List<PlexMetadata> songs = _trackItems(250);
 
-      // First launch: a sync fills the catalog and persists the signature.
-      final first =
-          _container(session: _session, repository: repo, cacheStore: cache);
-      await first.read(plexSettingsControllerProvider.notifier).ensureLoaded();
-      await first.read(plexSyncControllerProvider.notifier).sync();
-      expect(repo.wholeWrites, 1);
-      expect(repo.tracks, hasLength(2));
+    FakePlexClient client() => FakePlexClient(
+          sections: const [_sectionAt100],
+          itemsByType: <PlexMetadataType, List<PlexMetadata>>{
+            PlexMetadataType.track: songs,
+          },
+        );
 
-      // Second launch: fresh controllers, but the SAME durable cache and the
-      // SAME (SQLite-like) catalog, and the server is unchanged.
-      final second =
-          _container(session: _session, repository: repo, cacheStore: cache);
-      await second.read(plexSettingsControllerProvider.notifier).ensureLoaded();
-      await second.read(plexSyncControllerProvider.notifier).sync();
-
-      // The catalog was not rebuilt again - the persisted signature recognised
-      // the unchanged library across the "restart", which the old in-memory-only
-      // signature could not.
-      expect(repo.wholeWrites, 1);
-      expect(repo.batches, hasLength(1));
-      final state = second.read(plexSyncControllerProvider);
-      expect(state.isDone, isTrue);
-      expect(state.message, contains('already up to date'));
-    });
-
-    test('a signature stored for a different server is ignored', () async {
-      final repo = RecordingCatalog();
-      // The cache holds a fingerprint for some OTHER Plex server.
-      final cache = InMemoryPlexSyncCacheStore(
-        machineIdentifier: 'a-different-machine-id',
-        signature: 'stale-signature',
+    Future<ProviderContainer> launch(
+      FakePlexClient client,
+      RecordingCatalog repo,
+      SyncRecordStore records,
+    ) async {
+      final container = _container(
+        client: client,
+        session: _session,
+        repository: repo,
+        records: records,
       );
-
-      final container =
-          _container(session: _session, repository: repo, cacheStore: cache);
       await container
           .read(plexSettingsControllerProvider.notifier)
           .ensureLoaded();
-      await container.read(plexSyncControllerProvider.notifier).sync();
+      return container;
+    }
 
-      // The stale fingerprint never matched this server, so the catalog rebuilt
-      // rather than skipping into another server's items.
-      expect(repo.wholeWrites, 1);
-      expect(repo.tracks, hasLength(2));
-      expect(
-        container.read(plexSyncControllerProvider).message,
-        contains('Synced 2 tracks'),
-      );
-    });
-
-    test(
-        'removeSyncedCatalog clears the durable signature so a later sync '
-        'rebuilds rather than skipping into an empty catalog', () async {
+    /// A sync that lost the server after the first 100 songs.
+    Future<(RecordingCatalog, SyncRecordStore)> cut() async {
       final repo = RecordingCatalog();
-      final cache = InMemoryPlexSyncCacheStore();
-
-      final first =
-          _container(session: _session, repository: repo, cacheStore: cache);
-      await first.read(plexSettingsControllerProvider.notifier).ensureLoaded();
-      final firstSync = first.read(plexSyncControllerProvider.notifier);
-      await firstSync.sync();
-      expect(repo.tracks, hasLength(2));
-
-      // Disconnect-style cleanup empties the catalog; it must also forget the
-      // fingerprint, or a reconnect would skip against it and stay empty.
-      await firstSync.removeSyncedCatalog();
-      expect(await cache.readSignature(_session.machineIdentifier), isNull);
-      expect(repo.tracks, isEmpty);
-
-      // Next launch re-syncs the same (unchanged) server: with no durable
-      // signature it rebuilds, repopulating the catalog instead of skipping.
-      final second =
-          _container(session: _session, repository: repo, cacheStore: cache);
-      await second.read(plexSettingsControllerProvider.notifier).ensureLoaded();
-      await second.read(plexSyncControllerProvider.notifier).sync();
-      expect(repo.tracks, hasLength(2));
-      expect(
-        second.read(plexSyncControllerProvider).message,
-        contains('Synced 2 tracks'),
+      final records = InMemorySyncRecordStore();
+      final container = await launch(
+        client()..itemsAfterError = PlexException.notReachable(),
+        repo,
+        records,
       );
+      await container.read(plexSyncControllerProvider.notifier).sync();
+      expect(repo.tracks, hasLength(100));
+      expect(await cutOff(records, _session.machineIdentifier), isTrue);
+      expect(await records.read(), isNot(contains(_token)));
+      return (repo, records);
+    }
+
+    test('goes on from there on the next launch', () async {
+      final (repo, records) = await cut();
+      final again = client();
+      final container = await launch(again, repo, records);
+
+      await container
+          .read(plexSyncControllerProvider.notifier)
+          .resumeIncompleteSync();
+
+      expect(again.listedFrom, <int>[100]);
+      expect(repo.tracks, hasLength(250));
+      expect(container.read(plexSyncControllerProvider).trackCount, 250);
+      expect(await cutOff(records, _session.machineIdentifier), isFalse);
     });
 
-    // The signature describes the server, not the catalog. "Remove from
-    // Linthra" drops catalog rows and leaves the server alone, and a re-sync
-    // is what brings them back: an unchanged server must not hide that.
+    test('starts over when the library changed meanwhile', () async {
+      final (repo, records) = await cut();
+      final again = client()
+        ..sections = const [
+          PlexDirectory(
+            key: '5',
+            title: 'Music',
+            type: 'artist',
+            changedAt: 101,
+          ),
+        ];
+      final container = await launch(again, repo, records);
+
+      await container
+          .read(plexSyncControllerProvider.notifier)
+          .resumeIncompleteSync();
+
+      expect(again.listedFrom, <int>[0]);
+      expect(repo.tracks, hasLength(250));
+    });
+
+    test('is forgotten with the songs when the server is disconnected',
+        () async {
+      final (repo, records) = await cut();
+      final container = await launch(client(), repo, records);
+
+      await container
+          .read(plexSyncControllerProvider.notifier)
+          .removeSyncedCatalog();
+
+      expect(repo.tracks, isEmpty);
+      expect(await records.read(), isNull);
+    });
+  });
+
+  group('songs removed on this device', () {
+    // "Remove from Linthra" drops catalog rows and leaves the server alone, and
+    // a re-sync is what brings them back.
     test('a sync puts back Plex rows removed from the catalog', () async {
       // The real catalog, which counts a source's rows without loading them.
       final db = CatalogDatabase.memory();
@@ -519,12 +548,12 @@ void main() {
         itemsByType: _libraryItems,
       );
       final repo = RecordingCatalog(existing: plexRows(3, 'Old'));
-      final cacheStore = InMemoryPlexSyncCacheStore();
+      final records = InMemorySyncRecordStore();
       final container = _container(
         client: client,
         session: _session,
         repository: repo,
-        cacheStore: cacheStore,
+        records: records,
       );
       await container
           .read(plexSettingsControllerProvider.notifier)
@@ -548,8 +577,7 @@ void main() {
       expect(repo.tracks, isEmpty);
       expect(repo.batches.length, 0);
       expect(container.read(plexSyncControllerProvider).isDone, isFalse);
-      expect(
-          await cacheStore.readSignature(_session.machineIdentifier), isNull);
+      expect(await records.read(), isNull);
     });
 
     test('a disconnect while a batch is being written clears that batch too',

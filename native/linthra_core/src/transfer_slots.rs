@@ -10,6 +10,12 @@
 //!   slow for all of them: one runs then, and one more after each minute of
 //!   playback without another wait.
 //!
+//! A library sync takes none of the places, so a long queue of downloads
+//! can't keep it from running. It only gives way to playback: its requests
+//! stop while a stream waits for sound, go out one at a time while a song
+//! streams, and leave the connection alone in between when it is slow. Covers
+//! do the same, but only where the connection is slow.
+//!
 //! Nothing here runs on a timer. The limit is worked out when a transfer
 //! starts, ends or asks to go on, or when playback changes, and each answer
 //! says who may go on now. Dart holds the waits and the sockets. Times are
@@ -25,6 +31,37 @@ const HOLD_AGAIN_MS: u64 = 30_000;
 
 /// How long playback goes well before one more transfer may run.
 const EASE_MS: u64 = 60_000;
+
+/// A sync's request that takes this long beside a stream takes a share of the
+/// connection the stream may miss.
+const SLOW_REQUEST_MS: u64 = 1_000;
+
+/// The longest a sync leaves the connection to a stream between two requests.
+const LONGEST_REST_MS: u64 = 10_000;
+
+/// So many covers in a row that didn't come in time leave the connection to the
+/// music for a while: they cost as much as if they had. Then one is tried, and
+/// each that fails too doubles the wait, up to eight times.
+const COVERS_MISSED: u32 = 2;
+const COVERS_AGAIN_MS: u64 = 60_000;
+const COVERS_AGAIN_DOUBLED: u32 = 3;
+
+/// How covers may be fetched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Covers {
+    /// As many as are asked for, as a page of albums wants them.
+    Together,
+    /// One at a time, with a rest in between as a sync takes it.
+    Alone,
+    /// Not now.
+    None,
+}
+
+/// A song starts with only a second or two in its buffer. One that waited this
+/// long for them gets as long again before a sync asks for more, up to
+/// [`HEAD_START_MS`].
+const NOTICED_HOLD_MS: u64 = 1_000;
+const HEAD_START_MS: u64 = 5_000;
 
 /// What a transfer is for, first come first served within each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -90,6 +127,11 @@ pub struct TransferSlots {
     held_until: Option<u64>,
     /// When playback last showed that the connection is too slow.
     slow_at: Option<u64>,
+    /// Until when a song that just got its sound fills its buffer alone.
+    head_start_until: u64,
+    /// How many covers in a row didn't come, and until when that counts.
+    covers_missed: u32,
+    covers_again_at: u64,
 }
 
 impl TransferSlots {
@@ -102,6 +144,9 @@ impl TransferSlots {
             held_since: None,
             held_until: None,
             slow_at: None,
+            head_start_until: 0,
+            covers_missed: 0,
+            covers_again_at: 0,
         }
     }
 
@@ -189,8 +234,12 @@ impl TransferSlots {
             // Another song: its own wait starts here.
             Some(_) if holds && !playback.same_track => self.held_since = Some(now),
             Some(since) if !holds => {
-                if now.saturating_sub(since) >= LONG_HOLD_MS {
+                let held = now.saturating_sub(since);
+                if held >= LONG_HOLD_MS {
                     self.slow_at = Some(now);
+                }
+                if held >= NOTICED_HOLD_MS {
+                    self.head_start_until = now + held.min(HEAD_START_MS);
                 }
                 self.held_since = None;
                 self.held_until = Some(now);
@@ -198,6 +247,52 @@ impl TransferSlots {
             _ => {}
         }
         self.settle(now)
+    }
+
+    /// Whether a sync has to send its requests one at a time.
+    pub fn sync_alone(&self) -> bool {
+        self.streaming
+    }
+
+    /// How covers may come at `now`. `slow_link` is what the streams say of
+    /// the connection.
+    pub fn covers(&self, slow_link: bool, now: u64) -> Covers {
+        let slow = slow_link || self.limit(now) < self.most;
+        if !self.streaming || !slow {
+            Covers::Together
+        } else if self.covers_missed >= COVERS_MISSED && now < self.covers_again_at {
+            Covers::None
+        } else {
+            Covers::Alone
+        }
+    }
+
+    /// A cover asked for alone came, or didn't.
+    pub fn cover_ended(&mut self, came: bool, now: u64) {
+        self.covers_missed = if came { 0 } else { self.covers_missed + 1 };
+        let doubled = self.covers_missed.saturating_sub(COVERS_MISSED);
+        self.covers_again_at = now + (COVERS_AGAIN_MS << doubled.min(COVERS_AGAIN_DOUBLED));
+    }
+
+    /// How long a sync whose last request took `took_ms` leaves the
+    /// connection alone before the next: as long again where that counts, so
+    /// a stream has it to itself half of the time, and at least until a song
+    /// that was slow to start has some ahead. None while playback waits for
+    /// sound.
+    pub fn sync_rest(&self, took_ms: u64, now: u64) -> Option<u64> {
+        if self.held_since.is_some() {
+            return None;
+        }
+        let slow = self.limit(now) < self.most || took_ms >= SLOW_REQUEST_MS;
+        if !self.streaming {
+            return Some(0);
+        }
+        let rest = if slow {
+            took_ms.min(LONGEST_REST_MS)
+        } else {
+            0
+        };
+        Some(rest.max(self.head_start_until.saturating_sub(now)))
     }
 
     fn answer(&mut self, id: u32, now: u64) -> Answer {

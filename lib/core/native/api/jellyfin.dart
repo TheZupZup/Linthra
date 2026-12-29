@@ -71,19 +71,24 @@ abstract class JellyfinListing implements RustOpaqueInterface {
   factory JellyfinListing(
           {required int pageSize,
           required int maxPages,
-          required int maxAttempts,
-          required int backoffMs}) =>
+          required int attempts,
+          required int answeredAttempts,
+          required int backoffMs,
+          required int from}) =>
       LinthraBridge.instance.api.crateApiJellyfinJellyfinListingNew(
           pageSize: pageSize,
           maxPages: maxPages,
-          maxAttempts: maxAttempts,
-          backoffMs: backoffMs);
+          attempts: attempts,
+          answeredAttempts: answeredAttempts,
+          backoffMs: backoffMs,
+          from: from);
 
   JellyfinListingStep pageRead(
       {required bool listed,
       required int received,
       PlatformInt64? total,
-      required List<String> ids});
+      required List<String> ids,
+      required int tookMs});
 
   JellyfinListingStep start();
 
@@ -225,6 +230,15 @@ class JellyfinListingStep {
   /// For a page read: which of its usable items to keep.
   final List<bool> keep;
 
+  /// The same: whether what was read is to be handed over now, and where
+  /// a later listing would go on from after that.
+  final bool batchDue;
+  final int position;
+
+  /// The same, once it is over: items moved meanwhile, so some may never
+  /// have come.
+  final bool moved;
+
   const JellyfinListingStep({
     required this.action,
     required this.start,
@@ -236,6 +250,9 @@ class JellyfinListingStep {
     required this.capped,
     required this.pages,
     required this.keep,
+    required this.batchDue,
+    required this.position,
+    required this.moved,
   });
 
   @override
@@ -249,7 +266,10 @@ class JellyfinListingStep {
       problemStatus.hashCode ^
       capped.hashCode ^
       pages.hashCode ^
-      keep.hashCode;
+      keep.hashCode ^
+      batchDue.hashCode ^
+      position.hashCode ^
+      moved.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -265,7 +285,10 @@ class JellyfinListingStep {
           problemStatus == other.problemStatus &&
           capped == other.capped &&
           pages == other.pages &&
-          keep == other.keep;
+          keep == other.keep &&
+          batchDue == other.batchDue &&
+          position == other.position &&
+          moved == other.moved;
 }
 
 class JellyfinLyricLine {
@@ -420,6 +443,9 @@ enum JellyfinRead {
   playlistEntries,
   favoriteIds,
   createdPlaylistId,
+
+  /// The play session of a conversion the server agreed to, in `id`.
+  conversion,
   lyrics,
   mediaFolders,
   folder,
@@ -457,7 +483,7 @@ class JellyfinReply {
   /// another id.
   final List<Uint16List> ids;
 
-  /// A created playlist's id, as sent, in UTF-16 code units.
+  /// A created playlist's or a play session's id, as sent, in UTF-16 code units.
   final Uint16List? id;
   final List<JellyfinLyricLine>? lyrics;
 

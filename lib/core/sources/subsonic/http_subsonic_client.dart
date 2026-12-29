@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../models/lyrics.dart';
 import '../../models/subsonic_session.dart';
 import '../../services/lyrics_text_parser.dart';
+import '../stream_reading.dart';
 import 'subsonic_api.dart';
 import 'subsonic_auth.dart';
 import 'subsonic_client.dart';
@@ -129,6 +130,29 @@ class HttpSubsonicClient implements SubsonicClient {
   }
 
   @override
+  Future<String?> getLibraryMark(SubsonicSession session) async {
+    final SubsonicReply scan = await _get(
+      SubsonicEndpoints.getScanStatus(
+        session.baseUrl,
+        username: session.username,
+        credentials: _credentials(session),
+      ),
+      SubsonicRead.scanStatus,
+    );
+    final String? lastScan = scan.text;
+    if (lastScan == null) return null;
+    final SubsonicReply folders = await _get(
+      SubsonicEndpoints.getMusicFolders(
+        session.baseUrl,
+        username: session.username,
+        credentials: _credentials(session),
+      ),
+      SubsonicRead.musicFolders,
+    );
+    return <String>[lastScan, for (final f in folders.named) f.id].join(' ');
+  }
+
+  @override
   Future<List<SubsonicSongDto>> getAlbumSongs(
     SubsonicSession session,
     String albumId,
@@ -216,10 +240,6 @@ class HttpSubsonicClient implements SubsonicClient {
     return _probeOf(url, response);
   }
 
-  /// How much [measureStream] reads, and for how long once it has begun.
-  static const int _measureBytes = 256 * 1024;
-  static const Duration _measureTime = Duration(seconds: 2);
-
   @override
   Future<SubsonicStreamProbe> measureStream(
     Uri url,
@@ -229,33 +249,9 @@ class HttpSubsonicClient implements SubsonicClient {
     final http.StreamedResponse response = await _openStream(
       'GET',
       url,
-      range: 'bytes=0-${_measureBytes - 1}',
+      range: timedReadRange,
     );
-    int bytes = 0;
-    final Completer<void> done = Completer<void>();
-    void finish() {
-      if (!done.isCompleted) done.complete();
-    }
-
-    final StreamSubscription<List<int>> body = response.stream.listen(
-      (List<int> chunk) {
-        if (done.isCompleted) return;
-        bytes += chunk.length;
-        onProgress(watch.elapsedMilliseconds, bytes);
-        if (bytes >= _measureBytes) finish();
-      },
-      // What came in before a drop was timed all the same.
-      onError: (Object _) => finish(),
-      onDone: finish,
-    );
-    final Timer enough = Timer(_measureTime, finish);
-    await done.future;
-    enough.cancel();
-    try {
-      await body.cancel();
-    } on Exception {
-      // Already closed or failed.
-    }
+    await timeStreamRead(response, watch, onProgress);
     return _probeOf(url, response);
   }
 
@@ -292,20 +288,8 @@ class HttpSubsonicClient implements SubsonicClient {
     return SubsonicStreamProbe(
       statusCode: response.statusCode,
       contentType: response.headers['content-type'],
-      totalBytes: _totalBytes(response),
+      totalBytes: wholeStreamBytes(response),
     );
-  }
-
-  static int? _totalBytes(http.StreamedResponse response) {
-    if (response.statusCode == 206) {
-      // `bytes 0-1/26239747`
-      final String? range = response.headers['content-range'];
-      return range == null ? null : int.tryParse(range.split('/').last);
-    }
-    // `none` is what a server says of a stream it is still converting, some
-    // with a guess for its length.
-    final bool any = response.headers['accept-ranges']?.trim() == 'bytes';
-    return any ? int.tryParse(response.headers['content-length'] ?? '') : null;
   }
 
   /// Lets go of [response]'s body without reading it. A transport error while

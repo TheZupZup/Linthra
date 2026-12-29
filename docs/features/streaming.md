@@ -33,8 +33,7 @@ Android SAF `content://` documents, and remote streams all share one path:
 ## Streaming quality
 
 **Settings → Music & playback → Streaming quality** says how much data a streamed
-song may take. It shows up once Navidrome or another Subsonic server is
-connected; Jellyfin and Plex always play the original for now.
+song may take. It shows up once a server is connected.
 
 | Choice | Asks the server for |
 | --- | --- |
@@ -56,11 +55,14 @@ Original, which is what it always played.
 - **The quality changes between songs**, never in the middle of one, except when
   a lost stream has to be opened again anyway.
 - **A song already smaller than the limit is not converted.**
-- **A converted song is only played once the server has it whole.** Before that
-  it has no length, can't be sought in, and starts over after a drop. The next
-  song is asked for while this one plays; the first can wait up to 12 seconds.
-- **A server that can't convert, or never says it is done, plays the original.**
-  Navidrome is the one this was tried on.
+- **Navidrome and other Subsonic servers** send a converted song only once they
+  have it whole. Before that it has no length, can't be sought in, and starts
+  over after a drop. The next song is asked for while this one plays; the first
+  can wait up to 12 seconds, longer at 64 kbps.
+- **Jellyfin and Plex** send a converted song as HLS, in three-second pieces (AAC
+  in MPEG-TS), so it starts without waiting for the rest and can be sought in
+  right away. The server is asked first whether it would.
+- **A server that can't or may not convert plays the original.**
 - **Downloads and smart pre-cache always keep the original file**, and so does
   casting.
 - "Original" asks for the song without a limit, so a transcoding rule set for
@@ -98,6 +100,24 @@ network hiccup is absorbed instead of stalling playback:
 > byte-size knob. So beyond tuning those durations, resilience also comes from
 > the **retry/recovery** and **preload** paths below.
 
+## Playback goes first
+
+What else uses the network makes room for the song that streams:
+
+- **Library syncs** wait while the song waits for sound, send one request at a
+  time while it plays, let a song that was slow to start get a few seconds
+  ahead first, and on a slow connection leave it alone for as long as
+  their last request took.
+- **Downloads and smart pre-cache** stop while the song waits for sound, and
+  fewer run at once after it had to wait for long.
+- **Covers** keep coming all at once on a good connection. On a slow one they
+  come one at a time like a sync's requests, those asked for last first. When two
+  in a row don't come within 20 seconds, the placeholder stays for a minute, then
+  for longer each time another one fails.
+
+The rules are in `native/linthra_core/src/transfer_slots.rs`. Nothing makes room
+while nothing streams.
+
 ## Preloading the next track
 
 While a remote track plays, Linthra warms the **immediate next** remote track's
@@ -113,6 +133,11 @@ starts faster instead of re-running the session check + URL probe at the change.
   fresh URL instead of paying the session check and probe at the change. That
   second warm reaches the server only when the first one has gone stale, or
   would before the change.
+- **On Linux the next song's audio is read ahead too**: once the current one is
+  all in the player's memory, the next follows it there (libmpv's
+  `prefetch-playlist`), and the change takes about half a second whatever the
+  connection. Skipping by hand before that still waits for the connection, and so
+  does every change on Android.
 - Under **repeat-one** it warms nothing - the current track loops, so an
   upcoming track won't play soon.
 - It is **best-effort and never blocks** the current track; a failed warm just
@@ -288,8 +313,8 @@ behaviour is in [cast.md](cast.md).
   and finally surfaces a friendly error.
 - **Preload warms one track ahead.** Only the immediate next remote track's URL
   is warmed in memory; warming further ahead to *disk* is smart pre-cache's job.
-- **Direct play only on Jellyfin and Plex**, and no server-side transcoding
-  fallback for exotic formats on any server.
+- **No server-side transcoding for exotic formats**: songs are only converted for
+  a lower bitrate.
 - **A slow connection still waits at each song.** The player reads the end of a
   converted (Ogg) song before it starts, about ten seconds at 64 to 200 kbps.
 - **On-device files can't be cast** yet.

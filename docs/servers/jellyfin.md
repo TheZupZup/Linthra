@@ -103,7 +103,8 @@ This integration is built so secrets don't leak:
 ## Known limitations
 
 - **Single server only** - one session at a time; no multi-server support.
-- **Direct play only** - no server-side transcoding fallback for exotic formats.
+- **No server-side transcoding for exotic formats** - songs are only converted for
+  a lower bitrate, see [Streaming quality](../features/streaming.md#streaming-quality).
 - **No two-way conflict resolution** - for a synced playlist the server is the
   source of truth on refresh; playlist rename/reorder are local-only. See
   [jellyfin-sync.md](jellyfin-sync.md).

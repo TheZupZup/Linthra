@@ -7,6 +7,7 @@ use flutter_rust_bridge::frb;
 use crate::jellyfin::listing::{Listing, Step as ListingStep};
 use crate::jellyfin::verdict::{self, Problem};
 use crate::jellyfin::{message, request, response};
+use crate::paging::Limits;
 
 /// What to read out of an answer, by the request it answers.
 pub enum JellyfinRead {
@@ -17,6 +18,8 @@ pub enum JellyfinRead {
     PlaylistEntries,
     FavoriteIds,
     CreatedPlaylistId,
+    /// The play session of a conversion the server agreed to, in `id`.
+    Conversion,
     Lyrics,
     MediaFolders,
     Folder,
@@ -96,7 +99,7 @@ pub struct JellyfinReply {
     /// drops a byte order mark at its start, and an id that lost one is
     /// another id.
     pub ids: Vec<Vec<u16>>,
-    /// A created playlist's id, as sent, in UTF-16 code units.
+    /// A created playlist's or a play session's id, as sent, in UTF-16 code units.
     pub id: Option<Vec<u16>>,
     pub lyrics: Option<Vec<JellyfinLyricLine>>,
 }
@@ -192,6 +195,7 @@ fn read(body: &[u8], what: JellyfinRead) -> JellyfinReply {
         JellyfinRead::CreatedPlaylistId => {
             reply.id = response::created_id(root).map(|id| utf16(&id))
         }
+        JellyfinRead::Conversion => reply.id = response::conversion(root).map(|id| utf16(&id)),
         JellyfinRead::Lyrics => {
             reply.lyrics = response::lyrics(root).map(|lines| {
                 lines
@@ -384,6 +388,13 @@ pub struct JellyfinListingStep {
     pub pages: u32,
     /// For a page read: which of its usable items to keep.
     pub keep: Vec<bool>,
+    /// The same: whether what was read is to be handed over now, and where
+    /// a later listing would go on from after that.
+    pub batch_due: bool,
+    pub position: u32,
+    /// The same, once it is over: items moved meanwhile, so some may never
+    /// have come.
+    pub moved: bool,
 }
 
 /// An item listing in progress (see `jellyfin::listing`). A panic ends it
@@ -393,8 +404,24 @@ pub struct JellyfinListing(Listing);
 
 impl JellyfinListing {
     #[frb(sync)]
-    pub fn new(page_size: u32, max_pages: u32, max_attempts: u32, backoff_ms: u32) -> Self {
-        JellyfinListing(Listing::new(page_size, max_pages, max_attempts, backoff_ms))
+    pub fn new(
+        page_size: u32,
+        max_pages: u32,
+        attempts: u32,
+        answered_attempts: u32,
+        backoff_ms: u32,
+        from: u32,
+    ) -> Self {
+        JellyfinListing(Listing::new(
+            Limits {
+                page_size,
+                max_pages,
+                attempts,
+                answered_attempts,
+                backoff_ms,
+            },
+            u64::from(from),
+        ))
     }
 
     #[frb(sync)]
@@ -431,13 +458,19 @@ impl JellyfinListing {
         received: u32,
         total: Option<i64>,
         ids: Vec<String>,
+        took_ms: u32,
     ) -> JellyfinListingStep {
         let l = &mut self.0;
         let (keep, step) = crate::ffi::fail_safe(
-            || l.page_read(listed, u64::from(received), total, &ids),
+            || l.page_read(listed, u64::from(received), total, &ids, took_ms),
             || (Vec::new(), listing_failed()),
         );
-        listing_step(step, keep)
+        JellyfinListingStep {
+            batch_due: l.batch_due(),
+            position: u32::try_from(l.position()).unwrap_or(u32::MAX),
+            moved: l.moved(),
+            ..listing_step(step, keep)
+        }
     }
 }
 
@@ -460,19 +493,17 @@ fn listing_step(step: ListingStep, keep: Vec<bool>) -> JellyfinListingStep {
         capped: false,
         pages: 0,
         keep,
+        batch_due: false,
+        position: 0,
+        moved: false,
     };
     match step {
-        ListingStep::Fetch {
-            start,
-            limit,
-            attempt,
-            wait_ms,
-        } => {
+        ListingStep::Fetch(page) => {
             out.action = JellyfinListingAction::Fetch;
-            out.start = u32::try_from(start).unwrap_or(u32::MAX);
-            out.limit = limit;
-            out.attempt = attempt;
-            out.wait_ms = wait_ms;
+            out.start = u32::try_from(page.start).unwrap_or(u32::MAX);
+            out.limit = page.limit;
+            out.attempt = page.attempt;
+            out.wait_ms = page.wait_ms;
         }
         ListingStep::Read => {}
         ListingStep::Fail(r) => {

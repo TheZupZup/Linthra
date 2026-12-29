@@ -10,8 +10,9 @@ use flutter_rust_bridge::frb;
 
 use crate::ffi::fail_safe;
 use crate::library_sync::{
-    Act, Answer, Card, Desk, Fault, Lane, Live, Provider, Reason, Step, Why,
+    Act, Answer, Card, Desk, Fault, Lane, Live, Provider, Reading, Reason, Step, Why,
 };
+use crate::sync_record::Record;
 
 /// Whose library is synced (see `library_sync::Provider`).
 pub enum SyncProvider {
@@ -88,12 +89,16 @@ pub struct SyncAnswer {
     pub text: Option<String>,
     #[frb(default = 0)]
     pub count: i64,
+    pub total: Option<i64>,
+    pub changed: Option<i64>,
     #[frb(default = 0)]
     pub skipped: i64,
     #[frb(default = 0)]
     pub unread_albums: i64,
     #[frb(default = true)]
     pub complete: bool,
+    #[frb(default = false)]
+    pub moved: bool,
     #[frb(default = false)]
     pub worth_resuming: bool,
     /// None when they couldn't be loaded.
@@ -106,9 +111,7 @@ pub enum SyncShows {
     Idle,
     ConnectFirst,
     Reading,
-    Saving,
     Synced,
-    UpToDate,
     Failed,
 }
 
@@ -116,15 +119,16 @@ pub enum SyncShows {
 pub enum SyncAct {
     Over,
     Adopt,
-    MarkPending,
-    ClearPending,
-    ReadPending,
-    ReadSignature,
-    SaveSignature,
+    ReadRecord,
+    SaveRecord,
+    Look,
+    /// Everything.
     Fetch,
+    /// The rest, from the position in `text`.
+    FetchFrom,
+    /// What changed since the time in `text`.
+    FetchSince,
     Count,
-    SaveAll,
-    Replace,
     Prune,
     ShowLibrary,
     LoadExtras,
@@ -141,11 +145,14 @@ pub enum SyncAct {
 pub struct SyncStep {
     pub begins: bool,
     pub act: SyncAct,
-    /// The signature to save, or the account to record or to sync.
+    /// The record to save (none to forget it), the time or position to read
+    /// from, or the account to record or to sync.
     pub text: Option<String>,
+    /// After a batch: the record to save.
+    pub record: Option<String>,
     /// What the card shows from now on, none when that doesn't change.
     pub shows: Option<SyncShows>,
-    /// The songs saved so far, being saved, or synced.
+    /// The songs saved so far, or synced.
     pub tracks: i64,
     pub skipped: i64,
     pub unread_albums: i64,
@@ -165,6 +172,7 @@ impl SyncStep {
             begins: false,
             act,
             text: None,
+            record: None,
             shows: None,
             tracks: 0,
             skipped: 0,
@@ -184,18 +192,25 @@ impl SyncStep {
         let act = match step.act {
             Act::Over => SyncAct::Over,
             Act::Adopt => SyncAct::Adopt,
-            Act::MarkPending => SyncAct::MarkPending,
-            Act::ClearPending => SyncAct::ClearPending,
-            Act::ReadPending => SyncAct::ReadPending,
-            Act::ReadSignature => SyncAct::ReadSignature,
-            Act::SaveSignature(signature) => {
-                text = Some(signature);
-                SyncAct::SaveSignature
+            Act::ReadRecord => SyncAct::ReadRecord,
+            Act::SaveRecord(record) => {
+                text = record;
+                SyncAct::SaveRecord
             }
-            Act::Fetch => SyncAct::Fetch,
+            Act::Look(since) => {
+                text = since;
+                SyncAct::Look
+            }
+            Act::Fetch(Reading::All) => SyncAct::Fetch,
+            Act::Fetch(Reading::From(position)) => {
+                text = Some(position);
+                SyncAct::FetchFrom
+            }
+            Act::Fetch(Reading::Since(time)) => {
+                text = Some(time);
+                SyncAct::FetchSince
+            }
             Act::Count => SyncAct::Count,
-            Act::SaveAll => SyncAct::SaveAll,
-            Act::Replace => SyncAct::Replace,
             Act::Prune => SyncAct::Prune,
             Act::ShowLibrary => SyncAct::ShowLibrary,
             Act::LoadExtras => SyncAct::LoadExtras,
@@ -215,6 +230,7 @@ impl SyncStep {
         let mut out = SyncStep {
             begins: step.begins,
             text,
+            record: step.record,
             ..SyncStep::new(act)
         };
         if let Some(card) = step.card {
@@ -231,10 +247,6 @@ impl SyncStep {
                 self.tracks = saved;
                 SyncShows::Reading
             }
-            Card::Saving { tracks } => {
-                self.tracks = tracks;
-                SyncShows::Saving
-            }
             Card::Synced {
                 tracks,
                 skipped,
@@ -242,7 +254,6 @@ impl SyncStep {
                 complete,
                 playlists,
                 favorites,
-                up_to_date,
             } => {
                 self.tracks = tracks;
                 self.skipped = skipped;
@@ -250,11 +261,7 @@ impl SyncStep {
                 self.complete = complete;
                 self.playlists = playlists;
                 self.favorites = favorites;
-                if up_to_date {
-                    SyncShows::UpToDate
-                } else {
-                    SyncShows::Synced
-                }
+                SyncShows::Synced
             }
             Card::Failed {
                 reason,
@@ -340,13 +347,30 @@ impl SyncDesk {
             left_out: answer.left_out,
             text: answer.text,
             count: answer.count,
+            total: answer.total,
+            changed: answer.changed,
+            now_ms: now_ms(),
             skipped: answer.skipped,
             unread_albums: answer.unread_albums,
             complete: answer.complete,
+            moved: answer.moved,
             worth_resuming: answer.worth_resuming,
             playlists: answer.playlists,
             favorites: answer.favorites,
         };
         self.ask(|desk| desk.answer(lane.core(), live.map(SyncLive::core), answer))
     }
+}
+
+fn now_ms() -> i64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+/// Whether `record`, as a sync left it, says that one for `account` was cut
+/// off.
+#[frb(sync)]
+pub fn sync_was_cut_off(record: String, account: String) -> bool {
+    let record = Record::read(&record);
+    record.pending && record.account == account
 }

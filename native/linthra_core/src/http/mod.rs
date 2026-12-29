@@ -155,14 +155,28 @@ pub fn send(request: &Request) -> Result<Response, Failure> {
     })
 }
 
-/// A request builder's redirects and timeouts, as `request` asks for.
+/// Whether the server may compress the answer to `request`. JSON shrinks to a
+/// sixth or less, which decides whether a library can be listed at all on a
+/// slow connection. Not for a file, which is saved or probed as it is.
+fn compressible(request: &Request) -> bool {
+    let ranged = |(name, _): &(String, String)| name.eq_ignore_ascii_case("range");
+    request.transfer == Transfer::Answer && !request.headers.iter().any(ranged)
+}
+
+/// A request builder's redirects, timeouts and compression, as `request` asks
+/// for.
 macro_rules! limits {
     ($builder:expr, $request:expr, $redirects:expr) => {
         match $request.transfer {
-            Transfer::Answer => $builder.config().max_redirects($redirects).build(),
+            Transfer::Answer => $builder
+                .config()
+                .max_redirects($redirects)
+                .accept_encoding(if compressible($request) { "gzip" } else { "" })
+                .build(),
             Transfer::Download => $builder
                 .config()
                 .max_redirects($redirects)
+                .accept_encoding("")
                 .timeout_global(None)
                 .timeout_recv_response(Some(DOWNLOAD_HEAD_TIMEOUT))
                 .build(),
@@ -272,6 +286,9 @@ fn agent() -> &'static ureq::Agent {
             // A redirect a request doesn't follow comes back as its 3xx.
             .max_redirects_will_error(false)
             .timeout_global(Some(TIMEOUT))
+            // As many as a sync has out at once (src/sync_pace.rs): one more
+            // would open a connection for each request.
+            .max_idle_connections_per_host(6)
             .build()
             .into()
     })
@@ -453,6 +470,56 @@ mod tests {
                 n => total += n,
             }
         }
+    }
+
+    /// Sends `request` to a server that answers with "songs" gzipped, whatever
+    /// it was asked. What the server saw, and the answer.
+    fn ask_gzipped(headers: &[(&str, &str)], transfer: Transfer) -> (String, Vec<u8>) {
+        use std::io::Write;
+        use std::net::TcpListener;
+
+        // gzip.compress(b'songs', mtime=0)
+        const SONGS: [u8; 25] = [
+            0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x2b, 0xce, 0xcf, 0x4b,
+            0x2f, 0x06, 0x00, 0x9b, 0xb1, 0xec, 0xba, 0x05, 0x00, 0x00, 0x00,
+        ];
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut request = [0u8; 4096];
+            let n = io::Read::read(&mut socket, &mut request).unwrap();
+            let head = format!(
+                "HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-length: {}\r\n\r\n",
+                SONGS.len()
+            );
+            socket.write_all(head.as_bytes()).unwrap();
+            socket.write_all(&SONGS).unwrap();
+            String::from_utf8_lossy(&request[..n]).to_ascii_lowercase()
+        });
+        let answer = send(&Request {
+            method: Method::Get,
+            url: format!("http://127.0.0.1:{port}/Items"),
+            headers: headers
+                .iter()
+                .map(|(n, v)| (n.to_string(), v.to_string()))
+                .collect(),
+            body: None,
+            follow_redirects: true,
+            transfer,
+        });
+        (server.join().unwrap(), answer.unwrap().body)
+    }
+
+    #[test]
+    fn only_an_answer_read_whole_may_come_compressed() {
+        let (seen, body) = ask_gzipped(&[], Transfer::Answer);
+        assert!(seen.contains("accept-encoding: gzip"), "{seen}");
+        assert_eq!(body, b"songs");
+        let (seen, _) = ask_gzipped(&[("Range", "bytes=0-1")], Transfer::Answer);
+        assert!(!seen.contains("accept-encoding"), "{seen}");
+        let (seen, _) = ask_gzipped(&[], Transfer::Download);
+        assert!(!seen.contains("accept-encoding"), "{seen}");
     }
 
     #[test]

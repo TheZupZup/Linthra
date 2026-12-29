@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../models/album.dart';
 import '../../models/artist.dart';
 import '../../models/subsonic_session.dart';
@@ -8,6 +10,8 @@ import '../../native/linthra_bridge.dart';
 import '../../services/music_source.dart';
 import '../../services/playback_diagnostics.dart';
 import '../../services/stream_quality_service.dart';
+import '../../services/sync_traffic.dart';
+import '../library_reading.dart';
 import 'subsonic_account_fingerprint.dart';
 import 'subsonic_api.dart';
 import 'subsonic_auth.dart';
@@ -90,77 +94,135 @@ class SubsonicMusicSource
   static const int maxAlbumPages = 200;
 
   /// The waits between attempts when a request fails transiently (unreachable
-  /// or a server error): two retries, then the failure stands.
+  /// or a server error): a minute in all, for a connection that drops.
   static const List<Duration> defaultRetryDelays = <Duration>[
     Duration(seconds: 2),
     Duration(seconds: 5),
+    Duration(seconds: 10),
+    Duration(seconds: 15),
+    Duration(seconds: 15),
+    Duration(seconds: 15),
   ];
 
+  /// How many of them a server gets that hasn't answered this walk once: it is
+  /// most likely off, and the user is told soon.
+  static const int unansweredRetries = 2;
+
+  /// What the library is like now, as far as the server says.
+  Future<LibraryMark?> libraryMark(SyncTraffic traffic) async {
+    final (String? mark, _) =
+        await traffic.send(() => _client.getLibraryMark(session));
+    return mark == null ? null : LibraryMark(mark);
+  }
+
   /// Walks the whole library for a sync, handing tracks to [onBatch] in runs of
-  /// about [batchSize] (whole albums, so a batch can run over by one album).
+  /// about [batchSize] (whole albums, so a batch can run over by one album), or
+  /// fewer when they come in slowly.
   ///
   /// The walk itself is decided in the Rust core
   /// (native/linthra_core/src/subsonic/walk.rs, which says how each failure
-  /// is handled): which album-list page or album to read next, when to retry
-  /// after each of [retryDelays], when an album that keeps failing is put to
-  /// the server with a ping, when the list is read a second time, when a
-  /// batch is due, and whether the walk saw everything. This runs each
-  /// request it asks for and hands back what came of it.
+  /// is handled): which album-list page or album to read next and how many at
+  /// once, when to retry after each of [retryDelays], when an album that keeps
+  /// failing is put to the server with a ping, when the list is read a second
+  /// time, when a batch is due, and whether the walk saw everything. This
+  /// makes each request it asks for, through [traffic], and hands back what
+  /// came of it.
   ///
-  /// A [SubsonicException] that ends the walk propagates unchanged, with every
-  /// earlier batch already delivered; so does any other error, at once.
+  /// A [SubsonicException] that ends the walk propagates unchanged, with
+  /// everything read before it already delivered; any other error does at
+  /// once.
   ///
-  /// [onBatch] returns false to stop the walk early (the account changed); the
-  /// result then reports [SubsonicCatalogWalk.stopped]. [albumPageSize] and
-  /// [maxAlbumPages] are overridable only so tests can reach the cap cheaply.
+  /// Each batch comes with how many albums are read, all in a row, and a walk
+  /// given that as [from] leaves them out.
+  ///
+  /// The walk stops early (the account changed) when [onBatch] returns false or
+  /// [traffic] isn't wanted any more; the result then reports
+  /// [SubsonicCatalogWalk.stopped]. [albumPageSize] and [maxAlbumPages] are
+  /// overridable only so tests can reach the cap cheaply.
   Future<SubsonicCatalogWalk> walkTracks({
-    required Future<bool> Function(List<Track> batch) onBatch,
+    required Future<bool> Function(LibraryBatch batch) onBatch,
     required int batchSize,
+    SyncTraffic? traffic,
+    String? from,
     List<Duration> retryDelays = SubsonicMusicSource.defaultRetryDelays,
     int albumPageSize = SubsonicMusicSource.albumPageSize,
     int maxAlbumPages = SubsonicMusicSource.maxAlbumPages,
   }) async {
     await LinthraBridgeLoader.ensureReady();
+    final SyncTraffic way = traffic ?? SyncTraffic();
     final rust.SubsonicWalk walk = rust.SubsonicWalk(
       pageSize: albumPageSize,
       maxPages: maxAlbumPages,
       batchSize: batchSize,
       retryMs: <int>[for (final Duration d in retryDelays) d.inMilliseconds],
+      unansweredRetries: unansweredRetries,
+      afterAlbums: int.tryParse(from ?? '') ?? 0,
     );
+    final Stopwatch clock = Stopwatch()..start();
+    // What came of the requests that are out, told to the walk one after the
+    // other between two of its steps.
+    final List<void Function()> answers = <void Function()>[];
+    Completer<void> answered = Completer<void>();
     try {
       List<Track> batch = <Track>[];
-      (SubsonicException, StackTrace)? last;
-      (SubsonicException, StackTrace)? albumFailure;
-      rust.SubsonicWalkStep step = walk.start();
+      // The last failure of each album, and of the pages and pings ('').
+      final Map<String, (SubsonicException, StackTrace)> failures =
+          <String, (SubsonicException, StackTrace)>{};
       while (true) {
+        if (!way.wanted) walk.stop();
+        final rust.SubsonicWalkStep step = walk.next(
+          alone: way.alone,
+          nowMs: BigInt.from(clock.elapsedMilliseconds),
+        );
         switch (step.action) {
-          case rust.SubsonicWalkAction.failWithLast:
-            _rethrow(last);
-          case rust.SubsonicWalkAction.failWithAlbum:
-            _rethrow(albumFailure);
+          case rust.SubsonicWalkAction.fail:
+            _rethrow(failures[step.albumId]);
           case rust.SubsonicWalkAction.done:
             return _summaryOf(step.summary!);
           case rust.SubsonicWalkAction.deliverBatch:
-            final bool keepGoing = await onBatch(batch);
-            if (keepGoing) batch = <Track>[];
-            step = walk.batchDelivered(keepGoing: keepGoing);
-            continue;
+            final List<Track> ready = batch;
+            batch = <Track>[];
+            final int? albums = step.reachedAlbums;
+            final LibraryBatch read = LibraryBatch(
+              ready,
+              position: albums == null ? null : '$albums',
+              upTo: step.reachedSongs,
+            );
+            walk.batchDelivered(keepGoing: await onBatch(read));
+          case rust.SubsonicWalkAction.wait:
+            if (answers.isEmpty) {
+              answered = Completer<void>();
+              await answered.future;
+            }
+            final List<void Function()> came =
+                List<void Function()>.of(answers);
+            answers.clear();
+            for (final void Function() tell in came) {
+              tell();
+            }
           case rust.SubsonicWalkAction.listPage:
           case rust.SubsonicWalkAction.readAlbum:
           case rust.SubsonicWalkAction.ping:
-            break;
-        }
-        final int? wait = step.waitMs;
-        if (wait != null) {
-          await Future<void>.delayed(Duration(milliseconds: wait));
-        }
-        try {
-          step = await _request(step, batch, (failure) {
-            albumFailure = failure;
-          }, walk);
-        } on SubsonicException catch (error, stackTrace) {
-          last = (error, stackTrace);
-          step = walk.failed(kind: _failureKind(error.kind));
+            unawaited(
+              _request(step, way, walk, (List<Track> tracks) {
+                batch.addAll(tracks);
+              }).onError<SubsonicException>((error, stackTrace) {
+                return () {
+                  failures[step.albumId] = (error, stackTrace);
+                  walk.failed(
+                    albumId: step.albumId,
+                    kind: _failureKind(error.kind),
+                  );
+                };
+              }).onError<SyncCalledOff>((_, __) {
+                return walk.stop;
+              }).onError<Object>((error, stackTrace) {
+                return () => Error.throwWithStackTrace(error, stackTrace);
+              }).then((void Function() tell) {
+                answers.add(tell);
+                if (!answered.isCompleted) answered.complete();
+              }),
+            );
         }
       }
     } finally {
@@ -168,43 +230,53 @@ class SubsonicMusicSource
     }
   }
 
-  /// Makes the request [step] asks for and tells [walk] what came of it,
-  /// adding an album's tracks to [batch]. An album's failure also goes to
-  /// [onAlbumFailure], for a walk that ends on it after a ping.
-  Future<rust.SubsonicWalkStep> _request(
+  /// Makes the request [step] asks for. The answer tells [walk] what came of
+  /// it, with an album's tracks going to [keep] first.
+  Future<void Function()> _request(
     rust.SubsonicWalkStep step,
-    List<Track> batch,
-    void Function((SubsonicException, StackTrace)) onAlbumFailure,
+    SyncTraffic traffic,
     rust.SubsonicWalk walk,
+    void Function(List<Track>) keep,
   ) async {
     switch (step.action) {
       case rust.SubsonicWalkAction.listPage:
-        final SubsonicAlbumPage page = await _client.getAlbumListPage(
-          session,
-          size: step.size,
-          offset: step.offset,
+        final (SubsonicAlbumPage page, int tookMs) = await traffic.send(
+          () => _client.getAlbumListPage(
+            session,
+            size: step.size,
+            offset: step.offset,
+          ),
+          waitMs: step.waitMs,
         );
-        return walk.pageRead(
-          albumIds: <String>[
-            for (final SubsonicAlbumDto album in page.albums) album.id,
-          ],
-          entryCount: page.entryCount,
-        );
+        return () => walk.pageRead(
+              albumIds: <String>[
+                for (final SubsonicAlbumDto album in page.albums) album.id,
+              ],
+              entryCount: page.entryCount,
+              tookMs: tookMs,
+            );
       case rust.SubsonicWalkAction.readAlbum:
-        final List<SubsonicSongDto> songs;
-        try {
-          songs = await _client.getAlbumSongs(session, step.albumId);
-        } on SubsonicException catch (error, stackTrace) {
-          onAlbumFailure((error, stackTrace));
-          rethrow;
-        }
-        for (final SubsonicSongDto song in songs) {
-          batch.add(SubsonicTrackMapper.toTrack(song));
-        }
-        return walk.albumRead(songCount: songs.length);
+        final (List<SubsonicSongDto> songs, int tookMs) = await traffic.send(
+          () => _client.getAlbumSongs(session, step.albumId),
+          waitMs: step.waitMs,
+        );
+        return () {
+          keep(<Track>[
+            for (final SubsonicSongDto song in songs)
+              SubsonicTrackMapper.toTrack(song),
+          ]);
+          walk.albumRead(
+            albumId: step.albumId,
+            songCount: songs.length,
+            tookMs: tookMs,
+          );
+        };
       case rust.SubsonicWalkAction.ping:
-        await _client.verifySession(session);
-        return walk.pinged();
+        await traffic.send(
+          () => _client.verifySession(session),
+          waitMs: step.waitMs,
+        );
+        return walk.pinged;
       default:
         throw StateError('not a request: ${step.action}');
     }
@@ -294,44 +366,27 @@ class SubsonicMusicSource
     Track track,
     StreamQualityService quality,
   ) async {
-    quality.useServer(subsonicAccountFingerprint(session));
     final Uri original = _streamUrl(track);
-    SubsonicStreamProbe? probe;
-    if (quality.weighsOriginal) {
-      probe = await quality.measureIfNeeded(
-            (void Function(int, int) onProgress) =>
-                _client.measureStream(original, onProgress),
-          ) ??
-          await _client.probeStream(original);
-      _checkStream(track, probe);
-    }
-    final StreamPick pick = quality.pick(
-      originalBytes: probe?.totalBytes,
+    return quality.open<SubsonicStreamProbe>(
+      server: subsonicAccountFingerprint(session),
       duration: track.duration,
-    );
-    final int? maxKbps = pick.maxKbps;
-    if (maxKbps != null) {
-      final Uri converted = _streamUrl(track, maxKbps: maxKbps);
-      if (await quality.waitForConversion(
-        pick,
-        track.duration,
-        () => _convertedBytes(converted),
-      )) {
-        return AdaptiveStream(converted, stream: pick.stream);
-      }
-      quality.fellBack(
-        pick,
-        originalBytes: probe?.totalBytes,
-        duration: track.duration,
-      );
-    }
-    if (probe == null) {
-      _checkStream(track, await _client.probeStream(original));
-    }
-    return AdaptiveStream(
-      original,
-      stream: pick.stream,
-      provisional: maxKbps != null,
+      original: original,
+      probe: () => _client.probeStream(original),
+      measure: (void Function(int, int) onProgress) =>
+          _client.measureStream(original, onProgress),
+      check: (SubsonicStreamProbe probe) {
+        _checkStream(track, probe);
+        return probe.totalBytes;
+      },
+      convert: (StreamPick pick, int maxKbps) async {
+        final Uri converted = _streamUrl(track, maxKbps: maxKbps);
+        final bool done = await quality.waitForConversion(
+          pick,
+          track.duration,
+          () => _convertedBytes(converted),
+        );
+        return done ? converted : null;
+      },
     );
   }
 

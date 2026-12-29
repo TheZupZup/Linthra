@@ -12,7 +12,8 @@ import '../frb_generated.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<StreamPlanner>>
 abstract class StreamPlanner implements RustOpaqueInterface {
-  void engine({required StreamReport report, required PlatformInt64 nowMs});
+  /// Whether it is time to get the next song ready.
+  bool engine({required StreamReport report, required PlatformInt64 nowMs});
 
   void fellBack(
       {required int stream,
@@ -26,6 +27,8 @@ abstract class StreamPlanner implements RustOpaqueInterface {
   factory StreamPlanner({required StreamQualityChoice quality}) =>
       LinthraBridge.instance.api
           .crateApiStreamQualityStreamPlannerNew(quality: quality);
+
+  void openedAhead({required int stream});
 
   /// `original_bytes` is the original's size, when known.
   StreamPick pick(
@@ -47,6 +50,8 @@ abstract class StreamPlanner implements RustOpaqueInterface {
       {required int stream,
       required PlatformInt64 bytes,
       required PlatformInt64 durationMs});
+
+  bool slowLink();
 
   bool wantsMeasure();
 

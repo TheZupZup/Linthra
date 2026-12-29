@@ -290,6 +290,118 @@ fn a_converted_song_counts_for_what_it_really_takes() {
     assert!((91.0..=115.0).contains(&link), "{link}");
 }
 
+/// Plays `stream` for `seconds` with all of it in the buffer, from `at`, and
+/// says after how many of them the next song was due.
+fn plays_whole(planner: &mut Planner, stream: u32, at: i64, seconds: i64) -> Vec<i64> {
+    (0..=seconds)
+        .filter(|s| planner.engine(playing(stream, s * 1_000, 4 * MIN), at + s * 1_000))
+        .collect()
+}
+
+#[test]
+fn the_next_song_is_due_once_this_one_is_all_there() {
+    let mut planner = on_link(Quality::Automatic, 200.0);
+    let pick = planner.pick(FLAC, 0);
+    for t in 0..=60 {
+        assert!(!planner.engine(playing(pick.stream, t * 1_000, t * 2_000), t * 1_000));
+    }
+    let mut report = playing(pick.stream, 61_000, 4 * MIN);
+    report.playing = false;
+    assert!(!planner.engine(report, 61_000), "paused");
+    report.playing = true;
+    let mut silent = report;
+    silent.waiting = true;
+    assert!(!Planner::new(Quality::Automatic).engine(silent, 0));
+    assert!(planner.engine(report, 62_000));
+    assert!(!planner.engine(report, 62_500), "once is enough");
+}
+
+#[test]
+fn someone_skipping_through_songs_fetches_none_ahead() {
+    let mut planner = on_link(Quality::Automatic, 50_000.0);
+    let pick = planner.pick(FLAC, 0);
+    assert_eq!(plays_whole(&mut planner, pick.stream, 0, 60), [10]);
+    // From near the end, there is no time to wait.
+    let pick = planner.pick(FLAC, 0);
+    let report = playing(pick.stream, 4 * MIN - 8_000, 4 * MIN);
+    assert!(planner.engine(report, 100_000));
+}
+
+#[test]
+fn a_long_mix_gets_the_next_one_ready_near_its_end() {
+    let mut planner = on_link(Quality::DataSaver, 50_000.0);
+    let pick = planner.pick(FLAC, 0);
+    let due: Vec<i64> = (0..=60)
+        .filter(|&minute| {
+            let mut report = playing(pick.stream, minute * MIN, 60 * MIN);
+            report.duration_ms = 60 * MIN;
+            planner.engine(report, minute * MIN)
+        })
+        .collect();
+    assert_eq!(due, [55]);
+}
+
+#[test]
+fn a_song_on_the_device_is_followed_too() {
+    let mut planner = Planner::new(Quality::Automatic);
+    assert_eq!(plays_whole(&mut planner, 0, 0, 60), [10]);
+}
+
+#[test]
+fn what_came_in_ahead_does_not_count_as_speed() {
+    for ahead in [false, true] {
+        let mut planner = on_link(Quality::Automatic, 200.0);
+        let pick = planner.pick(FLAC, 0);
+        if ahead {
+            planner.opened_ahead(pick.stream);
+        }
+        // 60 seconds of it are there at once, then it goes on at 192 kbps.
+        planner.engine(playing(pick.stream, 0, 0), 0);
+        for t in 1..=60 {
+            let buffered = (10_000 + t * 3_000).min(4 * MIN);
+            planner.engine(playing(pick.stream, t * 500, buffered), t * 500);
+        }
+        let link = planner.link_kbps().unwrap();
+        assert_eq!(link > 300.0, !ahead, "{link}");
+    }
+}
+
+#[test]
+fn songs_that_come_in_ahead_do_not_freeze_the_quality() {
+    let mut planner = on_link(Quality::Automatic, 200.0);
+    let mut now = 0;
+    let mut measured = 0;
+    let mut picks = Vec::new();
+    for _ in 0..8 {
+        let pick = planner.pick(FLAC, now);
+        planner.opened_ahead(pick.stream);
+        picks.push(max(pick));
+        let round = planner.round();
+        assert_eq!(plays_whole(&mut planner, pick.stream, now, 239), [10]);
+        if planner.wants_measure() {
+            measured += 1;
+            assert_ne!(planner.round(), round, "what was prepared is asked again");
+            // The link is a much better one by now.
+            planner.measured(&steady(5_000.0));
+            assert!(!planner.wants_measure());
+        }
+        now += 4 * MIN;
+    }
+    assert_eq!(measured, 2, "not at every song");
+    assert_eq!(picks[0], Some(64));
+    assert_eq!(picks[7], None);
+}
+
+#[test]
+fn a_fixed_choice_never_times_the_link_again() {
+    let mut planner = Planner::new(Quality::High);
+    for song in 0..5 {
+        let pick = planner.pick(FLAC, 0);
+        plays_whole(&mut planner, pick.stream, song * 4 * MIN, 239);
+    }
+    assert_eq!((planner.wants_measure(), planner.round()), (false, 0));
+}
+
 #[test]
 fn another_network_or_server_starts_over() {
     let mut planner = on_link(Quality::Automatic, 100.0);
@@ -349,6 +461,41 @@ fn a_distant_server_is_not_taken_for_a_slow_one() {
     let mut planner = Planner::new(Quality::Automatic);
     planner.measured(&[(10, 200_000)]);
     assert!(planner.link_kbps().unwrap() > 100_000.0);
+}
+
+#[test]
+fn a_device_too_busy_to_read_does_not_make_the_link_fast() {
+    // 64 kbps, read late: at the start of it, or halfway.
+    for points in [
+        [
+            (1_200, 1_448),
+            (1_210, 9_600),
+            (1_800, 14_400),
+            (2_500, 20_000),
+        ],
+        [
+            (200, 1_448),
+            (1_240, 2_896),
+            (1_300, 10_400),
+            (2_500, 20_000),
+        ],
+        [
+            (3_700, 1_448),
+            (3_710, 20_000),
+            (3_800, 30_000),
+            (4_100, 32_800),
+        ],
+    ] {
+        let mut planner = Planner::new(Quality::Automatic);
+        planner.measured(&points);
+        assert!(max(planner.pick(FLAC, 0)).unwrap() <= 64, "{points:?}");
+    }
+    // Stopped after the first packets, which a link of any speed lets through.
+    for points in [&[(69, 4_046), (231, 5_494)][..], &[(60, 5_494)]] {
+        let mut planner = Planner::new(Quality::Automatic);
+        planner.measured(points);
+        assert!(max(planner.pick(FLAC, 0)).unwrap() <= 64, "{points:?}");
+    }
 }
 
 // --- Whole sessions ------------------------------------------------------------

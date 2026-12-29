@@ -12,7 +12,9 @@ import '../../core/models/track.dart';
 import '../../core/platform/host_platform.dart';
 import '../../core/repositories/download_store.dart';
 import '../../core/services/active_playback_controller.dart';
+import '../../core/services/cover_traffic.dart';
 import '../../core/services/just_audio_playback_controller.dart';
+import '../../core/services/linux_next_song.dart';
 import '../../core/services/linux_playback_controller.dart';
 import '../../core/services/local_playable_uri_resolver.dart';
 import '../../core/services/local_playback_controller.dart';
@@ -138,7 +140,10 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
 
   return RoutingPlayableUriResolver(<PlayableUriResolver>[
     reachabilityAware(
-      JellyfinPlayableUriResolver(() => ref.read(jellyfinMusicSourceProvider)),
+      JellyfinPlayableUriResolver(
+        () => ref.read(jellyfinMusicSourceProvider),
+        quality: ref.read(streamQualityServiceProvider),
+      ),
       () => _jellyfinSignInKey(ref),
       serverUrl: () => ref.read(jellyfinMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(jellyfinMusicSourceProvider)?.session,
@@ -165,7 +170,10 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
     // resolves to a friendly "not signed in" rather than falling through
     // as unplayable.
     reachabilityAware(
-      PlexPlayableUriResolver(() => ref.read(plexMusicSourceProvider)),
+      PlexPlayableUriResolver(
+        () => ref.read(plexMusicSourceProvider),
+        quality: ref.read(streamQualityServiceProvider),
+      ),
       () => _plexAccountKey(ref),
       serverUrl: () => ref.read(plexMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(plexMusicSourceProvider)?.session,
@@ -277,6 +285,7 @@ final remoteCacheResolverProvider = Provider<RemoteCacheResolver>((ref) {
     // it is only served while that account is still the one signed in. Read
     // live at each play.
     accountScopeOf: (Track track) => _streamScopeForTrack(ref, track),
+    accountOf: (Track track) => _accountKeyForTrack(ref, track),
   );
 });
 
@@ -294,6 +303,7 @@ final remoteStreamPrebuffererProvider =
     // Each warm is stamped with the account it was minted for, and dropped
     // if that account signs out or changes while it resolves.
     accountScopeOf: (Track track) => _streamScopeForTrack(ref, track),
+    accountOf: (Track track) => _accountKeyForTrack(ref, track),
   );
 });
 
@@ -353,6 +363,22 @@ final linuxAudioPlayerProvider = Provider<AudioPlayer?>((ref) => null);
 /// machine's clocks. Tests hand in a watcher whose clocks they move.
 final linuxSleepWatcherProvider = Provider<SystemSleepWatcher?>((ref) => null);
 
+/// How the engine is given the next song while one plays, null where it can't
+/// be: just_audio has nothing for it on Android without handing it the queue.
+final openAheadProvider = Provider<Future<void> Function(Uri uri)?>(
+  (ref) => ref.watch(hostPlatformProvider) == HostPlatform.linux
+      ? openAheadInLibmpv
+      : null,
+);
+
+/// What the engine says about what it holds goes to the quality picks, and
+/// they say when the next song can be got ready.
+void _onStreamReport(Ref ref, StreamEngineReport report) {
+  if (ref.read(streamQualityServiceProvider).onEngine(report)) {
+    ref.read(remotePrebufferServiceProvider).openNext();
+  }
+}
+
 final localPlaybackControllerProvider =
     Provider<LocalPlaybackController>((ref) {
   // Platforms without an on-device implementation get the explicit
@@ -382,7 +408,8 @@ final localPlaybackControllerProvider =
           ),
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
           sleepWatcher: ref.read(linuxSleepWatcherProvider),
-          onStreamReport: ref.read(streamQualityServiceProvider).onEngine,
+          onStreamReport: (StreamEngineReport report) =>
+              _onStreamReport(ref, report),
         )
       : JustAudioPlaybackController(
           resolver: ref.read(playableUriResolverProvider),
@@ -403,7 +430,8 @@ final localPlaybackControllerProvider =
           onTrackCompleted: (track) => unawaited(
               ref.read(playHistoryRepositoryProvider).recordCompletion(track)),
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
-          onStreamReport: ref.read(streamQualityServiceProvider).onEngine,
+          onStreamReport: (StreamEngineReport report) =>
+              _onStreamReport(ref, report),
         );
   ref.onDisposeAsync(controller.dispose);
   return controller;
@@ -492,6 +520,17 @@ final playbackPriorityProvider =
   return following;
 });
 
+/// The covers' way to the network, shared by those on screen and the one the
+/// system's player card shows: they keep out of a song's way when it streams
+/// over a slow connection.
+final coverTrafficProvider = Provider<CoverTraffic>((ref) {
+  final StreamQualityService quality = ref.read(streamQualityServiceProvider);
+  return CoverTraffic(
+    scheduler: ref.read(downloadSchedulerProvider),
+    slow: () => quality.slowLink,
+  );
+});
+
 /// Remote prebuffer: as playback advances, warms the **current** remote track
 /// and the **next** queue item's stream URL into the shared in-memory cache so a
 /// skip - or the natural roll into the next track - starts faster.
@@ -507,6 +546,11 @@ final remotePrebufferServiceProvider = Provider<RemotePrebufferService>((ref) {
   final service = RemotePrebufferService(
     playbackStates: ref.read(playbackControllerProvider).stateStream,
     prebufferer: ref.read(remoteStreamPrebuffererProvider),
+    openAhead: ref.read(openAheadProvider),
+    onOpenedAhead: ref.read(streamQualityServiceProvider).openedAhead,
+    isOnDevice: (Track track) async =>
+        await ref.read(cachedTrackLocatorProvider).cachedFilePath(track) !=
+        null,
   );
   ref.onDisposeAsync(service.dispose);
   return service;

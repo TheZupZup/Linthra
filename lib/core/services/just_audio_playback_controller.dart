@@ -234,7 +234,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
 
   /// The `ResolvedPlayable.stream` last handed to the engine, once it has
   /// opened. 0 for anything that isn't a stream to report on.
-  int _engineStream = 0;
+  int? _engineStream;
 
   /// Whether this controller owns audio-focus handling for its engine (true only
   /// for the default engine it created; an injected player is left to its owner).
@@ -890,9 +890,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// Passes on how far the stream in the engine has got and is buffered.
   void _reportStream(PlaybackEvent event) {
     final void Function(StreamEngineReport report)? report = _onStreamReport;
-    if (report == null || _engineStream == 0) return;
+    final int? stream = _engineStream;
+    if (report == null || stream == null) return;
     report(StreamEngineReport(
-      stream: _engineStream,
+      stream: stream,
       position: _player.position,
       buffered: event.bufferedPosition,
       duration: _state.duration,
@@ -1688,7 +1689,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       // resolver guarantees this is never a bare `jellyfin:`/`subsonic:` scheme
       // - that is turned into an authenticated stream URL before it gets here.
       _engineUri = resolved.uri;
-      _engineStream = 0;
+      _engineStream = null;
       attempt = await _handOver(resolved.uri, generation, candidate);
       if (_desk.owns(generation: generation)) _engineStream = resolved.stream;
     } catch (error) {

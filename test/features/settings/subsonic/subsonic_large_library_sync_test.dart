@@ -18,6 +18,8 @@ import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/repositories/catalog_track_counter.dart';
 import 'package:linthra/core/repositories/music_library_repository.dart';
 import 'package:linthra/core/repositories/reconciling_catalog_writer.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_account_fingerprint.dart';
 import 'package:linthra/data/database/catalog_database.dart';
 import 'package:linthra/data/repositories/catalog_music_library_repository.dart';
@@ -25,13 +27,12 @@ import 'package:linthra/data/repositories/in_memory_library_added_store.dart';
 import 'package:linthra/data/repositories/in_memory_remote_catalog_owner_store.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_auto_sync_store.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_session_store.dart';
-import 'package:linthra/data/repositories/in_memory_subsonic_sync_pending_store.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
 import 'package:linthra/data/repositories/recording_music_library_repository.dart';
 import 'package:linthra/data/repositories/remote_catalog_owner_store_provider.dart';
 import 'package:linthra/data/repositories/subsonic_auto_sync_store_provider.dart';
 import 'package:linthra/data/repositories/subsonic_session_store_provider.dart';
-import 'package:linthra/data/repositories/subsonic_sync_pending_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/player/player_providers.dart';
 import 'package:linthra/features/settings/diagnostics/diagnostics_collector.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_controller.dart';
@@ -40,6 +41,7 @@ import 'package:linthra/features/settings/subsonic/subsonic_sync_controller.dart
 import 'package:linthra/features/settings/subsonic/subsonic_sync_state.dart';
 
 import '../../../core/sources/subsonic/synthetic_navidrome.dart';
+import '../../../support/sync_records.dart';
 import '../../player/fake_playback_controller.dart';
 
 const String _server = 'https://music.example.com';
@@ -149,13 +151,13 @@ class _App {
   _App(
     this.server, {
     CatalogDatabase? db,
-    InMemorySubsonicSyncPendingStore? pending,
+    InMemorySyncRecordStore? pending,
     InMemorySubsonicAutoSyncStore? autoSync,
     InMemoryRemoteCatalogOwnerStore? owners,
     SubsonicSession? restoredSession,
     FakePlaybackController? player,
   })  : db = db ?? _openDatabase(),
-        pending = pending ?? InMemorySubsonicSyncPendingStore(),
+        pending = pending ?? InMemorySyncRecordStore(),
         owners = owners ?? InMemoryRemoteCatalogOwnerStore(),
         // Pre-seeded for alice so signing in doesn't start an auto-sync; each
         // test starts the sync it wants explicitly.
@@ -171,7 +173,8 @@ class _App {
         InMemorySubsonicSessionStore(initialSession: restoredSession),
       ),
       subsonicAutoSyncStoreProvider.overrideWithValue(this.autoSync),
-      subsonicSyncPendingStoreProvider.overrideWithValue(this.pending),
+      syncRecordStoreProvider(MusicProviders.subsonic)
+          .overrideWithValue(this.pending),
       remoteCatalogOwnerStoreProvider.overrideWithValue(this.owners),
       musicLibraryRepositoryProvider.overrideWithValue(repository),
       subsonicSyncRetryDelaysProvider.overrideWithValue(
@@ -185,7 +188,7 @@ class _App {
 
   final SyntheticNavidrome server;
   final CatalogDatabase db;
-  final InMemorySubsonicSyncPendingStore pending;
+  final InMemorySyncRecordStore pending;
   final InMemorySubsonicAutoSyncStore autoSync;
   final InMemoryRemoteCatalogOwnerStore owners;
   late final _SpyRepository repository;
@@ -283,12 +286,13 @@ void main() {
       expect(await app.subsonicRows(), 80000);
       _expectSameSet(await app.subsonicUris(), app.server.urisFor('alice'));
       // Written as it was read: 40 batches, none larger than one batch plus
-      // one album, and the one prune after the walk proved complete.
+      // the albums that came in together, and the one prune after the walk
+      // proved complete.
       expect(app.repository.upserts, hasLength(40));
       for (final List<Track> batch in app.repository.upserts) {
         expect(
           batch.length,
-          lessThanOrEqualTo(SubsonicSyncController.syncBatchSize + 10),
+          lessThanOrEqualTo(SubsonicSyncController.syncBatchSize + 60),
         );
       }
       expect(app.repository.prunes, 1);
@@ -299,7 +303,7 @@ void main() {
       expect(app.server.albumCalls, 8000);
       expect(app.server.calls.containsKey('getArtists'), isFalse);
       // Finished, so nothing is left to resume.
-      expect(await app.pending.read(), isNull);
+      expect(await cutOff(app.pending, _account('alice')), isFalse);
     }, timeout: const Timeout(Duration(minutes: 5)));
 
     test('an interrupted first sync keeps every batch it saved', () async {
@@ -315,14 +319,14 @@ void main() {
       expect(state.errorKind, 'notReachable');
       // Before #680 this was 0: nothing was written until the very end.
       final int rows = await app.subsonicRows();
-      expect(rows, 22000); // 11 full batches out of 2,399 albums read.
+      expect(rows, 23990); // Every one of the 2,399 albums read.
       expect(state.savedTrackCount, rows);
-      expect(state.message, contains('22000 tracks were saved'));
+      expect(state.message, contains('23990 tracks were saved'));
       expect(app.server.urisFor('alice').containsAll(await app.subsonicUris()),
           isTrue);
       expect(app.repository.prunes, 0);
       // Recorded as unfinished, for the next launch/resume.
-      expect(await app.pending.read(), _account('alice'));
+      expect(await cutOff(app.pending, _account('alice')), isTrue);
     }, timeout: const Timeout(Duration(minutes: 5)));
 
     test('a complete sync prunes only its own stale rows', () async {
@@ -354,7 +358,7 @@ void main() {
       expect(first.state.status, SubsonicSyncStatus.incomplete);
       expect(first.repository.prunes, 0);
       expect(await first.subsonicUris(), contains('subsonic:gone-1'));
-      expect(await first.pending.read(), _account('alice'));
+      expect(await cutOff(first.pending, _account('alice')), isTrue);
       expect(
         (await first.diagnostics()).label,
         'incomplete (350 tracks, stale tracks kept, will retry)',
@@ -374,7 +378,7 @@ void main() {
       expect(relaunch.state.status, SubsonicSyncStatus.success);
       _expectSameSet(
           await relaunch.subsonicUris(), relaunch.server.urisFor('alice'));
-      expect(await relaunch.pending.read(), isNull);
+      expect(await cutOff(relaunch.pending, _account('alice')), isFalse);
     });
 
     test('an album removed mid-walk (error 70) is skipped and its rows pruned',
@@ -436,7 +440,7 @@ void main() {
       expect(await app.subsonicUris(), isEmpty);
       expect(app.state.status, SubsonicSyncStatus.idle);
       // Sign-out also forgets the unfinished sync.
-      expect(await app.pending.read(), isNull);
+      expect(await cutOff(app.pending, _account('alice')), isFalse);
     });
 
     test(
@@ -498,6 +502,23 @@ void main() {
       expect(await app.autoSync.read(), _account('alice'));
     });
 
+    test('signing out stops the requests of a sync under way', () async {
+      final SyntheticNavidrome server =
+          SyntheticNavidrome(albums: 1000, stallAtAlbumCall: 500);
+      final _App app = _App(server);
+      await app.signIn();
+      final Future<void> running = app.sync.sync();
+      await server.stalled;
+
+      await app.signOut();
+      final int asked = server.albumCalls;
+      server.releaseStall();
+      await running;
+
+      expect(asked, lessThan(510));
+      expect(server.albumCalls, asked);
+    });
+
     test(
         'an interrupted sync is resumed on the next launch and clears its '
         'marker', () async {
@@ -505,8 +526,8 @@ void main() {
           _App(SyntheticNavidrome(albums: 1000, failAlbumCallsFrom: 500));
       await killed.signIn();
       await killed.sync.sync();
-      expect(await killed.subsonicRows(), 4000);
-      expect(await killed.pending.read(), _account('alice'));
+      expect(await killed.subsonicRows(), 4990);
+      expect(await cutOff(killed.pending, _account('alice')), isTrue);
 
       // Relaunch: same catalog database and preferences, session restored.
       final _App relaunch = _App(
@@ -522,10 +543,55 @@ void main() {
       expect(relaunch.state.status, SubsonicSyncStatus.success);
       _expectSameSet(
           await relaunch.subsonicUris(), relaunch.server.urisFor('alice'));
-      expect(await relaunch.pending.read(), isNull);
+      expect(await cutOff(relaunch.pending, _account('alice')), isFalse);
       // A resumed first sync marks the account as auto-synced, like the
       // original run would have.
       expect(await relaunch.autoSync.read(), _account('alice'));
+    });
+
+    test('an interrupted sync goes on from there if nothing was scanned since',
+        () async {
+      final _App killed = _App(
+        SyntheticNavidrome(albums: 1000, failAlbumCallsFrom: 500)
+          ..lastScan = '2026-12-28T10:00:00Z',
+      );
+      await killed.signIn();
+      await killed.sync.sync();
+      final int saved = await killed.subsonicRows();
+      expect(await killed.pending.read(), isNot(contains('music.example')));
+
+      for (final (String lastScan, bool goesOn) in <(String, bool)>[
+        ('2026-12-28T10:00:00Z', true),
+        ('2026-12-28T11:00:00Z', false),
+      ]) {
+        final _App relaunch = _App(
+          SyntheticNavidrome(albums: 1000)..lastScan = lastScan,
+          db: killed.db,
+          pending: InMemorySyncRecordStore(await killed.pending.read()),
+          restoredSession: _session('alice'),
+        );
+        await relaunch.restore();
+        await relaunch.sync.resumeIncompleteSync();
+
+        expect(relaunch.state.status, SubsonicSyncStatus.success);
+        expect(relaunch.state.trackCount, 10000);
+        _expectSameSet(
+            await relaunch.subsonicUris(), relaunch.server.urisFor('alice'));
+        expect(
+          relaunch.server.albumCalls,
+          goesOn ? inInclusiveRange(501, 1000 - saved ~/ 10 + 6) : 1000,
+        );
+
+        // Synced whole now: pressing Sync again reads no song.
+        final int asked = relaunch.server.albumCalls;
+        await relaunch.sync.sync();
+        expect(relaunch.state.status, SubsonicSyncStatus.success);
+        expect(relaunch.state.trackCount, 10000);
+        expect(relaunch.server.albumCalls, asked);
+        await relaunch.repository.removeTracks(
+          relaunch.server.urisFor('alice').skip(saved).toList(),
+        );
+      }
     });
 
     test(
@@ -552,14 +618,14 @@ void main() {
       expect(shown, isNot(contains(SubsonicSyncStatus.syncing)));
       expect(app.state.isError, isTrue);
       expect(server.albumListCalls, listCalls);
-      expect(await app.pending.read(), _account('alice'));
+      expect(await cutOff(app.pending, _account('alice')), isTrue);
 
       server.off = false;
       await app.sync.resumeIncompleteSync();
 
       expect(app.state.status, SubsonicSyncStatus.success);
       _expectSameSet(await app.subsonicUris(), server.urisFor('alice'));
-      expect(await app.pending.read(), isNull);
+      expect(await cutOff(app.pending, _account('alice')), isFalse);
     });
 
     test('a relaunch with the server off says so, without a sync', () async {
@@ -567,7 +633,7 @@ void main() {
         ..off = true;
       final _App app = _App(
         server,
-        pending: InMemorySubsonicSyncPendingStore(_account('alice')),
+        pending: InMemorySyncRecordStore(_account('alice')),
         restoredSession: _session('alice'),
       );
       await app.restore();
@@ -586,8 +652,8 @@ void main() {
       await app.sync.sync();
 
       final SubsonicSyncDiagnostics live = await app.diagnostics();
-      expect(live.label, 'failed: notReachable (4000 saved, will retry)');
-      expect(live.trackCount, 4000);
+      expect(live.label, 'failed: notReachable (4990 saved, will retry)');
+      expect(live.trackCount, 4990);
       expect(live.errorKind, 'notReachable');
 
       // After the process died, only the marker and the rows remain; the
@@ -601,19 +667,19 @@ void main() {
       await relaunch.restore();
       final SubsonicSyncDiagnostics later = await relaunch.diagnostics();
       expect(later.label, 'interrupted, will retry');
-      expect(later.trackCount, 4000);
+      expect(later.trackCount, 4990);
 
       final String report = AppDiagnostics.report(AppDiagnosticsData(
         appVersion: 'test',
         subsonicState: 'connected',
         subsonicSyncState: live.label,
         subsonicTrackCount: live.trackCount,
-        libraryTrackCount: 4000,
+        libraryTrackCount: 4990,
         lastErrorKind: live.errorKind,
       ));
       expect(report, contains('Subsonic sync: failed: notReachable'));
-      expect(report, contains('Subsonic tracks: 4000'));
-      expect(report, contains('Library tracks: 4000'));
+      expect(report, contains('Subsonic tracks: 4990'));
+      expect(report, contains('Library tracks: 4990'));
       expect(report, contains('Last error: notReachable'));
     });
   });
@@ -643,7 +709,7 @@ void main() {
       expect(uris, contains('subsonic:gone-1'));
       expect(app.repository.prunes, 0);
       // Nothing left to resume: the next walk would fail it the same way.
-      expect(await app.pending.read(), isNull);
+      expect(await cutOff(app.pending, _account('alice')), isFalse);
       final int calls = server.albumCalls;
 
       await app.sync.resumeIncompleteSync();
@@ -677,7 +743,7 @@ void main() {
           ..remove(SyntheticNavidrome.songUri('alice', 40, 1)),
       );
       expect(app.repository.prunes, 1);
-      expect(await app.pending.read(), isNull);
+      expect(await cutOff(app.pending, _account('alice')), isFalse);
       // The numeric strings were read as numbers, and the numeric artist was
       // left out rather than taking its song with it.
       final Track first = (await app.repository
@@ -807,7 +873,7 @@ void main() {
       expect(app.state.status, SubsonicSyncStatus.error);
       expect(await app.subsonicRows(), 0);
       // Bob's own sync is still on record, for his next launch or resume.
-      expect(await app.pending.read(), _account('bob'));
+      expect(await cutOff(app.pending, _account('bob')), isTrue);
       expect(await app.owners.read('subsonic'), _account('bob'));
     });
 
@@ -913,7 +979,7 @@ void main() {
           _App(SyntheticNavidrome(albums: 1000, failAlbumCallsFrom: 500));
       await killed.signIn();
       await killed.sync.sync();
-      expect(await killed.subsonicRows(), 4000);
+      expect(await killed.subsonicRows(), 4990);
 
       final SyntheticNavidrome server =
           SyntheticNavidrome(albums: 1000, stallAtAlbumCall: 1);
@@ -930,7 +996,7 @@ void main() {
       await server.stalled;
 
       // Nothing of hers was cleared before the walk started again.
-      expect(await relaunch.subsonicRows(), 4000);
+      expect(await relaunch.subsonicRows(), 4990);
       server.releaseStall();
       await resumed;
       expect(relaunch.state.status, SubsonicSyncStatus.success);

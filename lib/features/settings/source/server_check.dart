@@ -26,6 +26,7 @@ import '../subsonic/subsonic_settings_providers.dart';
 import '../subsonic/subsonic_sync_controller.dart';
 import '../webdav/webdav_settings_controller.dart';
 import '../webdav/webdav_settings_providers.dart';
+import 'resume_library_syncs.dart';
 
 /// The servers whose connection card says whether they answer.
 enum CheckedServer { jellyfin, subsonic, plex, audiobookshelf, webdav }
@@ -50,6 +51,10 @@ class ServerCheckController
   SourceAvailability build(CheckedServer arg) {
     ref.onDispose(() => _asked++);
     if (arg == CheckedServer.jellyfin) {
+      ref.listen(
+        jellyfinAvailabilityProvider.select((s) => s.status),
+        _resumeWhenBack,
+      );
       return ref.watch(jellyfinAvailabilityProvider).status;
     }
     if (_watchAddress() == null) return SourceAvailability.notConfigured;
@@ -68,17 +73,18 @@ class ServerCheckController
     final int asked = ++_asked;
     final SourceAvailability answer = await _ask();
     if (asked != _asked) return;
-    final bool isBack = state == SourceAvailability.unreachable &&
-        answer == SourceAvailability.available;
+    final SourceAvailability before = state;
     state = answer;
-    if (isBack && arg == CheckedServer.subsonic) {
-      // It was off, and may have cut a library sync short.
-      unawaited(
-        ref
-            .read(subsonicSyncControllerProvider.notifier)
-            .resumeIncompleteSync(),
-      );
+    _resumeWhenBack(before, answer);
+  }
+
+  /// A server that was off may have cut a library sync short.
+  void _resumeWhenBack(SourceAvailability? before, SourceAvailability now) {
+    if (before != SourceAvailability.unreachable ||
+        now != SourceAvailability.available) {
+      return;
     }
+    ref.read(resumeLibrarySyncsProvider)();
   }
 
   /// The connected server's address, null when signed out. Watched, so that

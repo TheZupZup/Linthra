@@ -18,6 +18,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/repositories/sync_record_store.dart';
+import 'package:linthra/core/sources/music_provider.dart';
 import 'package:linthra/core/sources/subsonic/http_subsonic_client.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_account_fingerprint.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_api.dart';
@@ -27,13 +29,12 @@ import 'package:linthra/data/repositories/in_memory_library_added_store.dart';
 import 'package:linthra/data/repositories/in_memory_remote_catalog_owner_store.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_auto_sync_store.dart';
 import 'package:linthra/data/repositories/in_memory_subsonic_session_store.dart';
-import 'package:linthra/data/repositories/in_memory_subsonic_sync_pending_store.dart';
 import 'package:linthra/data/repositories/music_library_repository_provider.dart';
 import 'package:linthra/data/repositories/recording_music_library_repository.dart';
 import 'package:linthra/data/repositories/remote_catalog_owner_store_provider.dart';
 import 'package:linthra/data/repositories/subsonic_auto_sync_store_provider.dart';
 import 'package:linthra/data/repositories/subsonic_session_store_provider.dart';
-import 'package:linthra/data/repositories/subsonic_sync_pending_store_provider.dart';
+import 'package:linthra/data/repositories/sync_record_store_provider.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_controller.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_settings_providers.dart';
 import 'package:linthra/features/settings/subsonic/subsonic_sync_controller.dart';
@@ -97,8 +98,8 @@ Future<void> _sync(SyntheticNavidrome server, CatalogDatabase db) async {
     subsonicAutoSyncStoreProvider.overrideWithValue(
       InMemorySubsonicAutoSyncStore(subsonicAccountFingerprint(_alice)),
     ),
-    subsonicSyncPendingStoreProvider
-        .overrideWithValue(InMemorySubsonicSyncPendingStore()),
+    syncRecordStoreProvider(MusicProviders.subsonic)
+        .overrideWithValue(InMemorySyncRecordStore()),
     remoteCatalogOwnerStoreProvider
         .overrideWithValue(InMemoryRemoteCatalogOwnerStore()),
     musicLibraryRepositoryProvider.overrideWithValue(_repository(db)),

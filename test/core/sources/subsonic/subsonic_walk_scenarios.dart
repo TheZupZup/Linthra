@@ -8,6 +8,8 @@ import 'dart:math';
 
 import 'package:linthra/core/models/subsonic_session.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/services/sync_traffic.dart';
+import 'package:linthra/core/sources/library_reading.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_api.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_catalog_walk.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_client.dart';
@@ -20,6 +22,13 @@ const SubsonicSession _session = SubsonicSession(
   salt: 's',
   token: 't',
 );
+
+/// One request at a time, as while a song streams: how many go out together
+/// otherwise depends on how long each takes.
+class _OneAtATime extends SyncTraffic {
+  @override
+  bool get alone => true;
+}
 
 class _ScriptedServer implements SubsonicClient {
   _ScriptedServer(int seed) : _rng = Random(seed) {
@@ -150,14 +159,15 @@ Future<Map<String, Object?>> runWalkScenario(int seed) async {
   Object? outcome;
   try {
     final SubsonicCatalogWalk walk = await source.walkTracks(
+      traffic: _OneAtATime(),
       batchSize: batchSize,
       retryDelays: delays,
       albumPageSize: pageSize,
       maxAlbumPages: maxPages,
-      onBatch: (List<Track> batch) async {
+      onBatch: (LibraryBatch batch) async {
         final bool keepGoing = batches++ != stopAtBatch;
         server.trace.add(
-          'batch ${batch.map((Track t) => t.id).join(',')}'
+          'batch ${batch.tracks.map((Track t) => t.id).join(',')}'
           '${keepGoing ? '' : ' (stop)'}',
         );
         return keepGoing;

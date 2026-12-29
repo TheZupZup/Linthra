@@ -1714,7 +1714,7 @@ impl Desk {
     /// The engine's position. True when it is the current track's, to be
     /// shown. It also earns back a spent reconnect.
     pub fn position_ticks(&mut self, position_us: i64, refill_after_us: i64) -> bool {
-        if self.suspended || self.holds_previous() {
+        if self.suspended || self.holds_previous() || self.on_its_way() {
             return false;
         }
         let counting = self.stream_recovery.is_none() && self.status == Status::Playing;
@@ -1722,6 +1722,20 @@ impl Desk {
             .note_progress(position_us, counting, refill_after_us);
         self.ticked_us = Some(position_us);
         true
+    }
+
+    /// Whether the source still has to be moved to where its song goes on.
+    /// Until then the engine's position is not the song's.
+    fn on_its_way(&self) -> bool {
+        let landed = |generation| {
+            self.start
+                .is_some_and(|s| s.generation == generation && s.landed_us.is_some())
+        };
+        self.loading.is_some_and(|load| {
+            self.owned_plan(load.generation)
+                .is_some_and(|plan| plan.start_us > 0)
+                && !landed(load.generation)
+        })
     }
 
     pub fn position_shows(&mut self, position_us: i64) -> Vec<Step> {

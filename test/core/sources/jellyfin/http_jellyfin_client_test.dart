@@ -893,6 +893,41 @@ void main() {
     });
   });
 
+  group('openConversion', () {
+    const String agreed =
+        '{"MediaSources":[{"SupportsTranscoding":true}],"PlaySessionId":"p1"}';
+
+    test('asks for the bitrate and answers the play session', () async {
+      http.Request? sent;
+      final client = _client(MockClient((http.Request request) async {
+        sent = request;
+        return http.Response(agreed, 200);
+      }));
+
+      expect(await client.openConversion(_session, 't1', maxKbps: 64), 'p1');
+      expect(sent!.method, 'POST');
+      expect(sent!.url.path, '/Items/t1/PlaybackInfo');
+      // The token stays in the header.
+      expect(sent!.url.query, isNot(contains(_session.accessToken)));
+      expect(
+          jsonDecode(sent!.body), containsPair('MaxStreamingBitrate', 64000));
+    });
+
+    test('is refused for an account that may not', () async {
+      final client = _client(MockClient((_) async =>
+          http.Response(agreed.replaceFirst('true', 'false'), 200)));
+      expect(await client.openConversion(_session, 't1', maxKbps: 64), isNull);
+    });
+
+    test('throws on a failure', () async {
+      final client = _client(MockClient((_) async => http.Response('', 500)));
+      await expectLater(
+        client.openConversion(_session, 't1', maxKbps: 64),
+        throwsA(isA<JellyfinException>()),
+      );
+    });
+  });
+
   group('probeStream', () {
     // A Subsonic transcode (and a proxy that drops Range) answers with the
     // whole track. The probe only needs the status line and the headers;
@@ -945,6 +980,19 @@ void main() {
       expect(captured!.headers['Range'], 'bytes=0-1');
       // Auth rides in the URL (mirroring the engine); no Authorization header.
       expect(captured!.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('reads how large the song is', () async {
+      final client = _client(MockClient((_) async => http.Response(
+            'ab',
+            206,
+            headers: const <String, String>{
+              'content-type': 'audio/flac',
+              'content-range': 'bytes 0-1/26239747',
+            },
+          )));
+
+      expect((await client.probeStream(streamUrl)).totalBytes, 26239747);
     });
 
     test('returns a non-2xx status instead of throwing', () async {

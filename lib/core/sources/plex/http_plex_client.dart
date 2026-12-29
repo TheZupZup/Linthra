@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,8 @@ import 'package:http/http.dart' as http;
 import '../../models/lyrics.dart';
 import '../../native/api/plex.dart' as rust;
 import '../../native/linthra_bridge.dart';
+import '../../services/sync_traffic.dart';
+import '../stream_reading.dart';
 import 'plex_api.dart';
 import 'plex_client.dart';
 import 'plex_endpoints.dart';
@@ -39,6 +42,8 @@ class HttpPlexClient implements PlexClient {
     required PlexClientIdentity identity,
     http.Client? httpClient,
     int pageSize = _defaultPageSize,
+    int? maxPageAttempts,
+    Duration retryBackoff = const Duration(seconds: 1),
     int backgroundParseThreshold = _defaultBackgroundParseThreshold,
     @visibleForTesting
     Future<PlexMediaContainer?> Function(Uint8List bytes)? backgroundParser,
@@ -47,6 +52,8 @@ class HttpPlexClient implements PlexClient {
             'backgroundParseThreshold must not be negative'),
         _identity = identity,
         _pageSize = pageSize,
+        _maxPageAttempts = maxPageAttempts,
+        _retryBackoff = retryBackoff,
         _backgroundParseThreshold = backgroundParseThreshold,
         _backgroundParser = backgroundParser ?? readPlexContainerInBackground,
         _client = httpClient ?? http.Client();
@@ -56,11 +63,23 @@ class HttpPlexClient implements PlexClient {
 
   static const Duration _timeout = Duration(seconds: 20);
 
-  /// A page is requested this large; large libraries are walked page by page.
-  /// Overridable via the constructor (mainly so tests can exercise the paged
-  /// walk without 200-item fixtures).
-  static const int _defaultPageSize = 200;
+  /// A page is requested this large at most; large libraries are walked page by
+  /// page, each as long as the connection carries in good time
+  /// (native/linthra_core/src/sync_pace.rs). Overridable via the constructor
+  /// (mainly so tests can exercise the paged walk without 200-item fixtures).
+  static const int _defaultPageSize = 500;
   final int _pageSize;
+
+  /// How many times a page is asked for when it fails in passing. Null for
+  /// [_attempts], then [_answeredAttempts] once the server has answered, as
+  /// for Jellyfin.
+  final int? _maxPageAttempts;
+  static const int _attempts = 3;
+  static const int _answeredAttempts = 8;
+
+  /// The wait before the first retry; each one after it waits twice as long,
+  /// up to 15 seconds.
+  final Duration _retryBackoff;
 
   /// A `MediaContainer` body at least this many bytes is read on a background
   /// thread; smaller ones are read inline. 64 KiB comfortably clears tiny
@@ -78,6 +97,10 @@ class HttpPlexClient implements PlexClient {
   /// A generous page-count cap stops a runaway loop if a server ever ignores the
   /// `X-Plex-Container-Start` offset.
   static const int _maxPages = 1000;
+
+  static bool _inPassing(PlexException error) =>
+      error.kind == PlexErrorKind.notReachable ||
+      error.kind == PlexErrorKind.serverError;
 
   @override
   Future<PlexServerIdentity> fetchIdentity({
@@ -111,16 +134,36 @@ class HttpPlexClient implements PlexClient {
     required String token,
     required String sectionKey,
     required PlexMetadataType itemType,
+    SyncTraffic? traffic,
+    int from = 0,
+    PlexItemBatch? onBatch,
+    PlexListingEnd? onEnd,
   }) async {
-    final List<PlexMetadata> items = <PlexMetadata>[];
+    final SyncTraffic way = traffic ?? SyncTraffic();
+    List<PlexMetadata> items = <PlexMetadata>[];
+    int position = from;
+    Future<void> handOver() async {
+      final List<PlexMetadata> batch = items;
+      if (onBatch == null || batch.isEmpty) return;
+      items = <PlexMetadata>[];
+      if (!await onBatch(batch, position)) throw const SyncCalledOff();
+    }
+
     // Walk pages until the server reports the whole set is fetched, or, when
     // it reports no total, hands back a short (final) page. The Rust core
     // decides each next page (`MediaContainer.totalSize` is the authoritative
     // total; a step back when the section shrank between pages; an item read
-    // again listed once), up to [_maxPages] pages.
+    // again listed once; one that failed in passing asked for again), up to
+    // [_maxPages] full pages.
     await LinthraBridgeLoader.ensureReady();
-    final rust.PlexListing listing =
-        rust.PlexListing(pageSize: _pageSize, maxPages: _maxPages);
+    final rust.PlexListing listing = rust.PlexListing(
+      pageSize: _pageSize,
+      maxPages: _maxPages,
+      attempts: _maxPageAttempts ?? _attempts,
+      answeredAttempts: _maxPageAttempts ?? _answeredAttempts,
+      backoffMs: _retryBackoff.inMilliseconds,
+      from: from,
+    );
     rust.PlexListingStep step = listing.start();
     while (step.action == rust.PlexListingAction.fetch) {
       final Uri uri = PlexEndpoints.sectionItems(
@@ -130,17 +173,36 @@ class HttpPlexClient implements PlexClient {
         start: step.start,
         size: step.size,
       );
-      final PlexMediaContainer container = await _getContainer(uri, token);
+      final PlexMediaContainer container;
+      final int tookMs;
+      try {
+        (container, tookMs) = await way.send(
+          () => _getContainer(uri, token),
+          waitMs: step.waitMs,
+        );
+      } on PlexException catch (error) {
+        if (_inPassing(error)) {
+          step = listing.lost();
+          if (step.action != rust.PlexListingAction.fail) continue;
+        }
+        await handOver();
+        rethrow;
+      }
       final List<PlexMetadata> page = container.metadata;
       step = listing.pageRead(
         received: container.size ?? page.length,
         total: container.totalSize,
         ids: <String>[for (final PlexMetadata item in page) item.ratingKey],
+        tookMs: tookMs,
       );
       for (int i = 0; i < page.length && i < step.keep.length; i++) {
         if (step.keep[i]) items.add(page[i]);
       }
+      position = step.position;
+      if (step.batchDue) await handOver();
     }
+    await handOver();
+    onEnd?.call(capped: step.capped, moved: step.moved);
     if (step.action == rust.PlexListingAction.short) {
       // Nothing more, while the server's own total says there is: returned,
       // the part read so far would replace the whole catalog. Thrown, the
@@ -198,6 +260,93 @@ class HttpPlexClient implements PlexClient {
       utf8.decode(body, allowMalformed: true),
       stream.format,
     );
+  }
+
+  @override
+  Future<void> timeStream(
+    Uri url,
+    void Function(int atMs, int bytes) onProgress,
+  ) async {
+    final Stopwatch watch = Stopwatch()..start();
+    final http.StreamedResponse response = await _send(
+      () => _client.send(
+        http.Request('GET', url)
+          ..headers.addAll(const <String, String>{
+            'Accept': '*/*',
+            'Range': timedReadRange,
+          }),
+      ),
+    );
+    await timeStreamRead(response, watch, onProgress);
+  }
+
+  /// Whether a server really converts, by its address, once one was seen to.
+  /// It can agree to and then fail, for lack of an encoder.
+  final Map<String, Future<bool>> _converts = <String, Future<bool>>{};
+
+  @override
+  Future<Uri?> openConversion({
+    required String baseUrl,
+    required String token,
+    required String ratingKey,
+    required int maxKbps,
+  }) async {
+    await LinthraBridgeLoader.ensureReady();
+    final rust.PlexConversion? conversion = rust.plexConversion(
+      ratingKey: ratingKey,
+      session: _newSession(),
+      clientIdentifier: _identity.clientIdentifier,
+      product: _identity.product,
+      maxKbps: maxKbps,
+    );
+    if (conversion == null) return null;
+    final PlexReply decision = await _getJson(
+      PlexEndpoints.conversionDecision(baseUrl, conversion),
+      token,
+      PlexRead.conversion,
+    );
+    if (!decision.converts) return null;
+    final Uri stream =
+        PlexEndpoints.convertedStream(baseUrl, conversion, token: token);
+    // Only the first song is tried, and one at a time: a conversion that
+    // starts ends the one before it, which may be playing by then.
+    while (true) {
+      final Future<bool>? tried = _converts[baseUrl];
+      if (tried == null) break;
+      if (await tried) return stream;
+      if (identical(_converts[baseUrl], tried)) {
+        unawaited(_converts.remove(baseUrl));
+      }
+    }
+    final Future<bool> trying = _converts[baseUrl] = _starts(
+      stream,
+      PlexEndpoints.convertedIndex(baseUrl, conversion),
+      token,
+    );
+    return await trying ? stream : null;
+  }
+
+  /// Whether the conversion behind [stream] starts.
+  Future<bool> _starts(Uri stream, Uri index, String token) async {
+    try {
+      for (final Uri uri in <Uri>[stream, index]) {
+        _checkStatus(
+            await _send(() => _client.get(uri, headers: _headers(token))));
+      }
+      return true;
+    } on PlexException {
+      return false;
+    }
+  }
+
+  /// Names a conversion. The pieces are served to whoever knows it, so it
+  /// can't be guessed.
+  static String _newSession() {
+    final Random random = Random.secure();
+    return <String>[
+      for (int i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
   }
 
   @override
@@ -298,7 +447,7 @@ class HttpPlexClient implements PlexClient {
   /// Security: the low-level error text could in principle contain a URL, so it
   /// is **never** echoed into the thrown message - only the static, token-free
   /// factory is used.
-  Future<http.Response> _send(Future<http.Response> Function() request) async {
+  Future<T> _send<T>(Future<T> Function() request) async {
     try {
       return await request().timeout(_timeout);
     } on TimeoutException {

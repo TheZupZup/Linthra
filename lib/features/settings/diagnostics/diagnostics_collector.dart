@@ -7,6 +7,8 @@ import '../../../core/diagnostics/app_diagnostics.dart';
 import '../../../core/models/active_playback_output.dart';
 import '../../../core/models/cast_state.dart';
 import '../../../core/models/playback_state.dart';
+import '../../../core/native/api/library_sync.dart' show syncWasCutOff;
+import '../../../core/native/linthra_bridge.dart';
 import '../../../core/repositories/catalog_track_counter.dart';
 import '../../../core/repositories/music_library_repository.dart';
 import '../../../core/services/active_playback_controller.dart';
@@ -18,12 +20,13 @@ import '../../../core/sources/local/audio_file_types.dart';
 import '../../../core/sources/local/folder_location.dart';
 import '../../../core/sources/local/local_scan_diagnostics.dart';
 import '../../../core/sources/local/local_scan_report.dart';
+import '../../../core/sources/music_provider.dart';
 import '../../../core/sources/source_availability.dart';
 import '../../../core/sources/subsonic/subsonic_account_fingerprint.dart';
 import '../../../core/sources/subsonic/subsonic_music_source.dart';
 import '../../../data/repositories/music_library_repository_provider.dart';
 import '../../../data/repositories/selected_music_folder_repository_provider.dart';
-import '../../../data/repositories/subsonic_sync_pending_store_provider.dart';
+import '../../../data/repositories/sync_record_store_provider.dart';
 import '../../downloads/download_providers.dart';
 import '../../library/library_providers.dart';
 import '../../library/source_availability_providers.dart';
@@ -242,9 +245,15 @@ class DiagnosticsCollector {
     bool pendingRetry = false;
     if (source != null) {
       try {
-        pendingRetry =
-            await _ref.read(subsonicSyncPendingStoreProvider).read() ==
-                subsonicAccountFingerprint(source.session);
+        if (!LinthraBridgeLoader.isUp) await LinthraBridgeLoader.ensureReady();
+        final String? record = await _ref
+            .read(syncRecordStoreProvider(MusicProviders.subsonic))
+            .read();
+        pendingRetry = record != null &&
+            syncWasCutOff(
+              record: record,
+              account: subsonicAccountFingerprint(source.session),
+            );
       } catch (_) {
         // Unknown reads as "nothing pending".
       }

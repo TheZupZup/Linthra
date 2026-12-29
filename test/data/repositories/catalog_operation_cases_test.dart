@@ -1,7 +1,9 @@
 // Replays test/fixtures/catalog_operation_cases.txt: sequences of catalog
 // reads and writes recorded from the drift repository the catalog had before
 // it moved to the Rust core, each run on a fresh catalog. Every answer and
-// the final contents of every source must come out the same.
+// the final contents of every source must come out the same, but for the order
+// of the songs: drift moved a rewritten one to the end, and the catalog leaves
+// it where it is (native/linthra_core/src/catalog/tests.rs).
 //
 // The recorded tracks carry odd text on purpose (a leading byte order mark,
 // NUL, half a surrogate pair, SQL-looking titles), dates either side of the
@@ -185,6 +187,19 @@ Object? _withoutDisc(Object? recorded) => switch (recorded) {
       _ => recorded,
     };
 
+/// The songs of [answer], or their uris, in the order of those.
+Object? _byUri(Object? answer) {
+  if (answer is! List<Object?>) return answer;
+  String uriOf(Object? song) => switch (song) {
+        [final Map<String, Object?> track, _] => track['uri']! as String,
+        final Map<String, Object?> track => track['uri']! as String,
+        final String uri => uri,
+        _ => throw StateError('not a song: $song'),
+      };
+  return List<Object?>.of(answer)
+    ..sort((Object? a, Object? b) => uriOf(a).compareTo(uriOf(b)));
+}
+
 void main() {
   final List<String> lines = File('test/fixtures/catalog_operation_cases.txt')
       .readAsLinesSync()
@@ -207,8 +222,8 @@ void main() {
             step['result']! as Map<String, Object?>;
         expect(expected.containsKey('error'), isFalse);
         expect(
-          await _apply(repo, step),
-          _withoutDisc(expected['ok']),
+          _byUri(await _apply(repo, step)),
+          _byUri(_withoutDisc(expected['ok'])),
           reason: 'step $s: ${step['op']}',
         );
       }

@@ -44,6 +44,9 @@ const UNKNOWN_ORIGINAL_KBPS: f64 = 1500.0;
 /// Asked for when the link couldn't be measured.
 const UNMEASURED_KBPS: u32 = 128;
 
+/// Below this a page of covers takes long enough for a song to miss it.
+const SLOW_KBPS: f64 = 2_000.0;
+
 /// How long a quality that made playback stop isn't used again, and the most
 /// that grows to when it keeps happening.
 const HOLD_MS: i64 = 3 * 60_000;
@@ -76,6 +79,18 @@ const SETTLE_MS: i64 = 12_000;
 const SETTLE_SHORT_MS: i64 = 1_500;
 const UNSETTLED_LIMIT: u32 = 2;
 
+/// The next song is got ready once this one has all come in, has played for a
+/// while (someone skipping through songs would fetch each of them for nothing)
+/// and ends soon enough for it to be likely to follow.
+const AHEAD_PLAYED_MS: i64 = 10_000;
+const AHEAD_LEFT_MS: i64 = 5 * 60_000;
+/// A song that was fetched ahead tells nothing about the link until its first
+/// reports have said how much of it was there.
+const AHEAD_SETTLE_MS: i64 = 1_000;
+/// Songs that come in ahead aren't timed by the player, so the link is timed
+/// again once it has been this long.
+const MEASURE_AGAIN_MS: i64 = 5 * 60_000;
+
 /// How many opened streams are remembered. The one playing and those prepared
 /// after it are a handful.
 const STREAMS: usize = 16;
@@ -86,6 +101,8 @@ struct Stream {
     id: u32,
     /// What it takes, once known.
     kbps: Option<f64>,
+    /// Whether the player was given it before the song ahead of it ended.
+    ahead: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -117,6 +134,8 @@ struct Playing {
     /// When it ran out of data, while it still is.
     dry_since: Option<i64>,
     fill: Option<Fill>,
+    /// Whether it was time for the next song already.
+    next_due: bool,
 }
 
 /// One report from the player. Positions are in the song.
@@ -145,6 +164,10 @@ pub struct Pick {
 pub struct Planner {
     quality: Quality,
     link: Option<f64>,
+    /// When the link was last timed, None until the player has said so.
+    learned_at: Option<i64>,
+    /// Whether that is too long ago.
+    outdated: bool,
     /// What Automatic last picked, None before it did.
     last: Option<Pick>,
     hold: Option<Hold>,
@@ -161,6 +184,8 @@ impl Planner {
         Planner {
             quality,
             link: None,
+            learned_at: None,
+            outdated: false,
             last: None,
             hold: None,
             streams: VecDeque::new(),
@@ -183,6 +208,7 @@ impl Planner {
     /// it.
     pub fn network_changed(&mut self) {
         self.link = None;
+        self.outdated = false;
         self.last = None;
         self.hold = None;
         self.playing = None;
@@ -206,6 +232,12 @@ impl Planner {
         self.link
     }
 
+    /// Whether what else goes over the link should keep out of a song's way.
+    /// False while nothing is known about it.
+    pub fn slow_link(&self) -> bool {
+        self.link.is_some_and(|link| link < SLOW_KBPS)
+    }
+
     /// Whether the original's size matters to the pick, so has to be asked.
     pub fn weighs_original(&self) -> bool {
         self.quality == Quality::Automatic
@@ -213,12 +245,15 @@ impl Planner {
 
     /// Whether the link should be timed before the pick.
     pub fn wants_measure(&self) -> bool {
-        self.quality == Quality::Automatic && self.link.is_none()
+        self.quality == Quality::Automatic && (self.link.is_none() || self.outdated)
     }
 
     /// The timed read is over: how many bytes had come in after how long, in
     /// order, from the moment it was asked for.
     pub fn measured(&mut self, points: &[(i64, u64)]) {
+        // Whatever it says: a read that failed isn't worth one more per song.
+        self.outdated = false;
+        self.learned_at = None;
         if let Some(kbps) = speed(points) {
             self.learn(kbps);
         }
@@ -251,6 +286,7 @@ impl Planner {
         self.streams.push_back(Stream {
             id: pick.stream,
             kbps: max_kbps.map(f64::from).or(original),
+            ahead: false,
         });
         if self.quality == Quality::Automatic {
             self.last = Some(pick);
@@ -305,6 +341,13 @@ impl Planner {
         }
     }
 
+    /// The player was given a stream before the song ahead of it has ended.
+    pub fn opened_ahead(&mut self, stream: u32) {
+        if let Some(s) = self.streams.iter_mut().find(|s| s.id == stream) {
+            s.ahead = true;
+        }
+    }
+
     // --- Waiting for the server to convert -----------------------------------
 
     /// How long to wait before asking again whether the server is done
@@ -330,7 +373,9 @@ impl Planner {
 
     // --- What the player says ------------------------------------------------
 
-    pub fn engine(&mut self, report: Report, now: i64) {
+    /// Takes in a report. True once per stream: when it is time to get the
+    /// next song ready.
+    pub fn engine(&mut self, report: Report, now: i64) -> bool {
         let same = self.playing.filter(|p| p.id == report.stream);
         if same.is_none() {
             self.settle_dry(now);
@@ -343,6 +388,7 @@ impl Planner {
             played: 0,
             dry_since: None,
             fill: None,
+            next_due: false,
         });
         let moved = report.position_ms - playing.position;
         let passed = now - playing.at;
@@ -371,21 +417,43 @@ impl Planner {
         if report.buffered_ms < playing.buffered || passed > WINDOW_MS {
             playing.fill = None;
         }
-        let kbps = self.kbps_of_stream(report.stream);
-        let learned = kbps.and_then(|kbps| fills(&mut playing, &report, kbps, now));
+        let stream = self.streams.iter().find(|s| s.id == report.stream);
+        let learned = stream
+            .filter(|s| !s.ahead || playing.played >= AHEAD_SETTLE_MS)
+            .and_then(|s| s.kbps)
+            .and_then(|kbps| fills(&mut playing, &report, kbps, now));
+        let next_due = !playing.next_due && next_due(&playing, &report);
+        playing.next_due |= next_due;
         playing.at = now;
         playing.position = report.position_ms;
         playing.buffered = report.buffered_ms;
         self.playing = Some(playing);
-        match learned {
-            Some(Speed::Exactly(kbps)) => self.learn(kbps),
-            Some(Speed::AtLeast(kbps)) if self.link.is_none_or(|link| kbps > link) => {
-                self.learn(kbps)
-            }
-            _ => {}
+        let learned = match learned {
+            Some(Speed::Exactly(kbps)) => Some(kbps),
+            Some(Speed::AtLeast(kbps)) => self.link.is_none_or(|link| kbps > link).then_some(kbps),
+            None => None,
+        };
+        if let Some(kbps) = learned {
+            self.learn(kbps);
+            self.outdated = false;
+            self.learned_at = Some(now);
         }
         if dried {
             self.stopped(report.stream, now);
+        }
+        if next_due {
+            self.look_again(now);
+        }
+        next_due
+    }
+
+    /// Has the link timed for the next song, if that was long ago. Nothing
+    /// comes in for this one any more, so it is a good moment.
+    fn look_again(&mut self, now: i64) {
+        let since = *self.learned_at.get_or_insert(now);
+        if self.quality == Quality::Automatic && now - since >= MEASURE_AGAIN_MS {
+            self.outdated = true;
+            self.round += 1;
         }
     }
 
@@ -459,10 +527,24 @@ enum Speed {
     AtLeast(f64),
 }
 
+/// Whether the end of the song is in the buffer.
+fn whole(report: &Report) -> bool {
+    report.duration_ms > 0 && report.buffered_ms >= report.duration_ms - 2_000
+}
+
+fn next_due(playing: &Playing, report: &Report) -> bool {
+    let left = report.duration_ms - report.position_ms;
+    whole(report)
+        && report.playing
+        && !report.waiting
+        && (playing.played >= AHEAD_PLAYED_MS || left <= AHEAD_PLAYED_MS)
+        && left <= AHEAD_LEFT_MS
+}
+
 /// Reads the link's speed from how far a stream of `kbps` has been buffered.
 fn fills(playing: &mut Playing, report: &Report, kbps: f64, now: i64) -> Option<Speed> {
     let ahead = report.buffered_ms - report.position_ms;
-    let whole = report.duration_ms > 0 && report.buffered_ms >= report.duration_ms - 2_000;
+    let whole = whole(report);
     let full = whole || ahead >= FILLING_MS;
     let Some(fill) = &mut playing.fill else {
         playing.fill = Some(Fill {
@@ -520,7 +602,10 @@ fn speed(points: &[(i64, u64)]) -> Option<f64> {
         let ms = (b.0 - a.0).max(1) as f64;
         (b.1 > a.1).then(|| (b.1 - a.1) as f64 * 8.0 / ms)
     };
-    let from_request = last.1 as f64 * 8.0 / last.0.max(1) as f64;
+    // Links let the first few packets through at once, so a read that was cut
+    // short after them says little: it counts as if it had taken a second.
+    let least = if last.1 < 32 * 1024 { 1_000 } else { 1 };
+    let from_request = last.1 as f64 * 8.0 / last.0.max(least) as f64;
     // All of it in one go, or next to it: only the request itself can be timed.
     if last.0 - first.0 < 20 || last.1 - first.1 < 4 * 1024 {
         return Some(from_request);
@@ -534,5 +619,10 @@ fn speed(points: &[(i64, u64)]) -> Option<f64> {
     let late = (last.0 - half.0 >= 300)
         .then(|| between(half, last))
         .flatten();
-    Some(late.map_or(whole, |late| whole.max(late)))
+    // What came in quickly may have been waiting, on a device that is busy
+    // starting the app. The first song isn't worth betting on that.
+    Some(
+        late.map_or(whole, |late| whole.max(late))
+            .min(from_request * 2.0),
+    )
 }

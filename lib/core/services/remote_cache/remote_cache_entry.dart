@@ -23,6 +23,7 @@ class RemoteCacheEntry {
     required this.expiresAt,
     this.accountScope,
     this.stream = 0,
+    this.held = false,
   });
 
   /// The credential-free identity of the cached track.
@@ -52,6 +53,25 @@ class RemoteCacheEntry {
   /// the same account is signed in: never after a sign-out, and never to
   /// another account on the same server. A hash, never a token.
   final String? accountScope;
+
+  /// Whether the player has started reading it already. It is played then even
+  /// if a new pick would be another quality, or can't be made because the
+  /// connection is gone: the music is there. [accountScope] is the account
+  /// alone in that case.
+  final bool held;
+
+  /// This entry, held until [until] for [account].
+  RemoteCacheEntry hold({required DateTime until, required String? account}) =>
+      RemoteCacheEntry(
+        key: key,
+        streamUri: streamUri,
+        source: source,
+        resolvedAt: resolvedAt,
+        expiresAt: until,
+        accountScope: account,
+        stream: stream,
+        held: true,
+      );
 
   /// Whether the entry is still within its freshness window at [now].
   bool isFresh(DateTime now) => now.isBefore(expiresAt);

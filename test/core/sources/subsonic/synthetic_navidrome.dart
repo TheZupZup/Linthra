@@ -135,6 +135,9 @@ class SyntheticNavidrome {
   /// `getAlbum` comes first: the one a walk sends then, and its retries.
   int _blippedPings = 0;
 
+  /// When the server last scanned its library, if it says.
+  String? lastScan;
+
   /// The server is off: every request fails at the transport level, from now
   /// until this is false again.
   bool off = false;
@@ -286,6 +289,22 @@ class SyntheticNavidrome {
       case 'getStarred2':
         return _ok(<String, Object?>{
           'starred2': <String, Object?>{'song': <Object?>[]},
+        });
+      case 'getScanStatus' when lastScan != null:
+        return _ok(<String, Object?>{
+          'scanStatus': <String, Object?>{
+            'scanning': false,
+            'count': trackCount,
+            'lastScan': lastScan,
+          },
+        });
+      case 'getMusicFolders':
+        return _ok(<String, Object?>{
+          'musicFolders': <String, Object?>{
+            'musicFolder': <Object?>[
+              <String, Object?>{'id': 1, 'name': 'Music'},
+            ],
+          },
         });
       case 'ping':
         if (rejectCredentialsOnPing) {
