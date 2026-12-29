@@ -381,6 +381,10 @@ factor, in `level` of `native/linthra_core/src/player_desk.rs`. Automatic attenu
 therefore never moves the slider, and the slider never cancels a duck. Mute
 keeps the level it was at, so unmute returns to exactly it.
 
+libmpv's `volume` is cubic (50% sounds at an eighth of full level), so the desk
+sends it the cube root of the ReplayGain and the duck, which say how loud the
+song has to sound. The listener's volume goes as it is and keeps libmpv's curve.
+
 The volume (never the mute) is persisted per install through
 `PlaybackVolumePersistence` and restored at startup, sanitized to 0.0–1.0 on
 both the way in and the way out — an out-of-range or non-finite stored value can

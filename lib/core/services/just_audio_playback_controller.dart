@@ -244,6 +244,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   late final rust.PlayerDesk _desk = rust.PlayerDesk(
     idleIsFailure: engineReportsFailureAsIdle,
     silentAtPausedEnd: !engineReportsEndReachedWhilePaused,
+    cubicLevel: engineCubesItsVolume,
     listenerRecoveries: maxRecoveryAttemptsPerTrack,
     policy: switch (_automaticRecovery) {
       null => null,
@@ -384,6 +385,11 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// says it is playing while it sits at the end, in silence, for good.
   @protected
   bool get engineReportsEndReachedWhilePaused => true;
+
+  /// Whether half the engine's volume is an eighth of the sound rather than
+  /// half of it. False for just_audio's own platforms.
+  @protected
+  bool get engineCubesItsVolume => false;
 
   /// How long mid-stream buffering may last before it is treated as a dead
   /// stream, so an unreachable server can't leave the UI on "Buffering…" when

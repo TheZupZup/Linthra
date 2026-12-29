@@ -7531,6 +7531,7 @@ fn wire__crate__api__player_desk__PlayerDesk_new_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_idle_is_failure = <bool>::sse_decode(&mut deserializer);
             let api_silent_at_paused_end = <bool>::sse_decode(&mut deserializer);
+            let api_cubic_level = <bool>::sse_decode(&mut deserializer);
             let api_listener_recoveries = <i64>::sse_decode(&mut deserializer);
             let api_policy =
                 <Option<crate::api::player_desk::PdPolicy>>::sse_decode(&mut deserializer);
@@ -7539,6 +7540,7 @@ fn wire__crate__api__player_desk__PlayerDesk_new_impl(
                 let output_ok = Result::<_, ()>::Ok(crate::api::player_desk::PlayerDesk::new(
                     api_idle_is_failure,
                     api_silent_at_paused_end,
+                    api_cubic_level,
                     api_listener_recoveries,
                     api_policy,
                 ))?;

@@ -379,6 +379,12 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
   @protected
   bool get engineReportsEndReachedWhilePaused => false;
 
+  /// libmpv's `volume` is cubic, so a ReplayGain of -6 dB sent as it is
+  /// played 18 dB down.
+  @override
+  @protected
+  bool get engineCubesItsVolume => true;
+
   /// An open that just_audio sends to the native player it has just let go
   /// (an open made while the engine's first open was still bringing that
   /// player up, which then failed) reaches a media_kit player that is

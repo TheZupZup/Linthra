@@ -13,11 +13,13 @@ const TEMPORARY: FailureKind = FailureKind::TemporarySource;
 const ANDROID: Setup = Setup {
     idle_is_failure: false,
     silent_at_paused_end: false,
+    cubic_level: false,
     listener_recoveries: 3,
 };
 const LINUX: Setup = Setup {
     idle_is_failure: true,
     silent_at_paused_end: true,
+    cubic_level: true,
     listener_recoveries: 3,
 };
 const POLICY: RecoveryPolicy = RecoveryPolicy {
@@ -587,6 +589,21 @@ fn the_level_multiplies_what_attenuates_it() {
 }
 
 // A stream that drops.
+
+#[test]
+fn a_gain_sounds_as_loud_on_an_engine_that_cubes_its_level() {
+    let mut desk = desk(LINUX, &[1]);
+    let heard = |desk: &Desk, gain: f64| desk.level(gain).powi(3);
+    assert!((heard(&desk, 0.5) - 0.5).abs() < 1e-9);
+    // The listener's volume keeps the engine's own curve.
+    desk.set_volume(0.5);
+    assert_eq!(desk.level(1.0), 0.5);
+    assert!((heard(&desk, 0.5) - 0.5 * 0.125).abs() < 1e-9);
+    desk.interrupted(FocusAction::Duck);
+    assert!((heard(&desk, 0.5) - 0.3 * 0.5 * 0.125).abs() < 1e-9);
+    desk.set_muted(true);
+    assert_eq!(desk.level(0.5), 0.0);
+}
 
 #[test]
 fn a_drop_reconnects_once_where_it_was() {
@@ -1459,4 +1476,116 @@ fn play_pressed_before_a_loss_paused_the_engine_reads_as_playing() {
     assert!(steps
         .iter()
         .any(|s| matches!(s, Step::Show(_, v) if v.play_when_ready)));
+}
+
+#[test]
+fn play_pressed_while_a_seek_leaves_the_end_plays_from_there() {
+    for setup in [ANDROID, LINUX] {
+        let mut desk = playing(setup, &[1, 2], 180 * S);
+        desk.pause();
+        // The end was already on its way.
+        desk.engine_reports(Processing::Completed, true);
+        assert_eq!(desk.view().status, Status::Paused);
+        let Some(&Step::EngineSeek { generation, .. }) = desk.seek(30 * S).last() else {
+            panic!("no seek");
+        };
+        let steps = desk.play();
+        assert!(!has(&steps, Step::Finished) && !has(&steps, Step::Next));
+        assert!(has(&steps, Step::EnginePlay));
+        desk.seek_landed(generation);
+        desk.engine_reports(Processing::Ready, true);
+        assert_eq!(desk.view().status, Status::Playing);
+        assert_eq!(desk.view().position_us, 30 * S);
+    }
+}
+
+#[test]
+fn a_source_out_of_audio_reads_as_buffering_when_it_resumes() {
+    // It ran dry on its way to its end, where it opened paused.
+    let mut desk = desk(LINUX, &[1]);
+    let generation = opened(&desk.take_back(180 * S, true)).unwrap();
+    let attempt = desk.hand_over(generation);
+    desk.opened(attempt);
+    desk.duration_known(180 * S);
+    desk.interrupted(FocusAction::PauseTransient);
+    desk.pause_timer_fires();
+    desk.copy_starts(generation, 1, true);
+    desk.engine_reports(Processing::Buffering, true);
+    start(&mut desk, generation);
+    assert_eq!(desk.view().status, Status::Paused);
+    let Some(&Step::EngineSeek { generation, .. }) = desk.seek(30 * S).last() else {
+        panic!("no seek");
+    };
+    desk.seek_landed(generation);
+    desk.interrupted(FocusAction::Resume);
+    let steps = desk.resumes();
+    assert_eq!(desk.view().status, Status::Buffering);
+    assert!(has(&steps, Step::ArmWatchdog));
+}
+
+#[test]
+fn a_resume_whose_turn_comes_after_the_end_starts_nothing() {
+    let mut desk = playing(LINUX, &[1], 170 * S);
+    desk.interrupted(FocusAction::PauseTransient);
+    desk.pause_timer_fires();
+    assert!(has(
+        &desk.interrupted(FocusAction::Resume),
+        Step::QueueResume
+    ));
+    desk.engine_reports(Processing::Completed, true);
+    assert_eq!(desk.view().status, Status::Completed);
+    assert_eq!(desk.resumes(), []);
+}
+
+#[test]
+fn a_song_sent_to_its_end_during_a_call_is_over_when_the_call_is() {
+    let mut desk = playing(LINUX, &[1, 2], 60 * S);
+    desk.interrupted(FocusAction::PauseTransient);
+    desk.pause_timer_fires();
+    desk.engine_reports(Processing::Ready, false);
+    let Some(&Step::EngineSeek { generation, .. }) = desk.seek(180 * S).last() else {
+        panic!("no seek");
+    };
+    desk.seek_landed(generation);
+    desk.interrupted(FocusAction::Resume);
+    let steps = desk.resumes();
+    assert!(has(&steps, Step::Finished) && has(&steps, Step::Next));
+}
+
+#[test]
+fn a_pause_before_a_seek_to_the_end_lands_leaves_play_to_finish_it() {
+    let mut desk = playing(LINUX, &[1, 2], 60 * S);
+    let Some(&Step::EngineSeek { generation, .. }) = desk.seek(180 * S).last() else {
+        panic!("no seek");
+    };
+    desk.pause();
+    desk.engine_reports(Processing::Ready, false);
+    desk.seek_landed(generation);
+    assert!(has(&desk.play(), Step::Finished));
+}
+
+#[test]
+fn a_seek_that_landed_while_buffering_does_not_hide_the_end() {
+    let mut desk = playing(ANDROID, &[1, 2], 60 * S);
+    let Some(&Step::EngineSeek { generation, .. }) = desk.seek(30 * S).last() else {
+        panic!("no seek");
+    };
+    desk.engine_reports(Processing::Buffering, true);
+    desk.seek_landed(generation);
+    desk.engine_reports(Processing::Ready, true);
+    desk.position_shows(180 * S);
+    desk.pause();
+    desk.engine_reports(Processing::Completed, true);
+    desk.engine_reports(Processing::Completed, false);
+    assert!(has(&desk.play(), Step::Finished));
+}
+
+#[test]
+fn a_late_buffer_report_leaves_a_finished_song_finished() {
+    let mut desk = playing(LINUX, &[1], 180 * S);
+    desk.engine_reports(Processing::Completed, true);
+    assert_eq!(desk.view().status, Status::Completed);
+    desk.engine_reports(Processing::Buffering, false);
+    desk.engine_reports(Processing::Ready, false);
+    assert_eq!(desk.view().status, Status::Completed);
 }
