@@ -22,6 +22,14 @@ model and the capability matrix see
 - **Manually, any time.** The **Sync library** button stays available for an
   on-demand refresh, and is also the **Retry** if the first sync couldn't finish.
 
+- **When one was cut off** (the app closed partway, the server went away), it
+  goes on by itself from the last songs saved the next time the app opens or comes
+  back.
+
+After a first full sync, the next ones only ask for the songs added or edited
+since (`minDateLastSaved`). When the number of songs then doesn't match the
+server's, because some were removed, the whole library is read again.
+
 ## What syncs by default
 
 When you connect to Jellyfin (the automatic first sync), tap **Sync library**, or

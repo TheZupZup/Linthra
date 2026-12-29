@@ -327,8 +327,13 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ **Skip Plex tracks quickly** - stable.
 - ☐ Play a **Subsonic/Navidrome** track, then skip - fast start.
 - ☐ **Skip Subsonic/Navidrome tracks quickly** - stable.
-- ☐ On Navidrome, set **Streaming quality** to **Data Saver** and play a FLAC: it
-  starts, seeks forward and back, and rolls into the next song.
+- ☐ On Navidrome, Jellyfin and Plex, set **Streaming quality** to **Data Saver**
+  and play a FLAC: it starts, seeks forward and back, and rolls into the next
+  song. Plex converts to AAC, which was never tried on a real server.
+- ☐ On Linux over a slow connection, let a song end: the next one starts within a
+  second.
+- ☐ On **Automatic** over a slow mobile connection, scroll through a page of
+  albums while a song streams: the song doesn't stop, and covers come one by one.
 - ☐ The same on **Automatic** over a slow mobile connection, with a few seconds
   in airplane mode halfway: it picks up where it was.
 - ☐ Play a **local file** and skip between local tracks - unaffected; local
@@ -404,6 +409,9 @@ cache's knowledge survives a restart; it never holds a URL or token.
   takes them out of the queue: playback stops on the next song left. Signing
   back in to the same account keeps the queue. On Linux, a restart under the
   other account doesn't bring them back either.
+- ☐ Kill the app halfway through a first sync, then open it again: the songs
+  read so far are there and the sync goes on by itself.
+- ☐ Add a song and remove another on the server, then sync: both show.
 - ☐ A failed first sync shows "Connected, but the library sync didn't finish."
   with a **Retry** that works. *(New this release.)*
 - ☐ Subsonic/Navidrome connect: test, sign in, sign out & clear.

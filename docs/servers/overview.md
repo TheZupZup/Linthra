@@ -110,8 +110,9 @@ Linthra speaks the **Subsonic-compatible REST API**, so it works with
   time while a song streams.
   Tracks removed on the server are dropped only after a sync that read the
   whole library; an interrupted sync keeps everything already saved (and the
-  previous catalog), and is retried the next time the app opens or comes back
-  to the foreground, once the server answers a ping. A value the server sends with an unexpected type is left
+  previous catalog), and goes on from there the next time the app opens or comes back
+  to the foreground, once the server answers a ping. When the server says it
+  hasn't scanned since the last sync, nothing is read again. A value the server sends with an unexpected type is left
   out (a song without a usable id or title is skipped) rather than failing the
   sync. The same sync also imports **playlists** and adopts server
   **favourites** (below), best-effort.

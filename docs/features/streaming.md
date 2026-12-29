@@ -58,7 +58,7 @@ Original, which is what it always played.
 - **Navidrome and other Subsonic servers** send a converted song only once they
   have it whole. Before that it has no length, can't be sought in, and starts
   over after a drop. The next song is asked for while this one plays; the first
-  can wait up to 12 seconds.
+  can wait up to 12 seconds, longer at 64 kbps.
 - **Jellyfin and Plex** send a converted song as HLS, in three-second pieces (AAC
   in MPEG-TS), so it starts without waiting for the rest and can be sought in
   right away. The server is asked first whether it would.
@@ -100,6 +100,23 @@ network hiccup is absorbed instead of stalling playback:
 > byte-size knob. So beyond tuning those durations, resilience also comes from
 > the **retry/recovery** and **preload** paths below.
 
+## Playback goes first
+
+What else uses the network makes room for the song that streams:
+
+- **Library syncs** wait while the song waits for sound, send one request at a
+  time while it plays, and on a slow connection leave it alone for as long as
+  their last request took.
+- **Downloads and smart pre-cache** stop while the song waits for sound, and
+  fewer run at once after it had to wait for long.
+- **Covers** keep coming all at once on a good connection. On a slow one they
+  come one at a time like a sync's requests, those asked for last first. When two
+  in a row don't come within 20 seconds, no more are fetched for five minutes and
+  the placeholder stays.
+
+The rules are in `native/linthra_core/src/transfer_slots.rs`. Nothing makes room
+while nothing streams.
+
 ## Preloading the next track
 
 While a remote track plays, Linthra warms the **immediate next** remote track's
@@ -115,6 +132,11 @@ starts faster instead of re-running the session check + URL probe at the change.
   fresh URL instead of paying the session check and probe at the change. That
   second warm reaches the server only when the first one has gone stale, or
   would before the change.
+- **On Linux the next song's audio is read ahead too**: once the current one is
+  all in the player's memory, the next follows it there (libmpv's
+  `prefetch-playlist`), and the change takes about half a second whatever the
+  connection. Skipping by hand before that still waits for the connection, and so
+  does every change on Android.
 - Under **repeat-one** it warms nothing - the current track loops, so an
   upcoming track won't play soon.
 - It is **best-effort and never blocks** the current track; a failed warm just
