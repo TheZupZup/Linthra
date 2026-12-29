@@ -115,6 +115,38 @@ void main() {
     expect(await pending.read(), isNull);
   });
 
+  test('songs show under their file names until their tags are read', () async {
+    start();
+    await connect();
+    server.scans.add(<Object>[
+      songBatch(<String>['a', 'b'], more: true, untagged: 2),
+      songBatch(<String>['a'], more: true, untagged: 1, tagged: true),
+      songBatch(<String>['b'], tagged: true),
+    ]);
+    final List<String?> messages = <String?>[];
+    final List<Set<String>> titles = <Set<String>>[];
+    app.listen(webDavSyncControllerProvider, (_, WebDavSyncState state) {
+      if (!state.isSyncing) return;
+      messages.add(state.message);
+      titles.add(<String>{
+        for (final Track track in catalog.tracks)
+          if (track.uri.startsWith('webdav:')) track.title,
+      });
+    });
+    await sync().sync();
+
+    expect(messages, contains('Reading the tags of 2 songs…'));
+    expect(titles, contains(equals(<String>{'a', 'b'})));
+    expect(titles, contains(equals(<String>{'Title of a', 'b'})));
+    expect(shown().status, WebDavSyncStatus.synced);
+    expect(shown().trackCount, 2);
+    final Track song =
+        catalog.tracks.firstWhere((Track track) => track.uri == 'webdav:b');
+    expect(song.title, 'Title of b');
+    expect(song.albumArtistName, 'Someone');
+    expect(song.duration, const Duration(seconds: 61));
+  });
+
   test('a folder that could not be read keeps every song', () async {
     start();
     await connect();

@@ -182,6 +182,9 @@ class WebdavBatch {
   /// found may still be there.
   final PlatformInt64 foldersUnread;
 
+  /// Songs whose tags are still to be read. Each comes again once they are.
+  final PlatformInt64 songsUntagged;
+
   /// Everything was read, and this is the last batch.
   final bool finished;
 
@@ -193,6 +196,7 @@ class WebdavBatch {
     required this.songs,
     required this.foldersWaiting,
     required this.foldersUnread,
+    required this.songsUntagged,
     required this.finished,
   });
 
@@ -205,6 +209,7 @@ class WebdavBatch {
       songs.hashCode ^
       foldersWaiting.hashCode ^
       foldersUnread.hashCode ^
+      songsUntagged.hashCode ^
       finished.hashCode;
 
   @override
@@ -219,6 +224,7 @@ class WebdavBatch {
           songs == other.songs &&
           foldersWaiting == other.foldersWaiting &&
           foldersUnread == other.foldersUnread &&
+          songsUntagged == other.songsUntagged &&
           finished == other.finished;
 }
 
@@ -316,8 +322,12 @@ class WebdavSong {
   final String title;
   final String? artist;
   final String? album;
+  final String? albumArtist;
   final PlatformInt64? trackNumber;
   final PlatformInt64? discNumber;
+
+  /// Zero until its tags are read.
+  final PlatformInt64 durationMicros;
 
   /// When the file last changed, in seconds since 1970.
   final PlatformInt64? modified;
@@ -328,8 +338,10 @@ class WebdavSong {
     required this.title,
     this.artist,
     this.album,
+    this.albumArtist,
     this.trackNumber,
     this.discNumber,
+    required this.durationMicros,
     this.modified,
   });
 
@@ -340,8 +352,10 @@ class WebdavSong {
       title.hashCode ^
       artist.hashCode ^
       album.hashCode ^
+      albumArtist.hashCode ^
       trackNumber.hashCode ^
       discNumber.hashCode ^
+      durationMicros.hashCode ^
       modified.hashCode;
 
   @override
@@ -354,8 +368,10 @@ class WebdavSong {
           title == other.title &&
           artist == other.artist &&
           album == other.album &&
+          albumArtist == other.albumArtist &&
           trackNumber == other.trackNumber &&
           discNumber == other.discNumber &&
+          durationMicros == other.durationMicros &&
           modified == other.modified;
 }
 

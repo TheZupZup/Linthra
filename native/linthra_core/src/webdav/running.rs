@@ -5,11 +5,12 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::client::{Account, Client, Problem};
+use super::client::{Account, Client, File, NoFile, Problem};
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::scan::{Batch, Control, Folders, Halt, Pace, Scan};
 use super::stream::Streams;
+use super::tag_reader::Files;
 use crate::local_server::lock;
 
 pub struct Server {
@@ -82,6 +83,12 @@ impl Folders for Arc<Server> {
 
     fn look_at(&self, folder: &DavPath) -> Result<Option<Resource>, Problem> {
         self.client()?.look_at(folder)
+    }
+}
+
+impl Files for Arc<Server> {
+    fn read_file(&self, path: &DavPath, from: u64, to: Option<u64>) -> Result<File, NoFile> {
+        self.client()?.read_file(path, from, to)
     }
 }
 

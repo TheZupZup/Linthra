@@ -412,7 +412,7 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ Subsonic/Navidrome connect: test, sign in, sign out & clear.
 - ☐ WebDAV / NAS connect: over `https`, over `http` (asks first), with a NAS's own
   certificate (shows its fingerprint), with a wrong password; pick the music
-  folder, sync, sign out.
+  folder, sync (songs show by file name, then by their tags), sign out.
 - ☐ Sign out resets the sync status line (no stale "Synced N tracks" after
   signing back in). *(Fixed this release.)*
 - ☐ "Copy Jellyfin diagnostics" after a **failed** test of a different address

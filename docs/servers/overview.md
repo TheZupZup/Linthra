@@ -329,15 +329,15 @@ address. On Nextcloud, copy it from the settings of its Files app (it ends with
 - **Digest sign-in** isn't supported yet. Turn on Basic, over `https`.
 
 **What works.** Songs are found by walking the folders, and a sync that was cut off
-goes on where it stopped. They stream in their original format, seeking works even
+goes on where it stopped. They are sorted by the tags in the files, as local music
+is, and by folder and file name until those are read. They stream in their original format, seeking works even
 on servers that only send whole files, and a connection that drops is picked up
 again. They join the rest of the library, with favourites, playlists, history and
 smart mixes, all kept on the device.
 
 **What doesn't.** WebDAV is a file protocol, so there are no favourites or playlists
-on the server to sync with, and no lower quality to stream at. Songs are named from
-their file and folder names for now: tags, covers, lyrics, downloads and casting are
-not there yet.
+on the server to sync with, and no lower quality to stream at. Covers, lyrics,
+downloads and casting are not there yet.
 
 How it works inside, and why, is in [webdav.md](../design/webdav.md).
 

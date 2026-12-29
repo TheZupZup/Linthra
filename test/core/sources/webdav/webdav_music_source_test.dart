@@ -35,6 +35,15 @@ void main() {
     server.listen((HttpRequest request) async {
       await request.drain<void>();
       final String path = request.uri.path;
+      if (request.method == 'GET') {
+        final List<int> song =
+            File('test/fixtures/tags/flac_tagged.flac').readAsBytesSync();
+        request.response
+          ..contentLength = song.length
+          ..add(song);
+        await request.response.close();
+        return;
+      }
       final List<String> below = switch (path) {
         '/dav/Music/' => <String>[
             _entry('/dav/Music/Bon%20Iver/', folder: true),
@@ -74,9 +83,9 @@ void main() {
     final String indexFile = '${scratch.path}/index.sqlite';
     final WebDavScan scan =
         await source(folder: 'Music').scan(indexFile: indexFile);
-    final WebdavBatch batch = await scan.next();
-
-    expect(batch.finished, isTrue);
+    WebdavBatch batch = await scan.next();
+    expect(batch.finished, isFalse);
+    expect(batch.songsUntagged, 1);
     expect(batch.foldersUnread, 0);
     final Track track = WebDavTrackMapper.fromSong(batch.songs.single);
     // Below the server's address, not below the music folder: another folder
@@ -88,6 +97,17 @@ void main() {
     expect(track.albumName, 'For Emma');
     expect(track.trackNumber, 1);
     expect(track.serverAddedAt!.toUtc(), DateTime.utc(1994, 11, 6, 8, 49, 37));
+    expect(track.duration, Duration.zero);
+
+    batch = await scan.next();
+    expect(batch.finished, isTrue);
+    final Track tagged = WebDavTrackMapper.fromSong(batch.songs.single);
+    expect((tagged.id, tagged.uri), (track.id, track.uri));
+    expect(tagged.title, 'Hello');
+    expect(tagged.albumArtistName, 'Various Artists');
+    expect(tagged.albumName, 'Album');
+    expect(tagged.trackNumber, 3);
+    expect(tagged.duration, const Duration(seconds: 3));
 
     final String kept =
         latin1.decode(await File(indexFile).readAsBytes(), allowInvalid: true);

@@ -8,6 +8,10 @@
 //! A folder that can't be read is left out and counted, and the scan goes on
 //! as long as the server still answers for the music folder. Only a scan
 //! that left nothing out may say that a song is gone.
+//!
+//! Once every folder is read, the songs go by where they are. Then the tags of
+//! those that are new or have changed are read, and each comes once more with
+//! what its tags say.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -15,16 +19,17 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use super::client::{Client, Problem};
-use super::index::{self, Index, Superseded};
+use super::index::{self, Index, Superseded, Untagged};
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::song::{self, Song};
+use super::tag_reader::{self, Files};
 
-/// How many folders are read at the same time: enough to hide a slow
+/// How many folders or songs are read at the same time: enough to hide a slow
 /// connection, few enough for a NAS with one disk.
 const READERS: usize = 3;
 
-/// How many folders are read before what they hold is written down.
+/// How many are read before what was found is written down.
 const ROUND: usize = 4 * READERS;
 
 /// How much is found before it is handed over, and how long a scan waits.
@@ -169,9 +174,14 @@ pub struct Batch {
     pub waiting: i64,
     /// Folders that couldn't be read.
     pub unread: i64,
+    /// Songs whose tags are still to be read.
+    pub untagged: i64,
     /// Nothing is left to read or to hand over.
     pub finished: bool,
 }
+
+/// What was asked about, each with what the server said.
+type Answers<T, A> = Vec<(T, Result<A, Problem>)>;
 
 pub struct Scan<F> {
     server: F,
@@ -179,10 +189,12 @@ pub struct Scan<F> {
     index: Index,
     started: bool,
     first: bool,
+    /// Whether every song was handed over since the last folder was read.
+    shown: bool,
     pace: Pace,
 }
 
-impl<F: Folders> Scan<F> {
+impl<F: Folders + Files> Scan<F> {
     /// See [Index::open] for `file`, `key` and `now`.
     pub fn open(
         server: F,
@@ -198,6 +210,7 @@ impl<F: Folders> Scan<F> {
             index: Index::open(file, key, root, now)?,
             started: false,
             first: true,
+            shown: false,
             pace,
         })
     }
@@ -233,11 +246,23 @@ impl<F: Folders> Scan<F> {
                 break;
             }
             let folders = self.index.next_folders(ROUND)?;
-            if folders.is_empty() {
+            if !folders.is_empty() {
+                self.read_folders(folders, control)?;
+                continue;
+            }
+            let songs = self.index.next_untagged(ROUND)?;
+            if songs.is_empty() {
                 all_read = true;
                 break;
             }
-            self.read_round(folders, control)?;
+            // Reading the tags takes longer than all before. Whoever waits
+            // for the library has it whole by now.
+            if !self.shown && found > 0 {
+                self.shown = true;
+                break;
+            }
+            self.shown = true;
+            self.read_tags(songs, control)?;
         }
         if control.is_stopped() {
             return Err(Halt::Stopped);
@@ -254,28 +279,71 @@ impl<F: Folders> Scan<F> {
         Ok(Batch {
             songs: files
                 .iter()
-                .map(|file| song::from_path(&file.path, root, file.modified.as_deref()))
+                .map(|file| song::found(&file.path, root, file.modified.as_deref(), &file.tags))
                 .collect(),
             waiting: progress.waiting,
             unread: progress.unread,
+            untagged: progress.untagged,
             finished,
         })
     }
 
-    /// Reads `folders`, a few at a time, and writes down what is in them.
-    fn read_round(&mut self, folders: Vec<DavPath>, control: &Control) -> Result<(), Halt> {
+    /// Reads `folders`, and writes down what is in them.
+    fn read_folders(&mut self, folders: Vec<DavPath>, control: &Control) -> Result<(), Halt> {
+        let answers = self.few_at_a_time(folders, control, |server, folder| server.list(folder))?;
+        let mut failed = Vec::new();
+        for (folder, answer) in answers {
+            match answer {
+                Ok(listing) => self.index.read(&folder, &listing)??,
+                Err(problem) => failed.push((folder, problem)),
+            }
+        }
+        self.still_answers(failed.iter().map(|(_, problem)| problem))?;
+        for (folder, problem) in failed {
+            self.index.skip(&folder, problem == Problem::Forbidden)??;
+        }
+        Ok(())
+    }
+
+    /// Reads the tags of `songs`, and writes them down.
+    fn read_tags(&mut self, songs: Vec<Untagged>, control: &Control) -> Result<(), Halt> {
+        let answers = self.few_at_a_time(songs, control, |server, song| {
+            tag_reader::read(server, &song.path)
+        })?;
+        let mut failed = Vec::new();
+        for (song, answer) in answers {
+            match answer {
+                Ok(tags) => self.index.tag(&song, Some(&tags.unwrap_or_default()))??,
+                Err(problem) => failed.push((song, problem)),
+            }
+        }
+        self.still_answers(failed.iter().map(|(_, problem)| problem))?;
+        for (song, _) in failed {
+            self.index.tag(&song, None)??;
+        }
+        Ok(())
+    }
+
+    /// Gives what `ask` says about each of `these`. Those that failed are
+    /// asked about again first, where that may help.
+    fn few_at_a_time<T: Send, A: Send>(
+        &self,
+        these: Vec<T>,
+        control: &Control,
+        ask: impl Fn(&F, &T) -> Result<A, Problem> + Sync,
+    ) -> Result<Answers<T, A>, Halt> {
         let (send, answers) = std::sync::mpsc::channel();
-        let left = Mutex::new(folders.into_iter());
+        let left = Mutex::new(these.into_iter());
         let next = || left.lock().map_or(None, |mut left| left.next());
         std::thread::scope(|threads| {
             for number in 0..READERS {
-                let (send, next) = (send.clone(), &next);
+                let (send, next, ask) = (send.clone(), &next, &ask);
                 let (server, pauses) = (&self.server, &self.pace.pauses);
                 threads.spawn(move || {
                     while control.turn(number) {
-                        let Some(folder) = next() else { return };
-                        let answer = patiently(pauses, control, || server.list(&folder));
-                        let _ = send.send((folder, answer));
+                        let Some(this) = next() else { return };
+                        let answer = patiently(pauses, control, || ask(server, &this));
+                        let _ = send.send((this, answer));
                     }
                 });
             }
@@ -284,23 +352,21 @@ impl<F: Folders> Scan<F> {
         if control.is_stopped() {
             return Err(Halt::Stopped);
         }
-        let mut failed = Vec::new();
-        for (folder, answer) in answers {
-            match answer {
-                Ok(listing) => self.index.read(&folder, &listing)??,
-                Err(problem) => failed.push((folder, problem)),
-            }
-        }
-        // One folder fails, or the server does. A name or password that was
-        // changed fails like one folder too.
+        Ok(answers.into_iter().collect())
+    }
+
+    /// Asks for the music folder when one of `problems` may be the whole
+    /// server's: one folder or song fails, or the server does. A name or
+    /// password that was changed fails like one folder too.
+    fn still_answers<'a>(
+        &self,
+        mut problems: impl Iterator<Item = &'a Problem>,
+    ) -> Result<(), Halt> {
         let says_no = |p: &Problem| matches!(p, Problem::Forbidden | Problem::Missing);
-        if failed.iter().any(|(_, problem)| !says_no(problem)) {
+        if problems.any(|problem| !says_no(problem)) {
             self.server
                 .look_at(self.index.root())
                 .map_err(Halt::Server)?;
-        }
-        for (folder, problem) in failed {
-            self.index.skip(&folder, problem == Problem::Forbidden)??;
         }
         Ok(())
     }

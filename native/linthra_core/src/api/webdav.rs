@@ -210,8 +210,11 @@ pub struct WebdavSong {
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,
+    pub album_artist: Option<String>,
     pub track_number: Option<i64>,
     pub disc_number: Option<i64>,
+    /// Zero until its tags are read.
+    pub duration_micros: i64,
     /// When the file last changed, in seconds since 1970.
     pub modified: Option<i64>,
 }
@@ -232,6 +235,8 @@ pub struct WebdavBatch {
     /// Folders that couldn't be read. While there are any, a song that wasn't
     /// found may still be there.
     pub folders_unread: i64,
+    /// Songs whose tags are still to be read. Each comes again once they are.
+    pub songs_untagged: i64,
     /// Everything was read, and this is the last batch.
     pub finished: bool,
 }
@@ -299,6 +304,7 @@ impl WebdavBatch {
             songs: Vec::new(),
             folders_waiting: 0,
             folders_unread: 0,
+            songs_untagged: 0,
             finished: false,
         }
     }
@@ -308,6 +314,7 @@ impl WebdavBatch {
             songs: batch.songs.into_iter().map(WebdavSong::from).collect(),
             folders_waiting: batch.waiting,
             folders_unread: batch.unread,
+            songs_untagged: batch.untagged,
             finished: batch.finished,
             ..WebdavBatch::empty()
         }
@@ -343,8 +350,10 @@ impl From<Song> for WebdavSong {
             title: song.title,
             artist: song.artist,
             album: song.album,
+            album_artist: song.album_artist,
             track_number: song.track_number,
             disc_number: song.disc_number,
+            duration_micros: song.duration_micros,
             modified: song.modified,
         }
     }

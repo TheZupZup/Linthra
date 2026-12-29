@@ -88,7 +88,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
 /// A box header in `bytes`, with `remaining` bytes from its start to the end
 /// of what holds it: its type, its header's length and its size, clamped to
 /// `remaining`. `None` when there is no header to read.
-fn box_header(bytes: &[u8], remaining: u64) -> Option<([u8; 4], u64, u64)> {
+pub fn box_header(bytes: &[u8], remaining: u64) -> Option<([u8; 4], u64, u64)> {
     if bytes.len() < 8 || remaining < 8 {
         return None;
     }
@@ -106,6 +106,17 @@ fn box_header(bytes: &[u8], remaining: u64) -> Option<([u8; 4], u64, u64)> {
         size => (8, u64::from(size)),
     };
     Some((kind, header_len, size.min(remaining)))
+}
+
+/// What a `meta` box has before the first box in it. It is a full box (version
+/// and flags first), except as QuickTime writes it, where its first child
+/// follows at once.
+pub fn before_boxes(meta: &[u8]) -> usize {
+    if meta.get(4..8) == Some(b"hdlr") {
+        0
+    } else {
+        4
+    }
 }
 
 /// The boxes inside `data`, each with its payload.
@@ -154,14 +165,9 @@ struct Items {
 }
 
 impl Items {
-    /// A `meta` box's `ilst`. `meta` is a full box (version and flags first),
-    /// except as QuickTime writes it, where its first child follows at once.
+    /// A `meta` box's `ilst`.
     fn read_meta(&mut self, payload: &[u8], with_cover: bool) {
-        let boxes = if payload.get(4..8) == Some(b"hdlr") {
-            payload
-        } else {
-            payload.get(4..).unwrap_or_default()
-        };
+        let boxes = payload.get(before_boxes(payload)..).unwrap_or_default();
         for (kind, ilst) in children(boxes) {
             if &kind == b"ilst" {
                 for (kind, item) in children(ilst) {

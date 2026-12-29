@@ -7,11 +7,12 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use super::client::Problem;
+use super::client::{File, NoFile, Problem};
 use super::index;
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::scan::{Batch, Control, Folders, Halt, Pace, Scan};
+use super::tag_reader::Files;
 use crate::hash::sha256_hex;
 
 const KEY: &str = "account";
@@ -39,9 +40,11 @@ struct Nas {
     down: bool,
     /// Lists one thing less than there is here, and says so.
     garbles: Option<String>,
-    /// How often each folder still fails, and how.
+    /// How often each folder or file still fails, and how.
     faults: Mutex<HashMap<String, (u32, Problem)>>,
     listed: Mutex<Vec<String>>,
+    /// The files whose tags were read.
+    read: Mutex<Vec<String>>,
     looked: AtomicUsize,
     /// Goes down once it has been asked this often.
     dies_after: Option<usize>,
@@ -132,26 +135,97 @@ impl Nas {
     }
 }
 
-impl Folders for Nas {
-    fn list(&self, folder: &DavPath) -> Result<Listing, Problem> {
-        let name = folder.label();
-        let asked = {
-            let mut listed = self.listed.lock().unwrap();
-            listed.push(name.clone());
-            listed.len()
-        };
+impl Nas {
+    /// How often it was asked for something.
+    fn asked(&self) -> usize {
+        self.listed.lock().unwrap().len() + self.read.lock().unwrap().len()
+    }
+
+    /// Whether it says what is asked about `name` now.
+    fn answers(&self, name: &str) -> Result<(), Problem> {
+        let asked = self.asked();
         if let Some((_, control)) = self.stops_after.as_ref().filter(|(n, _)| asked >= *n) {
             control.stop();
         }
         if self.down || self.dies_after.is_some_and(|n| asked > n) {
             return Err(Problem::Unreachable);
         }
-        if let Some((times, problem)) = self.faults.lock().unwrap().get_mut(&name) {
+        if let Some((times, problem)) = self.faults.lock().unwrap().get_mut(name) {
             if *times > 0 {
                 *times = if *times == ALWAYS { ALWAYS } else { *times - 1 };
                 return Err(problem.clone());
             }
         }
+        Ok(())
+    }
+
+    fn take_read(&self) -> Vec<String> {
+        let mut read = std::mem::take(&mut *self.read.lock().unwrap());
+        read.sort();
+        read
+    }
+
+    /// What the tags of each song say its title is.
+    fn titles(&self) -> BTreeMap<String, String> {
+        self.visible()
+            .map(|(file, version)| {
+                (
+                    format!("webdav:{}", path(file).as_str()),
+                    title(file, *version),
+                )
+            })
+            .collect()
+    }
+}
+
+fn title(file: &str, version: u32) -> String {
+    format!("{file}, version {version}")
+}
+
+/// A FLAC with nothing in it but a title.
+fn flac(title: &str) -> Vec<u8> {
+    let comment = format!("TITLE={title}");
+    let mut comments = vec![0; 4];
+    comments.extend(1u32.to_le_bytes());
+    comments.extend((comment.len() as u32).to_le_bytes());
+    comments.extend(comment.bytes());
+    let mut file = b"fLaC\x84".to_vec();
+    file.extend(&(comments.len() as u32).to_be_bytes()[1..]);
+    file.extend(comments);
+    file
+}
+
+impl Files for Nas {
+    fn read_file(&self, file: &DavPath, from: u64, _: Option<u64>) -> Result<File, NoFile> {
+        let name = file.label();
+        self.read.lock().unwrap().push(name.clone());
+        self.answers(&name)?;
+        let Some((_, version)) = self.visible().find(|(file, _)| **file == name) else {
+            return Err(Problem::Missing.into());
+        };
+        let bytes = flac(&title(&name, *version));
+        assert_eq!(from, 0);
+        Ok(File {
+            size: Some(bytes.len() as u64),
+            body: Box::new(std::io::Cursor::new(bytes)),
+            etag: None,
+            content_type: None,
+            is_part: true,
+        })
+    }
+}
+
+impl Files for &Nas {
+    fn read_file(&self, file: &DavPath, from: u64, to: Option<u64>) -> Result<File, NoFile> {
+        (**self).read_file(file, from, to)
+    }
+}
+
+impl Folders for Nas {
+    fn list(&self, folder: &DavPath) -> Result<Listing, Problem> {
+        let name = folder.label();
+        self.listed.lock().unwrap().push(name.clone());
+        self.answers(&name)?;
         let mut children = BTreeMap::new();
         let folders = self.empty.iter().map(|e| (format!("{e}/"), 0));
         let files = self
@@ -198,8 +272,7 @@ impl Folders for Nas {
 
     fn look_at(&self, folder: &DavPath) -> Result<Option<Resource>, Problem> {
         self.looked.fetch_add(1, Ordering::Relaxed);
-        let asked = self.listed.lock().unwrap().len();
-        if self.down || self.dies_after.is_some_and(|n| asked > n) {
+        if self.down || self.dies_after.is_some_and(|n| self.asked() > n) {
             return Err(Problem::Unreachable);
         }
         Ok(Some(self.folder(&folder.label(), DavPath::default())))
@@ -239,6 +312,7 @@ impl Drop for Place {
 struct Library {
     songs: BTreeSet<String>,
     lost: BTreeSet<String>,
+    titles: BTreeMap<String, String>,
 }
 
 fn pace(batch: usize) -> Pace {
@@ -257,17 +331,22 @@ fn open<'a>(nas: &'a Nas, place: &Place, root: &str, now: i64) -> Scan<&'a Nas> 
 
 impl Library {
     fn sync(&mut self, mut scan: Scan<&Nas>, control: &Control) -> Result<Batch, Halt> {
-        let mut seen = BTreeSet::new();
+        let (mut seen, mut again) = (BTreeSet::new(), BTreeSet::new());
         self.lost.clear();
         loop {
             let batch = scan.next(control)?;
             for song in &batch.songs {
-                assert!(seen.insert(song.uri.clone()), "{} came twice", song.uri);
+                // Once as it is found, and again once its tags are read.
+                if !seen.insert(song.uri.clone()) {
+                    assert!(again.insert(song.uri.clone()), "{} came thrice", song.uri);
+                }
                 self.songs.insert(song.uri.clone());
+                self.titles.insert(song.uri.clone(), song.title.clone());
             }
             if !batch.finished {
                 continue;
             }
+            assert_eq!(batch.untagged, 0);
             if batch.unread == 0 && !seen.is_empty() {
                 self.lost = self.songs.difference(&seen).cloned().collect();
                 self.songs = seen;
@@ -659,6 +738,94 @@ fn a_scan_told_to_stop_does_so_while_it_waits() {
     });
 }
 
+#[test]
+fn tags_come_once_the_library_is_whole() {
+    let nas = Nas::with(&["A/B/1.flac", "A/B/2.flac", "C/3.flac"]);
+    let place = Place::new();
+    let hour = Duration::from_secs(3600);
+    let pace = Pace {
+        first_wait: hour,
+        wait: hour,
+        ..pace(9)
+    };
+    let mut scan = Scan::open(&nas, &place.0, KEY, &path(""), NOW, pace).unwrap();
+    let mut titles = || {
+        let batch = scan.next(&Control::default()).unwrap();
+        let titles: Vec<String> = batch.songs.into_iter().map(|song| song.title).collect();
+        (titles, batch.untagged, batch.finished)
+    };
+    let by_name = ["1", "2", "3"].map(str::to_owned).to_vec();
+    assert_eq!(titles(), (by_name, 3, false));
+    let by_tags = nas.titles().into_values().collect();
+    assert_eq!(titles(), (by_tags, 0, true));
+}
+
+#[test]
+fn only_what_is_new_or_changed_is_read_again() {
+    let mut nas = Nas::with(&["A/1.flac", "A/2.flac", "A/3.flac"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_read().len(), 3);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_read(), [""; 0]);
+    assert_eq!(library.titles, nas.titles());
+    nas.files.insert("A/2.flac".into(), 2);
+    nas.files.insert("A/4.flac".into(), 1);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_read(), ["A/2.flac", "A/4.flac"]);
+    assert_eq!(library.titles, nas.titles());
+}
+
+#[test]
+fn a_changed_song_keeps_its_title_until_the_new_one_is_read() {
+    let mut nas = Nas::with(&["A/1.flac"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    library.scan(&nas, &place).unwrap();
+    let before = nas.titles();
+    nas.files.insert("A/1.flac".into(), 2);
+    nas.fail("A/1.flac", ALWAYS, Problem::Forbidden);
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.titles, before);
+    // The next scan tries again.
+    nas.heal();
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(library.titles, nas.titles());
+}
+
+#[test]
+fn a_song_whose_tags_cannot_be_read_costs_nothing_else() {
+    let nas = Nas::with(&["A/1.flac", "A/2.flac"]);
+    let (place, mut library) = (Place::new(), Library::default());
+    nas.fail("A/1.flac", ALWAYS, Problem::ServerError(500));
+    let end = library.scan(&nas, &place).unwrap();
+    assert_eq!((end.unread, end.untagged), (0, 0));
+    assert_eq!(library.titles["webdav:A/1.flac"], "1");
+    assert_eq!(library.titles["webdav:A/2.flac"], title("A/2.flac", 1));
+    nas.take_read();
+    nas.heal();
+    library.scan(&nas, &place).unwrap();
+    assert_eq!(nas.take_read(), ["A/1.flac"]);
+    assert_eq!(library.titles, nas.titles());
+}
+
+#[test]
+fn tags_read_before_a_cut_are_not_read_after_it() {
+    let files: Vec<String> = (0..40).map(|n| format!("A/{n}.flac")).collect();
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    let mut nas = Nas::with(&files);
+    nas.dies_after = Some(20);
+    let (place, mut library) = (Place::new(), Library::default());
+    let end = library.scan(&nas, &place);
+    assert_eq!(end, Err(Halt::Server(Problem::Unreachable)));
+    // All of them are there by then.
+    assert_eq!(library.songs, nas.songs(""));
+    nas.dies_after = None;
+    nas.take_read();
+    library.scan(&nas, &place).unwrap();
+    assert!(nas.take_read().len() < 30);
+    assert_eq!(library.titles, nas.titles());
+}
+
 /// A small generator, so a run can be told by its number.
 struct Dice(u64);
 
@@ -738,7 +905,11 @@ fn run(seed: u64) {
                 _ => Problem::ServerError(503),
             };
             let times = [1, 2, 3, ALWAYS][dice.roll(4) as usize];
-            nas.fail(&folder(&mut dice), times, problem);
+            let mut place = folder(&mut dice);
+            if dice.roll(2) == 0 {
+                place = format!("{place}/{}.mp3", dice.roll(3));
+            }
+            nas.fail(&place, times, problem);
         }
         nas.unmounted.clear();
         if dice.roll(4) == 0 {
@@ -785,6 +956,13 @@ fn run(seed: u64) {
                 for song in there.symmetric_difference(&library.songs) {
                     let known = closed.contains(song) || touched.contains(song);
                     assert!(known, "{context} {song}");
+                }
+                let faults = nas.faults.lock().unwrap();
+                for (song, title) in nas.titles() {
+                    let failed = faults.keys().any(|at| song[7..].starts_with(at.as_str()));
+                    if !failed && !touched.contains(&song) {
+                        assert_eq!(library.titles.get(&song), Some(&title), "{context}");
+                    }
                 }
             }
         }

@@ -25,9 +25,9 @@ pub struct Id3v2 {
 }
 
 /// Tag flag: the tag is unsynchronised.
-const UNSYNC: u8 = 0x80;
+pub const UNSYNC: u8 = 0x80;
 /// Tag flag: an extended header follows (v2.3, v2.4); compression in v2.2.
-const EXTENDED: u8 = 0x40;
+pub const EXTENDED: u8 = 0x40;
 
 /// Parses a tag's body (what follows its 10-byte header) of version `major`
 /// with header `flags`. Frames it cannot read end the walk; what was read
@@ -56,38 +56,56 @@ pub fn parse(major: u8, flags: u8, body: &[u8], with_cover: bool) -> Id3v2 {
         };
     }
 
-    let (id_len, header_len) = if major == 2 { (3, 6) } else { (4, 10) };
-    while at + header_len <= data.len() {
-        let id = &data[at..at + id_len];
-        // Padding, or bytes that are no frame: the frames are over.
-        if !id
-            .iter()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
-        {
-            break;
-        }
-        let size_bytes = &data[at + id_len..at + id_len + if major == 2 { 3 } else { 4 }];
-        let size = match major {
-            2 => {
-                (usize::from(size_bytes[0]) << 16)
-                    | (usize::from(size_bytes[1]) << 8)
-                    | usize::from(size_bytes[2])
-            }
-            3 => u32_be(size_bytes, 0) as usize,
-            _ if size_bytes.iter().any(|b| b & 0x80 != 0) => u32_be(size_bytes, 0) as usize,
-            _ => synchsafe(size_bytes) as usize,
-        };
-        let format = if major == 2 { 0 } else { data[at + 9] };
-        let start = at + header_len;
-        let Some(end) = start.checked_add(size).filter(|end| *end <= data.len()) else {
+    while let Some(frame) = data.get(at..).and_then(|rest| frame(major, rest)) {
+        let start = at + frame.header;
+        let end = start.checked_add(frame.size);
+        let Some(end) = end.filter(|end| *end <= data.len()) else {
             break;
         };
+        let id = &data[at..at + frame.id];
         at = end;
-        if let Some(payload) = frame_payload(major, flags, format, &data[start..end]) {
+        if let Some(payload) = frame_payload(major, flags, frame.format, &data[start..end]) {
             tag.take(major, id, &payload, with_cover);
         }
     }
     tag
+}
+
+/// A frame, by its header.
+pub struct Frame {
+    /// How long its id is.
+    id: usize,
+    /// How long the header is, and what follows it.
+    pub header: usize,
+    pub size: usize,
+    format: u8,
+    pub is_picture: bool,
+}
+
+/// The frame `bytes` open with. None at padding, or bytes that are no frame:
+/// then the frames are over.
+pub fn frame(major: u8, bytes: &[u8]) -> Option<Frame> {
+    let (id_len, header) = if major == 2 { (3, 6) } else { (4, 10) };
+    let bytes = bytes.get(..header)?;
+    let (id, rest) = bytes.split_at(id_len);
+    if !id
+        .iter()
+        .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+    {
+        return None;
+    }
+    let size = match major {
+        2 => u32_be(&[0, rest[0], rest[1], rest[2]], 0),
+        4 if rest[..4].iter().all(|b| b & 0x80 == 0) => synchsafe(rest),
+        _ => u32_be(rest, 0),
+    };
+    Some(Frame {
+        id: id_len,
+        header,
+        size: size as usize,
+        format: if major == 2 { 0 } else { bytes[9] },
+        is_picture: matches!(id, b"APIC" | b"PIC"),
+    })
 }
 
 /// The frame's content once its format flags are undone, or `None` for a

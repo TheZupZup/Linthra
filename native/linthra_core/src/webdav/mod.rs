@@ -22,4 +22,5 @@ pub mod scan;
 mod scan_test;
 pub mod song;
 pub mod stream;
+pub mod tag_reader;
 pub mod tls;

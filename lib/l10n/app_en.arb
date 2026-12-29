@@ -2013,6 +2013,15 @@
       }
     }
   },
+  "ctrlWebDavReadingTags": "{count, plural, =1{Reading the tags of 1 song…} other{Reading the tags of {count} songs…}}",
+  "@ctrlWebDavReadingTags": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "ctrlWebDavSyncEmpty": "No songs were found in the music folder.",
   "ctrlWebDavUnreadFolders": "{count, plural, =1{1 folder couldn't be read, so nothing was removed this time. Sync again to retry it.} other{{count} folders couldn't be read, so nothing was removed this time. Sync again to retry them.}}",
   "@ctrlWebDavUnreadFolders": {

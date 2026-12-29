@@ -113,6 +113,8 @@ pub struct File {
     pub size: Option<u64>,
     pub etag: Option<String>,
     pub content_type: Option<String>,
+    /// Whether the server sent the part it was asked for, and not all of it.
+    pub is_part: bool,
 }
 
 /// Why there is no file to read.
@@ -266,7 +268,8 @@ impl Client {
         if given(&answer, header::CONTENT_ENCODING).is_some_and(|coding| coding != "identity") {
             return Err(Problem::BadAnswer.into());
         }
-        let skip = if part.is_some() { 0 } else { from };
+        let is_part = part.is_some();
+        let skip = if is_part { 0 } else { from };
         if size.is_some_and(|size| skip > 0 && skip >= size) {
             return Err(NoFile::PastTheEnd(size));
         }
@@ -286,6 +289,7 @@ impl Client {
             size,
             etag,
             content_type,
+            is_part,
         })
     }
 

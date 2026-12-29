@@ -27668,6 +27668,7 @@ impl SseDecode for crate::api::webdav::WebdavBatch {
         let mut var_songs = <Vec<crate::api::webdav::WebdavSong>>::sse_decode(deserializer);
         let mut var_foldersWaiting = <i64>::sse_decode(deserializer);
         let mut var_foldersUnread = <i64>::sse_decode(deserializer);
+        let mut var_songsUntagged = <i64>::sse_decode(deserializer);
         let mut var_finished = <bool>::sse_decode(deserializer);
         return crate::api::webdav::WebdavBatch {
             problem: var_problem,
@@ -27677,6 +27678,7 @@ impl SseDecode for crate::api::webdav::WebdavBatch {
             songs: var_songs,
             folders_waiting: var_foldersWaiting,
             folders_unread: var_foldersUnread,
+            songs_untagged: var_songsUntagged,
             finished: var_finished,
         };
     }
@@ -27746,8 +27748,10 @@ impl SseDecode for crate::api::webdav::WebdavSong {
         let mut var_title = <String>::sse_decode(deserializer);
         let mut var_artist = <Option<String>>::sse_decode(deserializer);
         let mut var_album = <Option<String>>::sse_decode(deserializer);
+        let mut var_albumArtist = <Option<String>>::sse_decode(deserializer);
         let mut var_trackNumber = <Option<i64>>::sse_decode(deserializer);
         let mut var_discNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_durationMicros = <i64>::sse_decode(deserializer);
         let mut var_modified = <Option<i64>>::sse_decode(deserializer);
         return crate::api::webdav::WebdavSong {
             id: var_id,
@@ -27755,8 +27759,10 @@ impl SseDecode for crate::api::webdav::WebdavSong {
             title: var_title,
             artist: var_artist,
             album: var_album,
+            album_artist: var_albumArtist,
             track_number: var_trackNumber,
             disc_number: var_discNumber,
+            duration_micros: var_durationMicros,
             modified: var_modified,
         };
     }
@@ -35608,6 +35614,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavBatch {
             self.songs.into_into_dart().into_dart(),
             self.folders_waiting.into_into_dart().into_dart(),
             self.folders_unread.into_into_dart().into_dart(),
+            self.songs_untagged.into_into_dart().into_dart(),
             self.finished.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -35713,8 +35720,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::webdav::WebdavSong {
             self.title.into_into_dart().into_dart(),
             self.artist.into_into_dart().into_dart(),
             self.album.into_into_dart().into_dart(),
+            self.album_artist.into_into_dart().into_dart(),
             self.track_number.into_into_dart().into_dart(),
             self.disc_number.into_into_dart().into_dart(),
+            self.duration_micros.into_into_dart().into_dart(),
             self.modified.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -41396,6 +41405,7 @@ impl SseEncode for crate::api::webdav::WebdavBatch {
         <Vec<crate::api::webdav::WebdavSong>>::sse_encode(self.songs, serializer);
         <i64>::sse_encode(self.folders_waiting, serializer);
         <i64>::sse_encode(self.folders_unread, serializer);
+        <i64>::sse_encode(self.songs_untagged, serializer);
         <bool>::sse_encode(self.finished, serializer);
     }
 }
@@ -41457,8 +41467,10 @@ impl SseEncode for crate::api::webdav::WebdavSong {
         <String>::sse_encode(self.title, serializer);
         <Option<String>>::sse_encode(self.artist, serializer);
         <Option<String>>::sse_encode(self.album, serializer);
+        <Option<String>>::sse_encode(self.album_artist, serializer);
         <Option<i64>>::sse_encode(self.track_number, serializer);
         <Option<i64>>::sse_encode(self.disc_number, serializer);
+        <i64>::sse_encode(self.duration_micros, serializer);
         <Option<i64>>::sse_encode(self.modified, serializer);
     }
 }

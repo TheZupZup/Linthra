@@ -149,21 +149,30 @@ class FakeWebDavScan implements WebDavScan {
 }
 
 /// A batch with a song for each of [paths], the last one of its scan unless
-/// [more] follow.
+/// [more] follow. With [tagged], they are what their tags say.
 WebdavBatch songBatch(
   List<String> paths, {
   bool more = false,
   bool stopped = false,
   int unread = 0,
+  int untagged = 0,
+  bool tagged = false,
 }) =>
     WebdavBatch(
       deviceFailed: false,
       stopped: stopped,
       songs: <WebdavSong>[
         for (final String path in paths)
-          WebdavSong(id: 'id-$path', uri: 'webdav:$path', title: path),
+          WebdavSong(
+            id: 'id-$path',
+            uri: 'webdav:$path',
+            title: tagged ? 'Title of $path' : path,
+            albumArtist: tagged ? 'Someone' : null,
+            durationMicros: tagged ? 61000000 : 0,
+          ),
       ],
-      foldersWaiting: more ? 1 : 0,
+      songsUntagged: untagged,
+      foldersWaiting: more && untagged == 0 ? 1 : 0,
       foldersUnread: unread,
       finished: !more && !stopped,
     );

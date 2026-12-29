@@ -97,6 +97,32 @@ The scan:
   on the same machine, in batches of at most 2,000. Nextcloud takes about half a
   minute, and one request when nothing changed.
 
+Tags:
+
+- **They are read by the scan**, once every folder is. The library is whole after
+  the first few seconds, sorted by folder and file name, and each song comes
+  again with what its tags say. Until a changed file is read again, it keeps the
+  names it had.
+- **The rules are those of local music** (`scan/mapper.rs`): the album artist
+  goes before the artist, and what the tags leave open comes from the folders. A
+  song that is both here and on the NAS is then seen as the same.
+- **The same readers too** (`src/tags/`), given a file that asks the server only
+  for what they look at (`tag_reader.rs`). No temporary file, no guessed prefix
+  and suffix. They read 32 kB from the start, then whatever else the format needs.
+- **Covers in the middle of the tags are gone around**, in MP3 and MP4: they are
+  most of what there is to read. The test songs, with a 1.2 MB cover each, take 76
+  kB a song.
+- **A file is given up on after 16 requests or 4 MB**, and goes by its name. So
+  does one on a server that always sends whole files, when its tags aren't near
+  the start.
+- **Only new and changed files are read**, by size, date and ETag. One that failed
+  is tried again by the next scan.
+- 20,000 songs in six formats take 11 seconds from nginx, 17 from rclone and
+  under a minute from Apache on the same machine. Nextcloud answers slower: 13
+  minutes, with the library whole by folder names after 35 seconds. When nothing
+  has changed no tags are read.
+- There are no genres: Linthra has none for any source yet.
+
 Playback:
 
 - **The player gets an address on this device**, `http://127.0.0.1:<port>/<token>/song.flac`,
@@ -643,6 +669,8 @@ pure, heavily tested `webdav_path.dart`:
   one.
 
 ## Metadata acquisition
+
+> Built differently: see [As built](#as-built).
 
 WebDAV hands over a name, a size, a content type, an mtime and an ETag. Turning
 that into a library means a tier ladder, and the ladder Linthra already has for

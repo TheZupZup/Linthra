@@ -21,6 +21,7 @@
 mod ape;
 #[cfg(test)]
 mod corpus_cases_test;
+mod covers;
 pub(crate) mod dart;
 mod flac;
 mod id3v2;
@@ -91,6 +92,8 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
+
+pub use covers::spans as cover_spans;
 
 /// Comments keyed by upper-cased field name, values in file order.
 pub type Fields = HashMap<String, Vec<String>>;

@@ -20204,8 +20204,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   WebdavBatch dco_decode_webdav_batch(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return WebdavBatch(
       problem: dco_decode_opt_box_autoadd_webdav_problem(arr[0]),
       status: dco_decode_opt_box_autoadd_u_16(arr[1]),
@@ -20214,7 +20214,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       songs: dco_decode_list_webdav_song(arr[4]),
       foldersWaiting: dco_decode_i_64(arr[5]),
       foldersUnread: dco_decode_i_64(arr[6]),
-      finished: dco_decode_bool(arr[7]),
+      songsUntagged: dco_decode_i_64(arr[7]),
+      finished: dco_decode_bool(arr[8]),
     );
   }
 
@@ -20255,17 +20256,19 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   WebdavSong dco_decode_webdav_song(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return WebdavSong(
       id: dco_decode_String(arr[0]),
       uri: dco_decode_String(arr[1]),
       title: dco_decode_String(arr[2]),
       artist: dco_decode_opt_String(arr[3]),
       album: dco_decode_opt_String(arr[4]),
-      trackNumber: dco_decode_opt_box_autoadd_i_64(arr[5]),
-      discNumber: dco_decode_opt_box_autoadd_i_64(arr[6]),
-      modified: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      albumArtist: dco_decode_opt_String(arr[5]),
+      trackNumber: dco_decode_opt_box_autoadd_i_64(arr[6]),
+      discNumber: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      durationMicros: dco_decode_i_64(arr[8]),
+      modified: dco_decode_opt_box_autoadd_i_64(arr[9]),
     );
   }
 
@@ -26722,6 +26725,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_songs = sse_decode_list_webdav_song(deserializer);
     final var_foldersWaiting = sse_decode_i_64(deserializer);
     final var_foldersUnread = sse_decode_i_64(deserializer);
+    final var_songsUntagged = sse_decode_i_64(deserializer);
     final var_finished = sse_decode_bool(deserializer);
     return WebdavBatch(
         problem: var_problem,
@@ -26731,6 +26735,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         songs: var_songs,
         foldersWaiting: var_foldersWaiting,
         foldersUnread: var_foldersUnread,
+        songsUntagged: var_songsUntagged,
         finished: var_finished);
   }
 
@@ -26774,8 +26779,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_title = sse_decode_String(deserializer);
     final var_artist = sse_decode_opt_String(deserializer);
     final var_album = sse_decode_opt_String(deserializer);
+    final var_albumArtist = sse_decode_opt_String(deserializer);
     final var_trackNumber = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_discNumber = sse_decode_opt_box_autoadd_i_64(deserializer);
+    final var_durationMicros = sse_decode_i_64(deserializer);
     final var_modified = sse_decode_opt_box_autoadd_i_64(deserializer);
     return WebdavSong(
         id: var_id,
@@ -26783,8 +26790,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         title: var_title,
         artist: var_artist,
         album: var_album,
+        albumArtist: var_albumArtist,
         trackNumber: var_trackNumber,
         discNumber: var_discNumber,
+        durationMicros: var_durationMicros,
         modified: var_modified);
   }
 
@@ -32217,6 +32226,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_list_webdav_song(self.songs, serializer);
     sse_encode_i_64(self.foldersWaiting, serializer);
     sse_encode_i_64(self.foldersUnread, serializer);
+    sse_encode_i_64(self.songsUntagged, serializer);
     sse_encode_bool(self.finished, serializer);
   }
 
@@ -32252,8 +32262,10 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_String(self.title, serializer);
     sse_encode_opt_String(self.artist, serializer);
     sse_encode_opt_String(self.album, serializer);
+    sse_encode_opt_String(self.albumArtist, serializer);
     sse_encode_opt_box_autoadd_i_64(self.trackNumber, serializer);
     sse_encode_opt_box_autoadd_i_64(self.discNumber, serializer);
+    sse_encode_i_64(self.durationMicros, serializer);
     sse_encode_opt_box_autoadd_i_64(self.modified, serializer);
   }
 

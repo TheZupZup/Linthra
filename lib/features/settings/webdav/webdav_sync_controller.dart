@@ -39,6 +39,9 @@ class WebDavSyncController
 
   WebDavScan? _scan;
 
+  /// How many songs still go by their file's name, once all are found.
+  int _untagged = 0;
+
   /// Done when what the last account's scans found is off this device.
   Future<void>? _forgetting;
 
@@ -100,11 +103,13 @@ class WebDavSyncController
       indexFile: await ref.read(webDavIndexFileProvider)(),
     );
     _scan = scan;
+    _untagged = 0;
     final StreamSubscription<PlaybackState>? following = _makeRoom(scan);
     try {
       while (isLive(run.live)) {
         final WebdavBatch batch = await scan.next();
         if (batch.stopped) break;
+        _untagged = batch.foldersWaiting == 0 ? batch.songsUntagged : 0;
         if (batch.songs.isNotEmpty &&
             !await saveBatch(
               run,
@@ -202,7 +207,9 @@ class WebDavSyncController
         return WebDavSyncState(
           status: WebDavSyncStatus.syncing,
           trackCount: step.tracks,
-          message: l10n.ctrlWebDavSyncing(step.tracks),
+          message: _untagged == 0
+              ? l10n.ctrlWebDavSyncing(step.tracks)
+              : l10n.ctrlWebDavReadingTags(_untagged),
         );
       case SyncShows.synced:
       case SyncShows.upToDate:

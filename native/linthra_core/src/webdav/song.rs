@@ -1,10 +1,13 @@
-//! What a file on a WebDAV server is called in the library, going by where it
-//! is: `Artist/Album/01 - Title.flac`, as the scan of local folders reads it.
+//! What a file on a WebDAV server is called in the library: what its tags say,
+//! and for the rest where it is, `Artist/Album/01 - Title.flac`. The rules are
+//! those of a song on this device ([crate::scan::mapper]), so one that is in
+//! both places is seen as the same.
 
 use super::date;
 use super::path::DavPath;
 use crate::hash::sha256_hex;
-use crate::scan::mapper::name_parts;
+use crate::scan::mapper::{self, Metadata};
+use crate::tags::AudioTags;
 
 /// How a song's uri starts. What follows is its path below the server's
 /// address, so moving the server to another address, or taking the music from
@@ -22,14 +25,18 @@ pub struct Song {
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,
+    pub album_artist: Option<String>,
     pub track_number: Option<i64>,
     pub disc_number: Option<i64>,
+    /// Zero until its tags are read.
+    pub duration_micros: i64,
     /// When the file last changed, in seconds since 1970.
     pub modified: Option<i64>,
 }
 
-/// The song at `path`, found below the folder `root`.
-pub fn from_path(path: &DavPath, root: &DavPath, modified: Option<&str>) -> Song {
+/// The song at `path`, found below the folder `root`. `tags` are empty until
+/// they are read.
+pub fn found(path: &DavPath, root: &DavPath, modified: Option<&str>, tags: &AudioTags) -> Song {
     let below = path.below(root).unwrap_or_else(|| path.clone());
     let mut names = below.names();
     let file = names.pop().unwrap_or_default();
@@ -42,18 +49,33 @@ pub fn from_path(path: &DavPath, root: &DavPath, modified: Option<&str>) -> Song
         album = folders.next();
     }
     let given = |name: Option<&str>| name.filter(|n| !n.is_empty()).map(str::to_owned);
-    let (track_number, title) = name_parts(without_extension(&file));
+    let named = mapper::build(
+        without_extension(&file),
+        &Metadata {
+            title: tags.title.as_deref(),
+            artist: tags.artist.as_deref(),
+            album: tags.album.as_deref(),
+            album_artist: tags.album_artist.as_deref(),
+            album_id: None,
+            track_number: tags.track_number,
+            duration_us: tags.duration_micros,
+        },
+        given(folders.next()),
+        given(album),
+    );
     let uri = format!("{SCHEME}{}", path.as_str());
     let mut id = sha256_hex(path.as_str().as_bytes());
     id.truncate(ID_LENGTH);
     Song {
         id,
         uri,
-        title,
-        artist: given(folders.next()),
-        album: given(album),
-        track_number,
-        disc_number,
+        title: named.title,
+        artist: named.artist,
+        album: named.album,
+        album_artist: named.album_artist,
+        track_number: named.track_number,
+        disc_number: tags.disc_number.or(disc_number),
+        duration_micros: named.duration_us,
         modified: modified.and_then(date::seconds),
     }
 }
@@ -86,7 +108,32 @@ mod tests {
 
     fn song(path: &str, root: &str) -> Song {
         let path = DavPath::parse(path).expect("a path");
-        from_path(&path, &DavPath::parse(root).expect("a path"), None)
+        let root = DavPath::parse(root).expect("a path");
+        found(&path, &root, None, &AudioTags::default())
+    }
+
+    #[test]
+    fn tags_go_before_folders() {
+        let tags = AudioTags {
+            title: Some("Flume".into()),
+            artist: Some("Bon Iver, S. Carey".into()),
+            album_artist: Some("Bon Iver".into()),
+            track_number: Some(3),
+            duration_micros: Some(219_000_000),
+            ..AudioTags::default()
+        };
+        let path = DavPath::parse("X/For Emma/CD2/01 - x.flac").expect("a path");
+        let song = found(&path, &DavPath::default(), None, &tags);
+        assert_eq!(song.title, "Flume");
+        assert_eq!(song.artist.as_deref(), Some("Bon Iver"));
+        assert_eq!(song.album_artist.as_deref(), Some("Bon Iver"));
+        assert_eq!(song.duration_micros, 219_000_000);
+        // What they leave open is still told by the folders.
+        assert_eq!(song.album.as_deref(), Some("For Emma"));
+        assert_eq!((song.track_number, song.disc_number), (Some(3), Some(2)));
+        // The names never say which song it is.
+        let unread = found(&path, &DavPath::default(), None, &AudioTags::default());
+        assert_eq!((song.id, song.uri), (unread.id, unread.uri));
     }
 
     #[test]

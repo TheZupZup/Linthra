@@ -14,6 +14,8 @@ abstract final class WebDavTrackMapper {
         title: song.title,
         artistName: song.artist,
         albumName: song.album,
+        albumArtistName: song.albumArtist,
+        duration: Duration(microseconds: song.durationMicros),
         trackNumber: song.trackNumber,
         discNumber: song.discNumber,
         // The nearest a file has to a date it was added.

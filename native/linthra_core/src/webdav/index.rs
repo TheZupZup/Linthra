@@ -19,8 +19,9 @@ use super::folders::is_system;
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use crate::scan::documents::{is_audio_mime_type, is_supported};
+use crate::tags::AudioTags;
 
-const VERSION: i64 = 1;
+const VERSION: i64 = 2;
 
 /// How long a scan that was cut off is worth going on with. After that, what
 /// it saw first may no longer be there.
@@ -55,7 +56,9 @@ const SCHEMA: &str = "
     ) WITHOUT ROWID;
     CREATE INDEX folders_parent ON folders (parent);
     CREATE INDEX folders_waiting ON folders (path) WHERE waiting = 1;
-    -- `fresh`: not handed over yet.
+    -- `fresh`: not handed over yet. `untagged`: 1 when its tags are still to be
+    -- read, 2 when that failed in this scan. The tags are those last read, also
+    -- when the file has changed since.
     CREATE TABLE files (
         folder TEXT NOT NULL,
         name TEXT NOT NULL,
@@ -64,9 +67,18 @@ const SCHEMA: &str = "
         size INTEGER,
         modified TEXT,
         etag TEXT,
+        untagged INTEGER NOT NULL DEFAULT 1,
+        title TEXT,
+        artist TEXT,
+        album_artist TEXT,
+        album TEXT,
+        track INTEGER,
+        disc INTEGER,
+        micros INTEGER,
         PRIMARY KEY (folder, name)
     ) WITHOUT ROWID;
     CREATE INDEX files_fresh ON files (folder, name) WHERE fresh = 1;
+    CREATE INDEX files_untagged ON files (folder, name) WHERE untagged = 1;
 ";
 
 pub type Result<T> = rusqlite::Result<T>;
@@ -79,6 +91,15 @@ pub type Current<T> = std::result::Result<T, Superseded>;
 pub struct File {
     pub path: DavPath,
     pub modified: Option<String>,
+    pub tags: AudioTags,
+}
+
+/// A file whose tags are to be read, as it was found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Untagged {
+    pub path: DavPath,
+    folder: String,
+    name: String,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -87,6 +108,8 @@ pub struct Progress {
     pub waiting: i64,
     /// Folders that couldn't be read.
     pub unread: i64,
+    /// Songs whose tags are still to be read.
+    pub untagged: i64,
 }
 
 pub struct Index {
@@ -147,6 +170,7 @@ impl Index {
             }
         }
         session += 1;
+        tx.execute("UPDATE files SET untagged = 1 WHERE untagged = 2", [])?;
         if goes_on {
             tx.execute("UPDATE files SET fresh = (seen = ?1)", [scan])?;
             // What failed then may work now.
@@ -224,6 +248,10 @@ impl Index {
                 "INSERT INTO files (folder, name, seen, fresh, size, modified, etag)
                  VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6)
                  ON CONFLICT DO UPDATE SET seen = excluded.seen, fresh = 1,
+                    untagged = CASE
+                        WHEN (size, modified, etag)
+                            IS (excluded.size, excluded.modified, excluded.etag)
+                        THEN untagged ELSE 1 END,
                     size = excluded.size, modified = excluded.modified, etag = excluded.etag",
             )?;
             let below = folder.below(&root).unwrap_or_default().depth();
@@ -283,22 +311,36 @@ impl Index {
     pub fn take(&mut self, count: usize) -> Result<Current<Vec<File>>> {
         self.change(|tx| {
             let mut query = tx.prepare_cached(
-                "SELECT folder, name, modified FROM files WHERE fresh = 1
-                 ORDER BY folder, name LIMIT ?1",
+                "SELECT folder, name, modified,
+                    title, artist, album_artist, album, track, disc, micros
+                 FROM files WHERE fresh = 1 ORDER BY folder, name LIMIT ?1",
             )?;
             let found = query
-                .query_map([count as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-                .collect::<Result<Vec<(String, String, Option<String>)>>>()?;
+                .query_map([count as i64], |r| {
+                    let (folder, name): (String, String) = (r.get(0)?, r.get(1)?);
+                    let file = File {
+                        path: DavPath::parse(&format!("{folder}/{name}")).unwrap_or_default(),
+                        modified: r.get(2)?,
+                        tags: AudioTags {
+                            title: r.get(3)?,
+                            artist: r.get(4)?,
+                            album_artist: r.get(5)?,
+                            album: r.get(6)?,
+                            track_number: r.get(7)?,
+                            disc_number: r.get(8)?,
+                            duration_micros: r.get(9)?,
+                            cover: None,
+                        },
+                    };
+                    Ok((folder, name, file))
+                })?
+                .collect::<Result<Vec<_>>>()?;
             let mut taken =
                 tx.prepare_cached("UPDATE files SET fresh = 0 WHERE folder = ?1 AND name = ?2")?;
             let mut files = Vec::with_capacity(found.len());
-            for (folder, name, modified) in found {
+            for (folder, name, file) in found {
                 taken.execute([&folder, &name])?;
-                let whole = format!("{folder}/{name}");
-                files.push(File {
-                    path: DavPath::parse(&whole).unwrap_or_default(),
-                    modified,
-                });
+                files.push(file);
             }
             Ok(files)
         })
@@ -312,16 +354,64 @@ impl Index {
             .map(|n| n as usize)
     }
 
+    /// Up to `count` files whose tags are to be read next.
+    pub fn next_untagged(&self, count: usize) -> Result<Vec<Untagged>> {
+        let mut query = self.db.prepare_cached(
+            "SELECT folder, name FROM files WHERE untagged = 1 AND seen = ?1
+             ORDER BY folder, name LIMIT ?2",
+        )?;
+        let files = query.query_map(params![self.scan, count as i64], |r| {
+            let (folder, name): (String, String) = (r.get(0)?, r.get(1)?);
+            Ok(Untagged {
+                path: DavPath::parse(&format!("{folder}/{name}")).unwrap_or_default(),
+                folder,
+                name,
+            })
+        })?;
+        files.collect()
+    }
+
+    /// Writes down what the tags of `file` say, for it to be handed over
+    /// again. None when they can't be read now: the next scan tries again.
+    pub fn tag(&mut self, file: &Untagged, tags: Option<&AudioTags>) -> Result<Current<()>> {
+        self.change(|tx| {
+            let Some(tags) = tags else {
+                tx.prepare_cached("UPDATE files SET untagged = 2 WHERE folder = ?1 AND name = ?2")?
+                    .execute([&file.folder, &file.name])?;
+                return Ok(());
+            };
+            tx.prepare_cached(
+                "UPDATE files SET untagged = 0, fresh = 1, title = ?3, artist = ?4,
+                    album_artist = ?5, album = ?6, track = ?7, disc = ?8, micros = ?9
+                 WHERE folder = ?1 AND name = ?2",
+            )?
+            .execute(params![
+                file.folder,
+                file.name,
+                tags.title,
+                tags.artist,
+                tags.album_artist,
+                tags.album,
+                tags.track_number,
+                tags.disc_number,
+                tags.duration_micros,
+            ])?;
+            Ok(())
+        })
+    }
+
     pub fn progress(&self) -> Result<Progress> {
         self.db
             .prepare_cached(
-                "SELECT COUNT(*) FILTER (WHERE waiting = 1), COUNT(*) FILTER (WHERE unread = 1)
+                "SELECT COUNT(*) FILTER (WHERE waiting = 1), COUNT(*) FILTER (WHERE unread = 1),
+                    (SELECT COUNT(*) FROM files WHERE untagged = 1 AND seen = ?1)
                  FROM folders WHERE seen = ?1",
             )?
             .query_row([self.scan], |r| {
                 Ok(Progress {
                     waiting: r.get(0)?,
                     unread: r.get(1)?,
+                    untagged: r.get(2)?,
                 })
             })
     }
