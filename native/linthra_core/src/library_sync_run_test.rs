@@ -447,7 +447,8 @@ impl World {
                 let account = &self.tasks[at].reading.as_ref().unwrap().live.account;
                 let library = &self.servers[account.as_str()];
                 // A server that scans, or doesn't say.
-                let tells = !self.faults || !self.rng.one_in(4);
+                let tells =
+                    self.provider != Provider::Webdav && (!self.faults || !self.rng.one_in(4));
                 answer.text = tells.then(|| library.revision.to_string());
                 if self.provider == Provider::Jellyfin {
                     answer.total = Some(library.songs.len() as i64);
@@ -814,6 +815,12 @@ fn navidrome_syncs_in_any_order() {
 fn jellyfin_syncs_in_any_order() {
     runs(Provider::Jellyfin, false);
     runs(Provider::Jellyfin, true);
+}
+
+#[test]
+fn webdav_syncs_in_any_order() {
+    runs(Provider::Webdav, false);
+    runs(Provider::Webdav, true);
 }
 
 #[test]

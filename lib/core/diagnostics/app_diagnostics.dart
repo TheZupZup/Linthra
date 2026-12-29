@@ -28,6 +28,10 @@ class AppDiagnosticsData {
     this.subsonicHost,
     this.subsonicSyncState,
     this.subsonicTrackCount,
+    this.webDavState,
+    this.webDavHost,
+    this.webDavSyncState,
+    this.webDavTrackCount,
     this.libraryTrackCount,
     this.unavailableTrackCount,
     this.localFolderSelected,
@@ -117,6 +121,20 @@ class AppDiagnosticsData {
   /// How many Subsonic/Navidrome tracks the catalog holds right now, including
   /// what an interrupted sync already saved.
   final int? subsonicTrackCount;
+
+  /// The WebDAV connection, as `WebDavSettingsState.diagnosticsLabel` has it.
+  /// Null when WebDAV isn't used.
+  final String? webDavState;
+
+  /// The WebDAV server address. Rendered by [AppDiagnostics.describeServer],
+  /// like [jellyfinHost].
+  final String? webDavHost;
+
+  /// The WebDAV library sync, as `WebDavSyncState.diagnosticsLabel` has it.
+  final String? webDavSyncState;
+
+  /// How many songs of the WebDAV server the catalog holds right now.
+  final int? webDavTrackCount;
 
   /// How many tracks are in the local catalog, when known. Counts every stored
   /// row, including those a currently-unreachable source has temporarily hidden -
@@ -242,6 +260,10 @@ class AppDiagnosticsData {
         subsonicHost: subsonicHost,
         subsonicSyncState: subsonicSyncState,
         subsonicTrackCount: subsonicTrackCount,
+        webdavState: webDavState,
+        webdavHost: webDavHost,
+        webdavSyncState: webDavSyncState,
+        webdavTrackCount: webDavTrackCount,
         libraryTrackCount: libraryTrackCount,
         unavailableTrackCount: unavailableTrackCount,
         localFolderSelected: localFolderSelected,

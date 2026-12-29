@@ -35,6 +35,7 @@ void main() {
     expect(find.text('Jellyfin'), findsOneWidget);
     expect(find.text('Navidrome / Subsonic'), findsOneWidget);
     expect(find.text('Plex'), findsOneWidget);
+    expect(find.text('WebDAV / NAS'), findsOneWidget);
   });
 
   testWidgets('welcome survives a viewport shorter than its own padding',

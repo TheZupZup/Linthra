@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/catalog/source_capability.dart';
+import 'package:linthra/core/catalog/source_priority.dart';
 import 'package:linthra/core/models/playback_source.dart';
 import 'package:linthra/core/models/track.dart';
 
@@ -34,6 +35,17 @@ void main() {
       expect(cap.sourceId, 'plex');
       expect(cap.delivery, SourceDelivery.remoteStream);
       expect(cap.isLocalFile, isFalse);
+    });
+
+    test('a WebDAV candidate is another server, ahead of local files', () {
+      final cap = PlaybackSourceCapability.fromTrack(_track('w', 'webdav:a'));
+      expect(cap.providerType, SourceProviderType.webdav);
+      expect(cap.delivery, SourceDelivery.remoteStream);
+      expect(cap.isLocalFile, isFalse);
+      expect(
+        SourcePriority.fallback.rankOf('webdav'),
+        lessThan(SourcePriority.fallback.rankOf('local')),
+      );
     });
 
     test('a local-file candidate is marked local', () {

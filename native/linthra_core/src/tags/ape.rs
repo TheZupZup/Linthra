@@ -26,6 +26,7 @@ pub struct ApeTag {
     pub track: Option<String>,
     pub disc: Option<String>,
     pub cover: Option<Vec<u8>>,
+    pub pictures_length: u64,
     /// The tag's first byte, its header's when it has one.
     pub start: u64,
 }
@@ -142,7 +143,11 @@ impl ApeTag {
                 }
             }
             // Binary: a cover is a file name, NUL, then the image.
-            1 if with_cover && key == "COVERART(FRONT)" && self.cover.is_none() => {
+            1 if key == "COVERART(FRONT)" && self.cover.is_none() => {
+                self.pictures_length += value.len() as u64;
+                if !with_cover {
+                    return;
+                }
                 let image = match value.iter().position(|b| *b == 0) {
                     Some(nul) => &value[nul + 1..],
                     None => value,
@@ -248,6 +253,7 @@ pub fn read_monkeys_audio<R: Read + Seek>(
         track_number: ape.track_number().or(v1.track),
         disc_number: ape.disc_number(),
         duration_micros: duration_micros.filter(|micros| *micros > 0),
+        pictures_length: ape.pictures_length,
         cover: ape.cover,
     }))
 }

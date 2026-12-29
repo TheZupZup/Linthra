@@ -8,10 +8,12 @@ import '../../core/services/playback_session_persistence.dart';
 import '../../core/sources/jellyfin/jellyfin_account_fingerprint.dart';
 import '../../core/sources/music_provider.dart';
 import '../../core/sources/subsonic/subsonic_account_fingerprint.dart';
+import '../../core/sources/webdav/webdav_music_source.dart';
 import '../../features/player/player_providers.dart';
 import '../../features/settings/jellyfin/jellyfin_settings_controller.dart';
 import '../../features/settings/plex/plex_settings_controller.dart';
 import '../../features/settings/subsonic/subsonic_settings_controller.dart';
+import '../../features/settings/webdav/webdav_settings_controller.dart';
 import 'host_platform_provider.dart';
 import 'in_memory_playback_session_store.dart';
 import 'remote_catalog_owner_store_provider.dart';
@@ -99,6 +101,10 @@ String? remoteSongOwnerSignedIn(Ref ref, MusicProvider provider) {
     // Every profile on one server shares its ratingKeys, so the server is
     // what the songs belong to.
     return ref.read(plexMusicSourceProvider)?.session.machineIdentifier;
+  }
+  if (identical(provider, MusicProviders.webdav)) {
+    final source = ref.read(webDavMusicSourceProvider);
+    return source == null ? null : webDavAccountFingerprint(source.session);
   }
   return null;
 }

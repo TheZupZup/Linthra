@@ -49,7 +49,8 @@ pub enum CastNotice {
     ConnectionLost,
     /// Casting was stopped, or taken over, from somewhere else.
     StoppedElsewhere,
-    /// The current track is a file on this device.
+    /// The current track can't be cast: a file on this device, say, or in a
+    /// format no Cast device plays.
     LocalTrack,
     /// The track's server needs a new sign-in.
     SignInNeeded,
@@ -426,4 +427,11 @@ impl CastDesk {
     pub fn refresh(&self) -> Vec<CastStep> {
         self.ask(Desk::refresh)
     }
+}
+
+/// What `file` is, by its ending, when a Cast device plays it. For files that
+/// go to the device as they are.
+#[frb(sync)]
+pub fn cast_type_of(file: String) -> Option<String> {
+    crate::cast::type_of(&file).map(str::to_owned)
 }

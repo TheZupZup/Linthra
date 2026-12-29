@@ -108,6 +108,11 @@ Before the first phase moves:
 - The smart mixes (`src/smart_mixes.rs`, behind `smartMixTracksProvider`): which songs each mix holds and in what order, from what Dart looks up for each song (hearted, downloaded, added, played).
 
 - The WebDAV client (`src/webdav/`, behind `RustWebDavClient`), new code rather than a port: what is in a folder (`PROPFIND`, its XML read as it arrives), when the password may be sent and where, which redirects are followed, the certificate a user chose to trust, and what each refusal means. It has an HTTP agent of its own, since the pin is per server. Dart has the session's keyring record, the settings card and the words. The answers of four real servers are `test/fixtures/webdav/`.
+- The WebDAV scan (`src/webdav/scan.rs`, `index.rs`, `song.rs`), new code too: which folders to read, what a failure means, where to go on after a cut, and a song's id, artist and album from its path. Dart asks for one batch at a time (`WebDavScan.next`), saves it, and tells the scan what the player does. The sync around it is the shared `library_sync.rs`. `WEBDAV_RUNS=60000 cargo test --release --lib no_order_of_trouble` widens its random runs.
+- WebDAV tags (`src/webdav/tag_reader.rs`): the readers in `src/tags/`, over a file that asks the server only for the parts they look at. `src/tags/covers.rs` says where the covers are, so they can be left out.
+- WebDAV covers and lyrics (`src/webdav/cover.rs`, `covers.rs`, `lyrics.rs`): which image or song holds a song's cover, the address on this device it is loaded from, a few at a time and each once, and the `.lrc` or `.txt` next to a song. Dart parses the lyrics, as it does those of local music.
+- WebDAV playlist files (`src/webdav/playlist.rs`): which songs of the library an `.m3u` or `.m3u8` lists, whatever machine its paths are from.
+- WebDAV playback (`src/webdav/stream.rs`): the player gets an address on this device, and the core fetches the song with the password, resumes a transfer that broke, and seeks on servers without ranges. Downloads come the same way, from a listener of their own. `src/webdav/ahead.rs` keeps the songs that play, and decides on a connection slower than the file when going on is worth it. `src/local_server.rs` is the listener it shares with the Chromecast relay.
 
 ## What is still Dart, and why
 

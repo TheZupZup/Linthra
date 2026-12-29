@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/webdav_session.dart';
 import '../../../core/native/api/webdav.dart';
 import '../../../core/sources/webdav/webdav_client.dart';
 import '../../../core/sources/webdav/webdav_exception.dart';
+import '../../../core/sources/webdav/webdav_music_source.dart';
 import '../../../core/sources/webdav/webdav_server_url.dart';
 import '../../../data/repositories/webdav_session_store_provider.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,6 +16,7 @@ import '../source/connection_messages.dart';
 import '../source/session_changes.dart';
 import 'webdav_settings_providers.dart';
 import 'webdav_settings_state.dart';
+import 'webdav_sync_controller.dart';
 
 /// Connects to a WebDAV server, keeps the connection across restarts, and
 /// lets go of it.
@@ -62,6 +66,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
         errorMessage: _l10n.ctrlWebDavRestoreFailed(
           storageRemedyMessage(_l10n, error),
         ),
+        errorKind: webDavErrorKind(error),
       );
       return;
     }
@@ -112,7 +117,10 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
           return WebDavConnectResult.needsCertificateTrust;
         }
       }
-      _settle(errorMessage: webDavErrorMessage(_l10n, error));
+      _settle(
+        errorMessage: webDavErrorMessage(_l10n, error),
+        errorKind: webDavErrorKind(error),
+      );
       return WebDavConnectResult.failed;
     }
   }
@@ -141,6 +149,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
           errorMessage: _l10n.ctrlWebDavSaveFailed(
             storageRemedyMessage(_l10n, error),
           ),
+          errorKind: webDavErrorKind(error),
         );
       }
       return false;
@@ -158,7 +167,8 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
     return ref.read(webDavClientFactoryProvider)(session).openFolder(folder);
   }
 
-  /// Takes music from [folder] from now on. [label] is how a person reads it.
+  /// Takes music from [folder] from now on, and starts looking for it there.
+  /// [label] is how a person reads it.
   Future<void> chooseMusicFolder(String folder, {required String label}) {
     final int attempt = _attempt;
     return _changes.run(() async {
@@ -168,6 +178,10 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
       if (!await _save(session, attempt)) return;
       _session = session;
       state = _connected(session);
+      // Not waited for: the card shows how it goes.
+      unawaited(
+        ref.read(webDavSyncControllerProvider.notifier).folderChosen(),
+      );
     });
   }
 
@@ -181,7 +195,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
       state = WebDavSettingsState(statusMessage: _l10n.ctrlConnectionStopped);
     }
     return _changes.run(() async {
-      final bool wasConnected = _session != null;
+      final WebDavSession? signingOut = _session;
       try {
         await ref.read(webDavSessionStoreProvider).clear();
       } catch (error) {
@@ -192,28 +206,34 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
           errorMessage: _l10n.ctrlWebDavRemoveFailed(
             storageRemedyMessage(_l10n, error),
           ),
+          errorKind: webDavErrorKind(error),
         );
         return;
       }
       _session = null;
-      if (attempt == _attempt && wasConnected) {
+      if (attempt == _attempt && signingOut != null) {
         state = WebDavSettingsState(statusMessage: _l10n.ctrlWebDavSignedOut);
       }
+      await ref.read(webDavSyncControllerProvider.notifier).leaveLibrary(
+            signingOut == null ? null : webDavAccountFingerprint(signingOut),
+          );
+      ref.invalidate(webDavSyncControllerProvider);
     });
   }
 
   /// Ends an attempt without a new connection: the one there was, if any,
   /// stays.
-  void _settle({String? errorMessage}) {
+  void _settle({String? errorMessage, String? errorKind}) {
     final WebDavSession? session = _session;
     state = session == null
-        ? WebDavSettingsState(errorMessage: errorMessage)
-        : _connected(session, errorMessage: errorMessage);
+        ? WebDavSettingsState(errorMessage: errorMessage, errorKind: errorKind)
+        : _connected(session, errorMessage: errorMessage, errorKind: errorKind);
   }
 
   static WebDavSettingsState _connected(
     WebDavSession session, {
     String? errorMessage,
+    String? errorKind,
   }) =>
       WebDavSettingsState(
         address: session.address,
@@ -221,6 +241,7 @@ class WebDavSettingsController extends Notifier<WebDavSettingsState> {
         musicFolder: session.musicFolderLabel,
         trustsOwnCertificate: session.pinnedCertificate != null,
         errorMessage: errorMessage,
+        errorKind: errorKind,
       );
 }
 
@@ -228,3 +249,43 @@ final webDavSettingsControllerProvider =
     NotifierProvider<WebDavSettingsController, WebDavSettingsState>(
   WebDavSettingsController.new,
 );
+
+/// The connected server, null while there is none. Songs play through it, so
+/// it stays the same one until the sign-in changes: choosing another music
+/// folder leaves the song that plays alone.
+final webDavClientProvider = Provider<WebDavClient?>((ref) {
+  final WebDavSettingsController settings =
+      ref.watch(webDavSettingsControllerProvider.notifier);
+  final WebDavSession? connected = settings.session;
+  // Not a watch, which would only act once somebody asks for the client again:
+  // a song that plays ends at the sign-out itself.
+  ref.listen(webDavSettingsControllerProvider, (_, __) {
+    if (_signIn(settings.session) != _signIn(connected)) ref.invalidateSelf();
+  });
+  if (connected == null) return null;
+  final WebDavClient client = ref.read(webDavClientFactoryProvider)(connected);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Everything about [session] that a request is made with.
+Object? _signIn(WebDavSession? session) => session == null
+    ? null
+    : (
+        session.address,
+        session.username,
+        session.password,
+        session.allowCleartext,
+        session.pinnedCertificate,
+      );
+
+/// The music on the connected server, null while there is none. Made anew for
+/// each sign-in and folder.
+final webDavMusicSourceProvider = Provider<WebDavMusicSource?>((ref) {
+  final WebDavClient? client = ref.watch(webDavClientProvider);
+  ref.watch(webDavSettingsControllerProvider.select((s) => s.musicFolder));
+  final WebDavSession? session =
+      ref.read(webDavSettingsControllerProvider.notifier).session;
+  if (session == null || client == null) return null;
+  return WebDavMusicSource(session: session, client: client);
+});

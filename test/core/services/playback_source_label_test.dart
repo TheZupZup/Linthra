@@ -46,6 +46,16 @@ void main() {
       );
     });
 
+    test('a direct WebDAV stream never names the file', () {
+      expect(
+        PlaybackSourceLabel.of(
+          trackUri: 'webdav:Bon%20Iver/01%20Flume.flac',
+          source: PlaybackSource.streamingDirect,
+        ),
+        'WebDAV',
+      );
+    });
+
     test('a cached copy reads as Cache regardless of the owning server', () {
       expect(
         PlaybackSourceLabel.of(

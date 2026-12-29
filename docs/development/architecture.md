@@ -83,9 +83,8 @@ lib/
   **capability model** (`core/sources/music_provider.dart`) declares what each
   provider supports (`canStream` / `canCache` / `canFavorite` / `canLyrics` /
   `canCast`) so the UI offers only the actions that work. `WebDavMusicSource`
-  slots in the same way later: its design (auth, identity, scan, streaming,
-  secrets) is settled in [webdav.md](../design/webdav.md), and it deliberately reuses the
-  local-file scanner's shape rather than introducing a second library. See
+  is the exception in shape: a WebDAV server only has files, so the Rust core
+  scans and streams them ([webdav.md](../design/webdav.md)). See
   [Music providers](../servers/overview.md).
 - **`MusicLibraryRepository`** (`core/repositories/`) - the local SQLite cache
   the UI reads from. Sources *sync into* it; the UI never talks to a source

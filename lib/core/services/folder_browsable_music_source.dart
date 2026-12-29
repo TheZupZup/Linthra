@@ -19,3 +19,10 @@ abstract interface class FolderBrowsableMusicSource {
   /// The direct child folders and tracks of [folderId].
   Future<MusicFolderListing> fetchFolder(String folderId);
 }
+
+/// A [FolderBrowsableMusicSource] whose folders may hold playlist files.
+abstract interface class PlaylistFileSource {
+  /// The songs the playlist [playlistId] of a listing has. The file itself is
+  /// only read.
+  Future<PlaylistContents> readPlaylist(String playlistId);
+}

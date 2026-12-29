@@ -21,6 +21,7 @@ class SourcePriority {
     'jellyfin',
     'subsonic',
     'plex',
+    'webdav',
     'local',
   ];
 

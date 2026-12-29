@@ -17,6 +17,7 @@ abstract final class PlaybackSourceLabel {
   static const String navidrome = 'Navidrome';
   static const String jellyfin = 'Jellyfin';
   static const String plex = 'Plex';
+  static const String webdav = 'WebDAV';
   static const String local = 'Local music';
   static const String cache = 'Cache';
   static const String unknown = 'Unknown source';
@@ -54,6 +55,8 @@ abstract final class PlaybackSourceLabel {
         return navidrome;
       case 'plex':
         return plex;
+      case 'webdav':
+        return webdav;
       case 'local':
         return local;
       default:

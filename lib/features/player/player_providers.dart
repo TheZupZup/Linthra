@@ -56,6 +56,10 @@ import '../../core/sources/subsonic/subsonic_music_source.dart';
 import '../../core/sources/subsonic/subsonic_playable_uri_resolver.dart';
 import '../../core/sources/subsonic/subsonic_playback_reporter.dart';
 import '../../core/sources/subsonic/subsonic_track_mapper.dart';
+import '../../core/sources/webdav/webdav_client.dart';
+import '../../core/sources/webdav/webdav_music_source.dart';
+import '../../core/sources/webdav/webdav_playable_uri_resolver.dart';
+import '../../core/sources/webdav/webdav_track_mapper.dart';
 import '../../data/repositories/download_repository_provider.dart';
 import '../../data/repositories/host_platform_provider.dart';
 import '../../data/repositories/play_history_repository_provider.dart';
@@ -68,6 +72,7 @@ import '../settings/plex/plex_settings_controller.dart';
 import '../settings/plex/plex_settings_providers.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
 import '../settings/subsonic/subsonic_settings_providers.dart';
+import '../settings/webdav/webdav_settings_controller.dart';
 import 'cast/cast_providers.dart';
 import 'now_playing.dart';
 
@@ -93,7 +98,7 @@ final providerReachabilityProvider = Provider<ProviderReachability>((ref) {
   return CachingProviderReachability();
 });
 
-/// The source router: Jellyfin, Subsonic, Plex, then the on-device catch-all.
+/// The source router: Jellyfin, Subsonic, Plex, WebDAV, then the on-device catch-all.
 ///
 /// Depends only on lazily-read source getters, so signing in/out is picked up
 /// without rebuilding (keeping the instance stable for the session). Shared by
@@ -178,6 +183,12 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
       serverUrl: () => ref.read(plexMusicSourceProvider)?.session.baseUrl,
       session: () => ref.read(plexMusicSourceProvider)?.session,
     ),
+    reachabilityAware(
+      WebDavPlayableUriResolver(() => ref.read(webDavClientProvider)),
+      () => _webDavAccountKey(ref),
+      serverUrl: () => ref.read(webDavMusicSourceProvider)?.session.address,
+      session: () => ref.read(webDavClientProvider),
+    ),
     LocalPlayableUriResolver(presence: ref.read(localFilePresenceProvider)),
   ]);
 });
@@ -220,6 +231,13 @@ String? _plexAccountKey(Ref ref) {
   return source == null ? null : 'plex:${source.session.machineIdentifier}';
 }
 
+String? _webDavAccountKey(Ref ref) {
+  final source = ref.read(webDavMusicSourceProvider);
+  return source == null
+      ? null
+      : 'webdav:${webDavAccountFingerprint(source.session)}';
+}
+
 /// The account key for whichever provider owns [track], or `null` for a local
 /// track or a provider that is signed out. What smart pre-cache binds a queue
 /// to, so it is as narrow as the provider allows: for Plex that includes the
@@ -238,13 +256,26 @@ String? _accountKeyForTrack(Ref ref, Track track) {
         ? null
         : 'plex:${plexSessionFingerprint(source.session)}';
   }
+  if (uri.startsWith(WebDavTrackMapper.uriScheme)) {
+    return _webDavAccountKey(ref);
+  }
   return null;
 }
 
-/// [_accountKeyForTrack] and the round of quality picks a prepared stream was
-/// made in, so one prepared at a quality that no longer holds isn't played.
-String? _streamScopeForTrack(Ref ref, Track track) {
+/// Whose stream a prepared one of [track] is. A WebDAV stream ends with the
+/// client that opened it, so that is part of it.
+String? _streamAccountForTrack(Ref ref, Track track) {
   final String? account = _accountKeyForTrack(ref, track);
+  return account != null && track.uri.startsWith(WebDavTrackMapper.uriScheme)
+      ? '$account:${identityHashCode(ref.read(webDavClientProvider))}'
+      : account;
+}
+
+/// [_streamAccountForTrack] and the round of quality picks a prepared stream
+/// was made in, so one prepared at a quality that no longer holds isn't
+/// played.
+String? _streamScopeForTrack(Ref ref, Track track) {
+  final String? account = _streamAccountForTrack(ref, track);
   return account == null
       ? null
       : '$account:${ref.read(streamQualityServiceProvider).round}';
@@ -285,7 +316,7 @@ final remoteCacheResolverProvider = Provider<RemoteCacheResolver>((ref) {
     // it is only served while that account is still the one signed in. Read
     // live at each play.
     accountScopeOf: (Track track) => _streamScopeForTrack(ref, track),
-    accountOf: (Track track) => _accountKeyForTrack(ref, track),
+    accountOf: (Track track) => _streamAccountForTrack(ref, track),
   );
 });
 
@@ -303,7 +334,7 @@ final remoteStreamPrebuffererProvider =
     // Each warm is stamped with the account it was minted for, and dropped
     // if that account signs out or changes while it resolves.
     accountScopeOf: (Track track) => _streamScopeForTrack(ref, track),
-    accountOf: (Track track) => _accountKeyForTrack(ref, track),
+    accountOf: (Track track) => _streamAccountForTrack(ref, track),
   );
 });
 
@@ -556,6 +587,23 @@ final remotePrebufferServiceProvider = Provider<RemotePrebufferService>((ref) {
   return service;
 });
 
+/// Tells the WebDAV client whether the song that plays waits for sound. A
+/// WebDAV server can't send a smaller file, so on a connection slower than the
+/// song the client decides when going on is worth it (`webdav/ahead.rs`).
+/// Pinned for the session and instantiated once like
+/// [smartPrecacheServiceProvider].
+final webDavPlaybackProvider =
+    Provider<StreamSubscription<PlaybackState>>((ref) {
+  final StreamSubscription<PlaybackState> following =
+      ref.read(playbackControllerProvider).stateStream.listen(
+            (PlaybackState state) => ref.read(webDavClientProvider)?.playback(
+                  waitsForSound: state.isBusy && state.playWhenReady,
+                ),
+          );
+  ref.onDisposeAsync(following.cancel);
+  return following;
+});
+
 /// The reporter playback lifecycle events route through: Plex for
 /// `plex:<ratingKey>` tracks (PMS timelines), Jellyfin for `jellyfin:<itemId>`
 /// tracks (play-session reports), Subsonic for `subsonic:<id>` tracks
@@ -702,14 +750,15 @@ final downloadAccountScopeOverride = downloadAccountScopeProvider.overrideWith(
   (ref) => (Track track) => _accountKeyForTrack(ref, track),
 );
 
-/// Production binding: a Plex or Subsonic download or pre-cache belongs to the
-/// server it came from. A Plex ratingKey, or the running number most Subsonic
+/// Production binding: a Plex, Subsonic or WebDAV download or pre-cache belongs
+/// to the server it came from. A Plex ratingKey, or the running number most Subsonic
 /// servers give a song (Airsonic, Ampache, gonic's `tr-N`), only means
 /// something on the server that issued it, and Navidrome's path-derived ids
 /// can name another file on another installation, so a copy from another
 /// server, or from before a reinstall, never plays or reads as downloaded for
-/// this server's song with the same id. It is kept, and comes back when its
-/// server is connected again. Read live; a change of server is announced so
+/// this server's song with the same id. A WebDAV song is a path, which leads to
+/// another file on another server or for another user. The copy is kept, and
+/// comes back when its server is connected again. Read live; a change of server is announced so
 /// the cache re-sorts. Applied in `main`; tests keep the data-layer default
 /// (nothing bound).
 final offlineCopyOriginsOverride =
@@ -717,6 +766,7 @@ final offlineCopyOriginsOverride =
   final _ServerCopyOrigins origins = _ServerCopyOrigins(
     plex: () => ref.read(plexMusicSourceProvider)?.session.machineIdentifier,
     subsonic: () => _subsonicServerOf(ref.read(subsonicMusicSourceProvider)),
+    webDav: () => _webDavAccountKey(ref),
   );
   ref.listen<String?>(
     plexMusicSourceProvider
@@ -725,6 +775,11 @@ final offlineCopyOriginsOverride =
   );
   ref.listen<String?>(
     subsonicMusicSourceProvider.select(_subsonicServerOf),
+    (_, __) => origins.changed(),
+  );
+  // Another music folder on the same account is the same songs.
+  ref.listen<WebDavClient?>(
+    webDavClientProvider,
     (_, __) => origins.changed(),
   );
   ref.onDispose(origins.close);
@@ -738,13 +793,15 @@ String? _subsonicServerOf(SubsonicMusicSource? source) {
   return session == null ? null : subsonicServerFingerprint(session);
 }
 
-/// Plex and Subsonic copies, bound to the server connected now.
+/// Plex, Subsonic and WebDAV copies, bound to the server connected now.
 class _ServerCopyOrigins implements OfflineCopyOrigins {
   _ServerCopyOrigins({
     required String? Function() plex,
     required String? Function() subsonic,
+    required String? Function() webDav,
   })  : _plexServer = plex,
-        _subsonicServer = subsonic;
+        _subsonicServer = subsonic,
+        _webDavAccount = webDav;
 
   /// The connected Plex server's `machineIdentifier`, or null when signed
   /// out.
@@ -752,6 +809,9 @@ class _ServerCopyOrigins implements OfflineCopyOrigins {
 
   /// The connected Subsonic server's fingerprint, or null when signed out.
   final String? Function() _subsonicServer;
+
+  /// The WebDAV account's fingerprint, or null when signed out.
+  final String? Function() _webDavAccount;
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
@@ -761,15 +821,20 @@ class _ServerCopyOrigins implements OfflineCopyOrigins {
       CachedTrack.schemeOf(PlexTrackMapper.uriScheme);
   static final String? _subsonicScheme =
       CachedTrack.schemeOf(SubsonicTrackMapper.uriScheme);
+  static final String? _webDavScheme =
+      CachedTrack.schemeOf(WebDavTrackMapper.uriScheme);
 
   @override
   bool binds(String scheme) =>
-      scheme == _plexScheme || scheme == _subsonicScheme;
+      scheme == _plexScheme ||
+      scheme == _subsonicScheme ||
+      scheme == _webDavScheme;
 
   @override
   String? current(String scheme) {
     if (scheme == _plexScheme) return _plexServer();
     if (scheme == _subsonicScheme) return _subsonicServer();
+    if (scheme == _webDavScheme) return _webDavAccount();
     return null;
   }
 

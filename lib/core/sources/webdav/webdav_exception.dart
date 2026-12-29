@@ -1,4 +1,5 @@
 import '../../native/api/webdav.dart';
+import '../../services/local_network/local_network_access.dart';
 import '../server_url_normalizer.dart';
 
 /// Why a WebDAV server couldn't be used.
@@ -52,4 +53,21 @@ class WebDavException implements Exception {
 
   @override
   String toString() => 'WebDAV: ${problem.name}';
+}
+
+/// What went wrong, for the diagnostics report: a fixed name, and the server's
+/// status when it gave one.
+String webDavErrorKind(Object error) => switch (error) {
+      WebDavException(:final WebdavProblem problem, :final int? status) =>
+        status == null ? problem.name : '${problem.name} $status',
+      LocalNetworkBlockedException() => 'localNetworkBlocked',
+      _ => 'storage',
+    };
+
+/// This device couldn't keep what a scan found.
+class WebDavIndexException implements Exception {
+  const WebDavIndexException();
+
+  @override
+  String toString() => 'WebDAV: the scan index could not be written';
 }

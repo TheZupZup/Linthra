@@ -13,7 +13,7 @@ This policy explains what information Linthra handles, where it is stored, and h
 - Linthra does not use third-party advertising trackers.
 - Linthra does not operate a cloud account system for users.
 - Linthra does not send personal data to TheZupZup or to a Linthra-owned server.
-- Server connections such as Jellyfin, Plex, Subsonic/Navidrome, and Audiobookshelf are optional and are configured by the user.
+- Server connections such as Jellyfin, Plex, Subsonic/Navidrome, WebDAV, and Audiobookshelf are optional and are configured by the user.
 
 ## Data handled by the app
 
@@ -23,6 +23,7 @@ Depending on how the user chooses to use Linthra, the app may handle the followi
 - Playback state, queue information, favorites, playlists, and play history.
 - Self-hosted server settings, such as server URL, selected library, and connection state.
 - Authentication tokens or session details for user-configured music services such as Jellyfin, Plex, Subsonic/Navidrome, or Audiobookshelf.
+- For a WebDAV server or NAS that asks for a sign-in: the username and password. If the user chose to trust the server's own certificate, its fingerprint too.
 - For a Subsonic-compatible server, only if the user turns on legacy sign-in (off by default, for servers such as Nextcloud Music that refuse token sign-in): the server password itself.
 - In builds that include GitHub sign-in, and only if the user chooses to connect GitHub: a GitHub access token, used to check sponsorship.
 - Diagnostic information generated locally when the user chooses to report a problem.
@@ -33,7 +34,7 @@ When the user grants access to local music files or folders, Linthra reads those
 
 ## Self-hosted and third-party music servers
 
-Linthra can connect to user-configured music services, including Jellyfin, Plex, Subsonic/Navidrome-compatible, and Audiobookshelf servers.
+Linthra can connect to user-configured music services, including Jellyfin, Plex, Subsonic/Navidrome-compatible, WebDAV, and Audiobookshelf servers.
 
 When the user connects one of these services, Linthra may send requests to that server to browse libraries, stream music, display artwork, and report playback state where supported by the server.
 
@@ -59,7 +60,11 @@ Links in the app, such as the project page, the privacy policy or the prefilled 
 
 Authentication tokens and session information are stored locally on the user's device, in the platform's secure storage. Linthra uses music server tokens only to connect to the music servers configured by the user.
 
-Server passwords are not stored, with one opt-in exception. Subsonic's legacy sign-in, for servers that refuse token sign-in such as Nextcloud Music, has no token to keep, so when the user turns it on Linthra keeps the password in the same secure storage (Android Keystore-backed on Android, libsecret on Linux) and sends it to the user's own server with every request. It only works with an `https://` address, Linthra's own requests never follow a redirect with it, and signing out deletes it. The server, and any proxy in front of it, may record it in their access logs, so an app password or API key is the better choice where the server offers one (Nextcloud Music asks for an API key from its Music settings, which can be revoked there).
+Server passwords are not stored, with two exceptions.
+
+WebDAV has no token to trade a password for, so Linthra keeps the password of a WebDAV server in that secure storage (Android Keystore-backed on Android, libsecret on Linux) and sends it to that server with every request, in a header and never in an address. It goes only to the address the user typed, and over plain `http://` only after the user agreed to that. Signing out deletes it. Many servers, Nextcloud among them, can make an app password for this, which can be revoked there. Linthra only ever reads from a WebDAV server.
+
+The other one is opt-in. Subsonic's legacy sign-in, for servers that refuse token sign-in such as Nextcloud Music, has no token to keep, so when the user turns it on Linthra keeps the password in the same secure storage (Android Keystore-backed on Android, libsecret on Linux) and sends it to the user's own server with every request. It only works with an `https://` address, Linthra's own requests never follow a redirect with it, and signing out deletes it. The server, and any proxy in front of it, may record it in their access logs, so an app password or API key is the better choice where the server offers one (Nextcloud Music asks for an API key from its Music settings, which can be revoked there).
 
 In builds that include GitHub sign-in, if the user connects GitHub, Linthra also stores the GitHub access token that GitHub issues for it. The token is limited to reading the user's GitHub profile (the `read:user` scope). Linthra sends it only to GitHub's API (api.github.com), only to check whether the account sponsors the project, and deletes it when the user disconnects GitHub. Builds without GitHub sign-in store no GitHub token.
 

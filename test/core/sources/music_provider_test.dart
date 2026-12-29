@@ -201,6 +201,25 @@ void main() {
     });
   });
 
+  test('webdav promises nothing its server cannot do', () {
+    final caps = MusicProviders.webdav.capabilities;
+    // Favourites are this device's own.
+    expect(caps.canFavoriteTracks, isTrue);
+    expect(caps.canSyncFavorites, isFalse);
+    expect(MusicProviders.bareRemoteIdForTrackUri('webdav:a.mp3'), isNull);
+    // Read-only, always.
+    expect(caps.canDeleteRemoteItem, isFalse);
+    expect(caps.canListPlaylists, isFalse);
+    expect(caps.canCreatePlaylist, isFalse);
+    expect(caps.canEditPlaylist, isFalse);
+    expect(caps.canDeletePlaylist, isFalse);
+    expect(caps.canSyncPlaylists, isFalse);
+    expect(caps.canStream, isTrue);
+    expect(caps.canCache, isTrue);
+    expect(caps.canRemoveOfflineCopy, isTrue);
+    expect(caps.canCast, isTrue);
+  });
+
   group('MusicProviders.forTrackUri', () {
     test('routes by scheme', () {
       expect(MusicProviders.forTrackUri('subsonic:abc'),
@@ -208,6 +227,8 @@ void main() {
       expect(MusicProviders.forTrackUri('jellyfin:abc'),
           same(MusicProviders.jellyfin));
       expect(MusicProviders.forTrackUri('plex:101'), same(MusicProviders.plex));
+      expect(MusicProviders.forTrackUri('webdav:Bon%20Iver/01%20Flume.flac'),
+          same(MusicProviders.webdav));
       expect(MusicProviders.forTrackUri('/music/song.mp3'),
           same(MusicProviders.local));
       expect(MusicProviders.forTrackUri('content://media/x'),

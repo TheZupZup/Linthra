@@ -113,7 +113,7 @@ void main() {
       expect(find.widgetWithText(AppBar, 'Folders'), findsOneWidget);
       expect(find.text('No music folders yet'), findsOneWidget);
       expect(
-        find.textContaining('Jellyfin or Navidrome'),
+        find.textContaining('Jellyfin, Navidrome'),
         findsOneWidget,
       );
       // With nothing to browse, the one thing worth doing from here is adding
