@@ -151,8 +151,15 @@ void main() {
           'keep-open',
           'demuxer',
           'network-timeout',
+          'gapless-audio',
         ],
       );
+    });
+
+    test('lets a song play to its last note before the next one is opened', () {
+      // In its gapless mode libmpv reports the end while the sound server still
+      // holds a third of a second of the song, which the next open drops.
+      expect(resolveLinuxMpvProperties(const {})['gapless-audio'], 'no');
     });
 
     test('reads the next song ahead without ever moving to it alone', () {

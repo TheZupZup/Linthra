@@ -57,6 +57,11 @@ typedef LinuxPlaybackBackendRegistration = void Function();
 ///
 /// `network-timeout=10`: media_kit's 5 seconds without data are nothing
 /// unusual on a slow connection that brings something else too.
+///
+/// `gapless-audio=no`: otherwise libmpv says a song is over once the last of it
+/// is handed to the sound server, a third of a second before it has been heard,
+/// and opening the next song throws that away. It costs no gap: opening a song
+/// restarts the output either way.
 const Map<String, String> linuxMpvProperties = <String, String>{
   'cache-on-disk': 'no',
   'ytdl': 'no',
@@ -64,6 +69,7 @@ const Map<String, String> linuxMpvProperties = <String, String>{
   'keep-open': 'always',
   'demuxer': 'lavf',
   'network-timeout': '10',
+  'gapless-audio': 'no',
 };
 
 /// [linuxMpvProperties] with anything a caller already configured layered on

@@ -351,7 +351,7 @@ milestone release:
 | Play a Jellyfin track from a real server | Audible output; the badge reads STREAMING DIRECT; no `[lavf] Failed to create cache temporary file.` in the log |
 | Play a Navidrome/Subsonic track | Same, and seeking lands where it should (the server honours Range) |
 | Play a Plex track | Same, direct-play only — a track PMS will only transcode is expected to fail with a clear message, not silence |
-| Let a queue of remote tracks run across a track boundary | Gapless-enough handoff; no audible restart of the first track; one stream at a time |
+| Let a queue of remote tracks run across a track boundary | The song plays to its last note, then a short gap at most (measured at 60 ms on PulseAudio, #420); no audible restart of the first track; one stream at a time |
 | Pull the network mid-track, then restore it | Reconnecting…, then playing again, or error + Retry; never a permanent "Buffering…" |
 | Expire the session server-side (revoke the token), then play | "Sign in again" wording, no retry offered, and no token anywhere in `flutter run`'s log |
 | Play the same song where two providers have it, with the preferred one down | The other copy plays and the queue entry swaps to it |
