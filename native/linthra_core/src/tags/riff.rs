@@ -180,6 +180,7 @@ impl Found {
             track_number: id3_track.or(self.track),
             disc_number: id3.disc_number(),
             duration_micros: self.duration_micros.filter(|micros| *micros > 0),
+            pictures_length: id3.pictures_length,
             cover: picture::cover(id3.pictures),
         }
     }

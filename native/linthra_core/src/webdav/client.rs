@@ -1,4 +1,4 @@
-//! Asks a WebDAV server what is in a folder.
+//! Asks a WebDAV server what is in a folder, or for a file.
 //!
 //! Three rules keep the password where the user sent it. It goes over plain
 //! `http` only when the user said so for this server, and then only once the
@@ -7,22 +7,23 @@
 //! path or a header.
 
 use std::fmt;
-use std::io::BufReader;
+use std::io::{BufReader, Read};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use base64::prelude::{Engine, BASE64_STANDARD};
-use ureq::http::{header, HeaderMap, Method, Request, Response, StatusCode, Uri};
+use ureq::http::{header, HeaderMap, HeaderName, Method, Request, Response, StatusCode, Uri};
 use ureq::unversioned::resolver::DefaultResolver;
 use ureq::unversioned::transport::{ConnectProxyConnector, Connector, TcpConnector};
 use ureq::Body;
 
 use super::certificate::Certificate;
-use super::multistatus::{self, Listing, Unusable};
+use super::multistatus::{self, Listing, Resource, Unusable};
 use super::path::DavPath;
 use super::tls::{Judge, TlsConnector};
 use crate::http::{self, Failure};
+use crate::local_server::Part;
 
 /// How long one question may take, answer included. A NAS wakes its disks
 /// first, which alone can take ten seconds or more.
@@ -31,6 +32,9 @@ const TIMEOUT: Duration = Duration::from_secs(40);
 /// How long finding the server may take: one that is off must not look like
 /// one that is slow.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How long a file may go quiet while it is being read.
+const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 const MAX_REDIRECTS: usize = 3;
 
@@ -102,6 +106,33 @@ pub enum Problem {
     BadAnswer,
 }
 
+/// A file, or part of one, on its way.
+pub struct File {
+    pub body: Box<dyn Read + Send>,
+    /// Of the whole file.
+    pub size: Option<u64>,
+    pub etag: Option<String>,
+    /// When it last changed, as the server writes it.
+    pub modified: Option<String>,
+    pub content_type: Option<String>,
+    /// Whether the server sent the part it was asked for, and not all of it.
+    pub is_part: bool,
+}
+
+/// Why there is no file to read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NoFile {
+    /// It isn't that long: this is how long it is.
+    PastTheEnd(Option<u64>),
+    Problem(Problem),
+}
+
+impl From<Problem> for NoFile {
+    fn from(problem: Problem) -> Self {
+        NoFile::Problem(problem)
+    }
+}
+
 /// How much to ask about a folder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Depth {
@@ -120,6 +151,9 @@ pub struct Client {
     /// Whether the server asked for the password. Before that it isn't sent
     /// over plain `http`.
     asked_for_login: AtomicBool,
+    /// Whether the server says what the account may do with each file, which
+    /// is how a Nextcloud or ownCloud is told from the others.
+    tells_permissions: AtomicBool,
 }
 
 impl Client {
@@ -154,6 +188,7 @@ impl Client {
             agent: ureq::Agent::with_parts(config, connector, DefaultResolver::default()),
             judge,
             asked_for_login: AtomicBool::new(false),
+            tells_permissions: AtomicBool::new(false),
         })
     }
 
@@ -164,25 +199,25 @@ impl Client {
 
     /// Whether `folder` is still there and the account may still see it.
     pub fn check(&self, folder: &DavPath) -> Result<(), Problem> {
-        self.folder(folder, Depth::Itself).map(|_| ())
+        self.look_at(folder).map(|_| ())
+    }
+
+    /// What the server says about `folder` itself.
+    pub fn look_at(&self, folder: &DavPath) -> Result<Option<Resource>, Problem> {
+        let itself = self.folder(folder, Depth::Itself)?.itself;
+        let tells = itself.as_ref().is_some_and(|r| r.permissions.is_some());
+        self.tells_permissions.store(tells, Ordering::Relaxed);
+        Ok(itself)
     }
 
     fn folder(&self, folder: &DavPath, depth: Depth) -> Result<Listing, Problem> {
         let path = self.base.join(folder);
-        let answer = self.ask(&path, depth)?;
-        let status = answer.status();
-        match status {
-            StatusCode::MULTI_STATUS => {}
-            StatusCode::UNAUTHORIZED => return Err(self.refused(answer.headers())),
-            StatusCode::FORBIDDEN => return Err(Problem::Forbidden),
-            StatusCode::NOT_FOUND | StatusCode::GONE => return Err(Problem::Missing),
-            StatusCode::NOT_IMPLEMENTED => return Err(Problem::NotWebdav),
-            StatusCode::TOO_MANY_REQUESTS | StatusCode::LOCKED => {
-                return Err(Problem::ServerError(status.as_u16()))
-            }
-            _ if status.is_redirection() => return Err(Problem::Redirected),
-            _ if status.is_server_error() => return Err(Problem::ServerError(status.as_u16())),
-            _ => return Err(Problem::NotWebdav),
+        // With the slash: without it many servers answer a redirect first.
+        let slash = if path.is_root() { "" } else { "/" };
+        let target = format!("/{}{slash}", path.as_str());
+        let answer = self.ask(target, |target, login| self.propfind(target, depth, login))?;
+        if answer.status() != StatusCode::MULTI_STATUS {
+            return Err(self.problem_of(&answer));
         }
         let body = answer
             .into_body()
@@ -201,19 +236,94 @@ impl Client {
         }
     }
 
-    /// Sends one PROPFIND, again with the password if the server asks for it,
-    /// and again where it redirects to on the same address.
-    fn ask(&self, path: &DavPath, depth: Depth) -> Result<Response<Body>, Problem> {
-        // With the slash: without it many servers answer a redirect first.
-        let mut target = if path.is_root() {
-            "/".to_owned()
-        } else {
-            format!("/{}/", path.as_str())
+    /// The file at `path` from the byte `from`, up to and with the byte `to`.
+    /// A server that doesn't send parts of files is read past what is before.
+    pub fn read_file(&self, path: &DavPath, from: u64, to: Option<u64>) -> Result<File, NoFile> {
+        let target = format!("/{}", self.base.join(path).as_str());
+        let to = to.map_or(String::new(), |to| to.to_string());
+        let range = format!("bytes={from}-{to}");
+        let mut answer = self.ask(target.clone(), |target, login| {
+            self.get(target, Some(&range), login)
+        })?;
+        let mut part = part_of(&answer);
+        if answer.status() == StatusCode::PARTIAL_CONTENT
+            && !part.is_some_and(|p| p.answers(&range))
+        {
+            // It says it sends something else than it was asked for.
+            answer = self.ask(target, |target, login| self.get(target, None, login))?;
+            part = None;
+        }
+        let size = match answer.status() {
+            StatusCode::PARTIAL_CONTENT => part.and_then(|part| part.of),
+            StatusCode::OK => given(&answer, header::CONTENT_LENGTH).and_then(|n| n.parse().ok()),
+            StatusCode::RANGE_NOT_SATISFIABLE => {
+                let size = given(&answer, header::CONTENT_RANGE)
+                    .and_then(|range| range.strip_prefix("bytes */")?.parse().ok());
+                return Err(NoFile::PastTheEnd(size));
+            }
+            _ => return Err(self.problem_of(&answer).into()),
         };
+        let content_type = given(&answer, header::CONTENT_TYPE).map(str::to_owned);
+        if content_type.as_deref().is_some_and(is_web_page) {
+            return Err(Problem::NotWebdav.into());
+        }
+        if given(&answer, header::CONTENT_ENCODING).is_some_and(|coding| coding != "identity") {
+            return Err(Problem::BadAnswer.into());
+        }
+        let is_part = part.is_some();
+        let skip = if is_part { 0 } else { from };
+        if size.is_some_and(|size| skip > 0 && skip >= size) {
+            return Err(NoFile::PastTheEnd(size));
+        }
+        let etag = given(&answer, header::ETAG).map(str::to_owned);
+        let modified = given(&answer, header::LAST_MODIFIED).map(str::to_owned);
+        let mut body = answer
+            .into_body()
+            .into_with_config()
+            .limit(u64::MAX)
+            .reader();
+        let skipped = std::io::copy(&mut body.by_ref().take(skip), &mut std::io::sink())
+            .map_err(|error| self.failed(&ureq::Error::from(error)))?;
+        if skipped < skip {
+            return Err(Problem::Unreachable.into());
+        }
+        Ok(File {
+            body: Box::new(body),
+            size,
+            etag,
+            modified,
+            content_type,
+            is_part,
+        })
+    }
+
+    fn problem_of(&self, answer: &Response<Body>) -> Problem {
+        let status = answer.status();
+        match status {
+            StatusCode::UNAUTHORIZED => self.refused(answer.headers()),
+            StatusCode::FORBIDDEN => Problem::Forbidden,
+            StatusCode::NOT_FOUND | StatusCode::GONE => Problem::Missing,
+            StatusCode::NOT_IMPLEMENTED => Problem::NotWebdav,
+            StatusCode::TOO_MANY_REQUESTS | StatusCode::LOCKED => {
+                Problem::ServerError(status.as_u16())
+            }
+            _ if status.is_redirection() => Problem::Redirected,
+            _ if status.is_server_error() => Problem::ServerError(status.as_u16()),
+            _ => Problem::NotWebdav,
+        }
+    }
+
+    /// Asks for `target`, again with the password if the server asks for it,
+    /// and again where it redirects to on the same address.
+    fn ask(
+        &self,
+        mut target: String,
+        send: impl Fn(&str, Option<&Login>) -> Result<Response<Body>, Problem>,
+    ) -> Result<Response<Body>, Problem> {
         let mut redirects = 0;
         loop {
             let login = self.login_to_send();
-            let answer = self.send(&target, depth, login)?;
+            let answer = send(&target, login)?;
             let status = answer.status();
             if status == StatusCode::UNAUTHORIZED && login.is_none() {
                 if self.account.login.is_none() || !offers_basic(answer.headers()) {
@@ -244,7 +354,7 @@ impl Client {
         (self.origin.secure || asked).then_some(login)
     }
 
-    fn send(
+    fn propfind(
         &self,
         target: &str,
         depth: Depth,
@@ -258,9 +368,45 @@ impl Client {
         if let Some(login) = login {
             request = request.header(header::AUTHORIZATION, login.basic());
         }
-        let request = request
-            .body(multistatus::REQUEST)
-            .map_err(|_| Problem::BadAddress)?;
+        let wants = if depth == Depth::Itself || self.tells_permissions.load(Ordering::Relaxed) {
+            multistatus::REQUEST_WITH_PERMISSIONS
+        } else {
+            multistatus::REQUEST
+        };
+        let request = request.body(wants).map_err(|_| Problem::BadAddress)?;
+        self.send(request)
+    }
+
+    /// Asks for a file, or for `range` of it. How long it may take is up to
+    /// whoever listens: only a server that goes quiet is given up on.
+    fn get(
+        &self,
+        target: &str,
+        range: Option<&str>,
+        login: Option<&Login>,
+    ) -> Result<Response<Body>, Problem> {
+        let mut request = Request::builder()
+            .method(Method::GET)
+            .uri(format!("{}{target}", self.origin.text))
+            .header(header::ACCEPT_ENCODING, "identity");
+        if let Some(range) = range {
+            request = request.header(header::RANGE, range);
+        }
+        if let Some(login) = login {
+            request = request.header(header::AUTHORIZATION, login.basic());
+        }
+        let request = request.body(()).map_err(|_| Problem::BadAddress)?;
+        let request = self
+            .agent
+            .configure_request(request)
+            .timeout_global(None)
+            .timeout_recv_response(Some(TIMEOUT))
+            .timeout_per_read(Some(STALL_TIMEOUT))
+            .build();
+        self.send(request)
+    }
+
+    fn send(&self, request: Request<impl ureq::AsSendBody>) -> Result<Response<Body>, Problem> {
         // Of an earlier connection: it says nothing about this one.
         self.judge.take_refused();
         self.agent.run(request).map_err(|e| self.failed(&e))
@@ -289,6 +435,21 @@ impl Client {
             Problem::LoginUnsupported
         }
     }
+}
+
+fn given(answer: &Response<Body>, name: HeaderName) -> Option<&str> {
+    answer.headers().get(name)?.to_str().ok()
+}
+
+fn part_of(answer: &Response<Body>) -> Option<Part> {
+    given(answer, header::CONTENT_RANGE).and_then(Part::read)
+}
+
+/// Whether this is the type of a sign-in or error page.
+fn is_web_page(content_type: &str) -> bool {
+    let essence = content_type.split(';').next().unwrap_or_default().trim();
+    essence.eq_ignore_ascii_case("text/html")
+        || essence.eq_ignore_ascii_case("application/xhtml+xml")
 }
 
 /// Whether a 401 lets the client sign in with HTTP Basic. One header can hold

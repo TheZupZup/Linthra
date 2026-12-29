@@ -332,3 +332,28 @@ fn a_login_never_prints_itself() {
     };
     assert_eq!(format!("{login:?}"), "Login(redacted)");
 }
+
+#[test]
+fn only_a_nextcloud_is_asked_for_permissions_file_by_file() {
+    let told = format!(
+        "<D:prop><D:getetag>\"1\"</D:getetag>\
+         <p:permissions xmlns:p=\"{}\">RGDNVCK</p:permissions>",
+        super::multistatus::OWNCLOUD.0
+    );
+    for tells in [true, false] {
+        let listing = if tells {
+            LISTING.replace("<D:prop>", &told)
+        } else {
+            LISTING.to_owned()
+        };
+        let server = Server::new(move |_, _| answer("207 Multi-Status", "", &listing));
+        let client = Client::new(server.account()).unwrap();
+        let root = DavPath::default();
+        let itself = client.look_at(&root).unwrap().unwrap();
+        assert_eq!(itself.etag_covers_all(), tells);
+        client.list(&root).unwrap();
+        let asked = server.asked();
+        assert!(asked[0].0.contains("oc:permissions"));
+        assert_eq!(asked[1].0.contains("oc:permissions"), tells);
+    }
+}

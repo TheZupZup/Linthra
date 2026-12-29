@@ -1,7 +1,10 @@
 //! The relay on its own, against servers and receivers that misbehave.
 
-use std::sync::mpsc;
-use std::sync::Weak;
+use std::io::{BufRead, BufReader};
+use std::net::TcpListener;
+use std::sync::atomic::Ordering;
+use std::sync::{mpsc, Weak};
+use std::time::Instant;
 
 use super::*;
 
@@ -141,7 +144,7 @@ fn wait_until(what: &str, done: impl Fn() -> bool) {
 }
 
 fn open_connections(relay: &Relay) -> usize {
-    lock(&relay.shared.connections).len()
+    relay.server.open_connections()
 }
 
 #[test]
@@ -187,7 +190,7 @@ fn one_that_reads_slowly_is_not() {
 #[test]
 fn a_request_has_to_arrive_in_time() {
     let relay = relay_with(Duration::from_millis(400), SOON);
-    let mut stream = TcpStream::connect(relay.address).unwrap();
+    let mut stream = TcpStream::connect(relay.server.address()).unwrap();
     // A byte now and then keeps no place occupied.
     let began = Instant::now();
     while stream.write_all(b"G").is_ok() {
@@ -272,13 +275,13 @@ fn closing_leaves_nothing_behind() {
     let open = [
         ask(&song, ""),
         ask(&silent, ""),
-        TcpStream::connect(relay.address).unwrap(),
+        TcpStream::connect(relay.server.address()).unwrap(),
     ];
     for _ in 0..2 {
         server.asked.recv_timeout(SOON).unwrap();
     }
     wait_until("all three", || open_connections(&relay) == 3);
-    let address = relay.address;
+    let address = relay.server.address();
     // Every thread holds one of these.
     let shared: Weak<Shared> = Arc::downgrade(&relay.shared);
 

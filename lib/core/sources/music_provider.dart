@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'jellyfin/jellyfin_track_mapper.dart';
 import 'plex/plex_track_mapper.dart';
 import 'subsonic/subsonic_track_mapper.dart';
+import 'webdav/webdav_track_mapper.dart';
 
 /// What a music provider can do, so the UI can show only the actions a given
 /// source actually supports rather than offering ones that would silently fail.
@@ -143,7 +144,7 @@ class MusicProviderCapabilities {
 }
 
 /// The identity + capabilities of one music provider (local files, Jellyfin,
-/// Subsonic/Navidrome, Plex). The [serverUrlLabel] is the field label a
+/// Subsonic/Navidrome, Plex, WebDAV). The [serverUrlLabel] is the field label a
 /// settings section shows for the server address, or null for the on-device
 /// source which has no server.
 @immutable
@@ -306,18 +307,49 @@ abstract final class MusicProviders {
     ),
   );
 
+  /// WebDAV: a folder of files on a NAS or a server (see docs/design/webdav.md).
+  ///
+  /// The server keeps files and knows nothing of music, so favourites stay on
+  /// this device and playlists of its songs are Linthra's own. Nothing on it
+  /// is ever changed.
+  static const MusicProvider webdav = MusicProvider(
+    sourceId: 'webdav',
+    displayName: 'WebDAV / NAS',
+    serverUrlLabel: 'Server address',
+    capabilities: MusicProviderCapabilities(
+      canStream: true,
+      canCache: true,
+      canFavoriteTracks: true,
+      canReadFavoriteState: true,
+      canSyncFavorites: false,
+      canLyrics: true,
+      canCast: true,
+      canRemoveFromLibrary: true,
+      canRemoveOfflineCopy: true,
+      canDeleteLocalFile: false,
+      canDeleteRemoteItem: false,
+      canListPlaylists: false,
+      canCreatePlaylist: false,
+      canEditPlaylist: false,
+      canDeletePlaylist: false,
+      canSyncPlaylists: false,
+    ),
+  );
+
   /// The provider that owns [trackUri], by its `scheme:` prefix. Anything not a
   /// known remote scheme is an on-device ([local]) track.
   static MusicProvider forTrackUri(String trackUri) {
     if (trackUri.startsWith(JellyfinTrackMapper.uriScheme)) return jellyfin;
     if (trackUri.startsWith(SubsonicTrackMapper.uriScheme)) return subsonic;
     if (trackUri.startsWith(PlexTrackMapper.uriScheme)) return plex;
+    if (trackUri.startsWith(WebDavTrackMapper.uriScheme)) return webdav;
     return local;
   }
 
   /// The bare server-side id inside a remote provider's `scheme:id` [trackUri]
   /// (the `101` in `jellyfin:101`), or `null` for a local track - whose id is
-  /// the uri itself. Used to clean up a pre-v2, *bare-id*-keyed store entry that
+  /// the uri itself. Null for a WebDAV track too: its server has no ids, and
+  /// keeps no favourites or playlists to match one against. Used to clean up a pre-v2, *bare-id*-keyed store entry that
   /// the uri-keyed model no longer matches (e.g. `LibraryAddedStore`).
   static String? bareRemoteIdForTrackUri(String trackUri) {
     for (final String scheme in const <String>[

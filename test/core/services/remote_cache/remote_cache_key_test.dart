@@ -49,8 +49,15 @@ void main() {
       );
     });
 
+    test('a WebDAV song is keyed by its path', () {
+      final RemoteCacheKey? key =
+          RemoteCacheKey.forTrack(_track('webdav:Jazz/A%20B/01.flac'));
+      expect(key?.sourceId, 'webdav');
+      expect(key?.fileSafeName, isNot(contains('/')));
+    });
+
     test('an unknown scheme is not cacheable', () {
-      expect(RemoteCacheKey.forTrack(_track('webdav:thing')), isNull);
+      expect(RemoteCacheKey.forTrack(_track('dlna:thing')), isNull);
     });
   });
 

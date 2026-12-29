@@ -16,11 +16,13 @@ import '../../../core/services/local_network/local_network_permission.dart';
 import '../../../core/services/local_playback_controller.dart';
 import '../../../core/sources/jellyfin/jellyfin_cast_media_resolver.dart';
 import '../../../core/sources/subsonic/subsonic_cast_media_resolver.dart';
+import '../../../core/sources/webdav/webdav_cast_media_resolver.dart';
 import '../../../data/repositories/cast_receiver_pin_store_provider.dart';
 import '../../../data/repositories/host_platform_provider.dart';
 import '../../settings/jellyfin/jellyfin_settings_controller.dart';
 import '../../settings/local_network/local_network_providers.dart';
 import '../../settings/subsonic/subsonic_settings_controller.dart';
+import '../../settings/webdav/webdav_settings_controller.dart';
 import '../player_providers.dart';
 
 /// The single [CastService] the app drives casting through.
@@ -50,6 +52,7 @@ final castMediaResolverProvider = Provider<CastMediaResolver>((ref) {
       () => ref.read(subsonicMusicSourceProvider),
       session: () => ref.read(subsonicMusicSourceProvider)?.session,
     ),
+    WebDavCastMediaResolver(() => ref.read(webDavClientProvider)),
   ]);
 });
 

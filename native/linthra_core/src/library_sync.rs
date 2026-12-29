@@ -1,4 +1,4 @@
-//! The library sync of a server: Subsonic, Jellyfin and Plex.
+//! The library sync of a server: Subsonic, Jellyfin, Plex and WebDAV.
 //!
 //! Every decision of "Sync library" is taken here: whether a request starts a
 //! sync, is covered by the one running or waits behind it, what comes after
@@ -37,6 +37,10 @@ pub enum Provider {
     /// playlists or favourites, and another server's songs are cleared when
     /// it is connected.
     Plex,
+    /// It has no mark to give, so it is always read whole. The scan
+    /// (`webdav::scan`) knows on its own what changed, and where it was cut
+    /// off.
+    Webdav,
 }
 
 /// Who is signed in. `visit` tells two sign-ins to one account apart where

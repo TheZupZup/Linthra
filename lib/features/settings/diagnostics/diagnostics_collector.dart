@@ -24,6 +24,7 @@ import '../../../core/sources/music_provider.dart';
 import '../../../core/sources/source_availability.dart';
 import '../../../core/sources/subsonic/subsonic_account_fingerprint.dart';
 import '../../../core/sources/subsonic/subsonic_music_source.dart';
+import '../../../core/sources/webdav/webdav_music_source.dart';
 import '../../../data/repositories/music_library_repository_provider.dart';
 import '../../../data/repositories/selected_music_folder_repository_provider.dart';
 import '../../../data/repositories/sync_record_store_provider.dart';
@@ -39,6 +40,10 @@ import '../subsonic/subsonic_settings_controller.dart';
 import '../subsonic/subsonic_settings_state.dart';
 import '../subsonic/subsonic_sync_controller.dart';
 import '../subsonic/subsonic_sync_state.dart';
+import '../webdav/webdav_settings_controller.dart';
+import '../webdav/webdav_settings_state.dart';
+import '../webdav/webdav_sync_controller.dart';
+import '../webdav/webdav_sync_state.dart';
 
 /// Gathers the live, display-safe app state into an [AppDiagnosticsData] and
 /// renders it through [AppDiagnostics].
@@ -46,7 +51,7 @@ import '../subsonic/subsonic_sync_state.dart';
 /// It only ever reads already-secret-free values - the settings *states* (which
 /// hold no token/password by design), server addresses, counts, and feature
 /// flags - so nothing sensitive can be assembled here in the first place. The
-/// rendering step ([AppDiagnostics.report]) is the second guard: it turns both
+/// rendering step ([AppDiagnostics.report]) is the second guard: it turns the
 /// server addresses into a fixed-word `describeServer` line, so the address
 /// itself never reaches the report.
 class DiagnosticsCollector {
@@ -83,6 +88,7 @@ class DiagnosticsCollector {
     final LocalScanReport? scan = LocalScanDiagnostics.last;
     final AudioDecoderCapabilities? audio = await _audioCapabilities();
     final SubsonicSyncDiagnostics subsonicSync = await collectSubsonicSync();
+    final WebDavDiagnostics webDav = await collectWebDav();
 
     return AppDiagnosticsData(
       appVersion: AppInfo.version,
@@ -103,6 +109,10 @@ class DiagnosticsCollector {
       subsonicHost: subsonic.baseUrl,
       subsonicSyncState: subsonicSync.label,
       subsonicTrackCount: subsonicSync.trackCount,
+      webDavState: webDav.state,
+      webDavHost: webDav.host,
+      webDavSyncState: webDav.sync,
+      webDavTrackCount: webDav.trackCount,
       libraryTrackCount: await _trackCount(),
       unavailableTrackCount: _unavailableTrackCount(),
       localFolderSelected: folderSelected,
@@ -127,6 +137,7 @@ class DiagnosticsCollector {
       lastErrorKind: jellyfin.errorKind?.name ??
           subsonic.errorKind?.name ??
           subsonicSync.errorKind ??
+          webDav.errorKind ??
           _playbackFailureKind(),
       notificationPermission: (await _notificationPermission()).label,
       lastLifecycleState: StabilityDiagnostics.lastLifecycleState,
@@ -267,6 +278,41 @@ class DiagnosticsCollector {
     );
   }
 
+  /// The WebDAV lines, best-effort like [collectSubsonicSync].
+  Future<WebDavDiagnostics> collectWebDav() async {
+    final WebDavSettingsState settings =
+        _ref.read(webDavSettingsControllerProvider);
+    final WebDavSyncState sync = _ref.read(webDavSyncControllerProvider);
+    final WebDavMusicSource? source = _ref.read(webDavMusicSourceProvider);
+    bool pendingRetry = false;
+    if (source != null) {
+      try {
+        if (!LinthraBridgeLoader.isUp) await LinthraBridgeLoader.ensureReady();
+        final String? record = await _ref
+            .read(syncRecordStoreProvider(MusicProviders.webdav))
+            .read();
+        pendingRetry = record != null &&
+            syncWasCutOff(
+              record: record,
+              account: webDavAccountFingerprint(source.session),
+            );
+      } catch (_) {
+        // Unknown reads as "nothing pending".
+      }
+    }
+    return (
+      state: settings.diagnosticsLabel,
+      host: settings.address,
+      sync: source == null
+          ? null
+          : sync.diagnosticsLabel(pendingRetry: pendingRetry),
+      trackCount: source == null
+          ? null
+          : await _trackCount(sourceId: MusicProviders.webdav.sourceId),
+      errorKind: settings.errorKind ?? sync.errorKind,
+    );
+  }
+
   /// How many tracks are stored (only [sourceId]'s, when given). A `COUNT(*)`
   /// when the repository can count, so the report never loads a large library
   /// just for one number; otherwise (in-memory/test repositories) the whole
@@ -372,6 +418,15 @@ class DiagnosticsCollector {
 /// [DiagnosticsCollector.collectSubsonicSync]).
 typedef SubsonicSyncDiagnostics = ({
   String? label,
+  int? trackCount,
+  String? errorKind,
+});
+
+/// The WebDAV lines of the report (see [DiagnosticsCollector.collectWebDav]).
+typedef WebDavDiagnostics = ({
+  String? state,
+  String? host,
+  String? sync,
   int? trackCount,
   String? errorKind,
 });

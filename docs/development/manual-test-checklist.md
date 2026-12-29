@@ -82,6 +82,12 @@ Legend: ☑ = verified on a real device for the current alpha · ☐ = re-verify
 - ☐ Media notification shows correct metadata + controls; lock-screen controls
   work; notification clears on stop.
 - ☐ A failed stream shows a friendly error on Now Playing (not a raw exception).
+- ☐ A **WebDAV / NAS** song: play, seek near the end and back, pause for more than ten
+  minutes and go on, skip through several, switch Wi-Fi off and on while it plays.
+  With the screen off too. Signing out stops it.
+- ☐ A **WebDAV / NAS** FLAC on a connection slower than it (a phone limited to
+  300 kbps): a few waits instead of one every few seconds, and none after it was
+  paused for as long as the song lasts. The next song starts at once then.
 
 ## 3a. Bluetooth, wired & LE audio
 
@@ -206,6 +212,8 @@ The pass, with a queue of a few **Jellyfin** tracks, then again with
    track changes either. Back in the app, track and position are right.
 9. ☐ **Disconnect**: the phone is at the device's last position, **paused**.
 10. ☐ Connect again: the device is recognised without a question.
+    Then play a song from a WebDAV server: it plays and seeks there too, and one
+    in WMA says that it can't be cast.
 11. ☐ In `adb logcat | grep -iE "api_key|AccessToken|Bearer|[?&](t|s|p)="` and in
     a diagnostics report, **no token and no authenticated address**.
 
@@ -415,6 +423,19 @@ cache's knowledge survives a restart; it never holds a URL or token.
 - ☐ A failed first sync shows "Connected, but the library sync didn't finish."
   with a **Retry** that works. *(New this release.)*
 - ☐ Subsonic/Navidrome connect: test, sign in, sign out & clear.
+- ☐ WebDAV / NAS connect: over `https`, over `http` (asks first), with a NAS's own
+  certificate (shows its fingerprint), with a wrong password; pick the music
+  folder, sync (songs show by file name, then by their tags), sign out.
+- ☐ WebDAV / NAS covers and lyrics: an album with a `cover.jpg`, one with pictures
+  only in the songs, one with neither. The covers show in the lists, on Now
+  Playing, on the lock screen and in Android Auto, also after a restart without
+  network. A song with an `.lrc` next to it shows its lines in time.
+- ☐ WebDAV / NAS in the Folders tab: walk down to an album and play it from there,
+  and back up with the system's Back. Tap an `.m3u8` there: it becomes a playlist,
+  and says how many of its songs aren't in the library.
+- ☐ WebDAV / NAS downloads: an album, with the network cut and back in the middle.
+  Then without network: the songs play and seek, with their covers. Sign in as
+  another user: the album isn't shown as downloaded there.
 - ☐ Sign out resets the sync status line (no stale "Synced N tracks" after
   signing back in). *(Fixed this release.)*
 - ☐ "Copy Jellyfin diagnostics" after a **failed** test of a different address

@@ -7,8 +7,26 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `client`, `contents`, `empty`, `guarded`, `refused`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Server`
+// These functions are ignored because they are not marked as `pub`: `ask`, `certificate`, `contents`, `empty`, `empty`, `found_lyrics`, `found`, `guarded`, `halted`, `listed`, `refused`, `stream`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
+
+/// Empties the index scans keep in `index_file`, for a sign-out. A scan still
+/// going ends. False when the file couldn't be.
+Future<bool> webdavForget({required String indexFile}) =>
+    LinthraBridge.instance.api.crateApiWebdavWebdavForget(indexFile: indexFile);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavScan>>
+abstract class WebdavScan implements RustOpaqueInterface {
+  /// Sends the next batch into `sink`, then closes it. Asked again only
+  /// once that batch was saved. On a thread of its own, as `open_folder`.
+  Stream<WebdavBatch> next();
+
+  /// What the player does: the scan makes room for a song that streams.
+  void playback({required bool streaming, required bool waitsForSound});
+
+  /// Ends the scan. What it found so far stays for the next one.
+  void stop();
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebdavServer>>
 abstract class WebdavServer implements RustOpaqueInterface {
@@ -16,18 +34,65 @@ abstract class WebdavServer implements RustOpaqueInterface {
   /// there and may still be seen.
   Stream<WebdavAnswer> checkFolder({required String folder});
 
+  /// Ends the songs that play and gives no more: the account was left.
+  void close();
+
+  /// An address on this device where the cover at `path` is loaded from, for
+  /// as long as the server isn't closed. Asks the server nothing yet.
+  String? coverUrl({required String path});
+
   factory WebdavServer({required WebdavAccount account}) =>
       LinthraBridge.instance.api
           .crateApiWebdavWebdavServerNew(account: account);
 
   /// Sends what is in `folder` into `sink`, then closes it. `folder` is a
-  /// path a listing gave, or empty for the server's address itself.
+  /// path a listing gave, or empty for the server's address itself. `root`
+  /// is where the music starts: folders above it name no artist.
   ///
   /// On a thread of its own, as `http_fetch` is: a NAS that has to wake its
   /// disks holds that thread and none the bridge's other calls need. If no
   /// thread can be had the stream closes with no answer, which Dart reads
   /// as the core breaking.
-  Stream<WebdavAnswer> openFolder({required String folder});
+  Stream<WebdavAnswer> openFolder(
+      {required String folder, required String root});
+
+  /// Sends where the player finds the song at `path` into `sink`, then
+  /// closes it, or with `to_keep` whoever saves it. `path` is what a song's
+  /// `uri` holds. On a thread of its own, as `open_folder`.
+  ///
+  /// A song of `duration_ms` that plays is kept in `folder` as it comes, for
+  /// connections slower than the file. With neither it still plays.
+  Stream<WebdavStream> openSong(
+      {required String path,
+      required bool toKeep,
+      PlatformInt64? durationMs,
+      String? folder});
+
+  /// Says whether the player waits for sound. On a connection slower than
+  /// the song it then gets the next of it once that is worth starting with.
+  void playback({required bool waitsForSound});
+
+  /// Sends what the file next to the song at `path`, called like it but for
+  /// its `suffix`, says into `sink`, then closes it. On a thread of its
+  /// own, as `open_folder`.
+  Stream<WebdavLyrics> readLyrics(
+      {required String path, required String suffix});
+
+  /// Sends which of `songs` the playlist at `path` lists into
+  /// `sink`, then closes it. `songs` are the uris the library has of this server,
+  /// and `root` the music folder. On a thread of its own, as `open_folder`.
+  Stream<WebdavPlaylist> readPlaylist(
+      {required String path,
+      required String root,
+      required List<String> songs});
+
+  /// A scan of `folder`, which keeps what it finds in `index_file` until
+  /// it is done. `account_key` stands for the server and the account: a scan
+  /// of another one starts from nothing.
+  WebdavScan scan(
+      {required String folder,
+      required String accountKey,
+      required String indexFile});
 }
 
 /// Where a server is and how to sign in to it.
@@ -92,8 +157,12 @@ class WebdavAnswer {
   /// By name, without the ones a server keeps for itself.
   final List<WebdavFolder> folders;
 
-  /// How many audio files are directly in it.
-  final int audioFiles;
+  /// The songs directly in it, by file name. They have no length, and are
+  /// called what their file and the folders above it are.
+  final List<WebdavSong> songs;
+
+  /// The playlists directly in it, by name.
+  final List<WebdavPlaylistFile> playlists;
 
   const WebdavAnswer({
     this.problem,
@@ -101,7 +170,8 @@ class WebdavAnswer {
     this.certificate,
     required this.label,
     required this.folders,
-    required this.audioFiles,
+    required this.songs,
+    required this.playlists,
   });
 
   @override
@@ -111,7 +181,8 @@ class WebdavAnswer {
       certificate.hashCode ^
       label.hashCode ^
       folders.hashCode ^
-      audioFiles.hashCode;
+      songs.hashCode ^
+      playlists.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -123,7 +194,76 @@ class WebdavAnswer {
           certificate == other.certificate &&
           label == other.label &&
           folders == other.folders &&
-          audioFiles == other.audioFiles;
+          songs == other.songs &&
+          playlists == other.playlists;
+}
+
+/// What a scan found since the last batch, or why it ended early.
+class WebdavBatch {
+  /// The server gave no answer. The next scan goes on from here.
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+
+  /// What was found can't be kept on this device.
+  final bool deviceFailed;
+
+  /// It was told to stop, or another scan or a sign-out took over.
+  final bool stopped;
+  final List<WebdavSong> songs;
+
+  /// Folders found and still to be read.
+  final PlatformInt64 foldersWaiting;
+
+  /// Folders that couldn't be read. While there are any, a song that wasn't
+  /// found may still be there.
+  final PlatformInt64 foldersUnread;
+
+  /// Songs whose tags are still to be read. Each comes again once they are.
+  final PlatformInt64 songsUntagged;
+
+  /// Everything was read, and this is the last batch.
+  final bool finished;
+
+  const WebdavBatch({
+    this.problem,
+    this.status,
+    required this.deviceFailed,
+    required this.stopped,
+    required this.songs,
+    required this.foldersWaiting,
+    required this.foldersUnread,
+    required this.songsUntagged,
+    required this.finished,
+  });
+
+  @override
+  int get hashCode =>
+      problem.hashCode ^
+      status.hashCode ^
+      deviceFailed.hashCode ^
+      stopped.hashCode ^
+      songs.hashCode ^
+      foldersWaiting.hashCode ^
+      foldersUnread.hashCode ^
+      songsUntagged.hashCode ^
+      finished.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavBatch &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          deviceFailed == other.deviceFailed &&
+          stopped == other.stopped &&
+          songs == other.songs &&
+          foldersWaiting == other.foldersWaiting &&
+          foldersUnread == other.foldersUnread &&
+          songsUntagged == other.songsUntagged &&
+          finished == other.finished;
 }
 
 /// The certificate a connection was refused for, for the user to compare
@@ -190,6 +330,100 @@ class WebdavFolder {
           name == other.name;
 }
 
+/// What the lyrics of a song say, or why that can't be told: `problem`.
+class WebdavLyrics {
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+
+  /// None when there are none, or for a `problem`.
+  final String? text;
+
+  const WebdavLyrics({
+    this.problem,
+    this.status,
+    this.text,
+  });
+
+  @override
+  int get hashCode => problem.hashCode ^ status.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavLyrics &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          text == other.text;
+}
+
+/// The songs a playlist lists, or why they can't be told: `problem`.
+class WebdavPlaylist {
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+  final String name;
+
+  /// Uris of the library, in the playlist's order.
+  final List<String> songs;
+
+  /// How many of its songs the library doesn't have.
+  final int missing;
+
+  const WebdavPlaylist({
+    this.problem,
+    this.status,
+    required this.name,
+    required this.songs,
+    required this.missing,
+  });
+
+  @override
+  int get hashCode =>
+      problem.hashCode ^
+      status.hashCode ^
+      name.hashCode ^
+      songs.hashCode ^
+      missing.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavPlaylist &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          name == other.name &&
+          songs == other.songs &&
+          missing == other.missing;
+}
+
+/// A playlist file. What is in it is read only when asked for.
+class WebdavPlaylistFile {
+  /// Below the server's address.
+  final String path;
+  final String name;
+
+  const WebdavPlaylistFile({
+    required this.path,
+    required this.name,
+  });
+
+  @override
+  int get hashCode => path.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavPlaylistFile &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          name == other.name;
+}
+
 /// Why a server gave no answer (see `webdav::client::Problem`).
 enum WebdavProblem {
   badAddress,
@@ -211,4 +445,99 @@ enum WebdavProblem {
   /// The Rust core broke on this question, not the server or the network.
   internal,
   ;
+}
+
+/// A song a scan found (see `webdav::song::Song`).
+class WebdavSong {
+  final String id;
+  final String uri;
+  final String title;
+  final String? artist;
+  final String? album;
+  final String? albumArtist;
+  final PlatformInt64? trackNumber;
+  final PlatformInt64? discNumber;
+
+  /// Zero until its tags are read.
+  final PlatformInt64 durationMicros;
+
+  /// When the file last changed, in seconds since 1970.
+  final PlatformInt64? modified;
+
+  /// See `webdav::cover::reference`.
+  final String? cover;
+
+  const WebdavSong({
+    required this.id,
+    required this.uri,
+    required this.title,
+    this.artist,
+    this.album,
+    this.albumArtist,
+    this.trackNumber,
+    this.discNumber,
+    required this.durationMicros,
+    this.modified,
+    this.cover,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      uri.hashCode ^
+      title.hashCode ^
+      artist.hashCode ^
+      album.hashCode ^
+      albumArtist.hashCode ^
+      trackNumber.hashCode ^
+      discNumber.hashCode ^
+      durationMicros.hashCode ^
+      modified.hashCode ^
+      cover.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavSong &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          uri == other.uri &&
+          title == other.title &&
+          artist == other.artist &&
+          album == other.album &&
+          albumArtist == other.albumArtist &&
+          trackNumber == other.trackNumber &&
+          discNumber == other.discNumber &&
+          durationMicros == other.durationMicros &&
+          modified == other.modified &&
+          cover == other.cover;
+}
+
+/// Where the player finds a song, or why it can't: `problem`.
+class WebdavStream {
+  final WebdavProblem? problem;
+
+  /// The HTTP status, for [WebdavProblem::ServerError].
+  final int? status;
+
+  /// An address on this device, for as long as the server isn't closed.
+  final String? url;
+
+  const WebdavStream({
+    this.problem,
+    this.status,
+    this.url,
+  });
+
+  @override
+  int get hashCode => problem.hashCode ^ status.hashCode ^ url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebdavStream &&
+          runtimeType == other.runtimeType &&
+          problem == other.problem &&
+          status == other.status &&
+          url == other.url;
 }

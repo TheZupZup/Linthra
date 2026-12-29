@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/webdav_session.dart';
 import 'package:linthra/core/native/api/webdav.dart';
+import 'package:linthra/core/native/linthra_bridge.dart';
 import 'package:linthra/core/sources/webdav/webdav_exception.dart';
 import 'package:linthra/data/repositories/in_memory_webdav_session_store.dart';
+import 'package:linthra/data/repositories/webdav_scan_records.dart';
 import 'package:linthra/data/repositories/webdav_session_store_provider.dart';
 import 'package:linthra/features/settings/webdav/webdav_settings_providers.dart';
 import 'package:linthra/features/settings/webdav/webdav_settings_section.dart';
@@ -32,6 +34,8 @@ void main() {
     Size? size,
     String language = 'en',
   }) async {
+    // Loading it takes real time, which the tester's clock doesn't give.
+    await tester.runAsync(LinthraBridgeLoader.ensureReady);
     if (size != null) {
       tester.view
         ..physicalSize = size
@@ -42,6 +46,9 @@ void main() {
       overrides: <Override>[
         webDavClientFactoryProvider.overrideWithValue(server.connect),
         webDavSessionStoreProvider.overrideWithValue(store),
+        webDavIndexFileProvider.overrideWithValue(
+          () async => '/nowhere/webdav_index.sqlite',
+        ),
       ],
     );
     addTearDown(app.dispose);
@@ -101,6 +108,34 @@ void main() {
     expect(find.text('Signed in as alice'), findsOneWidget);
     expect((await store.read())!.musicFolder, 'Music/Jazz');
     expect(find.textContaining(_password), findsNothing);
+  });
+
+  testWidgets('the songs found show, and a sync can be asked for again',
+      (WidgetTester tester) async {
+    await show(tester);
+    server.scans.add(<Object>[
+      songBatch(<String>['a', 'b']),
+    ]);
+    await signIn(tester);
+    // Nothing is looked for before a folder is chosen.
+    expect(server.started, isEmpty);
+    await tester.tap(find.text('Use this folder'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 tracks'), findsOneWidget);
+
+    server.gate = Completer<void>();
+    server.scans.add(<Object>[
+      songBatch(<String>['a'], unread: 1),
+    ]);
+    await tester.ensureVisible(find.text('Sync library'));
+    await tester.tap(find.text('Sync library'));
+    await tester.pump();
+    expect(find.text('Syncing…'), findsOneWidget);
+    expect(find.text('Looking for songs…'), findsOneWidget);
+    server.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining("1 folder couldn't be read"), findsOneWidget);
+    expect(enabled(tester, 'Sync library'), isTrue);
   });
 
   testWidgets('leaving the folders alone takes everything there',
@@ -269,6 +304,11 @@ void main() {
     expect(await store.read(), isNull);
     expect(find.text('https://nas.example.com/dav'), findsNothing);
     expect(find.text('alice'), findsNothing);
+    // The Rust core still empties the scan's index.
+    await tester.runAsync(() => Future<void>.delayed(
+          const Duration(milliseconds: 100),
+        ));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the folders and the certificate fit a small phone in French',

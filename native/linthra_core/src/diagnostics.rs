@@ -3,7 +3,7 @@
 //!
 //! The report usually ends up in a public issue, so it is secret-free by
 //! construction: every line is a fixed label with a count, a flag or an enum
-//! name the app already chose, and the two server addresses are described in
+//! name the app already chose, and the server addresses are described in
 //! fixed words ([describe_server]) without copying anything out of them.
 //! test/fixtures/diagnostics_cases.txt holds what the Dart version answered.
 
@@ -61,6 +61,18 @@ pub fn report(data: &DiagnosticsData, include_playback: bool, include_cache: boo
     }
     if let Some(count) = data.subsonic_track_count {
         add("Subsonic tracks", &count.to_string());
+    }
+    if let Some(v) = known(&data.webdav_state) {
+        add("WebDAV", v);
+    }
+    if let Some(v) = describe_server(data.webdav_host.as_deref()) {
+        add("WebDAV server", &v);
+    }
+    if let Some(v) = known(&data.webdav_sync_state) {
+        add("WebDAV sync", v);
+    }
+    if let Some(count) = data.webdav_track_count {
+        add("WebDAV tracks", &count.to_string());
     }
     if let Some(count) = data.library_track_count {
         add("Library tracks", &count.to_string());

@@ -18,21 +18,18 @@
 //! see [super::blanks].
 
 use std::collections::HashMap;
-use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
-
-use ring::rand::{SecureRandom, SystemRandom};
+use std::io::{self, Read, Write};
+use std::net::{Ipv4Addr, TcpStream};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use super::blanks::{self, Blanks, Gone};
 use crate::http;
+use crate::local_server::{
+    is_document, lock, read_request, refuse, text_of, token, LocalServer, Open, Part, Request,
+    PLAYER_CONNECTIONS,
+};
 
-/// How many downloads may run at once. A receiver has one or two going; this
-/// keeps anything else on the network from using the device up.
-const MAX_CONNECTIONS: usize = 16;
-const MAX_REQUEST: u64 = 8 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long the music server may take to start answering.
 const HEAD_TIMEOUT: Duration = Duration::from_secs(20);
@@ -76,55 +73,15 @@ struct Published {
     blanks: Mutex<Option<Arc<Blanks>>>,
 }
 
-/// A connection from the receiver, and the item it downloads once known.
-struct Connection {
-    socket: TcpStream,
-    item: Option<u64>,
-}
-
 struct Shared {
-    listener: TcpListener,
-    /// The only address that is served.
-    receiver: Ipv4Addr,
     limits: Limits,
-    /// Where both are locked, this comes before `connections`.
+    /// Held while [LocalServer::cut] is called.
     published: Mutex<HashMap<String, Arc<Published>>>,
-    connections: Mutex<HashMap<u64, Connection>>,
-    next_connection: AtomicU64,
-    closed: AtomicBool,
 }
 
 pub struct Relay {
     shared: Arc<Shared>,
-    address: SocketAddrV4,
-}
-
-/// Locks, also after a thread died holding the lock: what is in there is
-/// still whole.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|broken| broken.into_inner())
-}
-
-impl Shared {
-    /// Takes back what was published for other items than `keep` says, and
-    /// ends the downloads of it.
-    fn retain(&self, keep: impl Fn(u64) -> bool) {
-        // Held until the end: [serve] looks a token up and says what it
-        // downloads under this same lock, so none gets past.
-        let mut published = lock(&self.published);
-        published.retain(|_, published| {
-            let kept = keep(published.item);
-            if !kept {
-                published.agent.clone().shutdown();
-            }
-            kept
-        });
-        for connection in lock(&self.connections).values() {
-            if connection.item.is_some_and(|item| !keep(item)) {
-                let _ = connection.socket.shutdown(Shutdown::Both);
-            }
-        }
-    }
+    server: LocalServer,
 }
 
 impl Relay {
@@ -136,24 +93,34 @@ impl Relay {
     }
 
     fn start_with(address: Ipv4Addr, receiver: Ipv4Addr, limits: Limits) -> io::Result<Self> {
-        let listener = TcpListener::bind(SocketAddrV4::new(address, 0))?;
-        let SocketAddr::V4(address) = listener.local_addr()? else {
-            return Err(io::ErrorKind::AddrNotAvailable.into());
-        };
         let shared = Arc::new(Shared {
-            listener,
-            receiver,
             limits,
             published: Mutex::default(),
-            connections: Mutex::default(),
-            next_connection: AtomicU64::new(0),
-            closed: AtomicBool::new(false),
         });
-        let accepting = Arc::clone(&shared);
-        std::thread::Builder::new()
-            .name("linthra-relay".into())
-            .spawn(move || accept(&accepting))?;
-        Ok(Relay { shared, address })
+        let served = Arc::clone(&shared);
+        let server = LocalServer::start(
+            address,
+            receiver,
+            PLAYER_CONNECTIONS,
+            move |connection, open| serve(connection, open, &served),
+        )?;
+        Ok(Relay { shared, server })
+    }
+
+    /// Takes back what was published for other items than `keep` says, and
+    /// ends the downloads of it.
+    fn retain(&self, keep: impl Fn(u64) -> bool) {
+        // Held until the end: [claim] looks a token up and says what it
+        // downloads under this same lock, so none gets past.
+        let mut published = lock(&self.shared.published);
+        published.retain(|_, published| {
+            let kept = keep(published.item);
+            if !kept {
+                published.agent.clone().shutdown();
+            }
+            kept
+        });
+        self.server.cut(|item| !keep(item));
     }
 
     /// Makes `upstream` available to whoever knows the address this answers.
@@ -165,10 +132,8 @@ impl Relay {
         upstream: String,
         content_type: String,
     ) -> Option<String> {
-        let mut random = [0u8; 32];
-        SystemRandom::new().fill(&mut random).ok()?;
-        let token: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
-        let url = format!("http://{}/cast/{token}", self.address);
+        let token = token()?;
+        let url = format!("http://{}/cast/{token}", self.server.address());
         let published = Published {
             item,
             kind,
@@ -183,38 +148,20 @@ impl Relay {
 
     /// Takes back everything published for `item`, downloads included.
     pub fn withdraw(&self, item: u64) {
-        self.shared.retain(|other| other != item);
+        self.retain(|other| other != item);
     }
 
     /// Takes back everything but `item`, downloads included.
     pub fn keep_only(&self, item: u64) {
-        self.shared.retain(|other| other == item);
+        self.retain(|other| other == item);
     }
 }
 
 impl Drop for Relay {
     fn drop(&mut self) {
-        self.shared.closed.store(true, Ordering::SeqCst);
-        self.shared.retain(|_| false);
-        for connection in lock(&self.shared.connections).values() {
-            let _ = connection.socket.shutdown(Shutdown::Both);
-        }
-        // Wakes the listener, which then sees it is closed. Both ways: a
-        // device that lost its Wi-Fi can't connect to itself there any more.
-        stop_listening(&self.shared.listener);
-        let _ = TcpStream::connect_timeout(&self.address.into(), Duration::from_secs(1));
+        self.retain(|_| false);
     }
 }
-
-#[cfg(unix)]
-fn stop_listening(listener: &TcpListener) {
-    use std::os::fd::AsRawFd;
-    // SAFETY: the descriptor belongs to `listener`, which outlives the call.
-    unsafe { libc::shutdown(listener.as_raw_fd(), libc::SHUT_RDWR) };
-}
-
-#[cfg(not(unix))]
-fn stop_listening(_: &TcpListener) {}
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
@@ -230,182 +177,33 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-fn accept(shared: &Arc<Shared>) {
-    loop {
-        let connection = shared.listener.accept();
-        if shared.closed.load(Ordering::SeqCst) {
-            return;
-        }
-        let Ok((connection, from)) = connection else {
-            // Out of file descriptors, most likely: let some go first.
-            std::thread::sleep(Duration::from_millis(100));
-            continue;
-        };
-        if from.ip() != shared.receiver {
-            continue;
-        }
-        let Ok(socket) = connection.try_clone() else {
-            continue;
-        };
-        let id = shared.next_connection.fetch_add(1, Ordering::Relaxed);
-        {
-            let mut connections = lock(&shared.connections);
-            // Checked under the lock [Relay::drop] closes them under, so none
-            // is left open behind it.
-            if shared.closed.load(Ordering::SeqCst) {
-                return;
-            }
-            if connections.len() >= MAX_CONNECTIONS {
-                continue;
-            }
-            connections.insert(id, Connection { socket, item: None });
-        }
-        let open = Open {
-            id,
-            shared: Arc::clone(shared),
-        };
-        let _ = std::thread::Builder::new()
-            .name("linthra-relay-get".into())
-            .spawn(move || {
-                // An error here is a receiver that hung up, or a server that
-                // did; either way the connection just ends.
-                let _ = serve(&connection, &open);
-                let _ = connection.shutdown(Shutdown::Both);
-            });
+/// What `token` stands for, the connection from now on being a download of it.
+fn claim(shared: &Shared, open: &Open, token: &str) -> Option<Arc<Published>> {
+    let all = lock(&shared.published);
+    let published = all.get(token)?;
+    open.downloads(published.item)
+        .then(|| Arc::clone(published))
+}
+
+/// A request of the agent's own, for `length` bytes from `at`.
+fn part(at: u64, length: u64) -> Request {
+    let last = at.saturating_add(length).saturating_sub(1);
+    Request {
+        head_only: false,
+        target: String::new(),
+        range: Some(format!("bytes={at}-{last}")),
+        chunked_ok: false,
     }
 }
 
-/// A connection's place in the list, given up when its thread is done.
-struct Open {
-    id: u64,
-    shared: Arc<Shared>,
-}
-
-impl Open {
-    /// What `token` stands for, this connection from now on being a download
-    /// of it.
-    fn claim(&self, token: &str) -> Option<Arc<Published>> {
-        let all = lock(&self.shared.published);
-        let published = all.get(token)?;
-        let mut connections = lock(&self.shared.connections);
-        connections.get_mut(&self.id)?.item = Some(published.item);
-        Some(Arc::clone(published))
-    }
-}
-
-impl Drop for Open {
-    fn drop(&mut self) {
-        lock(&self.shared.connections).remove(&self.id);
-    }
-}
-
-struct Request {
-    head_only: bool,
-    token: String,
-    range: Option<String>,
-    chunked_ok: bool,
-}
-
-impl Request {
-    /// One of the agent's own, for `length` bytes from `at`.
-    fn part(at: u64, length: u64) -> Self {
-        let last = at.saturating_add(length).saturating_sub(1);
-        Request {
-            head_only: false,
-            token: String::new(),
-            range: Some(format!("bytes={at}-{last}")),
-            chunked_ok: false,
-        }
-    }
-}
-
-/// Reads until a moment, however slowly the bytes come in.
-struct Until<'a> {
-    socket: &'a TcpStream,
-    end: Instant,
-}
-
-impl Read for Until<'_> {
-    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        let left = self.end.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            return Err(io::ErrorKind::TimedOut.into());
-        }
-        self.socket.set_read_timeout(Some(left))?;
-        self.socket.read(buffer)
-    }
-}
-
-/// Reads a request, or answers the status that refuses it.
-fn read_request(socket: &TcpStream, within: Duration) -> io::Result<Result<Request, &'static str>> {
-    let end = Instant::now() + within;
-    let mut lines = BufReader::new(Until { socket, end }.take(MAX_REQUEST));
-    let mut line = |out: &mut String| -> io::Result<()> {
-        out.clear();
-        lines.read_line(out)?;
-        match out.strip_suffix('\n') {
-            None => Err(io::ErrorKind::UnexpectedEof.into()),
-            Some(text) => {
-                let length = text.trim_end_matches('\r').len();
-                out.truncate(length);
-                Ok(())
-            }
-        }
-    };
-    let mut text = String::new();
-    line(&mut text)?;
-    let mut parts = text.split(' ');
-    let (method, target, version) = (parts.next(), parts.next(), parts.next());
-    let head_only = method == Some("HEAD");
-    let is_read = head_only || method == Some("GET");
-    let token = target
-        .and_then(|target| target.strip_prefix("/cast/"))
-        .map(str::to_owned);
-    let chunked_ok = version == Some("HTTP/1.1");
-
-    let mut range = None;
-    loop {
-        line(&mut text)?;
-        if text.is_empty() {
-            break;
-        }
-        if let Some((name, value)) = text.split_once(':') {
-            if name.eq_ignore_ascii_case("range") && is_byte_range(value.trim()) {
-                range = Some(value.trim().to_owned());
-            }
-        }
-    }
-    if !is_read {
-        return Ok(Err("405 Method Not Allowed"));
-    }
-    Ok(match token {
-        None => Err("404 Not Found"),
-        Some(token) => Ok(Request {
-            head_only,
-            token,
-            range,
-            chunked_ok,
-        }),
-    })
-}
-
-/// Whether `value` is one plain byte range, the only kind that is passed on.
-fn is_byte_range(value: &str) -> bool {
-    let digits = |text: &str| text.len() < 20 && text.bytes().all(|b| b.is_ascii_digit());
-    value
-        .strip_prefix("bytes=")
-        .and_then(|range| range.split_once('-'))
-        .is_some_and(|(from, to)| digits(from) && digits(to) && !(from.is_empty() && to.is_empty()))
-}
-
-fn serve(connection: &TcpStream, open: &Open) -> io::Result<()> {
-    let shared = &open.shared;
+fn serve(connection: &TcpStream, open: &Open, shared: &Shared) -> io::Result<()> {
     connection.set_write_timeout(Some(shared.limits.send))?;
     let request = match read_request(connection, shared.limits.request)? {
         Ok(request) => request,
         Err(status) => return refuse(connection, status),
     };
-    let Some(published) = open.claim(&request.token) else {
+    let token = request.target.strip_prefix("/cast/");
+    let Some(published) = token.and_then(|token| claim(shared, open, token)) else {
         return refuse(connection, "404 Not Found");
     };
     let answer = fetch(&published, &request)
@@ -415,15 +213,6 @@ fn serve(connection: &TcpStream, open: &Open) -> io::Result<()> {
         Some((blanks, answer)) => pass_on(connection, &published, &request, answer, &blanks),
         None => refuse(connection, "502 Bad Gateway"),
     }
-}
-
-/// An answer with nothing in it: the receiver learns that it can't have this,
-/// not what the server said.
-fn refuse(mut connection: &TcpStream, status: &str) -> io::Result<()> {
-    write!(
-        connection,
-        "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-    )
 }
 
 type Answer = ureq::http::Response<ureq::Body>;
@@ -491,45 +280,6 @@ fn port_of(url: &ureq::http::Uri) -> Option<u16> {
         "https" => Some(443),
         _ => None,
     })
-}
-
-/// The bytes from a `Content-Range`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Part {
-    from: u64,
-    to: u64,
-    of: Option<u64>,
-}
-
-impl Part {
-    fn read(value: &str) -> Option<Self> {
-        let (part, of) = value.trim().strip_prefix("bytes ")?.split_once('/')?;
-        let (from, to) = part.split_once('-')?;
-        let part = Part {
-            from: from.parse().ok()?,
-            to: to.parse().ok()?,
-            of: match of {
-                "*" => None,
-                of => Some(of.parse().ok()?),
-            },
-        };
-        let size = part.of.unwrap_or(u64::MAX);
-        (part.from <= part.to && part.to < size).then_some(part)
-    }
-
-    /// Whether this is what `range` asks for. A server may give less of it,
-    /// not something else.
-    fn answers(&self, range: &str) -> bool {
-        let Some((from, to)) = range.strip_prefix("bytes=").and_then(|r| r.split_once('-')) else {
-            return false;
-        };
-        match (from.parse::<u64>(), to.parse::<u64>()) {
-            (Ok(from), Ok(to)) => self.from == from && self.to <= to,
-            (Ok(from), Err(_)) => self.from == from,
-            // The last so many bytes.
-            (Err(_), _) => self.of.is_none_or(|of| self.to + 1 == of),
-        }
-    }
 }
 
 /// A server's answer, down to what the receiver gets of it.
@@ -653,19 +403,6 @@ fn beginning(body: &mut impl Read, kind: Kind) -> io::Result<Vec<u8>> {
     Ok(start)
 }
 
-/// `bytes` from the first one that isn't a byte order mark or white space.
-fn text_of(bytes: &[u8]) -> &[u8] {
-    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
-    bytes.trim_ascii_start()
-}
-
-/// Whether a body is HTML, XML, JSON or a playlist, whatever its type says.
-/// No music or picture begins like one.
-fn is_document(start: &[u8]) -> bool {
-    let text = text_of(start);
-    matches!(text.first(), Some(b'<' | b'{' | b'[')) || text.starts_with(b"#EXT")
-}
-
 /// What to blank in the file that `answer` is from. None when the server
 /// can't say: better no sound than one that tells who bought it.
 fn blanks_of(published: &Published, request: &Request, answer: &Passed) -> Option<Arc<Blanks>> {
@@ -681,7 +418,7 @@ fn blanks_of(published: &Published, request: &Request, answer: &Passed) -> Optio
         Some(beginning) => beginning.blanks(published)?,
         None => {
             // The receiver asked for some other part first.
-            let request = Request::part(0, CHUNK as u64);
+            let request = part(0, CHUNK as u64);
             let answer = Passed::read(published.kind, &request, fetch(published, &request)?)?;
             match Beginning::of(&answer) {
                 Some(beginning) => beginning.blanks(published)?,
@@ -746,7 +483,7 @@ impl<'a> Beginning<'a> {
 /// Up to `length` bytes of the file from `at`. None when the server only has
 /// it from the beginning.
 fn read_part(published: &Published, at: u64, length: u64) -> Result<Option<Vec<u8>>, Gone> {
-    let request = Request::part(at, length);
+    let request = part(at, length);
     let answer = fetch(published, &request).ok_or(Gone)?;
     match Passed::read(published.kind, &request, answer).ok_or(Gone)? {
         Passed::PastTheEnd(_) => Ok(Some(Vec::new())),

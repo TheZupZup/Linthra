@@ -7,6 +7,7 @@ class WebDavSettingsState {
     this.trustsOwnCertificate = false,
     this.isBusy = false,
     this.errorMessage,
+    this.errorKind,
     this.statusMessage,
   });
 
@@ -27,9 +28,26 @@ class WebDavSettingsState {
   final bool isBusy;
 
   final String? errorMessage;
+
+  /// What [errorMessage] is about, for the diagnostics report (see
+  /// `webDavErrorKind`).
+  final String? errorKind;
+
   final String? statusMessage;
 
   bool get isConnected => address != null;
+
+  /// The diagnostics report's "WebDAV" line, null when there is nothing to
+  /// say.
+  String? get diagnosticsLabel {
+    if (isBusy) return 'connecting';
+    if (isConnected) {
+      return trustsOwnCertificate
+          ? 'connected (certificate trusted by hand)'
+          : 'connected';
+    }
+    return errorKind == null ? null : 'failed: $errorKind';
+  }
 
   /// Whether there is an attempt to let go of.
   bool get canDisconnect => isConnected || isBusy || errorMessage != null;

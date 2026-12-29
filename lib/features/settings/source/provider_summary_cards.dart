@@ -24,6 +24,11 @@ import '../subsonic/subsonic_settings_section.dart';
 import '../subsonic/subsonic_settings_state.dart';
 import '../subsonic/subsonic_sync_controller.dart';
 import '../subsonic/subsonic_sync_state.dart';
+import '../webdav/webdav_settings_controller.dart';
+import '../webdav/webdav_settings_section.dart';
+import '../webdav/webdav_settings_state.dart';
+import '../webdav/webdav_sync_controller.dart';
+import '../webdav/webdav_sync_state.dart';
 import 'local_music_controller.dart';
 import 'local_music_settings_section.dart';
 import 'server_check.dart';
@@ -526,6 +531,72 @@ class SubsonicProviderCard extends ConsumerWidget {
                       ? null
                       : () => ref
                           .read(subsonicSyncControllerProvider.notifier)
+                          .sync(),
+                ),
+              _ManageButton(onPressed: manage),
+            ]
+          : <Widget>[
+              ProviderConnectButton(onPressed: manage),
+            ],
+    );
+  }
+}
+
+/// A NAS or a WebDAV server as a compact card, matching the detailed section.
+class WebDavProviderCard extends ConsumerWidget {
+  const WebDavProviderCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final WebDavSettingsState state =
+        ref.watch(webDavSettingsControllerProvider);
+    final WebDavSyncState sync = ref.watch(webDavSyncControllerProvider);
+    final bool connected = state.isConnected;
+    final SourceAvailability? server =
+        connected ? ref.watch(serverCheckProvider(CheckedServer.webdav)) : null;
+
+    void manage() => showProviderSettingsSheet(
+          context,
+          child: const WebDavSettingsSection(),
+        );
+
+    final String detail;
+    if (!connected) {
+      detail = state.errorMessage ?? context.l10n.providerWebDavSignInHint;
+    } else if (sync.message case final String message) {
+      detail = message;
+    } else if (state.username.isNotEmpty) {
+      detail = context.l10n.providerSignedInAs(state.username);
+    } else {
+      detail = context.l10n.providerWebDavNoAccount;
+    }
+
+    return ProviderSummaryCard(
+      icon: Icons.storage_outlined,
+      title: context.l10n.providerWebDavName,
+      statusLabel: connected
+          ? context.l10n.providerConnected
+          : context.l10n.providerNotConnected,
+      statusTone:
+          connected ? ProviderStatusTone.positive : ProviderStatusTone.neutral,
+      server: server,
+      detail: detail,
+      detailIsError: connected ? sync.isError : state.errorMessage != null,
+      onManage: manage,
+      actions: connected
+          ? <Widget>[
+              if (server!.isUnavailable && !sync.isSyncing)
+                const CheckAgainButton(server: CheckedServer.webdav)
+              else
+                _BusyTonalButton(
+                  icon: Icons.sync_outlined,
+                  label: context.l10n.providerSyncNow,
+                  busyLabel: context.l10n.providerSyncing,
+                  busy: sync.isSyncing,
+                  onPressed: sync.isSyncing
+                      ? null
+                      : () => ref
+                          .read(webDavSyncControllerProvider.notifier)
                           .sync(),
                 ),
               _ManageButton(onPressed: manage),

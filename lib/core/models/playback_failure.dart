@@ -173,6 +173,13 @@ enum PlaybackFailureReason {
   plexUnavailable,
   plexUnsupported,
   plexUnreachable,
+
+  webDavSignIn,
+  webDavLoginRefused,
+  webDavCertificateChanged,
+  webDavForbidden,
+  webDavMissing,
+  webDavWebPage,
 }
 
 /// A recovery the listener can take from a failed track.
