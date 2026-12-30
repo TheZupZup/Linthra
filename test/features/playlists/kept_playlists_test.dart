@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/playlist.dart';
@@ -200,18 +201,28 @@ void main() {
           if (copy.pinned) copy.trackId,
       };
 
+  /// Waits for [ids] to be on the device, however slow the machine, and checks
+  /// that nothing else follows.
+  Future<void> downloaded(Set<String> ids) async {
+    final Stopwatch waited = Stopwatch()..start();
+    while (!setEquals(await offline(), ids) &&
+        waited.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await settled();
+    expect(await offline(), ids);
+  }
+
   test('a ticked playlist is downloaded, and its new songs follow', () async {
     await keeper().keep(playlists.now.single);
     expect(kept(), <String>{'mix'});
-    await settled();
-    expect(await offline(), <String>{'a', 'b'});
+    await downloaded(<String>{'a', 'b'});
     expect(await pinned(), <String>{'a', 'b'});
 
     playlists.become(<Playlist>[
       _mix(<String>['a', 'b', 'c', 'c']),
     ]);
-    await settled();
-    expect(await offline(), <String>{'a', 'b', 'c'});
+    await downloaded(<String>{'a', 'b', 'c'});
     expect(server.asked, <String>['a', 'b', 'c']);
   });
 
@@ -232,8 +243,7 @@ void main() {
       ),
     ]);
     await keeper().keep(playlists.now.single);
-    await settled();
-    expect(await offline(), <String>{'a'});
+    await downloaded(<String>{'a'});
   });
 
   test('it is still kept after a restart', () async {
@@ -279,14 +289,12 @@ void main() {
     await keeper().keep(playlists.now.single);
     await settled();
     await keeper().removeByHand(_song('a'));
-    await settled();
-    expect(await offline(), <String>{'b'});
+    await downloaded(<String>{'b'});
 
     // Not after a restart either.
     app.dispose();
     app = launch();
-    await settled();
-    expect(await offline(), <String>{'b'});
+    await downloaded(<String>{'b'});
 
     await downloads().requestDownload(_song('a'));
     await settled();
@@ -328,8 +336,7 @@ void main() {
     await settled();
     expect(server.asked, isEmpty);
     network.becomes(NetworkStatus.wifi);
-    await settled();
-    expect(await offline(), <String>{'a', 'b'});
+    await downloaded(<String>{'a', 'b'});
   });
 
   test('a song that fails is asked for again when the network is back',
@@ -343,8 +350,7 @@ void main() {
     network
       ..becomes(NetworkStatus.offline)
       ..becomes(NetworkStatus.wifi);
-    await settled();
-    expect(await offline(), <String>{'a', 'b'});
+    await downloaded(<String>{'a', 'b'});
   });
 
   test('a full cache keeps what the listener downloaded and says so', () async {
@@ -358,8 +364,7 @@ void main() {
     ]);
     await keeper().keep(playlists.now.single);
     await settled();
-    await settled();
-    expect(await offline(), <String>{'h', 'a'});
+    await downloaded(<String>{'h', 'a'});
     expect(app.read(keptPlaylistsProvider).outOfSpace, isTrue);
     final int asked = server.asked.length;
     await settled();
@@ -374,8 +379,7 @@ void main() {
     await settled();
     account = '';
     playlists.become(const <Playlist>[]);
-    await settled();
-    expect(await offline(), <String>{'a', 'b'});
+    await downloaded(<String>{'a', 'b'});
     account = 'me@home';
     playlists.become(<Playlist>[
       _synced('two', <String>['a', 'b', 'c']),
@@ -429,8 +433,7 @@ void main() {
     await settled();
     expect(kept(), isEmpty);
     await keeper().keep(playlists.now.single);
-    await settled();
-    expect(await offline(), <String>{'a', 'b'});
+    await downloaded(<String>{'a', 'b'});
   });
 
   test('closing mid-download leaves nothing running', () async {
