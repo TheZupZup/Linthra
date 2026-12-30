@@ -1259,7 +1259,9 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
       _isSessionPlaying(state)
           ? audio.MediaControl.pause
           : audio.MediaControl.play,
-      audio.MediaControl.stop,
+      // Pausing is enough in a car, and Stop takes the one place a car's
+      // screen has for shuffle.
+      if (_car == null) audio.MediaControl.stop,
       if (state.hasNext) audio.MediaControl.skipToNext,
       audio.MediaControl.custom(
         androidIcon: state.shuffleEnabled

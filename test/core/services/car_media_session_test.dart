@@ -231,6 +231,20 @@ void main() {
     expect(await titles(handler, MediaId.library), <String>['Creep']);
   });
 
+  test('offers shuffle and favorite next to the song, not Stop', () async {
+    final LinthraAudioHandler handler = start();
+    await controller.playTracks(<Track>[_creep, _anyone]);
+    await _settle();
+
+    final List<audio.MediaControl> controls =
+        handler.playbackState.value.controls;
+    expect(controls, isNot(contains(audio.MediaControl.stop)));
+    expect(
+      controls.map((audio.MediaControl control) => control.customAction?.name),
+      containsAllInOrder(<String>['shuffle', 'favorite']),
+    );
+  });
+
   group('playback failures', () {
     const PlaybackFailure offline = PlaybackFailure(
       kind: PlaybackFailureKind.temporarySource,
