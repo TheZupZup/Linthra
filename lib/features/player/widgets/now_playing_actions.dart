@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/playback_state.dart';
 import '../../../core/models/track.dart';
+import '../../../core/sources/audio_cd/audio_cd_track_mapper.dart';
 import '../../../data/repositories/favorites_repository_provider.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/unsaved_change_notice.dart';
@@ -94,17 +95,22 @@ class NowPlayingActions extends ConsumerWidget {
     // active.
     final Color muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
 
+    // A CD's songs go with the disc, so there is nothing to keep of them.
+    final bool keepable = !AudioCdTrackMapper.isOnDisc(track.uri);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         IconButton(
           iconSize: 22,
-          onPressed: () => saveOrReport(
-            ScaffoldMessenger.maybeOf(context),
-            () => ref
-                .read(favoritesRepositoryProvider)
-                .setFavorite(favoriteTarget, !isFavorite),
-          ),
+          onPressed: !keepable
+              ? null
+              : () => saveOrReport(
+                    ScaffoldMessenger.maybeOf(context),
+                    () => ref
+                        .read(favoritesRepositoryProvider)
+                        .setFavorite(favoriteTarget, !isFavorite),
+                  ),
           icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
           color: isFavorite ? theme.colorScheme.primary : muted,
           isSelected: isFavorite,
@@ -114,7 +120,9 @@ class NowPlayingActions extends ConsumerWidget {
         ),
         IconButton(
           iconSize: 22,
-          onPressed: () => showAddToPlaylistSheet(context, <Track>[track]),
+          onPressed: keepable
+              ? () => showAddToPlaylistSheet(context, <Track>[track])
+              : null,
           icon: const Icon(Icons.playlist_add),
           color: muted,
           tooltip: context.l10n.playerAddToPlaylist,

@@ -11,6 +11,7 @@ they do without it:
 
 - songs that follow each other on the same album, so a live or a mixed album
   stays whole. Shuffled, its songs fade like any others;
+- two songs from an audio CD, since a drive can only read one place at a time;
 - a skip, a seek (also one into the last seconds), a song picked by hand;
 - repeat one, and the last song of the queue unless repeat all is on.
 

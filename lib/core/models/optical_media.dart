@@ -82,7 +82,7 @@ enum OpticalDiscState {
 
 /// One optical drive attached to this machine, and what is in it.
 ///
-/// Carries the two things a later PR actually needs and nothing else. There is
+/// Carries the two things playback actually needs and nothing else. There is
 /// deliberately no vendor, no model, no serial and no firmware revision here:
 /// none of it is needed to list or play a disc, and hardware identifiers are
 /// exactly the kind of thing that should not travel into a UI, a log or a bug
@@ -96,7 +96,7 @@ class OpticalDrive {
   /// **Opaque to everything above the platform layer.** Presentation code may
   /// compare it, key a widget on it and pass it back down; it may not parse it
   /// or show it. On Linux it is the kernel device node (`/dev/sr0`), which is
-  /// what the playback seam in a later PR has to open and which says nothing
+  /// what the playback seam has to open and which says nothing
   /// about the user or the hardware. Another platform would put its own handle
   /// here, and nothing above would change.
   ///

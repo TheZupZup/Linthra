@@ -6,7 +6,7 @@ import '../../platform/flatpak_sandbox.dart';
 import 'audio_cd_toc_service.dart';
 import 'cd_toc_reading.dart';
 import 'cdrom_toc_source.dart';
-import 'method_channel_cdrom_toc_source.dart';
+import 'rust_audio_cd.dart';
 
 /// Linux audio-CD table-of-contents reading.
 ///
@@ -42,7 +42,7 @@ class LinuxAudioCdTocService implements AudioCdTocService {
     CdromTocSource? source,
     bool? sandboxed,
     this.readDeadline = defaultReadDeadline,
-  })  : _source = source ?? const MethodChannelCdromTocSource(),
+  })  : _source = source ?? RustAudioCd(),
         _sandboxed = sandboxed ?? isFlatpakSandbox;
 
   /// How long a drive gets to answer before the read is given up on.

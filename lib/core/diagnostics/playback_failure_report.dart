@@ -50,7 +50,7 @@ class PlaybackFailureDetails {
   /// "your Jellyfin server", or "the server" when the source isn't known.
   String get _server {
     final String? name = sourceName;
-    return name == null || sourceId == 'local'
+    return name == null || sourceId == 'local' || sourceId == 'audiocd'
         ? 'the server'
         : 'your $name server';
   }
