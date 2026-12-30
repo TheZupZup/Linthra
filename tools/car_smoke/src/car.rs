@@ -48,13 +48,21 @@ impl Car {
         Ok(())
     }
 
-    /// Opens Linthra in the car's media app, as its app grid does.
+    /// Opens Linthra in the car's media app, as its app grid does, until it
+    /// stays: a car that just started still puts its home screen in front.
     pub fn open_media_app(&self) -> Result<(), String> {
-        shell(&format!(
-            "am start -W -a android.car.intent.action.MEDIA_TEMPLATE \
-             -e android.car.intent.extra.MEDIA_COMPONENT {PACKAGE}/{SERVICE}"
-        ))
-        .map(drop)
+        let mut in_front = String::new();
+        poll(Duration::from_secs(120), || {
+            shell(&format!(
+                "am start -W -a android.car.intent.action.MEDIA_TEMPLATE \
+                 -e android.car.intent.extra.MEDIA_COMPONENT {PACKAGE}/{SERVICE}"
+            ))
+            .ok()?;
+            thread::sleep(Duration::from_secs(10));
+            in_front = shell("dumpsys activity activities | grep topResumedActivity").ok()?;
+            in_front.contains("com.android.car.media/").then_some(())
+        })
+        .ok_or_else(|| format!("the car's media app never stayed open, but: {in_front}"))
     }
 
     /// Ends the app's process for good, as a car that was switched off does.
