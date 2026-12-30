@@ -35,6 +35,10 @@ bot copies for each new version. Per entry:
       - $$rustup$$/rustup-init.sh -y --profile minimal --default-toolchain $rustVersion
         --target aarch64-linux-android
       - 'printf ''\nhooks:\n  user_defines:\n    linthra:\n      require_rust: true\n'' >> pubspec.yaml'
+    scandelete:
+      - .pub-cache
+      - native/linthra_core/fuzz
+      - test
     build:
       # inside $repo, around `flutter build apk`
       - source $HOME/.cargo/env
@@ -66,9 +70,13 @@ bot copies for each new version. Per entry:
 `hook/build.dart` finds cargo on the PATH, links with the NDK's clang and
 builds with `--locked`: cargo fetches the crates
 `native/linthra_core/Cargo.lock` pins, with their checksums, from crates.io
-into `$HOME/.cargo`, outside the source tree, so `scandelete` needs no new
-entry. The hook remaps that directory to `/cargo` in the library, so a
-different `$HOME` on the build server doesn't change the APK.
+into `$HOME/.cargo`, outside the source tree. The hook remaps that directory
+to `/cargo` in the library, so a different `$HOME` on the build server doesn't
+change the APK.
+
+The fuzzing seeds and the tag fixtures are small binary files, and F-Droid's
+scanner refuses a build that has any. Nothing in the APK comes from them, so
+the recipe deletes both folders before it builds.
 
 ## Reproducibility
 

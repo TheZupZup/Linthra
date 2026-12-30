@@ -572,6 +572,8 @@ Builds:
       - mv $repo io.github.thezupzup.linthra
     scandelete:
       - .pub-cache
+      - native/linthra_core/fuzz
+      - test
     build:
       - export repo=/home/runner/work/Linthra/Linthra
       - cd ..
@@ -616,6 +618,8 @@ Builds:
       - mv $repo io.github.thezupzup.linthra
     scandelete:
       - .pub-cache
+      - native/linthra_core/fuzz
+      - test
     build:
       - export repo=/home/runner/work/Linthra/Linthra
       - cd ..
@@ -660,6 +664,8 @@ Builds:
       - mv $repo io.github.thezupzup.linthra
     scandelete:
       - .pub-cache
+      - native/linthra_core/fuzz
+      - test
     build:
       - export repo=/home/runner/work/Linthra/Linthra
       - cd ..
