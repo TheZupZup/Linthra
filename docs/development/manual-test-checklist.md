@@ -88,6 +88,18 @@ Legend: ☑ = verified on a real device for the current alpha · ☐ = re-verify
 - ☐ A **WebDAV / NAS** FLAC on a connection slower than it (a phone limited to
   300 kbps): a few waits instead of one every few seconds, and none after it was
   paused for as long as the song lasts. The next song starts at once then.
+- ☐ **Equalizer** (Settings, Music & playback): with a loud song, each preset can
+  be heard, on the speaker, wired and over Bluetooth. No crackling with every
+  band at +12 dB, no jump in volume or gap while a band is dragged.
+- ☐ The equalizer still plays after the next song, a restart of the app, and in
+  Android Auto when the app wasn't open before. Turned off, it changes nothing.
+- ☐ With **Normalize volume** on as well, songs stay as even as without it.
+- ☐ A phone with its own sound effects (Samsung, Xiaomi) or another equalizer app
+  running: Linthra plays, and says so if it can't use the equalizer.
+- ☐ Cast with the equalizer on: the device plays the song unchanged, and the
+  equalizer is back on the phone after disconnecting.
+- ☐ Linux, installed and as Flatpak: presets, dragging and fast on/off while a
+  song plays, on PipeWire. Never any noise.
 
 ## 3a. Bluetooth, wired & LE audio
 

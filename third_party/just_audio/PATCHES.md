@@ -6,7 +6,7 @@ actually decode, and both of those caused #674: on an Android 7 device with no
 FLAC decoder, a FLAC track "played" in complete silence, with the session
 reporting PLAYING, the position advancing and no error anywhere. Everything
 here is upstream source except the hunks in [`upstream.patch`](upstream.patch):
-five changes in `android/.../AudioPlayer.java` and `JustAudioPlugin.java`, plus a tooling-only exclusion
+six changes in `android/.../AudioPlayer.java` and `JustAudioPlugin.java`, plus a tooling-only exclusion
 in `analysis_options.yaml`.
 
 ## Provenance
@@ -38,8 +38,9 @@ implementation are untouched. Linux keeps using `just_audio_media_kit`.
 
 ## The patch
 
-Five changes to `android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java`
-(the third also touches `JustAudioPlugin.java`).
+Four changes to `android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java`
+(the third also touches `JustAudioPlugin.java`), one to `JustAudioPlugin.java`
+alone, and the analyzer exclusion.
 
 **1. Extension renderers after the platform ones.** The player is built with a
 `DefaultRenderersFactory` in `EXTENSION_RENDERER_MODE_ON` instead of the
@@ -107,7 +108,18 @@ rejecting `seek()` as well would deliver it a second time, as an unhandled
 error wherever a seek is not awaited (the progress bar and the lyrics view fire
 theirs and move on).
 
-**5. `analysis_options.yaml` excludes `build/**` and `android/**`.** This is
+**5. The device's equalizer.** `JustAudioPlugin` has one more method channel,
+`com.ryanheise.just_audio.linthra_equalizer`, that holds an
+`android.media.audiofx.Equalizer` on the player's audio session while Linthra's
+equalizer is on (`AndroidEqualizerOutput` in the app). Upstream's own
+`AndroidEqualizer` isn't used, for three reasons: it creates the effect with
+every player, on or off; a device that refuses the effect fails the load, so
+nothing plays; and it reads band levels as a tenth of what they are
+(it divides millibels by 1000). Here a refusal is an answer, and the music goes
+on. It sits in the plugin because the app's own channels are set up by the
+activity, and Android Auto can start playback without one.
+
+**6. `analysis_options.yaml` excludes `build/**` and `android/**`.** This is
 exactly the rewrite Flutter 3.47's `flutter pub get` applies to a plugin package
 on its own. It is recorded here so the provenance check stays stable when the
 analysis step has run `pub get` in this directory. It changes what the analyzer
@@ -115,7 +127,7 @@ looks at, nothing that is compiled.
 
 Nothing else changes: no new dependency in this package, no new permission,
 no network or file access, no change to audio focus, audio attributes,
-buffering, or the method and event channel protocol (the error travels on the
+buffering, or upstream's method and event channel protocol (the error travels on the
 existing `sendError` path, like every ExoPlayer error).
 
 ## Auditing this directory

@@ -159,6 +159,28 @@ void main() {
       await sub.cancel();
     });
 
+    test('an equalizer turns down on top of the ReplayGain and the listener',
+        () async {
+      final built = build();
+      await built.controller.playTrack(
+        track(gain: const ReplayGain(trackGainDb: -6)),
+      );
+      built.controller.setVolumeNormalizationEnabled(true);
+      built.controller.setVolume(0.5);
+      built.controller.setEqualizerHeadroom(0.5);
+      await _settle();
+      expect(built.player.volumes.last, closeTo(0.501 * 0.5 * 0.5, 0.001));
+
+      built.controller.setMuted(true);
+      await _settle();
+      expect(built.player.volumes.last, 0);
+
+      built.controller.setMuted(false);
+      built.controller.setEqualizerHeadroom(1);
+      await _settle();
+      expect(built.player.volumes.last, closeTo(0.501 * 0.5, 0.001));
+    });
+
     test('mute silences the engine and unmute restores the same level',
         () async {
       final built = build();

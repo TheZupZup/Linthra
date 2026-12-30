@@ -370,6 +370,44 @@
   "settingsNormalizeIntro": "Normalize volume evens out loudness between tracks using ReplayGain tags when a track has them. It only turns loud tracks down (never up) and never changes the files themselves.",
   "settingsNormalize": "Normalize volume",
   "settingsNormalizeHint": "Play tracks at a more even loudness using their ReplayGain tags. Off by default.",
+  "equalizerTitle": "Equalizer",
+  "equalizerIntro": "Changes how low, middle and high sounds come out. A boost turns the whole song down a little first, so that loud parts don't distort. Your files are never changed.",
+  "equalizerUse": "Use the equalizer",
+  "equalizerUnsupported": "This device has no equalizer Linthra can use.",
+  "equalizerRefused": "This device refused the equalizer. Your music plays without it. Another equalizer app may be using it.",
+  "equalizerCasting": "The equalizer doesn't apply while you play on a Chromecast.",
+  "equalizerFlat": "Flat",
+  "equalizerBassBoost": "Bass boost",
+  "equalizerTrebleBoost": "Treble boost",
+  "equalizerVocal": "Vocal",
+  "equalizerCustom": "Custom",
+  "equalizerHertz": "{frequency} Hz",
+  "@equalizerHertz": {
+    "placeholders": {
+      "frequency": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "equalizerKilohertz": "{frequency} kHz",
+  "@equalizerKilohertz": {
+    "placeholders": {
+      "frequency": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "equalizerGain": "{gain} dB",
+  "@equalizerGain": {
+    "description": "How far a band is turned up or down, with its sign, such as +3 or -3",
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
   "settingsShowQuality": "Show audio quality",
   "settingsShowQualityHint": "Show the format, sample rate and bitrate of what is playing on Now Playing, as the audio engine reports them. Anything it does not report stays hidden.",
   "settingsPrecache": "Smart pre-cache",

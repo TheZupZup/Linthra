@@ -6,6 +6,7 @@
 //
 //   initialize -> load -> play -> pause -> seek -> stop -> dispose
 //   CUE segment playback -> relative seek -> automatic and manual transitions
+//   the equalizer turned on, changed and off while a song plays
 //
 // It runs in two places, from the same source (#446):
 //
@@ -30,10 +31,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+import 'package:linthra/core/models/equalizer_settings.dart';
 import 'package:linthra/core/models/playback_source.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/native/linthra_bridge.dart';
+import 'package:linthra/core/services/equalizer/linux_equalizer_output.dart';
 import 'package:linthra/core/services/linux_playback_controller.dart';
 import 'package:linthra/core/sources/local/cue_track_uri.dart';
 
@@ -115,6 +118,8 @@ Future<void> main() async {
     }
     watchdog.phase('CUE segments');
     await _exerciseCueSegments(audioFile.path);
+    watchdog.phase('equalizer');
+    await _exerciseEqualizer(audioFile.path);
     watchdog.phase('a file libmpv cannot play');
     await _exerciseUnplayableFile(directory.path);
     stdout.writeln('PASS: Linux native audio lifecycle smoke passed.');
@@ -237,6 +242,47 @@ Future<void> _exerciseCueSegments(String path) async {
       );
     }
   } finally {
+    await controller.dispose();
+  }
+}
+
+/// Plays through the equalizer, which asks libmpv for ffmpeg's filters by
+/// name: this fails on a libmpv or an ffmpeg built without them.
+Future<void> _exerciseEqualizer(String path) async {
+  const LinuxEqualizerOutput equalizer = LinuxEqualizerOutput();
+  EqualizerTuning? tuning(EqualizerPreset preset) =>
+      EqualizerSettings.fromStored(null)
+          .copyWith(enabled: true, preset: preset)
+          .tuning;
+  final controller = LinuxPlaybackController();
+  Future<void> stillPlaying(String step) async {
+    final Duration from = controller.state.position;
+    await _waitFor(
+      controller,
+      (state) =>
+          state.status == PlaybackStatus.playing && state.position > from,
+      'equalizer: playback stopped once it was $step',
+    );
+  }
+
+  try {
+    await controller.playTrack(
+      Track(id: 'equalizer', title: 'equalizer', uri: path),
+    );
+    await stillPlaying('loaded');
+    for (final EqualizerPreset preset in <EqualizerPreset>[
+      EqualizerPreset.bassBoost,
+      EqualizerPreset.vocal,
+    ]) {
+      if (!await equalizer.apply(tuning(preset))) {
+        throw StateError('equalizer: libmpv refused the filters.');
+      }
+      await stillPlaying('set to ${preset.name}');
+    }
+    await equalizer.apply(null);
+    await stillPlaying('turned off');
+  } finally {
+    await equalizer.apply(null);
     await controller.dispose();
   }
 }

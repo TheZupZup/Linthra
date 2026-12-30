@@ -264,6 +264,12 @@ class UnsupportedPlaybackController implements LocalPlaybackController {
   void setVolumeNormalizationEnabled(bool enabled) {}
 
   @override
+  void setEqualizerHeadroom(double volume) {}
+
+  @override
+  Stream<int?> get audioSessionIds => const Stream<int?>.empty();
+
+  @override
   void onAppForegrounded() {}
 
   @override

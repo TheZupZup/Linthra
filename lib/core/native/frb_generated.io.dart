@@ -18,6 +18,7 @@ import 'api/diagnostics.dart';
 import 'api/download_ledger.dart';
 import 'api/download_resume.dart';
 import 'api/downloads.dart';
+import 'api/equalizer.dart';
 import 'api/favorites.dart';
 import 'api/http.dart';
 import 'api/jellyfin.dart';
@@ -695,6 +696,12 @@ abstract class LinthraBridgeApiImplPlatform
   DownloadTry dco_decode_box_autoadd_download_try(dynamic raw);
 
   @protected
+  EqualizerTuning dco_decode_box_autoadd_equalizer_tuning(dynamic raw);
+
+  @protected
+  EqualizerValues dco_decode_box_autoadd_equalizer_values(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -974,6 +981,15 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadTry dco_decode_download_try(dynamic raw);
+
+  @protected
+  EqualizerPreset dco_decode_equalizer_preset(dynamic raw);
+
+  @protected
+  EqualizerTuning dco_decode_equalizer_tuning(dynamic raw);
+
+  @protected
+  EqualizerValues dco_decode_equalizer_values(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -1299,6 +1315,12 @@ abstract class LinthraBridgeApiImplPlatform
   List<Positions> dco_decode_list_positions(dynamic raw);
 
   @protected
+  List<double> dco_decode_list_prim_f_64_loose(dynamic raw);
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_i_32_loose(dynamic raw);
 
   @protected
@@ -1545,6 +1567,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadTry? dco_decode_opt_box_autoadd_download_try(dynamic raw);
+
+  @protected
+  EqualizerTuning? dco_decode_opt_box_autoadd_equalizer_tuning(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -2747,6 +2772,14 @@ abstract class LinthraBridgeApiImplPlatform
   DownloadTry sse_decode_box_autoadd_download_try(SseDeserializer deserializer);
 
   @protected
+  EqualizerTuning sse_decode_box_autoadd_equalizer_tuning(
+      SseDeserializer deserializer);
+
+  @protected
+  EqualizerValues sse_decode_box_autoadd_equalizer_values(
+      SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -3053,6 +3086,15 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadTry sse_decode_download_try(SseDeserializer deserializer);
+
+  @protected
+  EqualizerPreset sse_decode_equalizer_preset(SseDeserializer deserializer);
+
+  @protected
+  EqualizerTuning sse_decode_equalizer_tuning(SseDeserializer deserializer);
+
+  @protected
+  EqualizerValues sse_decode_equalizer_values(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -3409,6 +3451,12 @@ abstract class LinthraBridgeApiImplPlatform
   List<Positions> sse_decode_list_positions(SseDeserializer deserializer);
 
   @protected
+  List<double> sse_decode_list_prim_f_64_loose(SseDeserializer deserializer);
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_i_32_loose(SseDeserializer deserializer);
 
   @protected
@@ -3689,6 +3737,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   DownloadTry? sse_decode_opt_box_autoadd_download_try(
+      SseDeserializer deserializer);
+
+  @protected
+  EqualizerTuning? sse_decode_opt_box_autoadd_equalizer_tuning(
       SseDeserializer deserializer);
 
   @protected
@@ -4961,6 +5013,14 @@ abstract class LinthraBridgeApiImplPlatform
       DownloadTry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_equalizer_tuning(
+      EqualizerTuning self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_equalizer_values(
+      EqualizerValues self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -5298,6 +5358,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_download_try(DownloadTry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_equalizer_preset(
+      EqualizerPreset self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_equalizer_tuning(
+      EqualizerTuning self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_equalizer_values(
+      EqualizerValues self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -5677,6 +5749,14 @@ abstract class LinthraBridgeApiImplPlatform
       List<Positions> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_f_64_loose(
+      List<double> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+      Float64List self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_i_32_loose(
       List<int> self, SseSerializer serializer);
 
@@ -5982,6 +6062,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_download_try(
       DownloadTry? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_equalizer_tuning(
+      EqualizerTuning? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);

@@ -46,8 +46,10 @@ This is a deliberate, clip-safe trade-off, not a bug. A future engine with
 pre-amp/gain headroom (or an explicit pre-amp setting) could lift the ceiling;
 until then the ceiling is `1.0`.
 
-There is intentionally **no equalizer** and no album/track mode switch in the
-UI yet - the model supports both `ReplayGainMode.track` and `.album` (album
+The [equalizer](equalizer.md) is separate: what it turns down for its boosts is
+multiplied with this gain, and neither changes the other.
+
+There is no album/track mode switch in the UI yet - the model supports both `ReplayGainMode.track` and `.album` (album
 mode falls back to track gain and vice-versa), but the playback path uses track
 mode.
 
