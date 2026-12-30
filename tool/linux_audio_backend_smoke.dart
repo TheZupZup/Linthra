@@ -7,6 +7,7 @@
 //   initialize -> load -> play -> pause -> seek -> stop -> dispose
 //   CUE segment playback -> relative seek -> automatic and manual transitions
 //   the equalizer turned on, changed and off while a song plays
+//   one song fading into the next, in a player each
 //
 // It runs in two places, from the same source (#446):
 //
@@ -120,6 +121,8 @@ Future<void> main() async {
     await _exerciseCueSegments(audioFile.path);
     watchdog.phase('equalizer');
     await _exerciseEqualizer(audioFile.path);
+    watchdog.phase('crossfade');
+    await _exerciseCrossfade(audioFile.path);
     watchdog.phase('a file libmpv cannot play');
     await _exerciseUnplayableFile(directory.path);
     stdout.writeln('PASS: Linux native audio lifecycle smoke passed.');
@@ -283,6 +286,42 @@ Future<void> _exerciseEqualizer(String path) async {
     await stillPlaying('turned off');
   } finally {
     await equalizer.apply(null);
+    await controller.dispose();
+  }
+}
+
+/// Fades one song into the next, which takes two players at once, and checks
+/// that only the new song's is left afterwards.
+Future<void> _exerciseCrossfade(String path) async {
+  Track song(String id) =>
+      Track(id: id, title: id, uri: path, duration: _fixtureDuration);
+  final controller = LinuxPlaybackController()..setCrossfade(1);
+  try {
+    await controller.playTracks(<Track>[song('fades-out'), song('fades-in')]);
+    await _waitFor(
+      controller,
+      (state) =>
+          state.currentTrack?.id == 'fades-in' &&
+          state.status == PlaybackStatus.playing,
+      'crossfade: the next song did not start',
+    );
+    if (JustAudioMediaKit.livePlayers.length != 2) {
+      throw StateError('crossfade: the song before stopped at once.');
+    }
+    await _waitFor(
+      controller,
+      (state) => state.position > const Duration(seconds: 2),
+      'crossfade: the next song did not play on',
+    );
+    if (JustAudioMediaKit.livePlayers.length != 1) {
+      throw StateError('crossfade: the song before was never let go.');
+    }
+    await _waitFor(
+      controller,
+      (state) => state.status == PlaybackStatus.completed,
+      'crossfade: the last song did not end',
+    );
+  } finally {
     await controller.dispose();
   }
 }

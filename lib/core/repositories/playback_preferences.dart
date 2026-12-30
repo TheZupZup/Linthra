@@ -20,6 +20,7 @@ import '../models/streaming_quality.dart';
 ///    it is decided for this install (see `StreamingQualityController`).
 ///  - "Equalizer": whether it is on, its preset and the listener's own curve.
 ///    Off by default.
+///  - "Crossfade": how long songs fade into each other (Linux). Off by default.
 ///  - "Show audio quality": whether Now Playing shows what the engine reports
 ///    about the stream it is decoding (codec, sample rate, bitrate). Off by
 ///    default.
@@ -58,6 +59,11 @@ abstract interface class PlaybackPreferences {
   Future<String?> equalizer();
 
   Future<void> setEqualizer(String value);
+
+  /// How many seconds a song fades into the next one. 0, the default, is off.
+  Future<int> crossfadeSeconds();
+
+  Future<void> setCrossfadeSeconds(int seconds);
 
   /// Whether Now Playing shows the audio quality the engine reports. Defaults
   /// to `false`.

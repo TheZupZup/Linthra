@@ -74,7 +74,9 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: const MaterialApp(
-          home: Scaffold(body: AudioSettingsSection()),
+          home: Scaffold(
+            body: SingleChildScrollView(child: AudioSettingsSection()),
+          ),
         ),
       ),
     );
@@ -252,6 +254,7 @@ void main() {
       // The retry re-enumerates and re-applies, which is what a recovered
       // backend needs.
       service.routingSucceeds = true;
+      await tester.ensureVisible(find.text('Try again'));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.textContaining('playback may be silent'), findsNothing);

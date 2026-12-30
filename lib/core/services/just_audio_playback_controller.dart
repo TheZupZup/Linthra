@@ -14,7 +14,9 @@ import '../models/playback_state.dart';
 import '../models/repeat_mode.dart';
 import '../models/replay_gain.dart';
 import '../models/track.dart';
+import '../native/api/crossfade.dart' show crossfadeBegins, crossfadeSeconds;
 import '../native/api/player_desk.dart' as rust;
+import 'crossfade.dart';
 import 'local_playable_uri_resolver.dart';
 import 'local_playback_controller.dart';
 import 'playable_uri_resolver.dart';
@@ -95,7 +97,8 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     PlaybackRecoveryPolicy? automaticRecovery,
     LocalFilePresence localFilePresence = const IoLocalFilePresence(),
     void Function(StreamEngineReport report)? onStreamReport,
-  })  : _player = player ?? _defaultPlayer(),
+    AudioPlayer Function()? fadePlayer,
+  })  : _player = player ?? defaultPlayer(),
         _resolver = resolver,
         _candidates = candidates,
         _streamingFallbackResolver = streamingFallbackResolver,
@@ -105,6 +108,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         _automaticRecovery = automaticRecovery,
         _localFilePresence = localFilePresence,
         _onStreamReport = onStreamReport,
+        _newFadePlayer = fadePlayer,
         // Own audio focus only for the engine we created. An injected player
         // (tests, or a future custom engine) keeps whatever interruption
         // handling its owner configured, so unit tests never touch the
@@ -126,7 +130,8 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// switch apps" regression. [_wireAudioFocus] takes over: it pauses on a real
   /// focus loss and *never* auto-resumes - only an explicit user / media-session
   /// play resumes.
-  static AudioPlayer _defaultPlayer() => AudioPlayer(
+  @protected
+  static AudioPlayer defaultPlayer() => AudioPlayer(
         audioLoadConfiguration: _streamBuffering,
         handleInterruptions: false,
       );
@@ -177,7 +182,36 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// stream ([midStreamBufferingTimeout]).
   static const Duration _engineOpenTimeout = Duration(seconds: 30);
 
-  final AudioPlayer _player;
+  /// The engine. Another one takes over when a song fades into the next (see
+  /// [_fadeOut]).
+  AudioPlayer _player;
+
+  /// Makes the second engine a crossfade needs. Null where songs can't fade.
+  final AudioPlayer Function()? _newFadePlayer;
+
+  /// The engine that isn't playing, once there has been a fade.
+  AudioPlayer? _sparePlayer;
+
+  /// The song that is fading out, while one is.
+  Crossfade? _crossfade;
+
+  /// The engine of the last fade being stopped, until it can be used again.
+  Future<void>? _releasing;
+
+  /// The length the listener asked for, in seconds. 0 is off.
+  int _crossfadeSeconds = 0;
+
+  /// Whether the output takes sound from two engines at once, once asked, and
+  /// whether it was asked for the song playing now.
+  bool? _outputMixes;
+  bool _askedOutput = false;
+
+  /// The position before the last one, to see the song reach its last seconds.
+  Duration _lastPosition = Duration.zero;
+
+  /// The load that is opening is the one the song fades into.
+  bool _fadingOut = false;
+
   final PlayableUriResolver _resolver;
 
   /// Supplies the ordered source candidates for the track being played, so a
@@ -298,6 +332,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   final StreamController<PlaybackState> _states =
       StreamController<PlaybackState>.broadcast();
   final List<StreamSubscription<void>> _subscriptions =
+      <StreamSubscription<void>>[];
+
+  /// The ones to [_player].
+  final List<StreamSubscription<void>> _engineSubscriptions =
       <StreamSubscription<void>>[];
 
   /// The audio-session subscriptions, kept so [dispose] can cancel them. Null
@@ -457,8 +495,8 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   @override
   Stream<PlaybackState> get stateStream => _states.stream;
 
-  void _wire() {
-    _subscriptions.add(_player.playerStateStream.listen(
+  void _listenToEngine() {
+    _engineSubscriptions.add(_player.playerStateStream.listen(
       handleEngineState,
       onError: (Object _, StackTrace __) {
         // Engine errors are recovered via [playbackEventStream] below; swallow
@@ -466,25 +504,26 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         // becomes an unhandled async error (and so we never act on it twice).
       },
     ));
-    _subscriptions.add(_player.positionStream.listen((position) {
+    _engineSubscriptions.add(_player.positionStream.listen((position) {
       final bool ours = _desk.positionTicks(
         positionUs: position.inMicroseconds,
         refillAfterUs: healthyPlaybackBeforeRetryRefill.inMicroseconds,
       );
       if (!ours) return;
+      if (_watchForFade(position)) return;
       // Coalesce raw position ticks onto a steady ~4 Hz flush so a high (or
       // bursty) engine tick rate can never flood the state stream with rebuilds.
       _pendingPosition = position;
       _positionFlush ??=
           Timer.periodic(_positionFlushInterval, (_) => _flushPosition());
     }));
-    _subscriptions.add(_player.durationStream.listen((duration) {
+    _engineSubscriptions.add(_player.durationStream.listen((duration) {
       if (duration == null) return;
       _run(_desk.durationKnown(durationUs: duration.inMicroseconds));
     }));
     // A mid-stream failure (network drop, expired token, server gone) surfaces
     // here as a stream error. Recover gracefully rather than dying silently.
-    _subscriptions.add(
+    _engineSubscriptions.add(
       _player.playbackEventStream.listen(
         (PlaybackEvent event) {
           _noteBuffered(event.bufferedPosition);
@@ -493,6 +532,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         onError: _onEngineError,
       ),
     );
+  }
+
+  void _wire() {
+    _listenToEngine();
     final SystemSleepWatcher? sleepWatcher = _sleepWatcher;
     if (sleepWatcher != null) {
       _subscriptions.add(sleepWatcher.wakes.listen(_onSystemWake));
@@ -616,6 +659,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         case rust.PdStepKind.supersedeFocus:
           _focusEpoch++;
         case rust.PdStepKind.queuePause:
+          _endCrossfade();
           _enqueueTransport(_player.pause);
         case rust.PdStepKind.queueResume:
           // Not awaited: play()'s future completes only when playback *ends*,
@@ -624,6 +668,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         case rust.PdStepKind.queueVolume:
           _enqueueFocusVolume();
         case rust.PdStepKind.open:
+          // Whatever else is opened is not what the song was fading into. The
+          // load sets the level itself.
+          if (!_fadingOut) _endCrossfade(level: false);
+          _askedOutput = false;
           started = _load(
             step.generation,
             copies == null ? _queue.current! : track!,
@@ -640,6 +688,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         case rust.PdStepKind.enginePause:
           unawaited(_player.pause());
         case rust.PdStepKind.engineSeek:
+          _endCrossfade();
           started = _seekEngine(step);
         case rust.PdStepKind.replay:
           unawaited(_replay(step));
@@ -693,6 +742,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         .withAutoSkip(view.countingDown ? _countdown : null);
     if (!force && next == _state) return;
     _state = next;
+    if (next.status == PlaybackStatus.playing) _crossfade?.nextPlays();
     _sleepWatcher?.watch(view.watchSleep);
     if (!_states.isClosed) _states.add(next);
   }
@@ -1386,6 +1436,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     unawaited(_run(steps));
     // Nor is a sleep while casting this engine's to recover from.
     _sleepWatcher?.watch(false);
+    _endCrossfade(level: false);
     // Silence the engine but keep the loaded source and queue intact, so a
     // later resume can pick up the same track instantly when nothing changed.
     await _player.pause();
@@ -1428,7 +1479,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   @override
   Future<void> pause() {
     _run(_desk.pause());
-    return _player.pause();
+    final Future<void> paused = _player.pause();
+    // After it, so the next song isn't heard at its full level on the way.
+    _endCrossfade();
+    return paused;
   }
 
   @override
@@ -1441,6 +1495,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// caller.
   Future<void> _stopEngine() async {
     unawaited(_run(_desk.stop()));
+    _endCrossfade(level: false);
     try {
       await _player.stop();
     } finally {
@@ -1524,17 +1579,173 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// landing mid-track and a track loading mid-duck agree on the answer.
   double _engineVolume() => _desk.level(
         gain: volumeFor(_queue.current, normalizeVolume: _normalizeVolume) *
-            _equalizerHeadroom,
+            _equalizerHeadroom *
+            (_crossfade?.incoming ?? 1),
       );
 
   /// Pushes the target volume for the current track onto the engine. A cast
   /// receiver owns its own volume while suspended, so this is a no-op then.
   Future<void> _applyVolume() async {
     if (_desk.suspended()) return;
+    final Crossfade? fade = _crossfade;
+    if (fade != null) unawaited(_applyOutgoingVolume(fade));
     try {
       await _player.setVolume(_engineVolume());
     } catch (_) {
       // A volume failure must never break playback; leave the prior volume.
+    }
+  }
+
+  // --- Crossfade ------------------------------------------------------------
+
+  @override
+  void setCrossfade(int seconds) =>
+      _crossfadeSeconds = crossfadeSeconds(wanted: seconds);
+
+  @override
+  bool get fadesIntoNext => _outputMixes != false && _fadeLength() != null;
+
+  /// Whether what plays the sound can play two engines at once. One that
+  /// can't, such as a sound card opened directly, would leave the next song
+  /// without an output.
+  @protected
+  Future<bool> outputMixes() async => false;
+
+  /// How long the song playing now fades into the one after it, or null when
+  /// it doesn't.
+  Duration? _fadeLength() {
+    if (_crossfadeSeconds == 0 || _newFadePlayer == null) return null;
+    final Track? current = _queue.current;
+    final Track? next = _trackAfterThis();
+    if (current == null || next == null) return null;
+    return crossfadeLength(
+      _crossfadeSeconds,
+      // What the engine says it lasts is what it plays.
+      current.copyWith(duration: _state.duration),
+      next,
+    );
+  }
+
+  Track? _trackAfterThis() {
+    final List<Track> tracks = _queue.tracks;
+    if (_repeatMode == RepeatMode.one) return null;
+    if (_queue.hasNext) return tracks[_queue.currentIndex + 1];
+    return _repeatMode == RepeatMode.all && tracks.length > 1
+        ? tracks.first
+        : null;
+  }
+
+  /// How long before a fade the output is asked whether it can play it.
+  static const Duration _askOutputAhead = Duration(seconds: 2);
+
+  /// Follows the song towards its last seconds, and has it fade out once it
+  /// plays into them. True when it does.
+  bool _watchForFade(Duration position) {
+    final Duration before = _lastPosition;
+    _lastPosition = position;
+    if (_crossfadeSeconds == 0 || _newFadePlayer == null) return false;
+    final Duration duration = _state.duration;
+    final Duration left = duration - position;
+    if (left > Duration(seconds: _crossfadeSeconds) + _askOutputAhead) {
+      return false;
+    }
+    final Duration? length = _fadeLength();
+    if (length == null) return false;
+    if (!_askedOutput && left <= length + _askOutputAhead) {
+      _askedOutput = true;
+      unawaited(_askOutput());
+    }
+    if (_outputMixes != true ||
+        !crossfadeBegins(
+          beforeUs: before.inMicroseconds,
+          nowUs: position.inMicroseconds,
+          durationUs: duration.inMicroseconds,
+          lengthUs: length.inMicroseconds,
+        )) {
+      return false;
+    }
+    return _fadeOut(length);
+  }
+
+  Future<void> _askOutput() async {
+    bool mixes;
+    try {
+      mixes = await outputMixes();
+    } catch (_) {
+      mixes = false;
+    }
+    _outputMixes = mixes;
+  }
+
+  /// Leaves the song its engine for its last [length], and goes on to the next
+  /// one on the other. For everything but the sound, the song is over: this is
+  /// what its end does, only earlier.
+  bool _fadeOut(Duration length) {
+    // A song this short comes after a fade that isn't over yet.
+    if (_crossfade != null || _releasing != null) return false;
+    final Track? track = _queue.current;
+    if (track == null) return false;
+    final List<rust.PdStep> steps = _desk.fadesOut();
+    if (steps.isEmpty) return false;
+    final AudioPlayer outgoing = _player;
+    for (final StreamSubscription<void> old in _engineSubscriptions) {
+      unawaited(old.cancel());
+    }
+    _engineSubscriptions.clear();
+    _engineStream = null;
+    _player = _sparePlayer ?? _newFadePlayer!();
+    _sparePlayer = null;
+    _lastPosition = Duration.zero;
+    _crossfade = Crossfade(
+      player: outgoing,
+      track: track,
+      length: length,
+      onLevels: () => unawaited(_applyVolume()),
+      onOver: _endCrossfade,
+    );
+    _listenToEngine();
+    _fadingOut = true;
+    try {
+      unawaited(_run(steps));
+    } finally {
+      _fadingOut = false;
+    }
+    return true;
+  }
+
+  /// Ends the fade there is, wherever it is: the song that was ending stops,
+  /// and the one playing is as loud as it should be, unless something else
+  /// sets its [level].
+  void _endCrossfade({bool level = true}) {
+    final Crossfade? fade = _crossfade;
+    if (fade == null) return;
+    _crossfade = null;
+    fade.close();
+    _releasing = _release(fade.player);
+    if (level) unawaited(_applyVolume());
+  }
+
+  Future<void> _release(AudioPlayer player) async {
+    try {
+      await player.stop();
+      _sparePlayer = player;
+    } catch (_) {
+      // One that won't stop is not used again.
+      unawaited(player.dispose().catchError((Object _) {}));
+    } finally {
+      _releasing = null;
+    }
+  }
+
+  Future<void> _applyOutgoingVolume(Crossfade fade) async {
+    try {
+      await fade.player.setVolume(_desk.level(
+        gain: volumeFor(fade.track, normalizeVolume: _normalizeVolume) *
+            _equalizerHeadroom *
+            fade.outgoing,
+      ));
+    } catch (_) {
+      // As above.
     }
   }
 
@@ -2125,8 +2336,14 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
+    for (final subscription in _engineSubscriptions) {
+      await subscription.cancel();
+    }
     await _sleepWatcher?.dispose();
     await _states.close();
+    _endCrossfade(level: false);
+    await _releasing;
+    await _sparePlayer?.dispose();
     await _player.dispose();
   }
 }

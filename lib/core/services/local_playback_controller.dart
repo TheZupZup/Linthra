@@ -51,6 +51,15 @@ abstract interface class LocalPlaybackController implements PlaybackController {
   /// what an equalizer outside the engine turns up. 1 without one.
   void setEqualizerHeadroom(double volume);
 
+  /// Has each song fade into the next over its last [seconds]. 0 is off, and
+  /// an engine that can't do it ignores this. Applies from the next change of
+  /// song.
+  void setCrossfade(int seconds);
+
+  /// Whether the song playing now is going to fade into the next one, which
+  /// then opens on its own rather than after it.
+  bool get fadesIntoNext;
+
   /// Android's id of the audio session the engine plays in, null while it has
   /// none. An audio effect attaches to it.
   Stream<int?> get audioSessionIds;

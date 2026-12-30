@@ -14,6 +14,7 @@ import 'api/caches.dart';
 import 'api/cast.dart';
 import 'api/catalog.dart';
 import 'api/core.dart';
+import 'api/crossfade.dart';
 import 'api/diagnostics.dart';
 import 'api/download_ledger.dart';
 import 'api/download_resume.dart';
@@ -681,6 +682,9 @@ abstract class LinthraBridgeApiImplPlatform
   CatalogRow dco_decode_box_autoadd_catalog_row(dynamic raw);
 
   @protected
+  CrossfadeSong dco_decode_box_autoadd_crossfade_song(dynamic raw);
+
+  @protected
   DiagnosticsData dco_decode_box_autoadd_diagnostics_data(dynamic raw);
 
   @protected
@@ -930,6 +934,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CoverPace dco_decode_cover_pace(dynamic raw);
+
+  @protected
+  CrossfadeLevels dco_decode_crossfade_levels(dynamic raw);
+
+  @protected
+  CrossfadeSong dco_decode_crossfade_song(dynamic raw);
 
   @protected
   DiagnosticsData dco_decode_diagnostics_data(dynamic raw);
@@ -2754,6 +2764,10 @@ abstract class LinthraBridgeApiImplPlatform
   CatalogRow sse_decode_box_autoadd_catalog_row(SseDeserializer deserializer);
 
   @protected
+  CrossfadeSong sse_decode_box_autoadd_crossfade_song(
+      SseDeserializer deserializer);
+
+  @protected
   DiagnosticsData sse_decode_box_autoadd_diagnostics_data(
       SseDeserializer deserializer);
 
@@ -3035,6 +3049,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   CoverPace sse_decode_cover_pace(SseDeserializer deserializer);
+
+  @protected
+  CrossfadeLevels sse_decode_crossfade_levels(SseDeserializer deserializer);
+
+  @protected
+  CrossfadeSong sse_decode_crossfade_song(SseDeserializer deserializer);
 
   @protected
   DiagnosticsData sse_decode_diagnostics_data(SseDeserializer deserializer);
@@ -4993,6 +5013,10 @@ abstract class LinthraBridgeApiImplPlatform
       CatalogRow self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_crossfade_song(
+      CrossfadeSong self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_diagnostics_data(
       DiagnosticsData self, SseSerializer serializer);
 
@@ -5298,6 +5322,13 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_cover_pace(CoverPace self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_crossfade_levels(
+      CrossfadeLevels self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_crossfade_song(CrossfadeSong self, SseSerializer serializer);
 
   @protected
   void sse_encode_diagnostics_data(

@@ -41,6 +41,9 @@ abstract class PlayerDesk implements RustOpaqueInterface {
 
   List<PdStep> engineUnusable();
 
+  /// Empty when the song has to play to its end instead.
+  List<PdStep> fadesOut();
+
   List<PdStep> foregrounded();
 
   PlatformInt64 handOver({required PlatformInt64 generation});

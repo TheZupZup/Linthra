@@ -39,6 +39,28 @@ void main() {
     });
   });
 
+  group('crossfade preference', () {
+    test('in-memory defaults to off and round-trips', () async {
+      final prefs = InMemoryPlaybackPreferences();
+      expect(await prefs.crossfadeSeconds(), 0);
+      await prefs.setCrossfadeSeconds(5);
+      expect(await prefs.crossfadeSeconds(), 5);
+    });
+
+    test('shared_preferences keeps it, and reads anything else as off',
+        () async {
+      const prefs = SharedPreferencesPlaybackPreferences();
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      expect(await prefs.crossfadeSeconds(), 0);
+      await prefs.setCrossfadeSeconds(5);
+      expect(await prefs.crossfadeSeconds(), 5);
+      SharedPreferences.setMockInitialValues(
+        <String, Object>{'playback_crossfade_seconds': 'long'},
+      );
+      expect(await prefs.crossfadeSeconds(), 0);
+    });
+  });
+
   group('showAudioQuality preference', () {
     test('in-memory defaults to off and round-trips', () async {
       final prefs = InMemoryPlaybackPreferences();

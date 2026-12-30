@@ -267,6 +267,12 @@ class UnsupportedPlaybackController implements LocalPlaybackController {
   void setEqualizerHeadroom(double volume) {}
 
   @override
+  void setCrossfade(int seconds) {}
+
+  @override
+  bool get fadesIntoNext => false;
+
+  @override
   Stream<int?> get audioSessionIds => const Stream<int?>.empty();
 
   @override

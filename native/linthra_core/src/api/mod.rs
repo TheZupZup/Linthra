@@ -7,6 +7,7 @@ pub mod caches;
 pub mod cast;
 pub mod catalog;
 pub mod core;
+pub mod crossfade;
 pub mod diagnostics;
 pub mod download_ledger;
 pub mod download_resume;

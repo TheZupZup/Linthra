@@ -370,6 +370,18 @@
   "settingsNormalizeIntro": "Normalize volume evens out loudness between tracks using ReplayGain tags when a track has them. It only turns loud tracks down (never up) and never changes the files themselves.",
   "settingsNormalize": "Normalize volume",
   "settingsNormalizeHint": "Play tracks at a more even loudness using their ReplayGain tags. Off by default.",
+  "settingsCrossfade": "Crossfade",
+  "settingsCrossfadeHint": "Fades each song into the next. Songs that follow each other on an album still play as they were made.",
+  "settingsCrossfadeOff": "Off",
+  "settingsCrossfadeSeconds": "{seconds} s",
+  "@settingsCrossfadeSeconds": {
+    "description": "How long the crossfade lasts, in seconds, such as 5 s",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "equalizerTitle": "Equalizer",
   "equalizerIntro": "Changes how low, middle and high sounds come out. A boost turns the whole song down a little first, so that loud parts don't distort. Your files are never changed.",
   "equalizerUse": "Use the equalizer",

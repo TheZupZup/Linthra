@@ -98,6 +98,10 @@ Legend: ☑ = verified on a real device for the current alpha · ☐ = re-verify
   running: Linthra plays, and says so if it can't use the equalizer.
 - ☐ Cast with the equalizer on: the device plays the song unchanged, and the
   equalizer is back on the phone after disconnecting.
+- ☐ Linux, installed and as Flatpak: **Crossfade** at 5 s with a playlist, on
+  PipeWire. Each song fades into the next with no click, hole or double start.
+  Pause, skip and seek during a fade leave only one song. An album in order plays
+  without fades.
 - ☐ Linux, installed and as Flatpak: presets, dragging and fast on/off while a
   song plays, on PipeWire. Never any noise.
 

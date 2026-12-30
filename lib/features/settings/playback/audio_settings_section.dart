@@ -3,10 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/dimens.dart';
 import '../../../core/models/audio_output_device.dart';
+import '../../../core/native/api/crossfade.dart';
+import '../../../core/platform/host_platform.dart';
 import '../../../data/repositories/audio_output_device_service_provider.dart';
+import '../../../data/repositories/host_platform_provider.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import 'audio_output_controller.dart';
+import 'crossfade_controller.dart';
 import 'normalize_volume_controller.dart';
 
 /// The "Audio" card on the Music & playback settings page.
@@ -75,6 +79,9 @@ class _AudioSettingsSectionState extends ConsumerState<AudioSettingsSection> {
             ),
             const SizedBox(height: AppSpacing.xs),
             const NormalizeVolumeTile(contentPadding: EdgeInsets.zero),
+            // Only libmpv's engine plays two songs at once.
+            if (ref.watch(hostPlatformProvider) == HostPlatform.linux)
+              const CrossfadeTile(),
             if (canRoute) ...<Widget>[
               const Divider(),
               const _OutputSettings(),
@@ -201,6 +208,52 @@ class NormalizeVolumeTile extends ConsumerWidget {
               .setEnabled(value),
     );
   }
+}
+
+/// How long songs fade into each other: a slider from off to the longest.
+class CrossfadeTile extends ConsumerWidget {
+  const CrossfadeTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<int> chosen = ref.watch(crossfadeControllerProvider);
+    final int seconds = chosen.valueOrNull ?? 0;
+    final CrossfadeController controller =
+        ref.read(crossfadeControllerProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.compare_arrows),
+          title: Text(context.l10n.settingsCrossfade),
+          subtitle: Text(context.l10n.settingsCrossfadeHint),
+          // The slider says it to a screen reader.
+          trailing: ExcludeSemantics(child: Text(_length(context, seconds))),
+        ),
+        MergeSemantics(
+          child: Semantics(
+            label: context.l10n.settingsCrossfade,
+            child: Slider(
+              max: crossfadeMaxSeconds().toDouble(),
+              divisions: crossfadeMaxSeconds(),
+              value: seconds.toDouble(),
+              semanticFormatterCallback: (double value) =>
+                  _length(context, value.round()),
+              onChanged: chosen.hasValue
+                  ? (double value) => controller.choose(value.round())
+                  : null,
+              onChangeEnd: (_) => controller.save(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _length(BuildContext context, int seconds) => seconds == 0
+      ? context.l10n.settingsCrossfadeOff
+      : context.l10n.settingsCrossfadeSeconds(seconds);
 }
 
 /// The device list itself: a dropdown once outputs are known, and an honest
