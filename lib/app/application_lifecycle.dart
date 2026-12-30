@@ -44,6 +44,7 @@ import '../features/settings/desktop/desktop_window_providers.dart';
 import '../features/settings/jellyfin/jellyfin_settings_controller.dart';
 import '../features/settings/local_network/local_network_providers.dart';
 import '../features/settings/playback/audio_output_controller.dart';
+import '../features/settings/playback/crossfade_controller.dart';
 import '../features/settings/playback/equalizer_controller.dart';
 import '../features/settings/playback/normalize_volume_controller.dart';
 import '../features/settings/playback/streaming_quality_controller.dart';
@@ -373,6 +374,19 @@ Future<ApplicationHandle> bootstrapApplication(
           container
               .read(localPlaybackControllerProvider)
               .setVolumeNormalizationEnabled(next.valueOrNull ?? false);
+        },
+        fireImmediately: true,
+      ),
+    );
+
+    // And how long songs fade into each other.
+    handle.ownSubscription(
+      container.listen<AsyncValue<int>>(
+        crossfadeControllerProvider,
+        (_, AsyncValue<int> next) {
+          container
+              .read(localPlaybackControllerProvider)
+              .setCrossfade(next.valueOrNull ?? 0);
         },
         fireImmediately: true,
       ),

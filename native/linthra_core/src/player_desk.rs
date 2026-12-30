@@ -1686,6 +1686,42 @@ impl Desk {
         }
     }
 
+    /// The song is near enough to its end to fade into the next one: what its
+    /// end would lead to happens now. Nothing when no other song follows, or
+    /// when anything but plain playing is going on.
+    ///
+    /// Dart moves to another engine before it carries these out, and leaves
+    /// this one to play the song's last seconds. Nothing it reports from here
+    /// on comes to the desk.
+    pub fn fades_out(&mut self) -> Vec<Step> {
+        let source = self.engine_source;
+        let plain = self.status == Status::Playing
+            && self.play_when_loaded
+            && !self.suspended
+            && !self.disposed
+            && !self.focus.held_for_transient_focus()
+            && !self.load_in_flight()
+            && !self.holds_previous()
+            && !self.underway()
+            && self.stream_recovery.is_none()
+            && self.sleep_recovery.is_none()
+            && self.completed != Some(source)
+            && self.replaying != Some(source)
+            && !self
+                .seek
+                .is_some_and(|s| s.source == source && self.owns(s.generation));
+        let moves_on = matches!(
+            track_end_action(self.repeat, self.queue.has_next),
+            TrackEndAction::Next | TrackEndAction::Restart
+        );
+        if plain && moves_on {
+            self.completed = Some(source);
+            self.last_report = None;
+            self.finish(false);
+        }
+        self.take()
+    }
+
     /// The rewind landed. Until then what the engine reported was still the
     /// end just handled, and from here its next end is a new one.
     /// A seek meanwhile only moves on from it.

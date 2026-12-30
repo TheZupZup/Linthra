@@ -643,6 +643,12 @@ impl PlayerDesk {
         self.ask(|d| d.replay_landed(known(source)))
     }
 
+    /// Empty when the song has to play to its end instead.
+    #[frb(sync)]
+    pub fn fades_out(&mut self) -> Vec<PdStep> {
+        self.ask(Desk::fades_out)
+    }
+
     #[frb(sync)]
     pub fn engine_fails(&mut self) -> Vec<PdStep> {
         self.ask(Desk::engine_fails)

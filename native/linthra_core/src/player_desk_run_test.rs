@@ -265,6 +265,8 @@ fn seeks(wait: &Wait) -> bool {
 struct World {
     rng: Rng,
     faults: bool,
+    /// Songs fade into each other, on an engine each.
+    fades: bool,
     desk: Desk,
     engine: Engine,
     tracks: Vec<TrackId>,
@@ -338,6 +340,7 @@ impl World {
         World {
             rng: Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1),
             faults,
+            fades: false,
             desk,
             engine: Engine {
                 linux,
@@ -1223,6 +1226,33 @@ impl World {
         }
     }
 
+    /// The song plays into its last seconds, and the next one starts on the
+    /// other engine meanwhile. This one is heard no more.
+    fn fades_out(&mut self) {
+        self.show_tick();
+        let steps = self.desk.fades_out();
+        if steps.is_empty() {
+            return;
+        }
+        self.trace(|| "fades out".into());
+        let opening = self.waits.iter().any(|w| matches!(w, Wait::Open(..)));
+        assert!(!opening && self.starting.is_none(), "a load is out");
+        self.engine = Engine {
+            source: None,
+            playing: false,
+            state: Processing::Idle,
+            says_completed: false,
+            ends: self.engine.ends + 1,
+            server: Server::Answers,
+            said: VecDeque::new(),
+            ..self.engine
+        };
+        self.engine.say();
+        self.void = self.seeks_out();
+        let load = self.act(steps);
+        assert!(load.is_some(), "nothing to fade into");
+    }
+
     fn anything(&mut self) {
         match self.rng.below(100) {
             0..=21 => self.listener(),
@@ -1239,6 +1269,7 @@ impl World {
                 self.engine.runs(us);
             }
             41..=43 if self.faults => self.engine_acts_up(),
+            44..=52 if self.fades => self.fades_out(),
             _ => {
                 self.settle_one();
             }
@@ -1371,8 +1402,9 @@ impl World {
     }
 }
 
-fn run(seed: u64, linux: bool, faults: bool) {
+fn run(seed: u64, linux: bool, faults: bool, fades: bool) {
     let mut world = World::new(seed, linux, faults);
+    world.fades = fades;
     let traced = std::env::var("PLAYER_SEED").is_ok_and(|s| s.parse() == Ok(seed));
     world.traced = traced;
     if world.rng.one_in(2) {
@@ -1389,7 +1421,7 @@ fn run(seed: u64, linux: bool, faults: bool) {
     world.last_word();
 }
 
-fn runs(linux: bool, faults: bool) {
+fn runs(linux: bool, faults: bool, fades: bool) {
     // PLAYER_RUNS widens the range: rare orders need a --release run of a
     // few hundred thousand.
     let count = std::env::var("PLAYER_RUNS")
@@ -1397,28 +1429,38 @@ fn runs(linux: bool, faults: bool) {
         .and_then(|n| n.parse().ok())
         .unwrap_or(1500);
     for seed in 0..count {
-        if std::panic::catch_unwind(|| run(seed, linux, faults)).is_err() {
-            panic!("seed {seed}, linux {linux}, faults {faults}");
+        if std::panic::catch_unwind(|| run(seed, linux, faults, fades)).is_err() {
+            panic!("seed {seed}, linux {linux}, faults {faults}, fades {fades}");
         }
     }
 }
 
 #[test]
 fn whatever_the_order_the_player_does_what_was_asked_last() {
-    runs(false, false);
+    runs(false, false, false);
 }
 
 #[test]
 fn and_so_when_copies_fail_and_streams_drop() {
-    runs(false, true);
+    runs(false, true, false);
 }
 
 #[test]
 fn and_so_over_libmpv() {
-    runs(true, false);
+    runs(true, false, false);
 }
 
 #[test]
 fn and_so_over_libmpv_with_failures() {
-    runs(true, true);
+    runs(true, true, false);
+}
+
+#[test]
+fn and_so_when_songs_fade_into_each_other() {
+    runs(true, false, true);
+}
+
+#[test]
+fn and_so_when_a_song_that_fades_in_fails() {
+    runs(true, true, true);
 }

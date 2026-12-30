@@ -18,6 +18,7 @@ pub mod cache_eviction;
 mod cache_eviction_cases_test;
 pub mod cast;
 pub mod catalog;
+pub mod crossfade;
 pub mod cue_sheet;
 mod dart_num;
 mod dart_str;

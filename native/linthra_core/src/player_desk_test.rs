@@ -1589,3 +1589,57 @@ fn a_late_buffer_report_leaves_a_finished_song_finished() {
     desk.engine_reports(Processing::Ready, false);
     assert_eq!(desk.view().status, Status::Completed);
 }
+
+#[test]
+fn a_song_that_fades_out_is_finished_and_the_next_one_opens() {
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    let steps = desk.fades_out();
+    assert!(has(&steps, Step::Finished) && has(&steps, Step::Next));
+    // The next engine says it has nothing, which is no song that was lost.
+    queue(&mut desk, &[1, 2], 1);
+    let steps = desk.play_current();
+    assert_eq!(desk.engine_reports(Processing::Idle, false), []);
+    assert!(!desk.position_ticks(0, S));
+    assert!(has(
+        &land(&mut desk, opened(&steps).unwrap(), 2),
+        Step::EnginePlay
+    ));
+    desk.engine_reports(Processing::Ready, true);
+    assert_eq!(desk.view().status, Status::Playing);
+}
+
+#[test]
+fn a_song_fades_only_when_another_one_follows() {
+    let fades = |tracks: &[TrackId], repeat| {
+        let mut desk = playing(LINUX, tracks, 175 * S);
+        desk.set_repeat(repeat);
+        desk.fades_out()
+    };
+    assert_eq!(fades(&[1], RepeatMode::Off), []);
+    assert_eq!(fades(&[1, 2], RepeatMode::One), []);
+    assert!(has(&fades(&[1, 2], RepeatMode::All), Step::Next));
+    assert!(has(&fades(&[1], RepeatMode::All), Step::Restart));
+}
+
+#[test]
+fn a_song_fades_only_while_it_plainly_plays() {
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    desk.seek(178 * S);
+    assert_eq!(desk.fades_out(), [], "a seek is on its way");
+
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    desk.pause();
+    assert_eq!(desk.fades_out(), [], "paused");
+
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    desk.engine_reports(Processing::Buffering, true);
+    assert_eq!(desk.fades_out(), [], "out of audio");
+
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    desk.suspend();
+    assert_eq!(desk.fades_out(), [], "a cast has it");
+
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    assert!(!desk.fades_out().is_empty());
+    assert_eq!(desk.fades_out(), [], "once");
+}

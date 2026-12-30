@@ -14,6 +14,7 @@ class SharedPreferencesPlaybackPreferences implements PlaybackPreferences {
   static const String _volumeKey = 'playback_volume';
   static const String _audioOutputDeviceKey = 'playback_audio_output_device';
   static const String _equalizerKey = 'playback_equalizer';
+  static const String _crossfadeKey = 'playback_crossfade_seconds';
   static const String _showAudioQualityKey = 'playback_show_audio_quality';
   static const String _streamingQualityKey = 'playback_streaming_quality';
 
@@ -78,6 +79,20 @@ class SharedPreferencesPlaybackPreferences implements PlaybackPreferences {
   Future<void> setEqualizer(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_equalizerKey, value);
+  }
+
+  @override
+  Future<int> crossfadeSeconds() async {
+    final prefs = await SharedPreferences.getInstance();
+    // A value of the wrong type reads as off instead of throwing.
+    final Object? stored = prefs.get(_crossfadeKey);
+    return stored is int ? stored : 0;
+  }
+
+  @override
+  Future<void> setCrossfadeSeconds(int seconds) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_crossfadeKey, seconds);
   }
 
   @override

@@ -9,12 +9,14 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
     double volume = 1.0,
     String? audioOutputDeviceId,
     String? equalizer,
+    int crossfadeSeconds = 0,
     bool showAudioQuality = false,
     StreamingQuality? streamingQuality,
   })  : _normalizeVolume = normalizeVolume,
         _volume = PlaybackState.sanitizeVolume(volume),
         _audioOutputDeviceId = audioOutputDeviceId,
         _equalizer = equalizer,
+        _crossfadeSeconds = crossfadeSeconds,
         _showAudioQuality = showAudioQuality,
         _streamingQuality = streamingQuality;
 
@@ -22,6 +24,7 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
   double _volume;
   String? _audioOutputDeviceId;
   String? _equalizer;
+  int _crossfadeSeconds;
   bool _showAudioQuality;
   StreamingQuality? _streamingQuality;
 
@@ -58,6 +61,14 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
   @override
   Future<void> setEqualizer(String value) async {
     _equalizer = value;
+  }
+
+  @override
+  Future<int> crossfadeSeconds() async => _crossfadeSeconds;
+
+  @override
+  Future<void> setCrossfadeSeconds(int seconds) async {
+    _crossfadeSeconds = seconds;
   }
 
   @override

@@ -47,6 +47,12 @@ class _RawPreferences implements PlaybackPreferences {
   Future<void> setEqualizer(String value) async {}
 
   @override
+  Future<int> crossfadeSeconds() async => 0;
+
+  @override
+  Future<void> setCrossfadeSeconds(int seconds) async {}
+
+  @override
   Future<bool> showAudioQuality() async => false;
 
   @override

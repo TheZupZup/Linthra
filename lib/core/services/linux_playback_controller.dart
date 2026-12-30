@@ -9,6 +9,7 @@ import '../diagnostics/linux_playback_diagnostics.dart';
 import '../lifecycle/system_sleep_watcher.dart';
 import '../models/playback_source.dart';
 import 'just_audio_playback_controller.dart';
+import 'linux_audio_output_name.dart';
 import 'linux_ffmpeg_log.dart';
 import 'linux_playback_runtime.dart';
 import 'local_playable_uri_resolver.dart';
@@ -281,6 +282,8 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
     LinuxPlaybackBackendInitializer? backend,
     SystemSleepWatcher? sleepWatcher,
     void Function(StreamEngineReport report)? onStreamReport,
+    AudioPlayer Function()? fadePlayer,
+    Future<String?> Function()? audioOutput,
   }) {
     // The production path registers media_kit before the superclass can
     // construct its AudioPlayer. Tests inject an AudioPlayer instead, which is
@@ -310,6 +313,10 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
       onTrackCompleted: onTrackCompleted,
       automaticRecovery: automaticRecovery,
       onStreamReport: onStreamReport,
+      // An injected engine gets a second one only from whoever injected it.
+      fadePlayer: fadePlayer ??
+          (player == null ? JustAudioPlaybackController.defaultPlayer : null),
+      audioOutput: audioOutput ?? currentLibmpvOutput,
     );
   }
 
@@ -324,7 +331,27 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
     super.automaticRecovery,
     super.sleepWatcher,
     super.onStreamReport,
-  }) : _backend = backend;
+    super.fadePlayer,
+    required Future<String?> Function() audioOutput,
+  })  : _backend = backend,
+        _audioOutput = audioOutput;
+
+  final Future<String?> Function() _audioOutput;
+
+  /// libmpv's outputs that go through a sound server, which mixes. ALSA may
+  /// have the sound card to itself, and the second player would get nothing.
+  static const Set<String> _mixingOutputs = <String>{
+    'pipewire',
+    'pulse',
+    'jack',
+    // Plays nothing, for the smoke tests.
+    'null',
+  };
+
+  @override
+  @protected
+  Future<bool> outputMixes() async =>
+      _mixingOutputs.contains(await _audioOutput());
 
   /// The backend this controller is responsible for, or null when it was
   /// handed an engine and therefore never brings one up.
