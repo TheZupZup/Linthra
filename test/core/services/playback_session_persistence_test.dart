@@ -118,6 +118,30 @@ void main() {
       await controller.dispose();
     });
 
+    test('a CD is not spun up for the queue of the last launch', () async {
+      const Track onDisc = Track(id: 'x/1', title: 'Disc', uri: 'cdda:x/1');
+      final FakePlaybackController controller = FakePlaybackController();
+      final PlaybackSessionPersistence persistence = PlaybackSessionPersistence(
+        store: InMemoryPlaybackSessionStore(
+          const PersistedPlaybackSession(
+            tracks: <Track>[onDisc, localOk],
+            currentIndex: 0,
+          ),
+        ),
+        controller: controller,
+        playbackStates: const Stream<PlaybackState>.empty(),
+        localFileExists: (_) => true,
+      );
+
+      await persistence.restore();
+
+      expect(controller.state.currentTrack?.uri, localOk.uri);
+      expect(controller.state.upNext, isEmpty);
+
+      await persistence.dispose();
+      await controller.dispose();
+    });
+
     test('a wholly invalid session is cleared and does not restore', () async {
       // A record this build cannot read at all: an unknown schema version.
       final InMemoryPlaybackSessionStore store = InMemoryPlaybackSessionStore(

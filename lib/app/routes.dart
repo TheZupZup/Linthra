@@ -28,6 +28,13 @@ abstract final class AppRoutes {
   static String artistDetailPath(String id) =>
       '$artistDetail/${Uri.encodeComponent(id)}';
 
+  /// The audio CD in one drive, reached from the top of the Library while there
+  /// is one. A child of [library] for the same reasons as [albumDetail].
+  static const String audioCd = '/library/disc';
+
+  /// Builds the [audioCd] location for the drive called [id].
+  static String audioCdPath(String id) => '$audioCd/${Uri.encodeComponent(id)}';
+
   /// Server folder browsing (Jellyfin, Navidrome/Subsonic), a top-level
   /// destination of its own so a folder you were deep inside is still open when
   /// you come back to it from another tab.

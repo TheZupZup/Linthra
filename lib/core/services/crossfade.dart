@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../models/track.dart';
 import '../native/api/crossfade.dart' as rust;
+import '../sources/audio_cd/audio_cd_track_mapper.dart';
 
 /// How long [playing] fades into [next] when the listener asked for [seconds],
 /// or null when it doesn't.
@@ -22,6 +23,7 @@ rust.CrossfadeSong _song(Track track) => rust.CrossfadeSong(
       album: track.albumName,
       disc: track.discNumber,
       number: track.trackNumber,
+      onCd: AudioCdTrackMapper.isOnDisc(track.uri),
     );
 
 /// One song fading into the next: the one that ends plays its last seconds in

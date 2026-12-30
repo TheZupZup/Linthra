@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:linthra/core/models/playback_failure.dart';
 import 'package:linthra/core/models/playback_source.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/track.dart';
@@ -154,5 +155,25 @@ void main() {
 
     expect(setup.completed.map((Track t) => t.id), <String>['a']);
     expect(setup.controller.state.currentTrack?.id, 'b');
+  });
+
+  test('an ejected CD is a lost disc, not the end of the song', () async {
+    final _Engine engine = _Engine();
+    final setup = await heardUpTo(
+        engine, PlaybackSource.audioCd, const Duration(milliseconds: 11900));
+
+    engine.giveUpAsEndOfFile();
+    await pumpEventQueue();
+    expect(setup.completed, isEmpty);
+    expect(engine.opened, hasLength(2), reason: 'one more try at the disc');
+
+    engine.giveUpAsEndOfFile();
+    await pumpEventQueue();
+    expect(setup.completed, isEmpty);
+    expect(
+      setup.controller.state.failure?.reason,
+      PlaybackFailureReason.discUnreadable,
+      reason: 'nothing here is about a connection',
+    );
   });
 }
