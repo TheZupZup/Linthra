@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-use linthra_guardrails::{file, lines, regex, run, version, Text};
+use linthra_guardrails::{file, lines, regex, repo_path, run, version, Text};
 
 use super::release_metadata::pubspec_version;
 
@@ -217,6 +217,50 @@ fn each_entry_requires_the_rust_core_and_checks_the_apk_for_it() {
             .has(r"user_defines:\n    linthra:\n      require_rust: true")
             .has(&format!("python3 scripts/check_apk_rust_core.py {output}"))
             .has_in_order(&["require_rust", "pub get --enforce-lockfile"]);
+    }
+}
+
+/// F-Droid's scanner stops a build at any binary file with one of these
+/// extensions, or none, wherever it is in the sources.
+fn stops_fdroids_scanner(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let extension = name.trim_start_matches('.').rsplit_once('.');
+    if !matches!(extension, None | Some((_, "bin" | "out" | "exe"))) {
+        return false;
+    }
+    let bytes = std::fs::read(repo_path(path)).unwrap_or_default();
+    let is_text = |b: &u8| matches!(b, 7..=10 | 12 | 13 | 27 | 0x20..=0x7e | 0x80..);
+    !bytes.iter().take(1024).all(is_text)
+}
+
+#[test]
+fn each_entry_deletes_the_binaries_fdroids_scanner_refuses() {
+    let tracked = run(Command::new("git").args(["ls-files", "-z"]));
+    if tracked.code != Some(0) {
+        // A source archive.
+        return;
+    }
+    let refused: Vec<&str> = tracked
+        .stdout
+        .split('\0')
+        .filter(|path| !path.is_empty() && stops_fdroids_scanner(path))
+        .collect();
+    assert!(!refused.is_empty(), "the fuzzing seeds are binary files");
+    for entry in template() {
+        let deleted = entry.value(&regex(r"\n    scandelete:\n((?:      - \S+\n)+)"));
+        let deleted: Vec<&str> = regex(r"- (\S+)")
+            .captures_iter(deleted)
+            .map(|folder| folder.get(1).expect("a folder").as_str())
+            .collect();
+        for path in &refused {
+            assert!(
+                deleted
+                    .iter()
+                    .any(|folder| path.starts_with(&format!("{folder}/"))),
+                "F-Droid refuses {path}, and {} doesn't delete it",
+                entry.name()
+            );
+        }
     }
 }
 
