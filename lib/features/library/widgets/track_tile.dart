@@ -28,6 +28,7 @@ import '../../player/now_playing_after_play.dart';
 import '../../player/player_providers.dart';
 import '../../player/widgets/track_artwork.dart';
 import '../../player/widgets/track_duration_label.dart';
+import '../../playlists/kept_playlists.dart';
 import '../../playlists/playlist_drag.dart';
 import '../../playlists/widgets/add_to_playlist_sheet.dart';
 import '../library_browse_providers.dart';
@@ -547,7 +548,7 @@ Future<void> _runTrackAction(
     case _TrackAction.cancel:
       // Cancelling an in-flight/queued download is not destructive to a saved
       // copy, so it needs no confirmation.
-      await ref.read(downloadRepositoryProvider).removeDownload(track);
+      await removeDownloadByHand(ref, track);
     case _TrackAction.removeOffline:
       await SongActions.removeOfflineCopies(context, ref, <Track>[track]);
     case _TrackAction.showAlbum:

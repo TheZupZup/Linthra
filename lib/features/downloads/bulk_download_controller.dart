@@ -66,7 +66,8 @@ class BulkDownloadController extends Notifier<BulkDownloadSummary?> {
     _starting = true;
     _canceled = false;
     _cleared = false;
-    final bool Function() accountChanged = _accountChangeOf(tracks);
+    final bool Function() accountChanged =
+        accountChangeOf(tracks, ref.read(downloadAccountScopeProvider));
     try {
       final BulkDownloadSummary ran =
           await ref.read(bulkDownloaderProvider).run(
@@ -114,43 +115,43 @@ class BulkDownloadController extends Notifier<BulkDownloadSummary?> {
     _cleared = true;
   }
 
-  /// Whether a provider of [tracks] has since signed out, or in as someone
-  /// else (another Plex server or Home profile included), checked against the
-  /// accounts signed in now. Such a change stops the batch like [cancel]: the
-  /// songs it has not asked for yet were picked from that account's library,
-  /// and the session there now would fetch another account's items, or
-  /// nothing, under them. Never true where accounts aren't tracked (tests).
-  bool Function() _accountChangeOf(List<Track> tracks) {
-    final String? Function(Track track)? scopeOf =
-        ref.read(downloadAccountScopeProvider);
-    if (scopeOf == null) return () => false;
-    // A check that throws reads as signed out, as the repository reads it.
-    String? scope(Track track) {
-      try {
-        return scopeOf(track);
-      } catch (_) {
-        return null;
-      }
-    }
-
-    // One track per provider: every track of a provider shares its account.
-    final Map<String?, ({Track track, String? scope})> started =
-        <String?, ({Track track, String? scope})>{};
-    for (final Track track in tracks) {
-      started.putIfAbsent(
-        CachedTrack.schemeOf(track.uri),
-        () => (track: track, scope: scope(track)),
-      );
-    }
-    return () => started.values.any(
-          (({Track track, String? scope}) at) => scope(at.track) != at.scope,
-        );
-  }
-
   void _publish(BulkDownloadSummary summary) {
     if (_disposed) return;
     state = summary;
   }
+}
+
+/// Whether a provider of [tracks] has since signed out, or in as someone
+/// else (another Plex server or Home profile included), checked against the
+/// accounts signed in now. Such a change stops a batch: the songs it has not
+/// asked for yet were picked from that account's library, and the session
+/// there now would fetch another account's items, or nothing, under them. Never true where accounts aren't tracked (tests).
+bool Function() accountChangeOf(
+  List<Track> tracks,
+  String? Function(Track track)? scopeOf,
+) {
+  if (scopeOf == null) return () => false;
+  // A check that throws reads as signed out, as the repository reads it.
+  String? scope(Track track) {
+    try {
+      return scopeOf(track);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // One track per provider: every track of a provider shares its account.
+  final Map<String?, ({Track track, String? scope})> started =
+      <String?, ({Track track, String? scope})>{};
+  for (final Track track in tracks) {
+    started.putIfAbsent(
+      CachedTrack.schemeOf(track.uri),
+      () => (track: track, scope: scope(track)),
+    );
+  }
+  return () => started.values.any(
+        (({Track track, String? scope}) at) => scope(at.track) != at.scope,
+      );
 }
 
 final bulkDownloadControllerProvider =

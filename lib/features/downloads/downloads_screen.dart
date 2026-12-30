@@ -17,6 +17,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
 import '../player/now_playing.dart';
 import '../player/widgets/track_artwork.dart';
+import '../playlists/kept_playlists.dart';
 import '../settings/network/network_settings_section.dart';
 import 'bulk_download_controller.dart';
 import 'download_messages.dart';
@@ -308,8 +309,7 @@ class _ActiveDownloadTile extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.close),
             tooltip: context.l10n.downloadsCancel,
-            onPressed: () =>
-                ref.read(downloadRepositoryProvider).removeDownload(track),
+            onPressed: () => removeDownloadByHand(ref, track),
           ),
         ],
       ),
@@ -462,8 +462,7 @@ class _DownloadedTile extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: context.l10n.downloadsRemove,
-            onPressed: () =>
-                ref.read(downloadRepositoryProvider).removeDownload(track),
+            onPressed: () => removeDownloadByHand(ref, track),
           ),
         ],
       ),

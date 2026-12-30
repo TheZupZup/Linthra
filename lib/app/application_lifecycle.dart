@@ -35,6 +35,7 @@ import '../features/library/local_root_availability_controller.dart';
 import '../features/player/media_artwork_providers.dart';
 import '../features/player/playback_history_providers.dart';
 import '../features/player/player_providers.dart';
+import '../features/playlists/kept_playlists.dart';
 import '../features/settings/audiobookshelf/audiobookshelf_settings_controller.dart';
 import '../features/settings/desktop/close_behavior_controller.dart';
 import '../features/settings/desktop/desktop_window_providers.dart';
@@ -327,6 +328,7 @@ Future<ApplicationHandle> bootstrapApplication(
     container.read(playbackPriorityProvider);
     container.read(webDavPlaybackProvider);
     container.read(smartPrecacheServiceProvider);
+    container.read(keptPlaylistsProvider);
     container.read(remotePrebufferServiceProvider);
     // Filesystem watching for the local library. Reading it opens
     // watches on the folders already selected and keeps them in step as the

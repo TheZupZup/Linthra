@@ -139,6 +139,32 @@ deleted, the songs already downloaded stay downloaded, and only the handful of
 requests already in flight finish. Individual songs can still be cancelled or
 retried per row, as always.
 
+## Keeping a playlist offline
+
+**Always keep offline**, in a playlist's menu, downloads its songs and then the
+ones added to it later, here or on the server. It asks first, and it is off
+for every playlist until you turn it on.
+
+- The same rules apply as for any download: Wi-Fi only unless you allow mobile
+  data, and never past the cache limit. When the cache is full it stops and the
+  playlist says how many songs fit. Nothing you downloaded is evicted to make
+  room for it, only pre-cached tracks.
+- Its songs are protected from eviction like the ones you mark "Keep offline".
+- Remove or cancel one of its songs and it isn't downloaded again for that
+  playlist, until you download it by hand.
+- A song that leaves the playlist stays downloaded, and so does everything when
+  you turn it off.
+- **Clear offline downloads** turns it off for every playlist, or it would all
+  come back. **Clear cache** doesn't.
+- A server's playlist is remembered while you are signed out, and picked up
+  again when you sign back in to the same account.
+- New songs are fetched while Linthra is open. There is no background job. A
+  song that failed is asked for again when the app starts, when the network
+  comes back, and at most every 15 minutes when you come back to the app.
+
+What to download and what to protect is decided in
+`native/linthra_core/src/kept_playlists.rs`.
+
 ## Smart pre-cache follows the same policy
 
 Smart pre-cache warms the next **three** queued tracks (it can be turned off

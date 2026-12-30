@@ -9,6 +9,7 @@ import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import '../../downloads/bulk_download_controller.dart';
 import '../../downloads/download_providers.dart';
+import '../../playlists/kept_playlists.dart';
 
 /// The offline-cache card on the Settings screen.
 ///
@@ -134,6 +135,7 @@ class CacheSettingsSection extends ConsumerWidget {
       case _ClearChoice.unpinned:
         await manager.clearUnpinned();
       case _ClearChoice.all:
+        await ref.read(keptPlaylistsProvider.notifier).releaseAll();
         await manager.clearAll();
     }
   }

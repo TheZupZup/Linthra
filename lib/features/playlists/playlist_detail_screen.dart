@@ -8,8 +8,11 @@ import '../../app/dimens.dart';
 import '../../core/models/playlist.dart';
 import '../../core/models/playlist_move.dart';
 import '../../core/models/track.dart';
+import '../../core/repositories/download_store.dart';
 import '../../core/repositories/playlist_repository.dart';
+import '../../core/services/bulk_downloader.dart';
 import '../../core/services/bulk_track_actions.dart';
+import '../../core/services/remote_track_downloader.dart';
 import '../../data/repositories/download_repository_provider.dart';
 import '../../data/repositories/favorites_repository_provider.dart';
 import '../../data/repositories/playlist_repository_provider.dart';
@@ -23,6 +26,7 @@ import '../../shared/widgets/reorder_focus_walk.dart';
 import '../../shared/widgets/reorder_handle.dart';
 import '../../shared/widgets/unsaved_change_notice.dart';
 import '../downloads/collection_download_actions.dart';
+import '../downloads/download_providers.dart';
 import '../library/song_actions.dart';
 import '../player/favorites_providers.dart';
 import '../player/now_playing.dart';
@@ -32,6 +36,7 @@ import '../player/shuffle_play.dart';
 import '../player/widgets/album_artwork.dart';
 import '../player/widgets/track_artwork.dart';
 import '../player/widgets/track_duration_label.dart';
+import 'kept_playlists.dart';
 import 'playlist_add.dart';
 import 'playlist_drag.dart';
 import 'playlist_providers.dart';
@@ -87,6 +92,9 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
     // hides offline actions for those rows for the same reason.
     final bool canDownloadAll =
         resolved.tracks.any(ref.watch(remoteTrackDownloaderProvider).isRemote);
+    final bool kept = ref.watch(
+      keptPlaylistsProvider.select((k) => k.ids.contains(playlist.id)),
+    );
 
     return PopScope(
       canPop: !_selecting,
@@ -116,14 +124,27 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                           title: Text(context.l10n.playlistRename),
                         ),
                       ),
-                      if (canDownloadAll) ...<PopupMenuEntry<
-                          _DetailMenuAction>>[
+                      if (canDownloadAll ||
+                          kept) ...<PopupMenuEntry<_DetailMenuAction>>[
+                        if (!kept)
+                          PopupMenuItem<_DetailMenuAction>(
+                            value: _DetailMenuAction.downloadAll,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.download_outlined),
+                              title: Text(context.l10n.playlistDownloadAll),
+                            ),
+                          ),
                         PopupMenuItem<_DetailMenuAction>(
-                          value: _DetailMenuAction.downloadAll,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.download_outlined),
-                            title: Text(context.l10n.playlistDownloadAll),
+                          value: _DetailMenuAction.keepOffline,
+                          child: Semantics(
+                            checked: kept,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.offline_pin_outlined),
+                              title: Text(context.l10n.playlistKeepOffline),
+                              trailing: kept ? const Icon(Icons.check) : null,
+                            ),
                           ),
                         ),
                         // Keeps the destructive entry a deliberate reach away
@@ -217,6 +238,7 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
           onPlay: () => _play(data.tracks),
           onShuffle: () => _shuffle(data.tracks),
         ),
+        _KeptOfflineLine(playlistId: playlist.id, tracks: data.tracks),
         if (data.missingCount > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -510,6 +532,8 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
         await _rename(playlist);
       case _DetailMenuAction.downloadAll:
         await _downloadAll(playlist);
+      case _DetailMenuAction.keepOffline:
+        await _toggleKeepOffline(playlist);
       case _DetailMenuAction.delete:
         await _deletePlaylist(playlist);
     }
@@ -581,6 +605,44 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
       label: playlist.name,
       tracks: tracks,
     );
+  }
+
+  /// Keeps the playlist offline from now on, after asking, or stops to.
+  Future<void> _toggleKeepOffline(Playlist playlist) async {
+    final AppLocalizations l10n = context.l10n;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final KeptPlaylistsController kept =
+        ref.read(keptPlaylistsProvider.notifier);
+    if (ref.read(keptPlaylistsProvider).ids.contains(playlist.id)) {
+      final bool? done = await saveOrReport(messenger, () async {
+        await kept.release(playlist.id);
+        return true;
+      });
+      if (done == null) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.playlistKeepOfflineStopped(playlist.name)),
+        ),
+      );
+      return;
+    }
+    final int count = _downloadable(
+      ref,
+      ref.read(playlistTracksProvider(playlist.id)).valueOrNull?.tracks ??
+          const <Track>[],
+    ).length;
+    final bool confirmed = await showConfirmDialog(
+      context,
+      title: l10n.playlistKeepOffline,
+      message: l10n.playlistKeepOfflineConfirm(count, playlist.name),
+      confirmLabel: l10n.playlistKeepOfflineAction,
+      destructive: false,
+    );
+    if (!confirmed || !mounted) return;
+    // The dialog may have been open for a while.
+    final Playlist? now = ref.read(playlistByIdProvider(playlist.id));
+    if (now == null) return;
+    await saveOrReport(messenger, () => kept.keep(now));
   }
 
   Future<void> _deletePlaylist(Playlist playlist) async {
@@ -942,7 +1004,7 @@ class _ReorderableTrackListState extends ConsumerState<_ReorderableTrackList> {
   }
 }
 
-enum _DetailMenuAction { rename, downloadAll, delete }
+enum _DetailMenuAction { rename, downloadAll, keepOffline, delete }
 
 enum _RowAction {
   toggleFavorite,
@@ -981,6 +1043,52 @@ class _Header extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The songs of [tracks] that can be downloaded, each once.
+List<Track> _downloadable(WidgetRef ref, List<Track> tracks) {
+  final RemoteTrackDownloader downloader =
+      ref.read(remoteTrackDownloaderProvider);
+  return BulkDownloader.uniqueTracks(
+      tracks.where(downloader.isRemote).toList());
+}
+
+/// How far along a playlist kept offline is. Nothing for any other.
+class _KeptOfflineLine extends ConsumerWidget {
+  const _KeptOfflineLine({required this.playlistId, required this.tracks});
+
+  final String playlistId;
+  final List<Track> tracks;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final KeptPlaylists kept = ref.watch(keptPlaylistsProvider);
+    if (!kept.ids.contains(playlistId)) return const SizedBox.shrink();
+    final Map<String, CachedTrack> copies =
+        ref.watch(cacheEntriesByKeyProvider);
+    final List<Track> songs = _downloadable(ref, tracks);
+    final int offline = songs.where((Track track) {
+      final CachedTrack? copy = copies[CachedTrack.cacheKeyForTrack(track)];
+      return copy != null && !copy.preloaded;
+    }).length;
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Text(
+        kept.outOfSpace && offline < songs.length
+            ? context.l10n.playlistKeptFull(offline, songs.length)
+            : context.l10n.playlistKeptProgress(offline, songs.length),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+        ),
       ),
     );
   }

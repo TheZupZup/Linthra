@@ -12,8 +12,8 @@ possible without rewriting the UI.
 
 - **Local-first & offline-first** - the UI always reads from a local cache.
 - **Privacy-focused** - no telemetry, no forced sync.
-- **User-controlled downloads** - never automatic; Wi-Fi only by default, with
-  an explicit "Allow mobile data" opt-in.
+- **User-controlled downloads** - never without asking; Wi-Fi only by
+  default, with an explicit "Allow mobile data" opt-in.
 - **No vendor lock-in** - sources (local, Jellyfin, Subsonic, WebDAV, NAS) sit
   behind a single interface.
 - **Contributor-friendly** - small focused files, explicit naming, clean layers.

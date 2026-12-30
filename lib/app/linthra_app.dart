@@ -22,6 +22,7 @@ import '../features/language/app_language_controller.dart';
 import '../features/library/remote_library_refresher.dart';
 import '../features/onboarding/onboarding_controller.dart';
 import '../features/player/player_providers.dart';
+import '../features/playlists/kept_playlists.dart';
 import '../features/settings/jellyfin/jellyfin_availability_controller.dart';
 import '../features/settings/source/resume_library_syncs.dart';
 import '../features/support/github_sponsor_controller.dart';
@@ -133,6 +134,7 @@ class _LinthraAppState extends ConsumerState<LinthraApp>
         controller.onAppResumed();
       }
       ref.read(remoteLibraryRefresherProvider).refresh();
+      ref.read(keptPlaylistsProvider.notifier).onResumed();
       // Pick up a library sync that Android froze or killed partway. A no-op
       // unless one is on record for a signed-in account; a sync can always be
       // run again.

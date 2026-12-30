@@ -14,6 +14,7 @@ pub mod downloads;
 pub mod favorites;
 pub mod http;
 pub mod jellyfin;
+pub mod kept_playlists;
 pub mod library;
 pub mod library_sync;
 pub mod local_network;

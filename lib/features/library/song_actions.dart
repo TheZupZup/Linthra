@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/track.dart';
-import '../../data/repositories/download_repository_provider.dart';
 import '../../data/repositories/music_library_repository_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_context.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../player/player_providers.dart';
+import '../playlists/kept_playlists.dart';
 import '../playlists/playlist_providers.dart';
 import 'library_controller.dart';
 import 'unified_library_providers.dart';
@@ -94,7 +94,8 @@ abstract final class SongActions {
     // What is playing is still asked after it, below: the file to keep is the
     // one playing when the listener confirms.
     final playback = ref.read(playbackControllerProvider);
-    final repository = ref.read(downloadRepositoryProvider);
+    final KeptPlaylistsController keeper =
+        ref.read(keptPlaylistsProvider.notifier);
     final bool confirmed = await showConfirmDialog(
       context,
       title: context.l10n.libraryRemoveOfflineCopy,
@@ -117,7 +118,7 @@ abstract final class SongActions {
         continue;
       }
       try {
-        await repository.removeDownload(track);
+        await keeper.removeByHand(track);
         removed++;
       } catch (_) {
         failed++;

@@ -25,7 +25,7 @@ Plex server. No ads, no tracking, no account.
 - Plays music from a folder on your phone. Uses the Android folder picker, so
   it never asks for a broad storage permission.
 - Streams from your own Jellyfin, Navidrome / Subsonic, or Plex server.
-  Streaming is the default and nothing is downloaded automatically.
+  Streaming is the default and nothing is downloaded unless you ask for it.
 - Offline cache: download the tracks you want, Wi-Fi only by default, with a
   size limit and "Keep offline" pinning.
 - Chromecast, without giving it your server or your login: the music goes
@@ -148,7 +148,8 @@ Linthra does not send telemetry or analytics.
 
 - Bug reports are built locally and only sent if you open the prefilled issue
   yourself.
-- Downloads only happen when you start them.
+- Downloads only happen when you start them, or for a playlist you chose to
+  always keep offline.
 - Minimal permissions: playback, notifications and network. Picking a folder
   needs no storage permission. The optional "All music on this device" mode
   asks only when you choose it: for Android's "Music and audio" permission on
