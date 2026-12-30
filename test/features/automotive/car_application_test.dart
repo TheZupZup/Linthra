@@ -23,6 +23,7 @@ import 'package:linthra/features/library/remote_library_refresher.dart';
 import 'package:linthra/features/playlists/kept_playlists.dart';
 import 'package:linthra/features/settings/source/provider_summary_cards.dart';
 import 'package:linthra/features/settings/source/resume_library_syncs.dart';
+import 'package:linthra/features/settings/subsonic/subsonic_settings_section.dart';
 import 'package:linthra/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -187,6 +188,16 @@ void main() {
       expect(find.byType(SubsonicProviderCard), findsOneWidget);
       expect(find.byType(JellyfinProviderCard), findsOneWidget);
       expect(find.byType(LocalMusicProviderCard), findsNothing);
+    });
+
+    testWidgets('don\'t offer casting from a car', (WidgetTester tester) async {
+      await pump(tester);
+      await tester.tap(find.byType(SubsonicProviderCard));
+      await tester.pumpAndSettle();
+      expect(find.byType(SubsonicSettingsSection), findsOneWidget);
+      expect(
+          find.widgetWithIcon(Chip, Icons.play_circle_outline), findsOneWidget);
+      expect(find.widgetWithIcon(Chip, Icons.cast), findsNothing);
     });
 
     testWidgets('close with their own button', (WidgetTester tester) async {
