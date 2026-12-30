@@ -58,12 +58,13 @@ updates:
   # committed for the reproducible F-Droid build (#330), which is why updates
   # have to arrive as a reviewable PR rather than a silent resolve.
   #
-  # test/tooling is the crate of repository checks ci.yml runs. It ships in
-  # nothing.
+  # test/tooling is the crate of repository checks ci.yml runs, and
+  # tools/apk_privacy reads built APKs. Neither ships in anything.
   - package-ecosystem: "cargo"
     directories:
       - "/native/linthra_core"
       - "/test/tooling"
+      - "/tools/apk_privacy"
     schedule:
       interval: "weekly"
     # flutter_rust_bridge is pinned in lockstep with the Dart package of the

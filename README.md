@@ -63,6 +63,12 @@ with no account, the F-Droid build is yours, free, for good.
 
 ## Screenshots
 
+![Linthra on Linux, playing an album from Navidrome with synced lyrics](docs/images/screenshots/linux-demo.webp)
+
+| Library on Linux | Synced lyrics |
+| --- | --- |
+| ![Library on Linux](docs/screenshots/library.png) | ![Synced lyrics on Linux](docs/screenshots/lyrics.png) |
+
 | Welcome | Choose your source | Now Playing |
 | --- | --- | --- |
 | ![Welcome](docs/images/screenshots/01-welcome-v020.webp) | ![Choose your source](docs/images/screenshots/02-source-chooser-v020.webp) | ![Now Playing](docs/images/screenshots/03-now-playing-v020.webp) |

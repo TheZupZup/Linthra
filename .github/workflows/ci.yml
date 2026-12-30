@@ -81,6 +81,15 @@ jobs:
           cargo clippy --locked --manifest-path test/tooling/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --manifest-path test/tooling/Cargo.toml
 
+      # The tool that reads a built APK for the privacy report and the manifest
+      # baseline. android-debug-apk.yml runs it on a real manifest, and
+      # android-release-build.yml on the release APKs.
+      - name: Test the APK privacy report
+        run: |
+          cargo fmt --manifest-path tools/apk_privacy/Cargo.toml -- --check
+          cargo clippy --locked --manifest-path tools/apk_privacy/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path tools/apk_privacy/Cargo.toml
+
       # hook/build.dart builds the Rust core with the runner's preinstalled
       # cargo, and fails the run without it.
       - name: Run tests

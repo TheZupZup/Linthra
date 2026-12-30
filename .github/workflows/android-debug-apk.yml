@@ -108,6 +108,21 @@ jobs:
       - name: Build release App Bundle
         run: flutter build appbundle --release
 
+      # The permissions, exported components and other settings a release has
+      # once every plugin's manifest is merged in, against the reviewed list
+      # (#504). The bundle above just merged it; the debug one differs.
+      - name: Check the merged manifest against its baseline
+        run: |
+          set -euo pipefail
+          manifest="$(find build/app/intermediates/merged_manifests/release \
+            -name AndroidManifest.xml -print -quit)"
+          if [ -z "$manifest" ]; then
+            echo "::error::Gradle left no merged release manifest to check."
+            exit 1
+          fi
+          cargo run --quiet --locked --manifest-path tools/apk_privacy/Cargo.toml -- \
+            manifest "$manifest" --baseline android/manifest-baseline.txt
+
       # These two call Gradle directly, so they compile whatever
       # GeneratedPluginRegistrant the last `flutter build` wrote. They run after
       # the release build on purpose: a debug build registers dev-dependency
