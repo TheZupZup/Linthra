@@ -42,6 +42,8 @@ import '../../core/services/server_playback_reporter.dart';
 import '../../core/services/smart_precache_service.dart';
 import '../../core/services/stream_quality_service.dart';
 import '../../core/services/unsupported_playback_controller.dart';
+import '../../core/sources/audio_cd/audio_cd_playable_uri_resolver.dart';
+import '../../core/sources/audio_cd/audio_cd_track_mapper.dart';
 import '../../core/sources/jellyfin/jellyfin_account_fingerprint.dart';
 import '../../core/sources/jellyfin/jellyfin_playable_uri_resolver.dart';
 import '../../core/sources/jellyfin/jellyfin_playback_reporter.dart';
@@ -62,6 +64,7 @@ import '../../core/sources/webdav/webdav_playable_uri_resolver.dart';
 import '../../core/sources/webdav/webdav_track_mapper.dart';
 import '../../data/repositories/download_repository_provider.dart';
 import '../../data/repositories/host_platform_provider.dart';
+import '../../data/repositories/optical_media_provider.dart';
 import '../../data/repositories/play_history_repository_provider.dart';
 import '../../data/repositories/remote_cache_index_provider.dart';
 import '../settings/jellyfin/jellyfin_availability_controller.dart';
@@ -189,6 +192,11 @@ final remoteSourceRouterProvider = Provider<RoutingPlayableUriResolver>((ref) {
       serverUrl: () => ref.read(webDavMusicSourceProvider)?.session.address,
       session: () => ref.read(webDavClientProvider),
     ),
+    AudioCdPlayableUriResolver(
+      () => ref.read(opticalMediaServiceProvider),
+      () => ref.read(audioCdTrackOpenerProvider),
+    ),
+    // Last: it takes every track no one above does.
     LocalPlayableUriResolver(presence: ref.read(localFilePresenceProvider)),
   ]);
 });
@@ -404,13 +412,15 @@ final openAheadProvider = Provider<Future<void> Function(Uri uri)?>(
 
 /// What the engine says about what it holds goes to the quality picks, and
 /// they say when the next song can be got ready.
-void _onStreamReport(Ref ref, StreamEngineReport report) {
+void _onStreamReport(
+  Ref ref,
+  LocalPlaybackController engine,
+  StreamEngineReport report,
+) {
   if (!ref.read(streamQualityServiceProvider).onEngine(report)) return;
-  final LocalPlaybackController player =
-      ref.read(localPlaybackControllerProvider);
   // One that fades in opens in another player, which would fetch it twice, and
   // one the player has already is not to be given to it again.
-  if (player.fadesIntoNext || player.opensNextItself) return;
+  if (engine.fadesIntoNext || engine.opensNextItself) return;
   ref.read(remotePrebufferServiceProvider).openNext();
 }
 
@@ -432,19 +442,24 @@ final localPlaybackControllerProvider =
     return unsupported;
   }
 
-  final controller = host == HostPlatform.linux
+  late final JustAudioPlaybackController controller;
+  controller = host == HostPlatform.linux
       ? LinuxPlaybackController(
           player: ref.read(linuxAudioPlayerProvider),
           resolver: ref.read(playableUriResolverProvider),
           candidates: ref.read(playbackCandidateSourceProvider),
           streamingFallbackResolver: ref.read(remoteCacheResolverProvider),
-          onTrackCompleted: (track) => unawaited(
-            ref.read(playHistoryRepositoryProvider).recordCompletion(track),
-          ),
+          onTrackCompleted: (track) {
+            // The history is the library's, and a CD's songs aren't in it.
+            if (AudioCdTrackMapper.isOnDisc(track.uri)) return;
+            unawaited(
+              ref.read(playHistoryRepositoryProvider).recordCompletion(track),
+            );
+          },
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
           sleepWatcher: ref.read(linuxSleepWatcherProvider),
           onStreamReport: (StreamEngineReport report) =>
-              _onStreamReport(ref, report),
+              _onStreamReport(ref, controller, report),
         )
       : JustAudioPlaybackController(
           resolver: ref.read(playableUriResolverProvider),
@@ -466,7 +481,7 @@ final localPlaybackControllerProvider =
               ref.read(playHistoryRepositoryProvider).recordCompletion(track)),
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
           onStreamReport: (StreamEngineReport report) =>
-              _onStreamReport(ref, report),
+              _onStreamReport(ref, controller, report),
         );
   ref.onDisposeAsync(controller.dispose);
   return controller;

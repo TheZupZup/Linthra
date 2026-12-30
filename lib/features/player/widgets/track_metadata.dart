@@ -165,6 +165,8 @@ class PlaybackSourceChip extends StatelessWidget {
         return Icons.cloud_outlined;
       case PlaybackSource.offlineCache:
         return Icons.offline_pin_outlined;
+      case PlaybackSource.audioCd:
+        return Icons.album_outlined;
     }
   }
 }

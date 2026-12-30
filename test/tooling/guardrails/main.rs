@@ -23,7 +23,6 @@ mod just_audio_android_seek;
 mod license_metadata_guardrails;
 mod linux_release_ref;
 mod media3_flac_fallback_build;
-mod optical_toc_channel_contract;
 mod prepare_release_bump;
 mod release_metadata;
 mod release_preflight;

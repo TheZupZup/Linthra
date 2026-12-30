@@ -16,6 +16,7 @@ import '../models/replay_gain.dart';
 import '../models/track.dart';
 import '../native/api/crossfade.dart' show crossfadeBegins, crossfadeSeconds;
 import '../native/api/player_desk.dart' as rust;
+import '../sources/audio_cd/audio_cd_playable_uri_resolver.dart';
 import 'crossfade.dart';
 import 'local_playable_uri_resolver.dart';
 import 'local_playback_controller.dart';
@@ -1086,8 +1087,19 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// There is no quick re-open first. It would read "Reconnecting…" for a
   /// file, and a removed card or a deleted document is still gone a second
   /// later. Every other source keeps [classifyEngineError]'s answer.
+  ///
+  /// A CD track gets that answer with the disc named instead of a connection:
+  /// opening it again says whether the disc is still there.
   StreamInterruption _interruptionFor(Object error) {
     final StreamInterruption classified = classifyEngineError(error);
+    if (_state.source == PlaybackSource.audioCd && _isSourceError(classified)) {
+      return StreamInterruption(
+        StreamInterruptionKind.localFileUnavailable,
+        AudioCdPlayableUriResolver.unreadable.message,
+        retryable: classified.retryable,
+        reason: PlaybackFailureReason.discUnreadable,
+      );
+    }
     if (_state.source != PlaybackSource.localFile ||
         !_isSourceError(classified)) {
       return classified;
@@ -2270,7 +2282,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     final List<rust.PdStep> steps = _desk.copyStarts(
       generation: generation,
       copy: _numberOf(copy),
-      stream: source == PlaybackSource.streamingDirect,
+      // A disc that is ejected or can't be read ends short too, and a cut
+      // stream is what tells that from the song's end.
+      stream: source == PlaybackSource.streamingDirect ||
+          source == PlaybackSource.audioCd,
     );
     // Something newer owns the queue and the engine now.
     if (steps.isEmpty) return;
@@ -2424,6 +2439,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
             kind: PlaybackResolutionErrorKind.localFileMissing,
           ),
       };
+    }
+    if (source == PlaybackSource.audioCd &&
+        error is! PlayerInterruptedException) {
+      return AudioCdPlayableUriResolver.unreadable;
     }
     return PlaybackResolutionException(
       _loadErrorFor(source),

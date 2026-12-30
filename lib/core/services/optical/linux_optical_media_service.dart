@@ -45,9 +45,8 @@ import 'udisks_object_source.dart';
 /// This class publishes readings. It owns no tracks, no queue and no catalog
 /// rows, and there is no code path here that can remove one. A disc that
 /// leaves the machine moves an enum, exactly as an unplugged music folder does
-/// in [LocalRootAvailabilityMonitor] - the policy for what a *playing* disc
-/// track should do when that happens belongs with the queue, and lands with
-/// playback in a later PR.
+/// in [LocalRootAvailabilityMonitor] - what a *playing* disc
+/// track does when that happens belongs with the queue.
 class LinuxOpticalMediaService implements OpticalMediaService {
   LinuxOpticalMediaService({
     UDisksObjectSource? source,

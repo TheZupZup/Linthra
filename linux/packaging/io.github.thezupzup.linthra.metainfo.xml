@@ -21,7 +21,8 @@
   the installed Flatpak: scripts/flatpak_audio_smoke.sh walks the whole
   transport on the packaged libmpv (#446), and scripts/flatpak_local_library_smoke.sh
   scans a user-selected folder, reads its tags and embedded artwork, and plays
-  a track from it (#447). Those are the claims below.
+  a track from it (#447). Lyrics files and the equalizer were run in the Linux
+  desktop build, as the screenshots show.
 
   Server streaming (Jellyfin, Navidrome/Subsonic, Plex) is deliberately still
   absent. The Flatpak does now carry the network share permission (#440,
@@ -34,12 +35,10 @@
   Android-only features (Chromecast, Android Auto, SAF, share sheet,
   launcher-icon switching) are not advertised here.
 
-  Screenshots are still missing, and flatpak-builder-lint reports that as
-  metainfo-missing-screenshots. It is a real finding, not one to except. The
-  captures have to come from a real desktop session; see
-  docs/distribution/flatpak/flathub-screenshots.md for the sizes, the naming, and the exact block to
-  paste in once the files exist. Inventing them from the Android set would
-  misrepresent the desktop window.
+  The <screenshots> are the real desktop app, taken as described in
+  docs/distribution/flatpak/flathub-screenshots.md. Their URLs name a commit on
+  main, never a branch, so a later change to the files cannot alter a published
+  listing. Update the commit when the set is retaken.
 
   The <releases> list is maintained by scripts/prepare_release_bump.py, which
   adds this release's entry when it bumps pubspec.yaml, and it is held to the
@@ -70,8 +69,15 @@
   <description>
     <p>
       Linthra is an open-source music player for people who keep their music
-      on their own devices. It plays local files.
-      No ads, no tracking, no Linthra account required.
+      on their own devices. Add the folders you want, and it sorts your files
+      by album and artist from their own tags, with their covers.
+    </p>
+    <p>
+      Follow synced lyrics from the files next to your songs, build playlists
+      and queues, and set the sound with a five-band equalizer.
+    </p>
+    <p>
+      There are no ads, no tracking, and no Linthra account to create.
     </p>
   </description>
   <launchable type="desktop-id">io.github.thezupzup.linthra.desktop</launchable>
@@ -97,6 +103,24 @@
     <keyword>local</keyword>
   </keywords>
   <content_rating type="oars-1.1"/>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Browse your songs, albums and artists</caption>
+      <image type="source" width="1184" height="832">https://raw.githubusercontent.com/TheZupZup/Linthra/b5b7cc968265346358db88c46e253bd200fc2eec/docs/screenshots/library.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>See the cover and what plays next</caption>
+      <image type="source" width="1184" height="832">https://raw.githubusercontent.com/TheZupZup/Linthra/b5b7cc968265346358db88c46e253bd200fc2eec/docs/screenshots/now-playing.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Follow synced lyrics while a song plays</caption>
+      <image type="source" width="1184" height="832">https://raw.githubusercontent.com/TheZupZup/Linthra/b5b7cc968265346358db88c46e253bd200fc2eec/docs/screenshots/lyrics.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choose the sound output and adjust the equalizer</caption>
+      <image type="source" width="1184" height="832">https://raw.githubusercontent.com/TheZupZup/Linthra/b5b7cc968265346358db88c46e253bd200fc2eec/docs/screenshots/settings-audio.png</image>
+    </screenshot>
+  </screenshots>
   <releases>
     <release version="0.2.15" date="2026-12-24"/>
     <release version="0.2.14" date="2026-12-08"/>

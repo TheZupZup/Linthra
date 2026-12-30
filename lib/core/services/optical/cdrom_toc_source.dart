@@ -200,12 +200,12 @@ abstract interface class CdromTocSource {
 
 /// Whether [deviceNode] is a plausible Linux optical-drive device node.
 ///
-/// Checked here, in Dart, *and* again in the runner before the device is
+/// Checked here, in Dart, *and* again in the Rust core before the device is
 /// opened. The value comes from UDisks2 rather than from a person, so this is
 /// not input validation against an attacker so much as a guard against a bug
-/// or a future caller handing the open() in the runner something that is not a
+/// or a future caller handing the open() in the core something that is not a
 /// CD drive: `/dev/sda`, a path with `..` in it, a FIFO somebody planted. The
-/// runner additionally requires the thing it opened to be a block device that
+/// core additionally requires the thing it opened to be a block device that
 /// answers as a CD-ROM, because a name is only a name.
 bool isPlausibleOpticalDeviceNode(String deviceNode) =>
     RegExp(r'^/dev/(?:sr|scd)\d{1,3}$').hasMatch(deviceNode);

@@ -23,6 +23,7 @@ import '../../shared/layout/pane_layout.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
 import '../../shared/widgets/neutral_button_style.dart';
+import '../audio_cd/audio_cd_tile.dart';
 import '../playlists/widgets/add_to_playlist_sheet.dart';
 import '../settings/source/local_music_controller.dart';
 import 'album_detail_screen.dart';
@@ -341,13 +342,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   // shows, as on a music app's search screen.
                   bottom: browsing && _query.isEmpty ? _tabBar() : null,
                 ),
-          body: browsing
-              ? _browseBody(songs, syncingSources)
-              : _statusBody(
-                  state,
-                  selectedFolder.valueOrNull ?? <String>[],
-                  syncingSources,
-                ),
+          body: Column(
+            children: <Widget>[
+              // Always in its slot, so a disc going in or out never moves the
+              // list below to another place in the tree.
+              Visibility(visible: !_selecting, child: const AudioCdTile()),
+              Expanded(
+                child: browsing
+                    ? _browseBody(songs, syncingSources)
+                    : _statusBody(
+                        state,
+                        selectedFolder.valueOrNull ?? <String>[],
+                        syncingSources,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

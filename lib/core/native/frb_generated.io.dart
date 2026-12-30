@@ -9,6 +9,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+import 'api/audio_cd.dart';
 import 'api/audiobookshelf.dart';
 import 'api/caches.dart';
 import 'api/cast.dart';
@@ -60,6 +61,10 @@ abstract class LinthraBridgeApiImplPlatform
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
+
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_AudioCdPlayerPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayerPtr;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_CastDeskPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDeskPtr;
@@ -158,6 +163,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  AudioCdPlayer
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          dynamic raw);
 
   @protected
   CastDesk
@@ -360,6 +370,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  AudioCdPlayer
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          dynamic raw);
+
+  @protected
   CastDesk
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           dynamic raw);
@@ -437,6 +452,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   WebdavServer
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          dynamic raw);
+
+  @protected
+  AudioCdPlayer
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
           dynamic raw);
 
   @protected
@@ -565,6 +585,14 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  RustStreamSink<AudioCdContents> dco_decode_StreamSink_audio_cd_contents_Sse(
+      dynamic raw);
+
+  @protected
+  RustStreamSink<AudioCdStream> dco_decode_StreamSink_audio_cd_stream_Sse(
+      dynamic raw);
+
+  @protected
   RustStreamSink<bool> dco_decode_StreamSink_bool_Sse(dynamic raw);
 
   @protected
@@ -646,6 +674,18 @@ abstract class LinthraBridgeApiImplPlatform
   AttemptVerdict dco_decode_attempt_verdict(dynamic raw);
 
   @protected
+  AudioCdContents dco_decode_audio_cd_contents(dynamic raw);
+
+  @protected
+  AudioCdEntry dco_decode_audio_cd_entry(dynamic raw);
+
+  @protected
+  AudioCdProblem dco_decode_audio_cd_problem(dynamic raw);
+
+  @protected
+  AudioCdStream dco_decode_audio_cd_stream(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -656,6 +696,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   ArtworkTrim dco_decode_box_autoadd_artwork_trim(dynamic raw);
+
+  @protected
+  AudioCdProblem dco_decode_box_autoadd_audio_cd_problem(dynamic raw);
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
@@ -1162,6 +1205,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<ArtworkCover> dco_decode_list_artwork_cover(dynamic raw);
 
   @protected
+  List<AudioCdEntry> dco_decode_list_audio_cd_entry(dynamic raw);
+
+  @protected
   List<bool> dco_decode_list_bool(dynamic raw);
 
   @protected
@@ -1556,6 +1602,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   ArtworkTrim? dco_decode_opt_box_autoadd_artwork_trim(dynamic raw);
+
+  @protected
+  AudioCdProblem? dco_decode_opt_box_autoadd_audio_cd_problem(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -2241,6 +2290,11 @@ abstract class LinthraBridgeApiImplPlatform
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
+  AudioCdPlayer
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          SseDeserializer deserializer);
+
+  @protected
   CastDesk
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
@@ -2441,6 +2495,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  AudioCdPlayer
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          SseDeserializer deserializer);
+
+  @protected
   CastDesk
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           SseDeserializer deserializer);
@@ -2518,6 +2577,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   WebdavServer
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
+          SseDeserializer deserializer);
+
+  @protected
+  AudioCdPlayer
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
           SseDeserializer deserializer);
 
   @protected
@@ -2646,6 +2710,14 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<AudioCdContents> sse_decode_StreamSink_audio_cd_contents_Sse(
+      SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<AudioCdStream> sse_decode_StreamSink_audio_cd_stream_Sse(
+      SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<bool> sse_decode_StreamSink_bool_Sse(
       SseDeserializer deserializer);
 
@@ -2730,6 +2802,18 @@ abstract class LinthraBridgeApiImplPlatform
   AttemptVerdict sse_decode_attempt_verdict(SseDeserializer deserializer);
 
   @protected
+  AudioCdContents sse_decode_audio_cd_contents(SseDeserializer deserializer);
+
+  @protected
+  AudioCdEntry sse_decode_audio_cd_entry(SseDeserializer deserializer);
+
+  @protected
+  AudioCdProblem sse_decode_audio_cd_problem(SseDeserializer deserializer);
+
+  @protected
+  AudioCdStream sse_decode_audio_cd_stream(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -2741,6 +2825,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   ArtworkTrim sse_decode_box_autoadd_artwork_trim(SseDeserializer deserializer);
+
+  @protected
+  AudioCdProblem sse_decode_box_autoadd_audio_cd_problem(
+      SseDeserializer deserializer);
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
@@ -3287,6 +3375,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<AudioCdEntry> sse_decode_list_audio_cd_entry(
+      SseDeserializer deserializer);
+
+  @protected
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
 
   @protected
@@ -3734,6 +3826,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   ArtworkTrim? sse_decode_opt_box_autoadd_artwork_trim(
+      SseDeserializer deserializer);
+
+  @protected
+  AudioCdProblem? sse_decode_opt_box_autoadd_audio_cd_problem(
       SseDeserializer deserializer);
 
   @protected
@@ -4483,6 +4579,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          AudioCdPlayer self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           CastDesk self, SseSerializer serializer);
 
@@ -4683,6 +4784,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          AudioCdPlayer self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(
           CastDesk self, SseSerializer serializer);
 
@@ -4760,6 +4866,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebdavServer(
           WebdavServer self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+          AudioCdPlayer self, SseSerializer serializer);
 
   @protected
   void
@@ -4887,6 +4998,14 @@ abstract class LinthraBridgeApiImplPlatform
           WebdavServer self, SseSerializer serializer);
 
   @protected
+  void sse_encode_StreamSink_audio_cd_contents_Sse(
+      RustStreamSink<AudioCdContents> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_audio_cd_stream_Sse(
+      RustStreamSink<AudioCdStream> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_bool_Sse(
       RustStreamSink<bool> self, SseSerializer serializer);
 
@@ -4974,6 +5093,20 @@ abstract class LinthraBridgeApiImplPlatform
       AttemptVerdict self, SseSerializer serializer);
 
   @protected
+  void sse_encode_audio_cd_contents(
+      AudioCdContents self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_cd_entry(AudioCdEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_cd_problem(
+      AudioCdProblem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_cd_stream(AudioCdStream self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -4986,6 +5119,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_artwork_trim(
       ArtworkTrim self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_audio_cd_problem(
+      AudioCdProblem self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
@@ -5584,6 +5721,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<ArtworkCover> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_audio_cd_entry(
+      List<AudioCdEntry> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
@@ -6072,6 +6213,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_artwork_trim(
       ArtworkTrim? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_audio_cd_problem(
+      AudioCdProblem? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
@@ -6871,6 +7016,38 @@ class LinthraBridgeWire implements BaseWire {
   /// The symbols are looked up in [dynamicLibrary].
   LinthraBridgeWire(ffi.DynamicLibrary dynamicLibrary)
       : _lookup = dynamicLibrary.lookup;
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayerPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayerPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayer =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAudioCdPlayerPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
       rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCastDesk(

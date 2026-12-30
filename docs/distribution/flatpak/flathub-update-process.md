@@ -29,9 +29,8 @@ Related pages, each with a different job:
 
 Linthra is **not on Flathub yet**. The packaging in this repository builds,
 installs and launches, and CI validates it on every packaging PR, but the
-submission itself is still open work: the submission repository (#451), the
-Flathub linter run (#449), real Linux screenshots (#437), the metadata accuracy
-pass (#450), the final permission audit (#455) and the submission (#456).
+submission itself is still open work: the submission repository (#451) and the
+submission (#456).
 
 So the steps below are split: everything under
 [In this repository](#1-in-this-repository-linthra) is live today and should be
@@ -140,9 +139,9 @@ notes are in
 ### 1.6 Run the Flathub linter
 
 Flathub runs `flatpak-builder-lint` on the submission and treats its warnings
-as failures. Wiring that into CI is #449; until that lands, run it by hand
-from the repository root (step 1.5 left you in `flatpak/`), against the
-manifest and the repository it exported:
+as failures. CI runs it on every packaging change. To run it by hand, start
+from the repository root (step 1.5 left you in `flatpak/`), with a repository
+exported as in [Flatpak CI validation](ci.md), screenshots included:
 
 ```sh
 flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
