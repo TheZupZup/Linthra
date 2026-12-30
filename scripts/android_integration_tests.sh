@@ -20,10 +20,14 @@ adb -s "$device" shell content call --uri content://media \
   --method scan_volume --arg external_primary
 
 # Only an installed app can be given access, and `flutter test` installs it.
-while ! adb -s "$device" shell pm grant "$package" \
-  android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1; do
-  sleep 1
-done &
+# `pm grant` reports success for an app that isn't there, so it has to wait for
+# the install itself.
+{
+  until adb -s "$device" shell pm path "$package" >/dev/null 2>&1; do
+    sleep 1
+  done
+  adb -s "$device" shell pm grant "$package" android.permission.READ_MEDIA_AUDIO
+} &
 grant=$!
 trap 'kill "$grant" 2>/dev/null || true' EXIT
 

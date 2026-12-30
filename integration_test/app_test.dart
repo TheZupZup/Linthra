@@ -95,12 +95,13 @@ void main() {
           MethodChannelAndroidMediaLibrary();
       // Granted from outside, by scripts/android_integration_tests.sh.
       final Stopwatch clock = Stopwatch()..start();
-      while (await library.permissionStatus() !=
-          AndroidMusicPermissionStatus.allowed) {
+      AndroidMusicPermissionStatus access = await library.permissionStatus();
+      while (access != AndroidMusicPermissionStatus.allowed) {
         if (clock.elapsed > const Duration(seconds: 30)) {
-          fail('Music access was not granted within 30s.');
+          fail('Music access is still ${access.name} after 30s.');
         }
         await Future<void>.delayed(const Duration(milliseconds: 500));
+        access = await library.permissionStatus();
       }
 
       Future<Map<String, ReplayGain?>> gains() async => <String, ReplayGain?>{
