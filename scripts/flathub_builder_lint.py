@@ -287,8 +287,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--builddir",
         type=Path,
-        help="flatpak-builder build directory, whose packaged metainfo is "
-        "linted",
+        help="flatpak-builder build directory, whose packaged metainfo is linted",
     )
     parser.add_argument(
         "--exceptions",
