@@ -61,13 +61,19 @@ automated, so they are only as current as that review.
   work that does use the network (artwork prewarm, precaching, playback
   reporting, resuming an unfinished Navidrome/Subsonic library sync, the
   Jellyfin availability check and control socket) only runs against a server
-  you have configured.
+  you have configured. Watched once on 2026-12-30: the Linux release build,
+  started with an empty profile and left on its welcome page for 40 seconds,
+  opened no network socket at all (`strace -f -e trace=%network`).
 - **The Android platform code has no networking of its own.** The Kotlin in
   `android/app/src/main/kotlin` reads connectivity state (metered or not) and
   does nothing else with the network. Playback goes through Media3, which
   plays the URLs it is given.
-- **The native libraries have no networking.** `native/` (Rust and C++)
-  declares no network crates or libraries and makes no network calls.
+- **The Rust core makes the app's requests, and adds none of its own.** On
+  Linux and Android the requests to your servers, plex.tv, GitHub and LRCLIB
+  go out through `native/linthra_core`, and so does the traffic with a
+  Chromecast. The only hosts written into it are GitHub's and LRCLIB's, which
+  the destination check above reads there too. The C++ libraries have no
+  networking. (Reviewed 2026-12-30.)
 - **A Chromecast gets no server address and no login.** Only when you pick one,
   and only once it proved to be genuine, it gets an address on your phone for
   the music. The title, artist, album and cover follow only with the switch in
@@ -106,9 +112,9 @@ This page will be updated as each of those lands.
 - The destination check finds hosts **written in the source**. A host built at
   run time, decoded from something, or returned by a server is invisible to it,
   and it does not read pub packages that are not vendored.
-- Nothing here observes the app's real traffic yet. Until the runtime smoke test
-  exists, "nothing is contacted at startup" is a source review, not a
-  measurement.
+- No automated check observes the app's real traffic yet. Until the runtime
+  smoke test exists, "nothing is contacted at startup" rests on a source review
+  and one measurement on Linux, by hand.
 - F-Droid and Google Play distribute builds they make or re-sign themselves.
   The release checks read the artifacts built by this repository's workflows.
 - A check only covers what it reads. Each linked page says exactly what that is.

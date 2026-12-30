@@ -128,9 +128,9 @@ future finding gets reviewed are written down in
 A second check lists every host name and IP address written into the code
 Linthra ships, against a reviewed inventory that says what each one is for. A
 new fixed destination, or a known one turning up somewhere new, fails the pull
-request until a person reviews it. Today it finds three hosts Linthra's own code
-connects to (plex.tv, github.com and api.github.com, as described above) and
-nothing that is contacted without you doing something first:
+request until a person reviews it. Today it finds four hosts Linthra's own code
+connects to (plex.tv, github.com, api.github.com and lrclib.net, as described
+above) and nothing that is contacted without you doing something first:
 
 ```
 python3 scripts/check_network_destinations.py
