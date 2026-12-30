@@ -88,6 +88,7 @@ pub mod fuzz {
     }
 }
 
+use crate::replay_gain::Gain;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -100,7 +101,7 @@ pub type Fields = HashMap<String, Vec<String>>;
 
 /// What a file's tags say. Every field is `None` when the file has no usable
 /// value for it: blank text and a zero track number or length count as none.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct AudioTags {
     pub title: Option<String>,
     /// Every ARTIST, joined with ", ": a repeated field is a joint credit.
@@ -113,6 +114,8 @@ pub struct AudioTags {
     /// Disc, read by [disc_number].
     pub disc_number: Option<i64>,
     pub duration_micros: Option<i64>,
+    /// How loud it is, from its ReplayGain tags.
+    pub gain: Gain,
     /// The front cover, or the first picture when none is marked as one.
     pub cover: Option<Vec<u8>>,
     /// How long its pictures are, zero when it has none. Told only when they
@@ -238,6 +241,7 @@ impl AudioTags {
             }),
             disc_number: self.disc_number.or_else(|| id3.disc_number()),
             duration_micros: self.duration_micros,
+            gain: self.gain.or(id3.gain()),
             pictures_length: self.pictures_length + id3.pictures_length,
             cover: self.cover.or_else(|| picture::cover(id3.pictures)),
         }
@@ -266,6 +270,7 @@ impl AudioTags {
                 .and_then(|values| values.first())
                 .and_then(|value| disc_number(value)),
             duration_micros: raw.duration_micros.filter(|micros| *micros > 0),
+            gain: Gain::from_tags(|name| fields.get(name)?.first().map(String::as_str)),
             cover: raw.cover,
             pictures_length: raw.pictures_length,
         }

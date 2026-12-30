@@ -93,7 +93,8 @@ class FilesystemLocalMetadataReader
   /// 8: disc numbers, so multi-disc albums sort by disc (#85); Matroska/WebM
   /// and WavPack, and a FLAC behind an ID3v2 tag, read in Rust too. A file
   /// the Rust core doesn't take is no longer handed to the package.
-  static const int revision = 8;
+  /// 9: ReplayGain, for "Normalize volume".
+  static const int revision = 9;
 
   @override
   int get tagRevision => revision;
@@ -234,6 +235,7 @@ class FilesystemLocalMetadataReader
         discNumber: textMetadata.discNumber,
         duration: textMetadata.duration,
         artworkUri: artworkUri,
+        replayGain: textMetadata.replayGain,
       );
       // Read, and found nothing: a settled answer, unlike a failed read.
       return (metadata: result.isEmpty ? null : result, failed: false);

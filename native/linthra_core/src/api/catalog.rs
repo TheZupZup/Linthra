@@ -12,6 +12,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use flutter_rust_bridge::frb;
 
+use crate::api::playback_policy::ReplayGainValues;
 use crate::catalog::{self, Catalog, NewRow, Row};
 use crate::ffi::fail_safe;
 
@@ -64,6 +65,7 @@ pub struct CatalogRow {
     /// Milliseconds since the epoch, whole seconds as stored.
     pub server_added_at_ms: Option<i64>,
     pub disc_number: Option<i64>,
+    pub gain: ReplayGainValues,
 }
 
 impl From<Row> for CatalogRow {
@@ -88,6 +90,7 @@ impl From<Row> for CatalogRow {
             file_modified_at_ms: r.file_modified_at_ms,
             server_added_at_ms: r.server_added_at_ms,
             disc_number: r.disc_number,
+            gain: r.gain.into(),
         }
     }
 }
@@ -112,6 +115,7 @@ pub struct CatalogNewRow {
     pub file_modified_at_ms: Option<i64>,
     pub server_added_at_ms: Option<i64>,
     pub disc_number: Option<i64>,
+    pub gain: ReplayGainValues,
 }
 
 impl From<&CatalogNewRow> for NewRow {
@@ -136,6 +140,7 @@ impl From<&CatalogNewRow> for NewRow {
             file_modified_at_ms: r.file_modified_at_ms,
             server_added_at_ms: r.server_added_at_ms,
             disc_number: r.disc_number,
+            gain: (&r.gain).into(),
         }
     }
 }
@@ -323,6 +328,12 @@ mod tests {
             file_modified_at_ms: None,
             server_added_at_ms: Some(1_500),
             disc_number: Some(2),
+            gain: ReplayGainValues {
+                track_gain_db: Some(-7.25),
+                track_peak: Some(0.98),
+                album_gain_db: None,
+                album_peak: None,
+            },
         };
         store.put(units("s"), vec![row]).ok().unwrap();
         let read = store.track_by_uri(units("u")).ok().flatten().unwrap();
@@ -333,5 +344,8 @@ mod tests {
         assert_eq!(read.artist_name, Some(Vec::new()));
         assert_eq!(read.server_added_at_ms, Some(1_000));
         assert_eq!(read.disc_number, Some(2));
+        assert_eq!(read.gain.track_gain_db, Some(-7.25));
+        assert_eq!(read.gain.track_peak, Some(0.98));
+        assert_eq!(read.gain.album_gain_db, None);
     }
 }

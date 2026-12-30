@@ -76,6 +76,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         track_number: track,
         disc_number: tag.disc_number().or_else(|| ape.disc_number()),
         duration_micros: duration_micros.filter(|micros| *micros > 0),
+        gain: tag.gain().or(ape.gain),
         pictures_length: tag.pictures_length + ape.pictures_length,
         cover: picture::cover(tag.pictures).or(ape.cover),
     }))

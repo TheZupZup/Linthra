@@ -1,5 +1,6 @@
 import '../../models/album.dart';
 import '../../models/artist.dart';
+import '../../models/replay_gain.dart';
 import '../../models/track.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_endpoints.dart';
@@ -41,6 +42,7 @@ abstract final class JellyfinTrackMapper {
       trackNumber: item.indexNumber,
       serverAddedAt: item.dateCreated,
       artworkUri: _artworkUri(baseUrl, item),
+      replayGain: ReplayGain(trackGainDb: item.normalizationGainDb),
     );
   }
 

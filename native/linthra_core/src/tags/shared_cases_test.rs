@@ -84,6 +84,32 @@ fn replay_with(cases: &str, with_disc: bool) -> usize {
     seen
 }
 
+/// ReplayGain tags where each kind of tagger puts them.
+#[test]
+fn gain_tags_match_their_cases() {
+    let cases = std::fs::read_to_string(fixtures().join("gain_cases.txt")).unwrap();
+    let mut seen = 0;
+    for expected in cases.lines().filter(|line| !line.starts_with('#')) {
+        let file = expected.split('\t').next().unwrap();
+        let gain = read_file(&fixtures().join(file), false)
+            .unwrap()
+            .unwrap()
+            .gain;
+        let number = |n: Option<f64>| n.map_or("-".to_owned(), |n| n.to_string());
+        let line = [
+            file.to_owned(),
+            number(gain.track_gain_db),
+            number(gain.track_peak),
+            number(gain.album_gain_db),
+            number(gain.album_peak),
+        ]
+        .join("\t");
+        assert_eq!(line, expected);
+        seen += 1;
+    }
+    assert_eq!(seen, 11);
+}
+
 #[test]
 fn a_missing_file_is_an_error_not_a_none() {
     assert!(read_file(&fixtures().join("gone.flac"), true).is_err());

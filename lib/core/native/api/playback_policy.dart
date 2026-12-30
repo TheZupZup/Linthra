@@ -7,6 +7,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
 
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
+
 /// The volume to play a track at (`0.0..=max_volume`). A panic plays the
 /// track untouched, at `max_volume` held to `0.0..=1.0`.
 double replayGainVolume(

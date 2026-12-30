@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/native/api/catalog.dart';
 import 'package:linthra/data/mappers/track_mapper.dart';
@@ -15,6 +16,7 @@ CatalogRow _stored(CatalogNewRow row) => CatalogRow(
       durationMs: row.durationMs,
       trackNumber: row.trackNumber,
       discNumber: row.discNumber,
+      gain: row.gain,
       cueStartMs: row.cueStartMs,
       cueEndMs: row.cueEndMs,
       cueSheetSizeBytes: row.cueSheetSizeBytes,
@@ -155,5 +157,21 @@ void main() {
     expect(trackFromRow(_stored(trackToRow(onDiscTwo))).discNumber, 2);
     const Track noDisc = Track(id: 'b', title: 'B', uri: 'content://b');
     expect(trackFromRow(_stored(trackToRow(noDisc))).discNumber, isNull);
+  });
+
+  test('the ReplayGain survives the mapper round-trip', () {
+    const ReplayGain gain = ReplayGain(
+      trackGainDb: -7.03,
+      trackPeak: 0.98,
+      albumGainDb: -6,
+      albumPeak: 1.02,
+    );
+    const Track loud = Track(id: 'a', title: 'A', uri: 'a', replayGain: gain);
+    expect(trackFromRow(_stored(trackToRow(loud))).replayGain, gain);
+    const Track untagged = Track(id: 'b', title: 'B', uri: 'b');
+    expect(
+      trackFromRow(_stored(trackToRow(untagged))).replayGain,
+      ReplayGain.none,
+    );
   });
 }

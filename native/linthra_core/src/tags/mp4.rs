@@ -7,9 +7,11 @@
 //! holds is read as far as the parent goes. Every box moves the walk at least
 //! eight bytes on, so it always ends.
 
+use std::collections::HashMap;
 use std::io::{self, Read, Seek, SeekFrom};
 
-use super::{first, joined, read_up_to, track_number, u32_be, utf8_or_latin1, AudioTags};
+use super::{dart, first, joined, read_up_to, track_number, u32_be, utf8_or_latin1, AudioTags};
+use crate::replay_gain::Gain;
 
 /// The largest `moov` read into memory. A long file's sample tables and a
 /// big cover make a few megabytes; anything past this is not tags.
@@ -81,6 +83,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         track_number: track,
         disc_number: items.disc.filter(|n| *n > 0),
         duration_micros: duration_micros.filter(|micros| *micros > 0),
+        gain: Gain::from_tags(|name| items.loudness.get(name).map(String::as_str)),
         cover: items.cover,
         pictures_length: items.pictures_length,
     }))
@@ -162,6 +165,8 @@ struct Items {
     track: Option<i64>,
     disc: Option<i64>,
     cddb_track: Option<String>,
+    /// The loudness tags among the freeform items, by upper-case name.
+    loudness: HashMap<String, String>,
     cover: Option<Vec<u8>>,
     pictures_length: u64,
 }
@@ -230,8 +235,8 @@ impl Items {
         }
     }
 
-    /// A freeform item: `mean`, `name`, then the `data`. Only the CDDB
-    /// track number is kept, for files with no `trkn`.
+    /// A freeform item: `mean`, `name`, then the `data`. Only the loudness
+    /// tags are kept, and the CDDB track number, for files with no `trkn`.
     fn take_freeform(&mut self, item: &[u8]) {
         let mut name = None;
         for (kind, payload) in children(item) {
@@ -243,6 +248,13 @@ impl Items {
                         && payload.len() >= 8 =>
                 {
                     self.cddb_track = Some(text(u32_be(payload, 0) & 0x00FF_FFFF, &payload[8..]));
+                }
+                b"data" if payload.len() >= 8 => {
+                    let name = dart::to_upper_case(&utf8_or_latin1(name.unwrap_or_default()));
+                    if name.starts_with("REPLAYGAIN_") {
+                        let value = text(u32_be(payload, 0) & 0x00FF_FFFF, &payload[8..]);
+                        self.loudness.entry(name).or_insert(value);
+                    }
                 }
                 _ => {}
             }

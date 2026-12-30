@@ -42,6 +42,7 @@ pub fn read<R: Read + Seek>(source: &mut R, with_cover: bool) -> io::Result<Opti
         track_number: ape.track_number().or(v1.track),
         disc_number: ape.disc_number(),
         duration_micros,
+        gain: ape.gain,
         pictures_length: ape.pictures_length,
         cover: ape.cover,
     }))

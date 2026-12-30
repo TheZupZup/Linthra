@@ -6,6 +6,7 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
+import 'playback_policy.dart';
 
 // These functions are ignored because they are not marked as `pub`: `lock`, `new_rows`, `opened`, `panicked`, `rows`, `text`, `utf16`, `with`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`
@@ -92,6 +93,7 @@ class CatalogNewRow {
   final PlatformInt64? fileModifiedAtMs;
   final PlatformInt64? serverAddedAtMs;
   final PlatformInt64? discNumber;
+  final ReplayGainValues gain;
 
   const CatalogNewRow({
     required this.id,
@@ -112,6 +114,7 @@ class CatalogNewRow {
     this.fileModifiedAtMs,
     this.serverAddedAtMs,
     this.discNumber,
+    required this.gain,
   });
 
   @override
@@ -133,7 +136,8 @@ class CatalogNewRow {
       fileSizeBytes.hashCode ^
       fileModifiedAtMs.hashCode ^
       serverAddedAtMs.hashCode ^
-      discNumber.hashCode;
+      discNumber.hashCode ^
+      gain.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -157,7 +161,8 @@ class CatalogNewRow {
           fileSizeBytes == other.fileSizeBytes &&
           fileModifiedAtMs == other.fileModifiedAtMs &&
           serverAddedAtMs == other.serverAddedAtMs &&
-          discNumber == other.discNumber;
+          discNumber == other.discNumber &&
+          gain == other.gain;
 }
 
 /// One stored track, read back (see `catalog::Row`).
@@ -182,6 +187,7 @@ class CatalogRow {
   /// Milliseconds since the epoch, whole seconds as stored.
   final PlatformInt64? serverAddedAtMs;
   final PlatformInt64? discNumber;
+  final ReplayGainValues gain;
 
   const CatalogRow({
     required this.id,
@@ -202,6 +208,7 @@ class CatalogRow {
     this.fileModifiedAtMs,
     this.serverAddedAtMs,
     this.discNumber,
+    required this.gain,
   });
 
   @override
@@ -223,7 +230,8 @@ class CatalogRow {
       fileSizeBytes.hashCode ^
       fileModifiedAtMs.hashCode ^
       serverAddedAtMs.hashCode ^
-      discNumber.hashCode;
+      discNumber.hashCode ^
+      gain.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -247,5 +255,6 @@ class CatalogRow {
           fileSizeBytes == other.fileSizeBytes &&
           fileModifiedAtMs == other.fileModifiedAtMs &&
           serverAddedAtMs == other.serverAddedAtMs &&
-          discNumber == other.discNumber;
+          discNumber == other.discNumber &&
+          gain == other.gain;
 }

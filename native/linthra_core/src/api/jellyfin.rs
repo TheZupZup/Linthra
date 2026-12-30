@@ -55,6 +55,8 @@ pub struct JellyfinItem {
     pub child_count: Option<i64>,
     pub has_primary_image: bool,
     pub primary_image_tag: Option<String>,
+    /// In dB.
+    pub normalization_gain: Option<f64>,
 }
 
 /// A playlist, or a folder of the folder browser.
@@ -245,6 +247,7 @@ fn item(i: response::Item) -> JellyfinItem {
         child_count: i.child_count,
         has_primary_image: i.has_primary_image,
         primary_image_tag: i.primary_image_tag,
+        normalization_gain: i.normalization_gain,
     }
 }
 

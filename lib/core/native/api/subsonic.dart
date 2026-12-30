@@ -6,6 +6,7 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
+import 'playback_policy.dart';
 
 // These functions are ignored because they are not marked as `pub`: `album`, `artist`, `count`, `named`, `not_subsonic`, `of`, `read`, `song`, `tell`, `walk_step`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`
@@ -448,6 +449,7 @@ class SubsonicSong {
   /// As the server wrote it.
   final String? created;
   final String? coverArt;
+  final ReplayGainValues gain;
 
   const SubsonicSong({
     required this.id,
@@ -459,6 +461,7 @@ class SubsonicSong {
     this.durationSeconds,
     this.created,
     this.coverArt,
+    required this.gain,
   });
 
   @override
@@ -471,7 +474,8 @@ class SubsonicSong {
       track.hashCode ^
       durationSeconds.hashCode ^
       created.hashCode ^
-      coverArt.hashCode;
+      coverArt.hashCode ^
+      gain.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -486,7 +490,8 @@ class SubsonicSong {
           track == other.track &&
           durationSeconds == other.durationSeconds &&
           created == other.created &&
-          coverArt == other.coverArt;
+          coverArt == other.coverArt &&
+          gain == other.gain;
 }
 
 /// Whether a stream probe's answer can be played: no `problem`, or why not

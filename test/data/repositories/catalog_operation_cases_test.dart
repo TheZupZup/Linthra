@@ -85,9 +85,9 @@ Map<String, Object?> _encTrack(Track t) => <String, Object?>{
       'cueEndUs': t.cueEnd?.inMicroseconds,
       'cueSheetSizeBytes': t.cueSheetSizeBytes,
       'cueSheetModifiedAtMs': t.cueSheetModifiedAtMs,
-      // Not compared: drift had no column for it and read every disc back
-      // as null; the catalog keeps it now (#85, covered in
-      // catalog_music_library_repository_test.dart).
+      // The disc and the ReplayGain are not compared: drift had no column for
+      // them and read them back as none. The catalog keeps them now (covered
+      // in catalog_music_library_repository_test.dart).
       'serverAddedAt': t.serverAddedAt == null
           ? null
           : <Object>[
@@ -95,8 +95,6 @@ Map<String, Object?> _encTrack(Track t) => <String, Object?>{
               t.serverAddedAt!.isUtc,
             ],
       'artworkUri': t.artworkUri?.toString(),
-      'replayGain':
-          t.replayGain == ReplayGain.none ? null : t.replayGain.trackGainDb,
     };
 
 List<Object?> _encStamped(StampedTrack s) => <Object?>[
@@ -176,14 +174,16 @@ Future<Object?> _apply(
   throw StateError('unknown op ${step['op']}');
 }
 
-/// [recorded] without the disc numbers drift read back (always null, see
+const Set<String> _notInDrift = <String>{'discNumber', 'replayGain'};
+
+/// [recorded] without the fields drift had no column for (always null, see
 /// [_encTrack]).
-Object? _withoutDisc(Object? recorded) => switch (recorded) {
+Object? _asCompared(Object? recorded) => switch (recorded) {
       Map<String, Object?>() => <String, Object?>{
           for (final MapEntry<String, Object?> e in recorded.entries)
-            if (e.key != 'discNumber') e.key: _withoutDisc(e.value),
+            if (!_notInDrift.contains(e.key)) e.key: _asCompared(e.value),
         },
-      List<Object?>() => recorded.map(_withoutDisc).toList(),
+      List<Object?>() => recorded.map(_asCompared).toList(),
       _ => recorded,
     };
 
@@ -223,7 +223,7 @@ void main() {
         expect(expected.containsKey('error'), isFalse);
         expect(
           _byUri(await _apply(repo, step)),
-          _byUri(_withoutDisc(expected['ok'])),
+          _byUri(_asCompared(expected['ok'])),
           reason: 'step $s: ${step['op']}',
         );
       }

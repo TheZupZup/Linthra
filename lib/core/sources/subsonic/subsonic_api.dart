@@ -11,6 +11,8 @@
 /// (native/linthra_core/src/subsonic/response.rs, through `subsonic_reply.dart`).
 library;
 
+import '../../models/replay_gain.dart';
+
 /// Public server identity from a successful `ping`: enough to confirm the
 /// address is a Subsonic-compatible server and to record its product/version
 /// for display and diagnostics.
@@ -133,6 +135,7 @@ class SubsonicSongDto {
     this.durationSeconds,
     this.dateCreated,
     this.coverArt,
+    this.replayGain = ReplayGain.none,
   });
 
   final String id;
@@ -162,6 +165,9 @@ class SubsonicSongDto {
   /// `getCoverArt` endpoint resolves to an image - not a URL and not a
   /// credential. Maps to the track's artwork.
   final String? coverArt;
+
+  /// The song's loudness tags (`replayGain`, an OpenSubsonic addition).
+  final ReplayGain replayGain;
 }
 
 /// A playlist from `getPlaylists`/`getPlaylist`/`createPlaylist` - the server's
