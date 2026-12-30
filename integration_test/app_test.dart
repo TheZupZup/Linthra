@@ -15,13 +15,13 @@
 //
 // What this can't tell you: whether the sound that comes out is right
 // (bit depth, sample rate, the DAC path), and anything that only happens
-// with Android's MediaStore or a SAF folder grant on a real phone, such as
-// MediaStore artwork. Those stay manual checks.
+// with a SAF folder grant on a real phone, or most of what comes from
+// Android's MediaStore, such as its artwork. Those stay manual checks.
 //
 // Run it:
 //   Linux:   xvfb-run -a -s "-screen 0 1600x1000x24" \
 //              flutter test integration_test -d linux
-//   Android: flutter test integration_test -d <emulator id>
+//   Android: bash scripts/android_integration_tests.sh <emulator id>
 
 import 'dart:async';
 import 'dart:io';
@@ -36,12 +36,16 @@ import 'package:linthra/app/linthra_app.dart';
 import 'package:linthra/core/diagnostics/safe_event_log.dart';
 import 'package:linthra/core/models/app_language.dart';
 import 'package:linthra/core/models/playback_state.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/native/linthra_bridge.dart';
 import 'package:linthra/core/native/linthra_core.dart';
 import 'package:linthra/core/native/native_tags.dart';
 import 'package:linthra/core/services/folder_picker_service.dart';
+import 'package:linthra/core/sources/local/android_media_library.dart';
 import 'package:linthra/core/sources/local/filesystem_local_metadata_reader.dart';
+import 'package:linthra/core/sources/local/method_channel_android_media_library.dart';
+import 'package:linthra/core/sources/local/saf_document_lister.dart';
 import 'package:linthra/data/repositories/linux_shared_preferences_store.dart';
 import 'package:linthra/data/repositories/theme_mode_store_provider.dart';
 import 'package:linthra/features/library/album_detail_screen.dart';
@@ -82,6 +86,47 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   // A tap that lands on something else is a failure, not a warning.
   WidgetController.hitTestWarningShouldBeFatal = true;
+
+  // The gain comes from the Rust core over JNI, which only a device can run.
+  testWidgets(
+    'a device library scan reads how loud each song is',
+    (WidgetTester tester) async {
+      const MethodChannelAndroidMediaLibrary library =
+          MethodChannelAndroidMediaLibrary();
+      // Granted from outside, by scripts/android_integration_tests.sh.
+      final Stopwatch clock = Stopwatch()..start();
+      while (await library.permissionStatus() !=
+          AndroidMusicPermissionStatus.allowed) {
+        if (clock.elapsed > const Duration(seconds: 30)) {
+          fail('Music access was not granted within 30s.');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+
+      Future<Map<String, ReplayGain?>> gains() async => <String, ReplayGain?>{
+            for (final SafAudioDocument song
+                in (await library.listDeviceAudio()).documents)
+              if (song.name.startsWith('gain_'))
+                song.name: song.metadata?.replayGain,
+          };
+
+      const ReplayGain tagged = ReplayGain(
+        trackGainDb: -7.03,
+        trackPeak: 0.988553,
+        albumGainDb: -6.5,
+        albumPeak: 1.021,
+      );
+      const Map<String, ReplayGain> expected = <String, ReplayGain>{
+        'gain_flac.flac': tagged,
+        'gain_id3v24.mp3': tagged,
+        'gain_broken.flac': ReplayGain.none,
+      };
+      expect(await gains(), expected);
+      expect(await gains(), expected,
+          reason: 'the second scan, from the cache');
+    },
+    skip: !Platform.isAndroid,
+  );
 
   testWidgets('first launch: pick a folder, browse it, play it', (
     WidgetTester tester,

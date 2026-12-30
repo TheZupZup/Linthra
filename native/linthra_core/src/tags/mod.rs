@@ -18,6 +18,8 @@
 //! it: an I/O error is returned, never read around, since a read that could
 //! not finish says nothing about the tags.
 
+#[cfg(target_os = "android")]
+mod android;
 mod ape;
 #[cfg(test)]
 mod corpus_cases_test;

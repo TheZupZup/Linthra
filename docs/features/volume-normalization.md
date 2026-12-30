@@ -58,10 +58,10 @@ plays untouched.
 
 | Source | Where the gain comes from |
 | ------ | ------------------------- |
-| Local music on Linux | The file's own tags: `REPLAYGAIN_*` in FLAC, Ogg, MP3 (ID3v2 or APE), M4A, WAV, AIFF, Monkey's Audio, WavPack and Matroska, or Opus's `R128_*_GAIN` |
+| Local music | The file's own tags: `REPLAYGAIN_*` in FLAC, Ogg, MP3 (ID3v2 or APE), M4A, WAV, AIFF, Monkey's Audio, WavPack and Matroska, or Opus's `R128_*_GAIN` |
 | Navidrome / Subsonic | The song's `replayGain`, an OpenSubsonic addition |
 | Jellyfin | The song's `NormalizationGain`: its ReplayGain tag, or what the server measured |
-| Local music on Android, WebDAV, Plex | Not read yet |
+| WebDAV, Plex | Not read yet |
 
 `R128` gains are measured from a reference 5 dB lower than ReplayGain's, so
 they are brought to the same one. A number no real song has (a gain past 60 dB,
