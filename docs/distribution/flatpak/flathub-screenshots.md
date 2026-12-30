@@ -11,16 +11,28 @@ is needed to close them (issues
 [#437](https://github.com/TheZupZup/Linthra/issues/437) and
 [#450](https://github.com/TheZupZup/Linthra/issues/450)).
 
-## Why these are not captured in CI
+## How the current set was taken
 
-They could be, and it would be the wrong call. A headless runner draws through
-software EGL with no GPU, no desktop font configuration and no compositor, so
-the captures come out looking like a broken app rather than a real one. A
-listing screenshot is the one asset where "technically the shipped UI" is not
-good enough.
+From the release bundle built from `main`, at its default window size, on a
+virtual X display. It is the same desktop build the Flatpak packages, but not
+the installed Flatpak itself.
 
-So these come from a real GNOME or KDE session, on a machine with the Flatpak
-installed.
+A bare headless runner makes the app look broken, because it has no desktop
+fonts and no GNOME session. These are what it takes to look like the real
+window:
+
+- the Inter font as the default sans (close to what GNOME ships)
+- a window manager that reports itself as `GNOME Shell`, so the runner picks
+  its GTK header bar (`linux/runner/my_application.cc`)
+- the dark GTK theme, with only a close button in the header
+- an unlocked keyring, otherwise the app waits behind a password prompt
+- PulseAudio or PipeWire with one output, so playback really runs
+
+A real GNOME or KDE session works just as well. CI doesn't take these, on
+purpose: somebody has to look at them before they go in a listing.
+
+The library is made up: the artists, albums, covers, sounds and lyrics were
+all generated for these pictures, so there is nothing to license.
 
 ## What to capture
 
@@ -29,15 +41,14 @@ the listing must not promise things nobody has run.
 
 | Shot | View | Why it belongs |
 | --- | --- | --- |
-| 1 (default) | **Library** with a scanned local folder | The one thing the Flatpak is for, and the one covered end to end by the sandbox smokes |
+| 1 (default) | **Library**, albums with one open | What the app is for, and covered end to end by the sandbox smokes |
 | 2 | **Now Playing** with artwork and the transport | Playback is validated on the packaged libmpv (#446) |
-| 3 | **Folders** showing a chosen music folder | Makes the narrow permission model visible: the user picks a folder, nothing else is reachable |
-| 4 | **Settings**, output device section | Genuinely desktop-specific, and it shows libmpv enumerated real devices |
+| 3 | **Lyrics** following the song | Read from an `.lrc` file next to the song |
+| 4 | **Settings**, output device and equalizer | Desktop-specific, and it shows the sound options |
 
 Leave out anything server-backed (Jellyfin, Navidrome/Subsonic, Plex) and the
-Downloads view. Server playback from the installed Flatpak has not been
-validated once, so it must not appear in the listing until it has. Same for
-Android-only features.
+Downloads view until a server has been used from the installed Flatpak. Same
+for Android-only features.
 
 ## Rules for the content on screen
 
@@ -67,8 +78,8 @@ Put the PNGs in `docs/screenshots/`, named for what they show:
 ```
 docs/screenshots/library.png
 docs/screenshots/now-playing.png
-docs/screenshots/folders.png
-docs/screenshots/settings-audio-output.png
+docs/screenshots/lyrics.png
+docs/screenshots/settings-audio.png
 ```
 
 PNG, no alpha channel. Keep them under about 1 MB each; they are committed to
@@ -76,34 +87,14 @@ the repository and mirrored by Flathub on every build.
 
 ## Referencing them
 
-Add this to `linux/packaging/io.github.thezupzup.linthra.metainfo.xml`, after
-`<content_rating/>` and before `<releases>`:
+They go in the `<screenshots>` block of
+`linux/packaging/io.github.thezupzup.linthra.metainfo.xml`, after
+`<content_rating/>` and before `<releases>`, one caption and one image each.
 
-```xml
-<screenshots>
-  <screenshot type="default">
-    <caption>Your music library, scanned from a folder you chose</caption>
-    <image>https://raw.githubusercontent.com/TheZupZup/Linthra/v0.2.6/docs/screenshots/library.png</image>
-  </screenshot>
-  <screenshot>
-    <caption>Now playing, with artwork read from the file's own tags</caption>
-    <image>https://raw.githubusercontent.com/TheZupZup/Linthra/v0.2.6/docs/screenshots/now-playing.png</image>
-  </screenshot>
-  <screenshot>
-    <caption>Pick the folders Linthra may read. It gets nothing else.</caption>
-    <image>https://raw.githubusercontent.com/TheZupZup/Linthra/v0.2.6/docs/screenshots/folders.png</image>
-  </screenshot>
-  <screenshot>
-    <caption>Choose which audio output to play through</caption>
-    <image>https://raw.githubusercontent.com/TheZupZup/Linthra/v0.2.6/docs/screenshots/settings-audio-output.png</image>
-  </screenshot>
-</screenshots>
-```
-
-**Pin the URL to a tag, not to a branch.** `raw.githubusercontent.com/.../main/...`
-would let a later commit silently change the images behind a published listing.
-A tag cannot move, so the listing shows what was reviewed. Bump the tag in
-these URLs when the screenshots are refreshed, not otherwise.
+**Pin the URLs to a commit on `main` or to a tag, never to a branch.**
+`raw.githubusercontent.com/.../main/...` would let a later commit silently
+change the images behind a published listing. Change the pin when the
+screenshots are refreshed, not otherwise.
 
 Captions are worth writing properly: software centres show them under each
 image, and they are the only prose most people read.
@@ -124,10 +115,9 @@ python3 scripts/flathub_builder_lint.py appstream <built-repo>
 ```
 
 CI runs it on every Flatpak build; see
-[flathub-builder-lint.md](flathub-builder-lint.md). The tag has to exist and
-the files have to be pushed to it before
-`appstream-screenshots-not-mirrored-in-ostree` can pass, so the order is: land
-the PNGs, tag the release, then update the URLs.
+[flathub-builder-lint.md](flathub-builder-lint.md). The PNGs have to be on
+`main` before the URLs can point at them, so a refresh takes two pull requests:
+the images first, then the URLs.
 
 ## Refreshing later
 
