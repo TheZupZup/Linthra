@@ -98,7 +98,9 @@ def main() -> None:
 
     # A tag that can't be right: played by it, the song would be silent.
     broken = FLAC(encode("gain_broken.flac", "-c:a", "flac"))
-    broken.update({"REPLAYGAIN_TRACK_GAIN": "-700 dB", "REPLAYGAIN_TRACK_PEAK": "32767"})
+    broken.update(
+        {"REPLAYGAIN_TRACK_GAIN": "-700 dB", "REPLAYGAIN_TRACK_PEAK": "32767"}
+    )
     broken.save()
 
     tags = [arg for n, v in GAIN.items() for arg in ("-metadata", f"{n}={v}")]
