@@ -404,10 +404,14 @@ final openAheadProvider = Provider<Future<void> Function(Uri uri)?>(
 
 /// What the engine says about what it holds goes to the quality picks, and
 /// they say when the next song can be got ready.
-void _onStreamReport(Ref ref, StreamEngineReport report) {
+void _onStreamReport(
+  Ref ref,
+  LocalPlaybackController engine,
+  StreamEngineReport report,
+) {
   if (ref.read(streamQualityServiceProvider).onEngine(report) &&
       // One that fades in opens in another player, which would fetch it twice.
-      !ref.read(localPlaybackControllerProvider).fadesIntoNext) {
+      !engine.fadesIntoNext) {
     ref.read(remotePrebufferServiceProvider).openNext();
   }
 }
@@ -430,7 +434,8 @@ final localPlaybackControllerProvider =
     return unsupported;
   }
 
-  final controller = host == HostPlatform.linux
+  late final JustAudioPlaybackController controller;
+  controller = host == HostPlatform.linux
       ? LinuxPlaybackController(
           player: ref.read(linuxAudioPlayerProvider),
           resolver: ref.read(playableUriResolverProvider),
@@ -442,7 +447,7 @@ final localPlaybackControllerProvider =
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
           sleepWatcher: ref.read(linuxSleepWatcherProvider),
           onStreamReport: (StreamEngineReport report) =>
-              _onStreamReport(ref, report),
+              _onStreamReport(ref, controller, report),
         )
       : JustAudioPlaybackController(
           resolver: ref.read(playableUriResolverProvider),
@@ -464,7 +469,7 @@ final localPlaybackControllerProvider =
               ref.read(playHistoryRepositoryProvider).recordCompletion(track)),
           automaticRecovery: ref.read(playbackRecoveryPolicyProvider),
           onStreamReport: (StreamEngineReport report) =>
-              _onStreamReport(ref, report),
+              _onStreamReport(ref, controller, report),
         );
   ref.onDisposeAsync(controller.dispose);
   return controller;
