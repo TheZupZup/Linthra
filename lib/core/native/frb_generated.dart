@@ -48,6 +48,7 @@ import 'api/store_documents.dart';
 import 'api/stream_quality.dart';
 import 'api/subsonic.dart';
 import 'api/transfer_slots.dart';
+import 'api/voice_search.dart';
 import 'api/webdav.dart';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
@@ -111,7 +112,7 @@ class LinthraBridge extends BaseEntrypoint<LinthraBridgeApi,
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -1945899388;
+  int get rustContentHash => -2128441718;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1916,6 +1917,13 @@ abstract class LinthraBridgeApi extends BaseApi {
       {required List<RemoteCacheStamp> records,
       required PlatformInt64 nowMs,
       required PlatformInt64 maxEntries});
+
+  Future<VoiceSearchPick?> crateApiVoiceSearchVoiceSearchPick(
+      {required VoiceSearchRequest request,
+      required List<String> playlists,
+      required List<String> artists,
+      required List<VoiceSearchItem> albums,
+      required List<VoiceSearchItem> songs});
 
   Future<FolderWalk> crateApiScanWalkFolder(
       {required String folder, required int stallLimitMs});
@@ -16013,6 +16021,40 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       );
 
   @override
+  Future<VoiceSearchPick?> crateApiVoiceSearchVoiceSearchPick(
+      {required VoiceSearchRequest request,
+      required List<String> playlists,
+      required List<String> artists,
+      required List<VoiceSearchItem> albums,
+      required List<VoiceSearchItem> songs}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_voice_search_request(request, serializer);
+        sse_encode_list_String(playlists, serializer);
+        sse_encode_list_String(artists, serializer);
+        sse_encode_list_voice_search_item(albums, serializer);
+        sse_encode_list_voice_search_item(songs, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 497, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_opt_box_autoadd_voice_search_pick,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiVoiceSearchVoiceSearchPickConstMeta,
+      argValues: [request, playlists, artists, albums, songs],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiVoiceSearchVoiceSearchPickConstMeta =>
+      const TaskConstMeta(
+        debugName: "voice_search_pick",
+        argNames: ["request", "playlists", "artists", "albums", "songs"],
+      );
+
+  @override
   Future<FolderWalk> crateApiScanWalkFolder(
       {required String folder, required int stallLimitMs}) {
     return handler.executeNormal(NormalTask(
@@ -16021,7 +16063,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(folder, serializer);
         sse_encode_u_32(stallLimitMs, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 497, port: port_);
+            funcId: 498, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_folder_walk,
@@ -16045,7 +16087,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(indexFile, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 498, port: port_);
+            funcId: 499, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_bool,
@@ -16072,7 +16114,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         sse_encode_String(name, serializer);
         sse_encode_list_prim_u_8_loose(bytes, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 499, port: port_);
+            funcId: 500, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -17643,6 +17685,18 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  VoiceSearchPick dco_decode_box_autoadd_voice_search_pick(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_voice_search_pick(raw);
+  }
+
+  @protected
+  VoiceSearchRequest dco_decode_box_autoadd_voice_search_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_voice_search_request(raw);
   }
 
   @protected
@@ -19316,6 +19370,12 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  List<VoiceSearchItem> dco_decode_list_voice_search_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_voice_search_item).toList();
+  }
+
+  @protected
   List<WebdavFolder> dco_decode_list_webdav_folder(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_webdav_folder).toList();
@@ -20089,6 +20149,12 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  VoiceSearchPick? dco_decode_opt_box_autoadd_voice_search_pick(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_voice_search_pick(raw);
   }
 
   @protected
@@ -21884,6 +21950,51 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  VoiceSearchItem dco_decode_voice_search_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VoiceSearchItem(
+      name: dco_decode_String(arr[0]),
+      by: dco_decode_list_String(arr[1]),
+    );
+  }
+
+  @protected
+  VoiceSearchKind dco_decode_voice_search_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VoiceSearchKind.values[raw as int];
+  }
+
+  @protected
+  VoiceSearchPick dco_decode_voice_search_pick(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return VoiceSearchPick(
+      kind: dco_decode_voice_search_kind(arr[0]),
+      index: dco_decode_u_32(arr[1]),
+    );
+  }
+
+  @protected
+  VoiceSearchRequest dco_decode_voice_search_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return VoiceSearchRequest(
+      query: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      artist: dco_decode_String(arr[2]),
+      album: dco_decode_String(arr[3]),
+      playlist: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
   WalkFault dco_decode_walk_fault(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -23521,6 +23632,20 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  VoiceSearchPick sse_decode_box_autoadd_voice_search_pick(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_voice_search_pick(deserializer));
+  }
+
+  @protected
+  VoiceSearchRequest sse_decode_box_autoadd_voice_search_request(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_voice_search_request(deserializer));
   }
 
   @protected
@@ -25802,6 +25927,19 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  List<VoiceSearchItem> sse_decode_list_voice_search_item(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <VoiceSearchItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_voice_search_item(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<WebdavFolder> sse_decode_list_webdav_folder(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -26877,6 +27015,18 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  VoiceSearchPick? sse_decode_opt_box_autoadd_voice_search_pick(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_voice_search_pick(deserializer));
     } else {
       return null;
     }
@@ -28795,6 +28945,46 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  VoiceSearchItem sse_decode_voice_search_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_name = sse_decode_String(deserializer);
+    final var_by = sse_decode_list_String(deserializer);
+    return VoiceSearchItem(name: var_name, by: var_by);
+  }
+
+  @protected
+  VoiceSearchKind sse_decode_voice_search_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final inner = sse_decode_i_32(deserializer);
+    return VoiceSearchKind.values[inner];
+  }
+
+  @protected
+  VoiceSearchPick sse_decode_voice_search_pick(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_kind = sse_decode_voice_search_kind(deserializer);
+    final var_index = sse_decode_u_32(deserializer);
+    return VoiceSearchPick(kind: var_kind, index: var_index);
+  }
+
+  @protected
+  VoiceSearchRequest sse_decode_voice_search_request(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_query = sse_decode_String(deserializer);
+    final var_title = sse_decode_String(deserializer);
+    final var_artist = sse_decode_String(deserializer);
+    final var_album = sse_decode_String(deserializer);
+    final var_playlist = sse_decode_String(deserializer);
+    return VoiceSearchRequest(
+        query: var_query,
+        title: var_title,
+        artist: var_artist,
+        album: var_album,
+        playlist: var_playlist);
+  }
+
+  @protected
   WalkFault sse_decode_walk_fault(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     final var_interrupted = sse_decode_bool(deserializer);
@@ -30525,6 +30715,20 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_voice_search_pick(
+      VoiceSearchPick self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_voice_search_pick(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_voice_search_request(
+      VoiceSearchRequest self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_voice_search_request(self, serializer);
   }
 
   @protected
@@ -32279,6 +32483,16 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_voice_search_item(
+      List<VoiceSearchItem> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_voice_search_item(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_webdav_folder(
       List<WebdavFolder> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -33200,6 +33414,17 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_voice_search_pick(
+      VoiceSearchPick? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_voice_search_pick(self, serializer);
     }
   }
 
@@ -34653,6 +34878,40 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_voice_search_item(
+      VoiceSearchItem self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_String(self.by, serializer);
+  }
+
+  @protected
+  void sse_encode_voice_search_kind(
+      VoiceSearchKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_voice_search_pick(
+      VoiceSearchPick self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_voice_search_kind(self.kind, serializer);
+    sse_encode_u_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_voice_search_request(
+      VoiceSearchRequest self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.query, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.artist, serializer);
+    sse_encode_String(self.album, serializer);
+    sse_encode_String(self.playlist, serializer);
   }
 
   @protected
