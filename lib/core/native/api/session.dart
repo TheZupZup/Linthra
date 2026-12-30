@@ -6,6 +6,7 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import '../frb_generated.dart';
+import 'playback_policy.dart';
 
 // These functions are ignored because they are not marked as `pub`: `document`, `track`, `tracks`, `utf16_opt`, `utf16`
 
@@ -151,6 +152,7 @@ class SessionTrackData {
 
   /// The cover reference as written, for Dart to parse as a `Uri`.
   final Uint16List? artwork;
+  final ReplayGainValues gain;
 
   const SessionTrackData({
     required this.id,
@@ -165,6 +167,7 @@ class SessionTrackData {
     this.cueStartUs,
     this.cueEndUs,
     this.artwork,
+    required this.gain,
   });
 
   @override
@@ -180,7 +183,8 @@ class SessionTrackData {
       trackNumber.hashCode ^
       cueStartUs.hashCode ^
       cueEndUs.hashCode ^
-      artwork.hashCode;
+      artwork.hashCode ^
+      gain.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -198,5 +202,6 @@ class SessionTrackData {
           trackNumber == other.trackNumber &&
           cueStartUs == other.cueStartUs &&
           cueEndUs == other.cueEndUs &&
-          artwork == other.artwork;
+          artwork == other.artwork &&
+          gain == other.gain;
 }

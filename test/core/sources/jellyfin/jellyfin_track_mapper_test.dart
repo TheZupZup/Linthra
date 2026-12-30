@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_api.dart';
 import 'package:linthra/core/sources/jellyfin/jellyfin_track_mapper.dart';
 
@@ -35,6 +36,23 @@ void main() {
         track.artworkUri,
         Uri.parse('$_baseUrl/Items/track-1/Images/Primary'
             '?maxWidth=1024&maxHeight=1024'),
+      );
+    });
+
+    test("the server's gain is the track's ReplayGain", () async {
+      final JellyfinItemDto item = (await jellyfinItemFrom(<String, dynamic>{
+        'Id': 'track-2',
+        'Name': 'Song',
+        'NormalizationGain': -7.5,
+      }))!;
+      expect(
+        JellyfinTrackMapper.toTrack(item, baseUrl: _baseUrl).replayGain,
+        const ReplayGain(trackGainDb: -7.5),
+      );
+      const JellyfinItemDto without = JellyfinItemDto(id: 'a', name: 'A');
+      expect(
+        JellyfinTrackMapper.toTrack(without, baseUrl: _baseUrl).replayGain,
+        ReplayGain.none,
       );
     });
 

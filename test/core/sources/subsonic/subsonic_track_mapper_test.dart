@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_api.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_artwork.dart';
 import 'package:linthra/core/sources/subsonic/subsonic_track_mapper.dart';
@@ -26,6 +27,13 @@ void main() {
       expect(track.trackNumber, 3);
       expect(track.serverAddedAt, DateTime.utc(2026, 10, 27, 14));
       expect(track.duration, const Duration(seconds: 256));
+    });
+
+    test("maps the song's ReplayGain", () {
+      const ReplayGain gain = ReplayGain(trackGainDb: -7.5, trackPeak: 0.9);
+      const SubsonicSongDto song =
+          SubsonicSongDto(id: '1', title: 'A', replayGain: gain);
+      expect(SubsonicTrackMapper.toTrack(song).replayGain, gain);
     });
 
     test('maps the song coverArt to a credential-free artwork reference', () {

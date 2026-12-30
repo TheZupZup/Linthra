@@ -19,6 +19,7 @@ use rusqlite::Connection;
 
 use crate::dart_num::{double_to_string, int_try_parse, to_int};
 use crate::dart_str::trim;
+use crate::replay_gain::Gain;
 
 /// The largest distance from the epoch, in milliseconds, a Dart `DateTime`
 /// holds.
@@ -45,6 +46,7 @@ pub struct Row {
     pub file_modified_at_ms: Option<i64>,
     pub server_added_at_ms: Option<i64>,
     pub disc_number: Option<i64>,
+    pub gain: Gain,
 }
 
 /// Where each column of `SELECT * FROM tracks` sits, by name: a file
@@ -83,6 +85,14 @@ impl Columns {
         self.value(row, name).and_then(int)
     }
 
+    fn real(&self, row: &rusqlite::Row<'_>, name: &str) -> Option<f64> {
+        match self.value(row, name)? {
+            ValueRef::Real(f) => Some(f),
+            ValueRef::Integer(i) => Some(i as f64),
+            _ => None,
+        }
+    }
+
     pub(super) fn read(&self, row: &rusqlite::Row<'_>) -> Row {
         Row {
             id: self.text(row, "id").unwrap_or_default(),
@@ -103,6 +113,13 @@ impl Columns {
             file_modified_at_ms: self.int(row, "file_modified_at_ms"),
             server_added_at_ms: self.int(row, "server_added_at").and_then(date_ms),
             disc_number: self.int(row, "disc_number"),
+            gain: Gain {
+                track_gain_db: self.real(row, "track_gain_db"),
+                track_peak: self.real(row, "track_peak"),
+                album_gain_db: self.real(row, "album_gain_db"),
+                album_peak: self.real(row, "album_peak"),
+            }
+            .plausible(),
         }
     }
 }

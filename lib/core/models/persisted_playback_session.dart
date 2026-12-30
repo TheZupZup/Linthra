@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../native/api/session.dart' as rust;
 import 'repeat_mode.dart';
+import 'replay_gain.dart';
 import 'track.dart';
 
 /// Crash-safe snapshot of non-secret playback state that can survive a process
@@ -223,8 +224,9 @@ class PersistedPlaybackSession {
 /// secret on disk.
 bool isLogicalTrackUri(String uri) => rust.sessionUriIsLogical(uri: uri);
 
-/// JSON shape for one logical [Track]. Deliberately omits ReplayGain (optional
-/// loudness metadata) - restore never needs it to re-resolve playback.
+/// JSON shape for one logical [Track]. Its ReplayGain comes along: a restored
+/// queue plays from here, not from the catalog, and without it "Normalize
+/// volume" would leave every song of it at full volume.
 Map<String, dynamic> logicalTrackToJson(Track track) {
   return <String, dynamic>{
     'id': track.id,
@@ -240,8 +242,18 @@ Map<String, dynamic> logicalTrackToJson(Track track) {
     if (track.cueEnd != null) 'cueEndMs': track.cueEnd!.inMilliseconds,
     if (track.artworkUri != null && isPersistableArtworkUri(track.artworkUri!))
       'artwork': track.artworkUri.toString(),
+    if (track.replayGain != ReplayGain.none)
+      'replayGain': _replayGainToJson(track.replayGain),
   };
 }
+
+/// OpenSubsonic's names for them, which the Rust core reads.
+Map<String, double> _replayGainToJson(ReplayGain gain) => <String, double>{
+      if (gain.trackGainDb != null) 'trackGain': gain.trackGainDb!,
+      if (gain.trackPeak != null) 'trackPeak': gain.trackPeak!,
+      if (gain.albumGainDb != null) 'albumGain': gain.albumGainDb!,
+      if (gain.albumPeak != null) 'albumPeak': gain.albumPeak!,
+    };
 
 /// Rebuilds a [Track] from [logicalTrackToJson] output, or `null` when the
 /// identity is missing/unsafe.
@@ -278,6 +290,7 @@ Track _trackFrom(rust.SessionTrackData data) {
     cueStart: micros(data.cueStartUs),
     cueEnd: micros(data.cueEndUs),
     artworkUri: artworkUri,
+    replayGain: ReplayGain.fromNative(data.gain),
   );
 }
 

@@ -17619,8 +17619,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   CatalogNewRow dco_decode_catalog_new_row(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return CatalogNewRow(
       id: dco_decode_list_prim_u_16_strict(arr[0]),
       title: dco_decode_list_prim_u_16_strict(arr[1]),
@@ -17640,6 +17640,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       fileModifiedAtMs: dco_decode_opt_box_autoadd_i_64(arr[15]),
       serverAddedAtMs: dco_decode_opt_box_autoadd_i_64(arr[16]),
       discNumber: dco_decode_opt_box_autoadd_i_64(arr[17]),
+      gain: dco_decode_replay_gain_values(arr[18]),
     );
   }
 
@@ -17647,8 +17648,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   CatalogRow dco_decode_catalog_row(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return CatalogRow(
       id: dco_decode_list_prim_u_16_strict(arr[0]),
       title: dco_decode_list_prim_u_16_strict(arr[1]),
@@ -17668,6 +17669,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       fileModifiedAtMs: dco_decode_opt_box_autoadd_i_64(arr[15]),
       serverAddedAtMs: dco_decode_opt_box_autoadd_i_64(arr[16]),
       discNumber: dco_decode_opt_box_autoadd_i_64(arr[17]),
+      gain: dco_decode_replay_gain_values(arr[18]),
     );
   }
 
@@ -18245,8 +18247,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   JellyfinItem dco_decode_jellyfin_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return JellyfinItem(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -18261,6 +18263,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       childCount: dco_decode_opt_box_autoadd_i_64(arr[10]),
       hasPrimaryImage: dco_decode_bool(arr[11]),
       primaryImageTag: dco_decode_opt_String(arr[12]),
+      normalizationGain: dco_decode_opt_box_autoadd_f_64(arr[13]),
     );
   }
 
@@ -20922,8 +20925,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   SessionTrackData dco_decode_session_track_data(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return SessionTrackData(
       id: dco_decode_list_prim_u_16_strict(arr[0]),
       title: dco_decode_list_prim_u_16_strict(arr[1]),
@@ -20937,6 +20940,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       cueStartUs: dco_decode_opt_box_autoadd_i_64(arr[9]),
       cueEndUs: dco_decode_opt_box_autoadd_i_64(arr[10]),
       artwork: dco_decode_opt_list_prim_u_16_strict(arr[11]),
+      gain: dco_decode_replay_gain_values(arr[12]),
     );
   }
 
@@ -21405,8 +21409,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
   SubsonicSong dco_decode_subsonic_song(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return SubsonicSong(
       id: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -21417,6 +21421,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
       durationSeconds: dco_decode_opt_box_autoadd_i_64(arr[6]),
       created: dco_decode_opt_String(arr[7]),
       coverArt: dco_decode_opt_String(arr[8]),
+      gain: dco_decode_replay_gain_values(arr[9]),
     );
   }
 
@@ -23491,6 +23496,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_fileModifiedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_serverAddedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_discNumber = sse_decode_opt_box_autoadd_i_64(deserializer);
+    final var_gain = sse_decode_replay_gain_values(deserializer);
     return CatalogNewRow(
         id: var_id,
         title: var_title,
@@ -23509,7 +23515,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         fileSizeBytes: var_fileSizeBytes,
         fileModifiedAtMs: var_fileModifiedAtMs,
         serverAddedAtMs: var_serverAddedAtMs,
-        discNumber: var_discNumber);
+        discNumber: var_discNumber,
+        gain: var_gain);
   }
 
   @protected
@@ -23535,6 +23542,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_fileModifiedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_serverAddedAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_discNumber = sse_decode_opt_box_autoadd_i_64(deserializer);
+    final var_gain = sse_decode_replay_gain_values(deserializer);
     return CatalogRow(
         id: var_id,
         title: var_title,
@@ -23553,7 +23561,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         fileSizeBytes: var_fileSizeBytes,
         fileModifiedAtMs: var_fileModifiedAtMs,
         serverAddedAtMs: var_serverAddedAtMs,
-        discNumber: var_discNumber);
+        discNumber: var_discNumber,
+        gain: var_gain);
   }
 
   @protected
@@ -24140,6 +24149,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_childCount = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_hasPrimaryImage = sse_decode_bool(deserializer);
     final var_primaryImageTag = sse_decode_opt_String(deserializer);
+    final var_normalizationGain = sse_decode_opt_box_autoadd_f_64(deserializer);
     return JellyfinItem(
         id: var_id,
         name: var_name,
@@ -24153,7 +24163,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         dateCreated: var_dateCreated,
         childCount: var_childCount,
         hasPrimaryImage: var_hasPrimaryImage,
-        primaryImageTag: var_primaryImageTag);
+        primaryImageTag: var_primaryImageTag,
+        normalizationGain: var_normalizationGain);
   }
 
   @protected
@@ -27762,6 +27773,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_cueStartUs = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_cueEndUs = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_artwork = sse_decode_opt_list_prim_u_16_strict(deserializer);
+    final var_gain = sse_decode_replay_gain_values(deserializer);
     return SessionTrackData(
         id: var_id,
         title: var_title,
@@ -27774,7 +27786,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         trackNumber: var_trackNumber,
         cueStartUs: var_cueStartUs,
         cueEndUs: var_cueEndUs,
-        artwork: var_artwork);
+        artwork: var_artwork,
+        gain: var_gain);
   }
 
   @protected
@@ -28254,6 +28267,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     final var_durationSeconds = sse_decode_opt_box_autoadd_i_64(deserializer);
     final var_created = sse_decode_opt_String(deserializer);
     final var_coverArt = sse_decode_opt_String(deserializer);
+    final var_gain = sse_decode_replay_gain_values(deserializer);
     return SubsonicSong(
         id: var_id,
         title: var_title,
@@ -28263,7 +28277,8 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
         track: var_track,
         durationSeconds: var_durationSeconds,
         created: var_created,
-        coverArt: var_coverArt);
+        coverArt: var_coverArt,
+        gain: var_gain);
   }
 
   @protected
@@ -30408,6 +30423,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_box_autoadd_i_64(self.fileModifiedAtMs, serializer);
     sse_encode_opt_box_autoadd_i_64(self.serverAddedAtMs, serializer);
     sse_encode_opt_box_autoadd_i_64(self.discNumber, serializer);
+    sse_encode_replay_gain_values(self.gain, serializer);
   }
 
   @protected
@@ -30431,6 +30447,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_box_autoadd_i_64(self.fileModifiedAtMs, serializer);
     sse_encode_opt_box_autoadd_i_64(self.serverAddedAtMs, serializer);
     sse_encode_opt_box_autoadd_i_64(self.discNumber, serializer);
+    sse_encode_replay_gain_values(self.gain, serializer);
   }
 
   @protected
@@ -30874,6 +30891,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_box_autoadd_i_64(self.childCount, serializer);
     sse_encode_bool(self.hasPrimaryImage, serializer);
     sse_encode_opt_String(self.primaryImageTag, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.normalizationGain, serializer);
   }
 
   @protected
@@ -33805,6 +33823,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_box_autoadd_i_64(self.cueStartUs, serializer);
     sse_encode_opt_box_autoadd_i_64(self.cueEndUs, serializer);
     sse_encode_opt_list_prim_u_16_strict(self.artwork, serializer);
+    sse_encode_replay_gain_values(self.gain, serializer);
   }
 
   @protected
@@ -34165,6 +34184,7 @@ class LinthraBridgeApiImpl extends LinthraBridgeApiImplPlatform
     sse_encode_opt_box_autoadd_i_64(self.durationSeconds, serializer);
     sse_encode_opt_String(self.created, serializer);
     sse_encode_opt_String(self.coverArt, serializer);
+    sse_encode_replay_gain_values(self.gain, serializer);
   }
 
   @protected

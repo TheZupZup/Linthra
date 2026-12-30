@@ -6,6 +6,7 @@
 
 use flutter_rust_bridge::frb;
 
+use crate::api::playback_policy::ReplayGainValues;
 use crate::subsonic::request::{self, Login};
 use crate::subsonic::response::{self, Envelope, Outcome};
 use crate::subsonic::verdict::{self, Call, Problem, Verdict};
@@ -145,6 +146,7 @@ pub struct SubsonicSong {
     /// As the server wrote it.
     pub created: Option<String>,
     pub cover_art: Option<String>,
+    pub gain: ReplayGainValues,
 }
 
 /// A playlist, or a folder of the folder browser.
@@ -385,6 +387,7 @@ fn song(s: response::Song) -> SubsonicSong {
         duration_seconds: s.duration_seconds,
         created: s.created,
         cover_art: s.cover_art,
+        gain: s.gain.into(),
     }
 }
 

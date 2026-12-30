@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/persisted_playback_session.dart';
 import 'package:linthra/core/models/repeat_mode.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/models/track.dart';
 
 void main() {
@@ -22,6 +23,20 @@ void main() {
     title: 'Sub',
     uri: 'subsonic:55',
   );
+
+  test('a restored queue keeps its ReplayGain', () {
+    const ReplayGain gain = ReplayGain(trackGainDb: -7.03, trackPeak: 0.98);
+    final Track loud = jellyfin.copyWith(replayGain: gain);
+    expect(logicalTrackFromJson(logicalTrackToJson(loud))!.replayGain, gain);
+
+    // Nothing is written for a song without one, and a record from before
+    // it was written still restores.
+    expect(logicalTrackToJson(local), isNot(contains('replayGain')));
+    expect(
+      logicalTrackFromJson(logicalTrackToJson(local))!.replayGain,
+      ReplayGain.none,
+    );
+  });
 
   group('isLogicalTrackUri', () {
     test('accepts provider-namespaced and local path identities', () {

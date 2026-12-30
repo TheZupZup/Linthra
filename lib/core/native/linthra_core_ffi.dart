@@ -474,6 +474,12 @@ external int linthraTagsTrackNumber(Pointer<LinthraTagsResult> result);
 )
 external int linthraTagsDiscNumber(Pointer<LinthraTagsResult> result);
 
+@Native<Double Function(Pointer<LinthraTagsResult>, Uint8)>(
+  symbol: 'linthra_tags_gain',
+  isLeaf: true,
+)
+external double linthraTagsGain(Pointer<LinthraTagsResult> result, int field);
+
 @Native<Int64 Function(Pointer<LinthraTagsResult>)>(
   symbol: 'linthra_tags_duration_micros',
   isLeaf: true,

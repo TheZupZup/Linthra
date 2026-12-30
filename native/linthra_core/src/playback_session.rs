@@ -15,6 +15,7 @@
 use std::collections::HashMap;
 
 use crate::dart_str::{dart_lower, trim};
+use crate::replay_gain::Gain;
 use crate::subsonic::json::{self, Value};
 
 /// The schema version a record must carry.
@@ -100,7 +101,7 @@ fn signs_in_by_itself(user_info: &str, query: &str) -> bool {
 }
 
 /// One track of a record.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Track {
     pub id: String,
     pub title: String,
@@ -116,10 +117,11 @@ pub struct Track {
     /// The cover reference as written, for Dart to parse as a `Uri` and put
     /// through [is_persistable_artwork].
     pub artwork: Option<String>,
+    pub gain: Gain,
 }
 
 /// A record read back.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Session {
     pub tracks: Vec<Track>,
     pub current_index: usize,
@@ -180,6 +182,10 @@ pub fn track_from_json(entry: &Value) -> Option<Track> {
         cue_start_us: non_negative("cueStartMs"),
         cue_end_us: non_negative("cueEndMs"),
         artwork: text(entry.get("artwork")).filter(|s| !s.is_empty()),
+        gain: entry
+            .get("replayGain")
+            .map(Gain::from_json)
+            .unwrap_or_default(),
     })
 }
 

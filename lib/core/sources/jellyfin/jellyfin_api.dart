@@ -156,6 +156,7 @@ class JellyfinItemDto {
     this.childCount,
     this.hasPrimaryImage = false,
     this.primaryImageTag,
+    this.normalizationGainDb,
   });
 
   final String id;
@@ -183,6 +184,10 @@ class JellyfinItemDto {
   /// cover URL, so a replaced cover is fetched again rather than served from
   /// the artwork cache for good.
   final String? primaryImageTag;
+
+  /// The gain that brings this item to the reference loudness, in dB: its
+  /// ReplayGain tag, or what the server measured when it scans loudness.
+  final double? normalizationGainDb;
 }
 
 /// The outcome of listing one [JellyfinItemKind] from the server: the items

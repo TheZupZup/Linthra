@@ -9,6 +9,8 @@
 
 use std::io::{self, Read, Seek, SeekFrom};
 
+use crate::replay_gain::Gain;
+
 use super::{first, joined, read_up_to, track_number, u32_le, AudioTags};
 
 /// More items than this and the tag is corrupt: real ones carry tens.
@@ -25,6 +27,7 @@ pub struct ApeTag {
     pub album: Option<Vec<String>>,
     pub track: Option<String>,
     pub disc: Option<String>,
+    pub gain: Gain,
     pub cover: Option<Vec<u8>>,
     pub pictures_length: u64,
     /// The tag's first byte, its header's when it has one.
@@ -134,6 +137,16 @@ impl ApeTag {
                         if self.disc.is_none() {
                             self.disc = values.into_iter().next();
                         }
+                        return;
+                    }
+                    // `REPLAYGAIN_TRACK_GAIN` and the like, as [Gain::from_tags]
+                    // names them without their underscores.
+                    _ if key.starts_with("REPLAYGAIN") => {
+                        let value = values.first().map(String::as_str);
+                        let found = Gain::from_tags(|name| {
+                            value.filter(|_| name.chars().filter(|c| *c != '_').eq(key.chars()))
+                        });
+                        self.gain = self.gain.or(found);
                         return;
                     }
                     _ => return,
@@ -253,6 +266,7 @@ pub fn read_monkeys_audio<R: Read + Seek>(
         track_number: ape.track_number().or(v1.track),
         disc_number: ape.disc_number(),
         duration_micros: duration_micros.filter(|micros| *micros > 0),
+        gain: ape.gain,
         pictures_length: ape.pictures_length,
         cover: ape.cover,
     }))

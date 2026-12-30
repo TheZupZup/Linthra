@@ -1,3 +1,4 @@
+import '../../models/replay_gain.dart';
 import '../../native/api/subsonic.dart' as rust;
 import '../../native/linthra_bridge.dart';
 import 'subsonic_api.dart';
@@ -93,6 +94,7 @@ SubsonicSongDto songDto(rust.SubsonicSong s) => SubsonicSongDto(
       durationSeconds: s.durationSeconds,
       dateCreated: DateTime.tryParse(s.created ?? ''),
       coverArt: s.coverArt,
+      replayGain: ReplayGain.fromNative(s.gain),
     );
 
 SubsonicPlaylistDto playlistDto(rust.SubsonicNamed p) =>

@@ -7,13 +7,105 @@
 //! goes above the ceiling (just_audio can't amplify), so a quiet track plays
 //! at its own level and a loud one is turned down.
 
+use crate::subsonic::json::Value;
+
 /// The ReplayGain numbers a track carries, each absent when untagged.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Gain {
     pub track_gain_db: Option<f64>,
     pub track_peak: Option<f64>,
     pub album_gain_db: Option<f64>,
     pub album_peak: Option<f64>,
+}
+
+/// A gain further from zero than this is a broken tag, not a loudness: what
+/// taggers write for digital silence stays just under 65 dB, upwards.
+const MAX_GAIN_DB: f64 = 60.0;
+/// A peak above this is one written on another scale (0 to 32768, say).
+const MAX_PEAK: f64 = 10.0;
+/// From R128's reference loudness (-23 LUFS) to ReplayGain's (-18 LUFS).
+const R128_TO_REPLAY_GAIN_DB: f64 = 5.0;
+
+impl Gain {
+    /// These numbers without the ones no real song has. A wrong gain would
+    /// play the song next to silent, so it is better not to have one.
+    pub fn plausible(self) -> Gain {
+        let gain = |db: Option<f64>| db.filter(|db| db.abs() <= MAX_GAIN_DB);
+        let peak = |peak: Option<f64>| peak.filter(|p| *p > 0.0 && *p <= MAX_PEAK);
+        Gain {
+            track_gain_db: gain(self.track_gain_db),
+            track_peak: peak(self.track_peak),
+            album_gain_db: gain(self.album_gain_db),
+            album_peak: peak(self.album_peak),
+        }
+    }
+
+    /// What a file's `REPLAYGAIN_*` tags say, or, for those it lacks, its
+    /// `R128_*_GAIN` ones, which Opus files have in their place. `tag` finds
+    /// a tag by its upper-case name.
+    pub fn from_tags<'a>(tag: impl Fn(&str) -> Option<&'a str>) -> Gain {
+        let gain = |name: &str, r128: &str| {
+            tag(name)
+                .and_then(decibels)
+                .or_else(|| tag(r128).and_then(r128_decibels))
+        };
+        Gain {
+            track_gain_db: gain("REPLAYGAIN_TRACK_GAIN", "R128_TRACK_GAIN"),
+            track_peak: tag("REPLAYGAIN_TRACK_PEAK").and_then(number),
+            album_gain_db: gain("REPLAYGAIN_ALBUM_GAIN", "R128_ALBUM_GAIN"),
+            album_peak: tag("REPLAYGAIN_ALBUM_PEAK").and_then(number),
+        }
+        .plausible()
+    }
+
+    /// OpenSubsonic's `replayGain` object, which a saved session writes too.
+    pub fn from_json(value: &Value) -> Gain {
+        let number = |key: &str| value.get(key).and_then(Value::as_f64);
+        Gain {
+            track_gain_db: number("trackGain"),
+            track_peak: number("trackPeak"),
+            album_gain_db: number("albumGain"),
+            album_peak: number("albumPeak"),
+        }
+        .plausible()
+    }
+
+    /// This, each number it lacks taken from `other`.
+    pub fn or(self, other: Gain) -> Gain {
+        Gain {
+            track_gain_db: self.track_gain_db.or(other.track_gain_db),
+            track_peak: self.track_peak.or(other.track_peak),
+            album_gain_db: self.album_gain_db.or(other.album_gain_db),
+            album_peak: self.album_peak.or(other.album_peak),
+        }
+    }
+}
+
+/// A gain as taggers write it: `-7.03 dB`, the unit optional.
+fn decibels(value: &str) -> Option<f64> {
+    let value = value.trim();
+    let split = value
+        .len()
+        .checked_sub(2)
+        .filter(|at| value.is_char_boundary(*at));
+    let value = match split.map(|at| value.split_at(at)) {
+        Some((number, unit)) if unit.eq_ignore_ascii_case("db") => number,
+        _ => value,
+    };
+    number(value)
+}
+
+/// A decimal number, its point maybe a comma: some taggers write it as their
+/// system's language does.
+fn number(value: &str) -> Option<f64> {
+    let value = value.trim().replace(',', ".");
+    value.parse().ok().filter(|n: &f64| n.is_finite())
+}
+
+/// An `R128_*_GAIN` (RFC 7845): a whole number of 256ths of a decibel.
+fn r128_decibels(value: &str) -> Option<f64> {
+    let steps: i16 = value.trim().parse().ok()?;
+    Some(f64::from(steps) / 256.0 + R128_TO_REPLAY_GAIN_DB)
 }
 
 /// Dart's `double.compareTo`: a total order where -0.0 is below 0.0 and
@@ -99,6 +191,57 @@ mod tests {
     #[track_caller]
     fn near(volume: f64, expected: f64) {
         assert!((volume - expected).abs() < 1e-3, "{volume}, not {expected}");
+    }
+
+    fn tagged(tags: &[(&str, &'static str)]) -> Gain {
+        Gain::from_tags(|name| tags.iter().find(|(n, _)| *n == name).map(|(_, v)| *v))
+    }
+
+    #[test]
+    fn gains_are_read_however_a_tagger_writes_them() {
+        for text in ["-7.03 dB", "-7.03", " -7.03dB ", "-7,03 DB", "-7.030 db"] {
+            let gain = tagged(&[("REPLAYGAIN_TRACK_GAIN", text)]);
+            assert_eq!(gain.track_gain_db, Some(-7.03), "{text:?}");
+        }
+        let plus = tagged(&[("REPLAYGAIN_ALBUM_GAIN", "+2.5 dB")]);
+        assert_eq!(plus.album_gain_db, Some(2.5));
+        for text in [
+            "",
+            "dB",
+            "loud",
+            "NaN",
+            "inf dB",
+            "-7.03 dBé",
+            "é",
+            "-400 dB",
+        ] {
+            assert_eq!(tagged(&[("REPLAYGAIN_TRACK_GAIN", text)]), NONE, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_peak_on_another_scale_is_left_out() {
+        let peak = |text| tagged(&[("REPLAYGAIN_TRACK_PEAK", text)]).track_peak;
+        assert_eq!(peak("0.988553"), Some(0.988553));
+        assert_eq!(peak("1.21"), Some(1.21));
+        for text in ["0", "-1", "32767", "x"] {
+            assert_eq!(peak(text), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn an_opus_gain_is_brought_to_the_same_reference() {
+        let opus = tagged(&[("R128_TRACK_GAIN", "-3072"), ("R128_ALBUM_GAIN", "0")]);
+        assert_eq!(opus.track_gain_db, Some(-7.0));
+        assert_eq!(opus.album_gain_db, Some(5.0));
+        // ReplayGain's own tag says it without converting.
+        let both = tagged(&[
+            ("R128_TRACK_GAIN", "-3072"),
+            ("REPLAYGAIN_TRACK_GAIN", "-6.9 dB"),
+        ]);
+        assert_eq!(both.track_gain_db, Some(-6.9));
+        assert_eq!(tagged(&[("R128_TRACK_GAIN", "99999")]), NONE);
+        assert_eq!(tagged(&[("R128_TRACK_GAIN", "-1.5")]), NONE);
     }
 
     #[test]

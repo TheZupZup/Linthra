@@ -1,3 +1,5 @@
+import '../../models/replay_gain.dart';
+
 /// Audio tags read from an on-device item: an Android SAF document via the
 /// native content resolver, or a desktop file via
 /// `FilesystemLocalMetadataReader`.
@@ -19,6 +21,7 @@ class LocalAudioMetadata {
     this.discNumber,
     this.duration,
     this.artworkUri,
+    this.replayGain = ReplayGain.none,
   });
 
   /// The track title (e.g. ID3 `TIT2`).
@@ -70,6 +73,9 @@ class LocalAudioMetadata {
   /// `file://` URI to it (never a user file path).
   final Uri? artworkUri;
 
+  /// The file's loudness tags (`REPLAYGAIN_*`, or Opus's `R128_*`).
+  final ReplayGain replayGain;
+
   /// Whether every field is absent - i.e. the source carried no usable tag (or
   /// embedded art) at all, so the mapper relies entirely on filename/folder
   /// fallback.
@@ -82,7 +88,8 @@ class LocalAudioMetadata {
       trackNumber == null &&
       discNumber == null &&
       duration == null &&
-      artworkUri == null;
+      artworkUri == null &&
+      replayGain == ReplayGain.none;
 
   /// A metadata holder with no fields set.
   static const LocalAudioMetadata empty = LocalAudioMetadata();

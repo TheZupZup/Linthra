@@ -6,12 +6,15 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/replay_gain.dart';
+import 'package:linthra/core/models/track.dart';
 import 'package:linthra/core/native/native_tags.dart';
 import 'package:linthra/core/native/rust_rail.dart';
 import 'package:linthra/core/services/local_artwork_cache.dart';
 import 'package:linthra/core/sources/local/filesystem_local_metadata_reader.dart';
 import 'package:linthra/core/sources/local/local_audio_metadata.dart';
 import 'package:linthra/core/sources/local/local_metadata_reader.dart';
+import 'package:linthra/core/sources/local/local_track_mapper.dart';
 
 import 'audio_tag_fixtures.dart';
 
@@ -95,6 +98,23 @@ void main() {
 
     expect(read.failed, isFalse);
     expect(read.metadata, isNull);
+  });
+
+  test('a loud file plays turned down by its ReplayGain tag', () async {
+    const String path = 'test/fixtures/tags/gain_flac.flac';
+    final LocalAudioMetadata? tags = await reader.readFromPath(path);
+    final Track track = LocalTrackMapper.fromPath(path, metadata: tags);
+
+    expect(
+      track.replayGain,
+      const ReplayGain(
+        trackGainDb: -7.03,
+        trackPeak: 0.988553,
+        albumGainDb: -6.5,
+        albumPeak: 1.021,
+      ),
+    );
+    expect(track.replayGain.linearVolume(), closeTo(0.445, 0.001));
   });
 
   test('a blank first title gives way to the next one', () async {

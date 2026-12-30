@@ -377,6 +377,11 @@ fn field_name(name: &str, album: bool) -> Option<String> {
         "TRACK" | "TRACKNUMBER" | "PART_NUMBER" => "TRACKNUMBER",
         "DISC" | "DISCNUMBER" => "DISCNUMBER",
         "ALBUM_ARTIST" => "ALBUMARTIST",
+        // Matroska's own names, which say whose by what the tag is aimed at.
+        "REPLAYGAIN_GAIN" if album => "REPLAYGAIN_ALBUM_GAIN",
+        "REPLAYGAIN_PEAK" if album => "REPLAYGAIN_ALBUM_PEAK",
+        "REPLAYGAIN_GAIN" => "REPLAYGAIN_TRACK_GAIN",
+        "REPLAYGAIN_PEAK" => "REPLAYGAIN_TRACK_PEAK",
         other => other,
     };
     Some(field.to_owned())

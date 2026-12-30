@@ -6,6 +6,7 @@
 use rusqlite::Connection;
 
 use super::*;
+use crate::replay_gain::Gain;
 
 const V1: &str = "CREATE TABLE tracks (id TEXT NOT NULL, source_id TEXT NOT NULL, \
 title TEXT NOT NULL, uri TEXT NOT NULL, artist_name TEXT, album_name TEXT, \
@@ -120,6 +121,7 @@ fn takes_new_columns(catalog: &Catalog) {
                 file_modified_at_ms: Some(1_700_000_000_000),
                 server_added_at_ms: Some(1_793_449_800_000),
                 disc_number: Some(2),
+                gain: GAIN,
                 ..new_row("/music/new.flac")
             }],
         )
@@ -134,6 +136,83 @@ fn takes_new_columns(catalog: &Catalog) {
     assert_eq!(written.file_modified_at_ms, Some(1_700_000_000_000));
     assert_eq!(written.server_added_at_ms, Some(1_793_449_800_000));
     assert_eq!(written.disc_number, Some(2));
+    assert_eq!(written.gain, GAIN);
+}
+
+const GAIN: Gain = Gain {
+    track_gain_db: Some(-7.03),
+    track_peak: Some(0.988553),
+    album_gain_db: Some(-6.0),
+    album_peak: None,
+};
+
+/// What the release before gains left: every row stays, without one until its
+/// source is read again.
+#[test]
+fn v8_gets_gains_and_keeps_every_value() {
+    let catalog = from(
+        8,
+        &[
+            V7,
+            INDEX,
+            "ALTER TABLE tracks ADD COLUMN disc_number INTEGER NULL;",
+            "INSERT INTO tracks (id, source_id, title, uri, disc_number, duration_ms, \
+             file_size_bytes, file_modified_at_ms) \
+             VALUES ('a', 'local', 'A', '/music/a.flac', 3, 200000, 4096, 1700000000000);",
+        ],
+    );
+    let old = catalog.by_uri("/music/a.flac").unwrap().unwrap();
+    assert_eq!((old.title.as_str(), old.disc_number), ("A", Some(3)));
+    assert_eq!(
+        (old.duration_ms, old.file_size_bytes),
+        (200_000, Some(4096))
+    );
+    assert_eq!(old.gain, Gain::default());
+    takes_new_columns(&catalog);
+    // The next reading of the file changes nothing but its gain: it is
+    // written all the same.
+    let again = NewRow {
+        gain: GAIN,
+        ..new_row("/music/new.flac")
+    };
+    catalog.put("local", &[new_row("/music/new.flac")]).unwrap();
+    catalog.put("local", &[again]).unwrap();
+    let read = catalog.by_uri("/music/new.flac").unwrap().unwrap();
+    assert_eq!(read.gain, GAIN);
+    assert_eq!(version(&catalog), SCHEMA_VERSION);
+}
+
+/// An upgrade that stopped with some of the columns in place.
+#[test]
+fn v8_with_some_gain_columns_already_there() {
+    for claims in [8, SCHEMA_VERSION] {
+        let catalog = from(
+            claims,
+            &[
+                V7,
+                INDEX,
+                "ALTER TABLE tracks ADD COLUMN disc_number INTEGER NULL;",
+                "ALTER TABLE tracks ADD COLUMN track_gain_db REAL NULL;",
+            ],
+        );
+        takes_new_columns(&catalog);
+        assert_eq!(version(&catalog), SCHEMA_VERSION);
+    }
+}
+
+/// A gain no song has, in a file something else wrote: played by it, the
+/// song would be silent.
+#[test]
+fn a_broken_gain_reads_as_none() {
+    let catalog = Catalog::open_in_memory().unwrap();
+    catalog.put("local", &[new_row("/music/a.flac")]).unwrap();
+    for value in ["-700.0", "'loud'", "x'00'", "9e999"] {
+        catalog
+            .execute_batch(&format!("UPDATE tracks SET track_gain_db = {value};"))
+            .unwrap();
+        let read = catalog.by_uri("/music/a.flac").unwrap().unwrap();
+        assert_eq!(read.gain, Gain::default(), "{value}");
+    }
 }
 
 #[test]
@@ -452,7 +531,7 @@ fn open_with_older_release(path: &str, older: i64) {
 
 #[test]
 fn coming_back_from_an_older_release_keeps_the_library() {
-    for older in [3, 4, 5, 6, 7] {
+    for older in [3, 4, 5, 6, 7, 8] {
         let dir = Dir::new(&format!("older_{older}"));
         create_with_one_track(&dir.file());
         open_with_older_release(&dir.file(), older);
@@ -477,7 +556,7 @@ fn a_newer_file_opens_and_records_this_version() {
     create_with_one_track(&dir.file());
     Connection::open(dir.file())
         .unwrap()
-        .execute_batch("PRAGMA user_version = 9;")
+        .execute_batch("PRAGMA user_version = 10;")
         .unwrap();
     let catalog = Catalog::open(&dir.file()).unwrap();
     assert_eq!(catalog.count(None).unwrap(), 1);

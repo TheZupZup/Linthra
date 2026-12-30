@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/local_file_stamp.dart';
 import 'package:linthra/core/native/api/catalog.dart';
+import 'package:linthra/core/native/api/playback_policy.dart';
 import 'package:linthra/data/database/catalog_database.dart';
 import 'package:linthra/data/mappers/track_mapper.dart';
 import 'package:linthra/data/repositories/catalog_music_library_repository.dart';
@@ -25,6 +26,7 @@ CatalogRow _row({int? size, int? modified}) => CatalogRow(
       durationMs: 0,
       fileSizeBytes: size,
       fileModifiedAtMs: modified,
+      gain: const ReplayGainValues(),
     );
 
 void main() {

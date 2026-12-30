@@ -69,7 +69,6 @@ touching the rest of the app.
   duplicate playback or leaked tokens
   ([#83](https://github.com/thezupzup/linthra/issues/83)).
 - **Queue polish** - reordering, "play next", and saving the queue.
-- **ReplayGain / volume normalization** - a later, nice-to-have refinement.
 
 ## Release readiness
 

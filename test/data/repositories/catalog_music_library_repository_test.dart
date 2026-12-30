@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/catalog/library_grouping.dart';
 import 'package:linthra/core/models/album.dart';
 import 'package:linthra/core/models/artist.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/models/track.dart';
 import 'package:linthra/data/database/catalog_database.dart';
 import 'package:linthra/data/repositories/catalog_music_library_repository.dart';
@@ -88,6 +89,27 @@ void main() {
       expect(track.artistName, 'Artist a');
       expect(track.albumName, 'Album a');
       expect(track.trackNumber, 1);
+    });
+
+    test('a song keeps its ReplayGain, and gets one it did not have', () async {
+      const ReplayGain gain = ReplayGain(trackGainDb: -7.03, trackPeak: 0.98);
+      Future<void> write(ReplayGain gain) => repository.upsertTracks(
+            sourceId: 'subsonic',
+            tracks: <Track>[
+              Track(
+                id: '1',
+                title: 'Loud',
+                uri: 'subsonic:1',
+                replayGain: gain,
+              ),
+            ],
+          );
+      // As synced before gains were read, then by the next sync.
+      await write(ReplayGain.none);
+      expect((await repository.getTrackByUri('subsonic:1'))!.replayGain,
+          ReplayGain.none);
+      await write(gain);
+      expect((await repository.getTrackByUri('subsonic:1'))!.replayGain, gain);
     });
 
     test('a multi-disc album keeps its discs through the catalog (#85)',

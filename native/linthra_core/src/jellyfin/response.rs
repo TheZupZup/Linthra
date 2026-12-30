@@ -10,6 +10,7 @@
 
 use crate::dart_num;
 use crate::dart_str;
+use crate::replay_gain::Gain;
 use crate::subsonic::json::{self, Value};
 
 /// The body as a JSON object, read as Dart read it (UTF-8 with bad bytes
@@ -63,7 +64,7 @@ pub fn auth(root: &Value) -> Option<Auth> {
 }
 
 /// A library item: a track, an album, an artist, a folder.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub id: String,
     pub name: String,
@@ -80,6 +81,8 @@ pub struct Item {
     pub child_count: Option<i64>,
     pub has_primary_image: bool,
     pub primary_image_tag: Option<String>,
+    /// In dB: the song's ReplayGain tag, or what the server measured.
+    pub normalization_gain: Option<f64>,
 }
 
 /// One item, or none when it can't be used: not an object, no id or name,
@@ -106,11 +109,17 @@ pub fn item(value: &Value) -> Option<Item> {
         child_count: int(value.get("ChildCount"))?,
         has_primary_image: primary.is_some(),
         primary_image_tag: string(primary),
+        normalization_gain: Gain {
+            track_gain_db: value.get("NormalizationGain").and_then(Value::as_f64),
+            ..Gain::default()
+        }
+        .plausible()
+        .track_gain_db,
     })
 }
 
 /// A page of `/Items`.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ItemPage {
     /// Whether `Items` is a list at all.
     pub listed: bool,
@@ -363,6 +372,21 @@ mod tests {
         assert_eq!(a.production_year, Some(1999));
         assert_eq!(a.run_time_ticks, Some(i64::MAX));
         assert_eq!(a.child_count, None);
+    }
+
+    #[test]
+    fn an_item_comes_with_its_gain() {
+        let gain = |json: &str| {
+            let value = root(&format!(
+                r#"{{"Id":"a","Name":"A","NormalizationGain":{json}}}"#
+            ));
+            item(&value).unwrap().normalization_gain
+        };
+        assert_eq!(gain("-12"), Some(-12.0));
+        assert_eq!(gain("-7.25"), Some(-7.25));
+        for none in ["null", "\"-7\"", "1e400", "-400"] {
+            assert_eq!(gain(none), None, "{none}");
+        }
     }
 
     #[test]

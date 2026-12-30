@@ -20,6 +20,7 @@ use super::folders::is_system;
 use super::multistatus::{Listing, Resource};
 use super::path::DavPath;
 use super::song;
+use crate::replay_gain::Gain;
 use crate::scan::documents::{is_audio_mime_type, is_supported};
 use crate::tags::AudioTags;
 
@@ -94,7 +95,7 @@ pub type Result<T> = rusqlite::Result<T>;
 pub type Current<T> = std::result::Result<T, Superseded>;
 
 /// An audio file the scan found.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct File {
     pub path: DavPath,
     pub modified: Option<String>,
@@ -343,6 +344,8 @@ impl Index {
                             track_number: r.get(7)?,
                             disc_number: r.get(8)?,
                             duration_micros: r.get(9)?,
+                            // Not kept in the index.
+                            gain: Gain::default(),
                             cover: None,
                             pictures_length: r.get::<_, i64>(10)? as u64,
                         },

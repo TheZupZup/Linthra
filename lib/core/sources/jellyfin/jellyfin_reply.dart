@@ -70,4 +70,5 @@ JellyfinItemDto itemDto(rust.JellyfinItem i) => JellyfinItemDto(
       childCount: i.childCount,
       hasPrimaryImage: i.hasPrimaryImage,
       primaryImageTag: i.primaryImageTag,
+      normalizationGainDb: i.normalizationGain,
     );

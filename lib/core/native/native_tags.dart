@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import '../models/replay_gain.dart';
 import '../sources/local/local_audio_metadata.dart';
 import 'linthra_core_ffi.dart';
 
@@ -59,6 +60,11 @@ abstract final class NativeTags {
           return utf8.decode(bytes.asTypedList(length.value));
         }
 
+        double? gain(int field) {
+          final double value = linthraTagsGain(result, field);
+          return value.isNaN ? null : value;
+        }
+
         final NativeTagOutcome outcome = switch (linthraTagsStatus(result)) {
           LinthraTags.read => NativeTagOutcome.read,
           LinthraTags.notHandled => NativeTagOutcome.notHandled,
@@ -92,6 +98,12 @@ abstract final class NativeTags {
             trackNumber: track > 0 ? track : null,
             discNumber: disc > 0 ? disc : null,
             duration: micros > 0 ? Duration(microseconds: micros) : null,
+            replayGain: ReplayGain(
+              trackGainDb: gain(0),
+              trackPeak: gain(1),
+              albumGainDb: gain(2),
+              albumPeak: gain(3),
+            ),
           ),
           cover: cover,
         );
