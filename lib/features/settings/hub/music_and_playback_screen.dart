@@ -8,6 +8,7 @@ import '../../../l10n/l10n_context.dart';
 import '../desktop/desktop_window_section.dart';
 import '../desktop/keyboard_shortcuts_section.dart';
 import '../playback/audio_settings_section.dart';
+import '../playback/equalizer_section.dart';
 import '../playback/online_lyrics_settings_section.dart';
 import '../playback/streaming_quality_section.dart';
 import '../source/default_provider_section.dart';
@@ -18,8 +19,8 @@ import 'settings_detail_scaffold.dart';
 /// Groups the choices about *which* copy of a song plays and *how* it sounds:
 /// the default source, how much data streaming may take, the Audio card (volume
 /// normalization and, where the platform lets Linthra route audio itself,
-/// which output device plays), and whether lyrics a song lacks may be
-/// looked up on LRCLIB.
+/// which output device plays), the equalizer, and whether lyrics a song lacks
+/// may be looked up on LRCLIB.
 /// Nothing here touches the playback engine or provider logic.
 ///
 /// On a desktop host it also carries the close-window behaviour: what
@@ -49,6 +50,8 @@ class MusicAndPlaybackScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         const AudioSettingsSection(),
+        const SizedBox(height: AppSpacing.md),
+        const EqualizerSettingsSection(),
         const SizedBox(height: AppSpacing.md),
         const OnlineLyricsSettingsSection(),
         if (host.isDesktop) ...<Widget>[

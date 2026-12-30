@@ -91,4 +91,13 @@ void main() {
       });
     });
   });
+
+  test('the equalizer comes back after a restart', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    const prefs = SharedPreferencesPlaybackPreferences();
+    expect(await prefs.equalizer(), isNull);
+    await prefs.setEqualizer('1;on;vocal;0,0,0,0,0');
+    const reopened = SharedPreferencesPlaybackPreferences();
+    expect(await reopened.equalizer(), '1;on;vocal;0,0,0,0,0');
+  });
 }

@@ -354,6 +354,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   // volume whenever a track loads (and immediately when toggled).
   bool _normalizeVolume = false;
 
+  /// How far the engine is turned down for an equalizer (see
+  /// [setEqualizerHeadroom]).
+  double _equalizerHeadroom = 1;
+
   bool _disposed = false;
 
   // The latest engine position awaiting a coalesced flush, and the timer that
@@ -1473,6 +1477,16 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   }
 
   @override
+  void setEqualizerHeadroom(double volume) {
+    if (volume == _equalizerHeadroom) return;
+    _equalizerHeadroom = volume;
+    unawaited(_applyVolume());
+  }
+
+  @override
+  Stream<int?> get audioSessionIds => _player.androidAudioSessionIdStream;
+
+  @override
   void setVolume(double volume) {
     if (_desk.setVolume(volume: volume)) _publishVolume();
   }
@@ -1502,13 +1516,15 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   }
 
   /// What the engine should actually be set to right now: the current track's
-  /// ReplayGain when normalization is on, times the listener's level (zero
-  /// while muted), times the duck while another app holds a duckable focus.
+  /// ReplayGain when normalization is on, times the room an equalizer needs,
+  /// times the listener's level (zero while muted), times the duck while
+  /// another app holds a duckable focus.
   ///
   /// One definition, read by both the load path and the focus chain, so a duck
   /// landing mid-track and a track loading mid-duck agree on the answer.
   double _engineVolume() => _desk.level(
-        gain: volumeFor(_queue.current, normalizeVolume: _normalizeVolume),
+        gain: volumeFor(_queue.current, normalizeVolume: _normalizeVolume) *
+            _equalizerHeadroom,
       );
 
   /// Pushes the target volume for the current track onto the engine. A cast

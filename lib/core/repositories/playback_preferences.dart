@@ -18,6 +18,8 @@ import '../models/streaming_quality.dart';
 ///    chooses, and unset behaves as off.
 ///  - "Streaming quality": how much data a streamed song may take. Unset until
 ///    it is decided for this install (see `StreamingQualityController`).
+///  - "Equalizer": whether it is on, its preset and the listener's own curve.
+///    Off by default.
 ///  - "Show audio quality": whether Now Playing shows what the engine reports
 ///    about the stream it is decoding (codec, sample rate, bitrate). Off by
 ///    default.
@@ -50,6 +52,12 @@ abstract interface class PlaybackPreferences {
 
   /// Stores [id], or clears the preference when it is `null`.
   Future<void> setAudioOutputDeviceId(String? id);
+
+  /// The equalizer as `EqualizerSettings.toStored` wrote it, or null when
+  /// nothing is stored.
+  Future<String?> equalizer();
+
+  Future<void> setEqualizer(String value);
 
   /// Whether Now Playing shows the audio quality the engine reports. Defaults
   /// to `false`.

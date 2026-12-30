@@ -11,6 +11,7 @@ pub mod diagnostics;
 pub mod download_ledger;
 pub mod download_resume;
 pub mod downloads;
+pub mod equalizer;
 pub mod favorites;
 pub mod http;
 pub mod jellyfin;

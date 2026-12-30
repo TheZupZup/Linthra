@@ -48,6 +48,7 @@ import '../features/language/app_language_controller.dart';
 import '../features/library/local_root_availability_controller.dart';
 import '../features/library/playback_candidates_provider.dart';
 import '../features/player/cast/cast_providers.dart';
+import '../features/player/equalizer_providers.dart';
 import '../features/player/favorites_providers.dart';
 import '../features/player/lyrics_providers.dart';
 import '../features/player/online_lyrics_providers.dart';
@@ -99,10 +100,14 @@ List<Override> productionApplicationOverrides({
       // libmpv is the one engine whose audio quality Linthra can read, so the
       // "Show audio quality" setting only exists here.
       mediaKitAudioQualityProbeOverride,
+      linuxEqualizerOutputOverride,
     ],
     // ExoPlayer's input and output format, read through the vendored
     // just_audio.
-    if (resolvedHost == HostPlatform.android) androidAudioQualityProbeOverride,
+    if (resolvedHost == HostPlatform.android) ...<Override>[
+      androidAudioQualityProbeOverride,
+      androidEqualizerOutputOverride,
+    ],
     fileSystemOfflineFileStoreOverride,
     remoteTrackDownloaderOverride,
     playbackCandidateSourceOverride,

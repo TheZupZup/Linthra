@@ -305,6 +305,12 @@ class FakePlaybackController implements LocalPlaybackController {
     normalizeVolumeEnabled = enabled;
   }
 
+  @override
+  void setEqualizerHeadroom(double volume) {}
+
+  @override
+  Stream<int?> get audioSessionIds => const Stream<int?>.empty();
+
   /// How many times the foreground audio-focus safety restore was invoked, so
   /// cast-routing tests can assert it runs only off the cast path.
   int foregroundedCount = 0;

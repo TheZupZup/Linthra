@@ -238,6 +238,11 @@ class LinuxPlaybackBackendInitializer {
 
   static void _registerDefaultBackend() {
     JustAudioMediaKit.title = 'Linthra';
+    // Linthra never changes a song's pitch or speed. With this on, media_kit
+    // keeps a filter for it in every player and, each time just_audio tells a
+    // new one its speed, replaces libmpv's other filters (the equalizer) with
+    // it.
+    JustAudioMediaKit.pitch = false;
     JustAudioMediaKit.mpvProperties =
         resolveLinuxMpvProperties(JustAudioMediaKit.mpvProperties);
     JustAudioMediaKit.ensureInitialized(linux: true, windows: false);

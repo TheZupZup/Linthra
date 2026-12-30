@@ -8,17 +8,20 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
     bool normalizeVolume = false,
     double volume = 1.0,
     String? audioOutputDeviceId,
+    String? equalizer,
     bool showAudioQuality = false,
     StreamingQuality? streamingQuality,
   })  : _normalizeVolume = normalizeVolume,
         _volume = PlaybackState.sanitizeVolume(volume),
         _audioOutputDeviceId = audioOutputDeviceId,
+        _equalizer = equalizer,
         _showAudioQuality = showAudioQuality,
         _streamingQuality = streamingQuality;
 
   bool _normalizeVolume;
   double _volume;
   String? _audioOutputDeviceId;
+  String? _equalizer;
   bool _showAudioQuality;
   StreamingQuality? _streamingQuality;
 
@@ -44,6 +47,17 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
   @override
   Future<void> setAudioOutputDeviceId(String? id) async {
     _audioOutputDeviceId = (id == null || id.isEmpty) ? null : id;
+  }
+
+  /// What [setEqualizer] last stored, for tests.
+  String? get storedEqualizer => _equalizer;
+
+  @override
+  Future<String?> equalizer() async => _equalizer;
+
+  @override
+  Future<void> setEqualizer(String value) async {
+    _equalizer = value;
   }
 
   @override

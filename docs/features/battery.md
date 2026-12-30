@@ -243,7 +243,8 @@ experience, so Linthra does not:
 - **Lower audio quality or downsample music.** Bitrate, sample rate, and format
   are never reduced to save power. ReplayGain volume normalization is
   attenuation-only and **off by default**, and only ever changes loudness, never
-  fidelity.
+  fidelity. The equalizer is off by default too, and on Android its effect only
+  exists while it is on.
 - **Disable gapless or other playback features** to cut CPU.
 - **Stop or throttle background playback / Android Auto.** Audio keeps playing
   with the screen off and in the car; that is the whole point of the app.

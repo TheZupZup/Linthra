@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/lifecycle/async_disposal_registry.dart';
 import '../core/models/desktop_close_behavior.dart';
+import '../core/models/equalizer_settings.dart';
 import '../core/models/plex_session.dart';
 import '../core/models/streaming_quality.dart';
 import '../core/models/subsonic_session.dart';
@@ -32,6 +33,7 @@ import '../data/repositories/song_origins_provider.dart';
 import '../features/language/app_language_controller.dart';
 import '../features/library/local_library_watch_service.dart';
 import '../features/library/local_root_availability_controller.dart';
+import '../features/player/equalizer_providers.dart';
 import '../features/player/media_artwork_providers.dart';
 import '../features/player/playback_history_providers.dart';
 import '../features/player/player_providers.dart';
@@ -42,6 +44,7 @@ import '../features/settings/desktop/desktop_window_providers.dart';
 import '../features/settings/jellyfin/jellyfin_settings_controller.dart';
 import '../features/settings/local_network/local_network_providers.dart';
 import '../features/settings/playback/audio_output_controller.dart';
+import '../features/settings/playback/equalizer_controller.dart';
 import '../features/settings/playback/normalize_volume_controller.dart';
 import '../features/settings/playback/streaming_quality_controller.dart';
 import '../features/settings/plex/plex_settings_controller.dart';
@@ -370,6 +373,20 @@ Future<ApplicationHandle> bootstrapApplication(
           container
               .read(localPlaybackControllerProvider)
               .setVolumeNormalizationEnabled(next.valueOrNull ?? false);
+        },
+        fireImmediately: true,
+      ),
+    );
+
+    // And the equalizer, before anything can play: a player created later
+    // starts with it.
+    handle.ownSubscription(
+      container.listen<AsyncValue<EqualizerSettings>>(
+        equalizerControllerProvider,
+        (_, AsyncValue<EqualizerSettings> next) {
+          container
+              .read(equalizerServiceProvider)
+              .setTuning(next.valueOrNull?.tuning);
         },
         fireImmediately: true,
       ),

@@ -41,6 +41,12 @@ class _RawPreferences implements PlaybackPreferences {
   Future<void> setAudioOutputDeviceId(String? id) async {}
 
   @override
+  Future<String?> equalizer() async => null;
+
+  @override
+  Future<void> setEqualizer(String value) async {}
+
+  @override
   Future<bool> showAudioQuality() async => false;
 
   @override

@@ -47,6 +47,14 @@ abstract interface class LocalPlaybackController implements PlaybackController {
   /// loaded track immediately, so toggling takes effect without a track change.
   void setVolumeNormalizationEnabled(bool enabled);
 
+  /// Plays at [volume] (0 to 1) of what it otherwise would, to leave room for
+  /// what an equalizer outside the engine turns up. 1 without one.
+  void setEqualizerHeadroom(double volume);
+
+  /// Android's id of the audio session the engine plays in, null while it has
+  /// none. An audio effect attaches to it.
+  Stream<int?> get audioSessionIds;
+
   /// Whether, once its own recovery for a track is spent, the engine moves on
   /// to the next playable track after a visible countdown
   /// ([PlaybackState.autoSkip]) or stops on the failed track and waits for the

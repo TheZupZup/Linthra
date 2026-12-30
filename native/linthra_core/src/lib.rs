@@ -39,6 +39,7 @@ pub mod download_resume;
 #[cfg(test)]
 mod download_settle_cases_test;
 pub mod download_state;
+pub mod equalizer;
 pub mod favorites;
 pub mod ffi;
 /// flutter_rust_bridge's glue for [api], generated: do not edit.

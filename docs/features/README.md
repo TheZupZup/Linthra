@@ -20,6 +20,7 @@ What Linthra does and how each part behaves, one page per feature.
 | [Offline cache and downloads](offline-cache.md) | Downloads you choose, and the network policy behind them |
 | [Queue](queue.md) | The Up Next manager and its actions |
 | [Volume normalization](volume-normalization.md) | Evening out loudness with ReplayGain |
+| [Equalizer](equalizer.md) | The five bands, the presets, and what plays them on each platform |
 | [Background playback](background-playback.md) | Playing with the screen off or the app in the background |
 | [Remote control](remote-control.md) | Reporting playback to the server and taking commands from it |
 | [Cast](cast.md) | Playing on a Chromecast, and what it gets to know |
