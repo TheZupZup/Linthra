@@ -182,7 +182,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .release-tooling
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            tools/apk_privacy
 
       # Decide, in one place, how this run should sign, whether the tag is a
       # pre-release, and how to label/name the artifacts.
@@ -585,6 +587,34 @@ jobs:
             --tree . \
             dist/*.apk dist/*.aab
 
+      # What each APK can access, tied to its SHA-256 and signing certificate
+      # (#504), read out of the files this job is about to upload. One text file
+      # for the four of them, attached to the Release next to them. A tag that
+      # has a manifest baseline is also held to it.
+      - name: Write the privacy report
+        run: |
+          set -euo pipefail
+          report="dist/${{ steps.mode.outputs.asset_base }}-privacy-report.txt"
+          baseline=()
+          if [ -f android/manifest-baseline.txt ]; then
+            baseline=(--baseline android/manifest-baseline.txt)
+          fi
+          for apk in dist/*.apk; do
+            cargo run --quiet --locked --release \
+              --manifest-path .release-tooling/tools/apk_privacy/Cargo.toml -- \
+              report "$apk" --hosts .release-tooling/scripts/network_destinations.json \
+              "${baseline[@]}" >> "$report"
+            printf '\n\n' >> "$report"
+          done
+          cat "$report"
+
+      - name: Upload privacy report
+        uses: actions/upload-artifact@v7
+        with:
+          name: linthra-${{ steps.mode.outputs.signing }}-privacy-report
+          path: dist/*-privacy-report.txt
+          if-no-files-found: error
+
       - name: Upload release APK
         uses: actions/upload-artifact@v7
         with:
@@ -686,7 +716,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          mapfile -t assets < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' \) | sort)
+          mapfile -t assets < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' -o -name '*-privacy-report.txt' \) | sort)
           if [ "${#assets[@]}" -eq 0 ]; then
             echo "::error::Could not locate any APK/AAB among downloaded artifacts."
             exit 1

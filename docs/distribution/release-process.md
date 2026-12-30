@@ -511,6 +511,9 @@ sponsorship can unlock the custom palette in them, as described in
 it: they are F-Droid's reproducible references. There is no separate sponsor
 APK.
 
+Next to them comes `linthra-<tag>-<signing>-privacy-report.txt`, what each of
+the four APKs can access: see [the APK privacy report](../audits/apk-privacy-report.md).
+
 > **F-Droid asset-name compatibility (do not change these names).** On a tag
 > build the public Release assets are named `linthra-<tag>-…-release-signed.…`,
 > and F-Droid's per-Build `binary:` URLs in

@@ -17,10 +17,10 @@ step of the "Secret & privacy scan" job in [`ci.yml`](../../.github/workflows/ci
 
 This is one part of [#504](https://github.com/TheZupZup/Linthra/issues/504),
 which asks for several independent kinds of evidence. Fixed network destinations
-are covered by [network-destinations.md](network-destinations.md). The others
-(the Android manifest surface, a report tied to the release APK's SHA-256, and a
-runtime outbound-network smoke test) are separate work, and
-[PRIVACY_AUDIT.md](../../PRIVACY_AUDIT.md) tracks where each one stands. **Nothing
+are covered by [network-destinations.md](network-destinations.md), the Android
+manifest and the release APKs by [apk-privacy-report.md](apk-privacy-report.md),
+and what the running app contacts by [network-smoke.md](network-smoke.md).
+[PRIVACY_AUDIT.md](../../PRIVACY_AUDIT.md) says where each one stands. **Nothing
 on this page substitutes for them** - see [Limits](#limits).
 
 ## What it proves
@@ -102,12 +102,13 @@ Specifically, this check:
 
 - **says nothing about Linthra's own code.** The app could send anything
   anywhere with `package:http` alone, and this check would still pass. Fixed
-  network destinations and runtime network behaviour are separate parts of #504.
+  [network destinations](network-destinations.md) and [what the running app
+  contacts](network-smoke.md) have their own checks.
 - **cannot name a tracker nobody has named yet.** The list covers systems that
   are widely deployed enough to be worth naming. A new one, or an in-house one,
   is not on it.
 - **does not audit the built artifact.** It reads source-tree dependency files.
-  Auditing the APK users actually install is its own part of #504.
+  The [APK privacy report](apk-privacy-report.md) reads the APK itself.
 - **does not look inside a dependency.** A package that is clean today can add a
   telemetry call in a patch release. The version bump is visible in
   `pubspec.lock`, and CI enforces the lockfile, but this check reads names, not

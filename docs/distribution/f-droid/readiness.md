@@ -190,12 +190,11 @@ permissions belong to the opt-in **All music on this device** mode.
 
 > **Verification note.** The ten permissions are read directly from the
 > committed manifest. Plugins (Media3, `audio_service`, `bonsoir`) contribute
-> some of the same permissions at Gradle manifest-merge time; the exact merged
-> set should be re-confirmed against the merged manifest of a release build
-> (`flutter build apk --release`) at submission time - this preparation pass
-> could not run the Android build locally (see
-> [§11 Verification](#11-verification-status) and §8.2). No permission is
-> requested speculatively in code.
+> some of the same permissions at Gradle manifest-merge time. The merged set is
+> held to [`android/manifest-baseline.txt`](../../../android/manifest-baseline.txt)
+> on every pull request, and the v0.2.15 release APKs match it. Beyond these ten
+> it has only AndroidX's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No
+> permission is requested speculatively in code.
 
 - **`MANAGE_EXTERNAL_STORAGE` is intentionally not used.** It is an "all files
   access" permission Google restricts and F-Droid users distrust; it is the

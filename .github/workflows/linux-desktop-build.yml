@@ -186,6 +186,8 @@ jobs:
             libmpv-dev \
             pipewire \
             desktop-file-utils \
+            strace \
+            x11-utils \
             xauth \
             xvfb
 
@@ -297,6 +299,20 @@ jobs:
           }
           xvfb-run --auto-servernum build/linux/x64/release/bundle/linthra
 
+      # The real app signed in to a server on this runner, watched with strace:
+      # it may connect to that server and nowhere else (#504). Skipped when a
+      # release tag from before the smoke existed is rebuilt.
+      - name: Build the network smoke
+        if: ${{ hashFiles('tool/linux_network_smoke.dart') != '' }}
+        run: >-
+          flutter build linux --release
+          --target=tool/linux_network_smoke.dart
+
+      - name: Check the app only talks to the server it was given
+        if: ${{ hashFiles('tool/linux_network_smoke.dart') != '' }}
+        timeout-minutes: 5
+        run: bash scripts/linux_network_smoke.sh server build/linux/x64/release/bundle/linthra
+
       # Release mode, because that is the build that has to work for packaging
       # and it exercises the AOT path a debug build skips.
       - name: Build Linux application
@@ -326,6 +342,13 @@ jobs:
             exit 1
           fi
           echo "Linux bundle present at $bundle."
+
+      # The other half, on the bundle that ships: started with an empty
+      # profile and left on its first screen, it uses no network at all.
+      - name: Check a fresh install contacts nothing
+        if: ${{ hashFiles('tool/linux_network_smoke.dart') != '' }}
+        timeout-minutes: 5
+        run: bash scripts/linux_network_smoke.sh clean build/linux/x64/release/bundle/linthra
 
       - name: Upload Linux bundle
         uses: actions/upload-artifact@v7

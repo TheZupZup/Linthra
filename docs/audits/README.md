@@ -10,6 +10,8 @@ script you can re-run yourself.
 | --- | --- |
 | [Tracker dependencies](tracker-dependencies.md) | No advertising, analytics or crash-reporting SDKs, checked against every lockfile |
 | [Network destinations](network-destinations.md) | Every host name written into the code, and when it is contacted |
+| [APK privacy report](apk-privacy-report.md) | What a built APK can access, read from the APK, and the reviewed manifest baseline |
+| [Network smoke test](network-smoke.md) | Where the running Linux app connects, with and without a server |
 
 ## Licensing
 
