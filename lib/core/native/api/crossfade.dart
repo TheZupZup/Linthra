@@ -73,12 +73,16 @@ class CrossfadeSong {
   final int? disc;
   final int? number;
 
+  /// Read from an audio CD.
+  final bool onCd;
+
   const CrossfadeSong({
     required this.durationUs,
     this.albumId,
     this.album,
     this.disc,
     this.number,
+    required this.onCd,
   });
 
   @override
@@ -87,7 +91,8 @@ class CrossfadeSong {
       albumId.hashCode ^
       album.hashCode ^
       disc.hashCode ^
-      number.hashCode;
+      number.hashCode ^
+      onCd.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -98,5 +103,6 @@ class CrossfadeSong {
           albumId == other.albumId &&
           album == other.album &&
           disc == other.disc &&
-          number == other.number;
+          number == other.number &&
+          onCd == other.onCd;
 }

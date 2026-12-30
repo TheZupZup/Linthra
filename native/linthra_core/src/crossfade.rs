@@ -20,6 +20,8 @@ pub struct Song {
     pub album: Option<String>,
     pub disc: Option<i32>,
     pub number: Option<i32>,
+    /// Read from an audio CD.
+    pub on_cd: bool,
 }
 
 /// A saved or chosen length as one that can be played.
@@ -32,8 +34,11 @@ pub fn seconds(wanted: i64) -> i32 {
 /// Two songs that follow each other on their album were made to be heard that
 /// way, so they never fade. And neither song gives up more than half of
 /// itself, so that a fade is over before the next one begins.
+///
+/// Two songs on a CD never fade either: a drive reads one place at a time, and
+/// going back and forth between the two would leave gaps in both.
 pub fn length_us(wanted_seconds: i32, playing: &Song, next: &Song) -> Option<i64> {
-    if playing.duration_us <= 0 || goes_on(playing, next) {
+    if playing.duration_us <= 0 || goes_on(playing, next) || (playing.on_cd && next.on_cd) {
         return None;
     }
     let mut length = i64::from(seconds(wanted_seconds.into())) * 1_000_000;
@@ -141,6 +146,18 @@ mod tests {
         assert!(length_us(5, &disc(1, 1), &disc(2, 2)).is_some());
         assert_eq!(length_us(5, &disc(2, 1), &disc(2, 2)), None);
         assert!(length_us(5, &disc(1, i32::MAX), &disc(1, i32::MIN)).is_some());
+    }
+
+    #[test]
+    fn a_drive_is_never_asked_for_two_songs_at_once() {
+        let on_cd = |number| Song {
+            on_cd: true,
+            ..song(200, "A", Some(number))
+        };
+        assert_eq!(length_us(5, &on_cd(1), &on_cd(7)), None);
+        let elsewhere = song(200, "B", Some(3));
+        assert!(length_us(5, &on_cd(1), &elsewhere).is_some());
+        assert!(length_us(5, &elsewhere, &on_cd(1)).is_some());
     }
 
     #[test]

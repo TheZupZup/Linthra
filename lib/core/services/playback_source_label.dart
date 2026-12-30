@@ -19,6 +19,7 @@ abstract final class PlaybackSourceLabel {
   static const String plex = 'Plex';
   static const String webdav = 'WebDAV';
   static const String local = 'Local music';
+  static const String audioCd = 'Audio CD';
   static const String cache = 'Cache';
   static const String unknown = 'Unknown source';
 
@@ -35,6 +36,8 @@ abstract final class PlaybackSourceLabel {
         return cache;
       case PlaybackSource.localFile:
         return local;
+      case PlaybackSource.audioCd:
+        return audioCd;
       case PlaybackSource.streamingDirect:
         return _serverName(trackUri);
     }
@@ -59,6 +62,8 @@ abstract final class PlaybackSourceLabel {
         return webdav;
       case 'local':
         return local;
+      case 'audiocd':
+        return audioCd;
       default:
         return unknown;
     }

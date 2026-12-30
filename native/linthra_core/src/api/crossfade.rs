@@ -13,6 +13,8 @@ pub struct CrossfadeSong {
     pub album: Option<String>,
     pub disc: Option<i32>,
     pub number: Option<i32>,
+    /// Read from an audio CD.
+    pub on_cd: bool,
 }
 
 /// How loud the song that ends and the one that starts are, 0 to 1.
@@ -66,6 +68,7 @@ impl CrossfadeSong {
             album: self.album,
             disc: self.disc,
             number: self.number,
+            on_cd: self.on_cd,
         }
     }
 }

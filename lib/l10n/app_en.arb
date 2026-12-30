@@ -2777,6 +2777,8 @@
   "playbackMsgFileMissing": "This file isn't where Linthra last saw it. It may have been moved or deleted, or the drive it lives on may not be connected. Rescan your music folders to update the library.",
   "playbackMsgFileUnreadable": "This file is still there, but Linthra couldn't read it. It may be damaged, or the drive it's on or its permissions may be getting in the way.",
   "playbackMsgDocumentUnreadable": "Linthra couldn't read this file. It may have been moved or deleted, the drive it lives on may not be connected, or the file may be damaged. If it moved, rescan your music folders.",
+  "playbackMsgDiscMissing": "This song is on a CD that isn't in the drive. Put the disc back in, then try again.",
+  "playbackMsgDiscUnreadable": "Linthra couldn't read this CD. It may be scratched or dirty, or the drive may need another try.",
   "playbackMsgPlatformUnsupported": "Audio playback is not available on this platform yet.",
   "playbackMsgSubsonicSignIn": "Sign in to your Subsonic/Navidrome server before streaming this track.",
   "playbackMsgSubsonicSessionRejected": "Your Subsonic session was rejected. Sign in again.",
@@ -2820,5 +2822,54 @@
   "@lyricsWrongMatch": {
     "description": "Button under lyrics found on LRCLIB that hides them for this song."
   },
-  "lyricsWrongMatchHidden": "Hidden. Linthra won't look these up again for this song."
+  "lyricsWrongMatchHidden": "Hidden. Linthra won't look these up again for this song.",
+  "audioCdTitle": "Audio CD",
+  "@audioCdTitle": {
+    "description": "Name of the page and entry for a music CD in the drive, and of a disc that doesn't name itself."
+  },
+  "audioCdInDrive": "In the drive",
+  "audioCdInNamedDrive": "In the drive {drive}",
+  "@audioCdInNamedDrive": {
+    "placeholders": {
+      "drive": {
+        "type": "String",
+        "example": "sr0"
+      }
+    }
+  },
+  "audioCdReading": "Reading the disc…",
+  "audioCdTrack": "Track {number}",
+  "@audioCdTrack": {
+    "description": "Title of a CD track the disc doesn't name.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "01"
+      }
+    }
+  },
+  "audioCdContents": "{count, plural, =1{1 song} other{{count} songs}} • {minutes} min",
+  "@audioCdContents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "audioCdMoreActions": "More disc actions",
+  "audioCdNoDisc": "No disc in the drive",
+  "audioCdNoDiscHint": "Insert an audio CD to play it.",
+  "audioCdNoAudio": "No music tracks on this disc",
+  "audioCdNoAudioHint": "Linthra plays audio CDs. This disc holds something else.",
+  "audioCdChanged": "The disc changed",
+  "audioCdChangedHint": "It was taken out or swapped while Linthra was reading it.",
+  "audioCdNoDrive": "The CD drive isn't there",
+  "audioCdNoDriveHint": "It may have been unplugged.",
+  "audioCdNotAllowed": "Linthra can't open the CD drive",
+  "audioCdNotAllowedHint": "This computer doesn't let your account read it.",
+  "audioCdUnreadable": "Couldn't read this disc",
+  "audioCdUnreadableHint": "It may be scratched, dirty or unfinished. Clean it and try again."
 }

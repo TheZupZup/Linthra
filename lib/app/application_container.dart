@@ -25,6 +25,7 @@ import '../data/repositories/library_song_sort_store_provider.dart';
 import '../data/repositories/library_tab_store_provider.dart';
 import '../data/repositories/local_tag_revision_store_provider.dart';
 import '../data/repositories/music_library_repository_provider.dart';
+import '../data/repositories/optical_media_provider.dart';
 import '../data/repositories/pending_track_move_store_provider.dart';
 import '../data/repositories/play_history_repository_provider.dart';
 import '../data/repositories/playback_preferences_provider.dart';
@@ -150,6 +151,7 @@ List<Override> productionApplicationOverrides({
     platformLauncherIconServiceOverride,
     platformShareServiceOverride,
     platformAudioOutputDeviceServiceOverride,
+    ...platformOpticalMediaOverrides,
     lyricsServiceOverride,
     // The car plays through its own speakers.
     if (!automotive) productionCastServiceOverride,

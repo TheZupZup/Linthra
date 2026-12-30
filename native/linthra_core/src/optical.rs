@@ -9,6 +9,11 @@
 //! `test/core/services/optical/` holds the fixture discs, and
 //! `optical_random_input_test.dart` throws random ones at it.
 
+pub mod drive;
+#[cfg(target_os = "linux")]
+mod linux;
+pub mod playback;
+
 /// Frames from the start of the lead-in to LBA 0 (`cdLeadInFrames`).
 pub const LEAD_IN_FRAMES: i64 = 150;
 /// The gap between a CD-Extra's audio and data sessions (`cdXaInterval`).

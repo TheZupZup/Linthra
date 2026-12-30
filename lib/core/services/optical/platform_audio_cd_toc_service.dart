@@ -11,7 +11,7 @@ import 'unsupported_audio_cd_toc_service.dart';
 /// The one place that knows about the platform split, mirroring
 /// [PlatformOpticalMediaService] exactly. Linux gets
 /// [LinuxAudioCdTocService], which reads the disc through Linthra's own
-/// runner channel; every other platform - **Android above all** - gets
+/// Rust core; every other platform - **Android above all** - gets
 /// [UnsupportedAudioCdTocService] and never builds a channel, never names a
 /// device and gains no permission.
 ///

@@ -15,7 +15,10 @@ enum PlaybackSource {
   streamingDirect,
 
   /// A remote track playing from its downloaded, on-disk copy.
-  offlineCache;
+  offlineCache,
+
+  /// A track of an audio CD, read from the disc in the drive as it plays.
+  audioCd;
 
   /// Short, all-caps badge text for the now-playing source indicator.
   String get label {
@@ -26,6 +29,8 @@ enum PlaybackSource {
         return 'STREAMING DIRECT';
       case PlaybackSource.offlineCache:
         return 'OFFLINE CACHE';
+      case PlaybackSource.audioCd:
+        return 'AUDIO CD';
     }
   }
 }
