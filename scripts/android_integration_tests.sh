@@ -12,7 +12,13 @@ package=io.github.thezupzup.linthra
 
 cd "$(dirname "$0")/.."
 
-adb -s "$device" shell mkdir -p /sdcard/Music
+# Shared storage comes up a little after the system says it has booted.
+for _ in {1..60}; do
+  adb -s "$device" shell \
+    'mkdir -p /sdcard/Music && touch /sdcard/Music/ready && rm /sdcard/Music/ready' \
+    >/dev/null 2>&1 && break
+  sleep 1
+done
 for song in gain_flac.flac gain_id3v24.mp3 gain_broken.flac; do
   adb -s "$device" push "test/fixtures/tags/$song" /sdcard/Music/
 done
