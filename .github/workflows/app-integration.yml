@@ -80,6 +80,8 @@ jobs:
   # On Android the test folder is a plain path, so the scan goes through the
   # file listing rather than MediaStore or SAF, and tags come from file names.
   # The tag, disc and Rust-fault assertions are Linux-only for that reason.
+  # The gain test is the one that reads MediaStore, on songs
+  # scripts/android_integration_tests.sh puts there first.
   android:
     name: Android app integration (emulator)
     runs-on: ubuntu-latest
@@ -145,4 +147,4 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: flutter test integration_test -d emulator-5554
+          script: bash scripts/android_integration_tests.sh emulator-5554

@@ -216,7 +216,7 @@ class SafDocumentScanner(
             // The grant wasn't persistable; traversal still works this session.
         }
 
-        val documents = ArrayList<Map<String, String?>>()
+        val documents = ArrayList<Map<String, Any?>>()
         val cueSheets = ArrayList<Map<String, Any?>>()
         // The covers this walk extracts or reuses; see SafArtworkCache.
         val artwork = SafArtworkCache(File(context.cacheDir, SafArtworkCache.DIR_NAME))
@@ -337,6 +337,7 @@ class SafDocumentScanner(
                                         "disc" to metadata["disc"],
                                         "durationMs" to metadata["durationMs"],
                                         "artworkUri" to metadata["artworkUri"],
+                                        "gain" to NativeTags.readGain(context, docUri),
                                     ),
                                 )
                             }
