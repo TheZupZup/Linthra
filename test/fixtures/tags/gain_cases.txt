@@ -1,0 +1,15 @@
+# What the ReplayGain tags of each gain_* file in this folder say, as
+# tool/make_gain_tag_fixtures.py wrote them: the file, the track's gain in dB
+# and its peak, then the album's, `-` for none. Replayed by
+# native/linthra_core/src/tags/shared_cases_test.rs.
+gain_flac.flac	-7.03	0.988553	-6.5	1.021
+gain_vorbis.ogg	-7.03	0.988553	-6.5	1.021
+gain_opus.opus	-7	-	-6.5	-
+gain_id3v23.mp3	-7.03	0.988553	-6.5	1.021
+gain_id3v24.mp3	-7.03	0.988553	-6.5	1.021
+gain_mp3gain.mp3	-7.03	0.988553	-6.5	1.021
+gain_wavpack.wv	-7.03	0.988553	-6.5	1.021
+gain_aac.m4a	-7.03	0.988553	-6.5	1.021
+gain_wav.wav	-7.03	0.988553	-6.5	1.021
+gain_mka.mka	-7.03	0.988553	-6.5	1.021
+gain_broken.flac	-	-	-	-

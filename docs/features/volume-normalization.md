@@ -8,8 +8,8 @@ default** - audio is never altered unless you turn it on in
 
 ## What it does
 
-- Reads a track's ReplayGain loudness metadata (gain in dB, plus an optional
-  peak) into the `ReplayGain` model (`lib/core/models/replay_gain.dart`).
+- Keeps a track's ReplayGain loudness metadata (gain in dB, plus an optional
+  peak) in the `ReplayGain` model (`lib/core/models/replay_gain.dart`).
 - At play time the engine applies a **safe linear volume multiplier** derived
   from that gain (`ReplayGain.linearVolume`).
 - It is applied **per track** as each track loads, and re-applied immediately
@@ -53,24 +53,26 @@ mode.
 
 ## Supported sources and formats
 
-Normalization applies to whatever loudness metadata a `Track` carries in its
-`replayGain` field. Population of that field depends on the source:
+A song is evened out when its source says how loud it is. One without that
+plays untouched.
 
-| Source                | ReplayGain populated? | Notes |
-| --------------------- | --------------------- | ----- |
-| Local music (local)   | Not yet               | Local tag reading now populates title/artist/album/duration/track number (see `lib/core/sources/local/local_track_mapper.dart`), but the ReplayGain-specific tags (ID3 `TXXX:REPLAYGAIN_*`, Vorbis `REPLAYGAIN_*`/`R128_*`) aren't extracted yet. When they are, the gain/peak read from tags flows straight into `Track.replayGain`. |
-| Jellyfin              | Not yet               | The current item DTO doesn't carry a normalization-gain field; reading one is a follow-up and is out of scope here ("no provider expansion"). |
-| Navidrome / Subsonic  | Not yet               | Same as above. |
+| Source | Where the gain comes from |
+| ------ | ------------------------- |
+| Local music on Linux | The file's own tags: `REPLAYGAIN_*` in FLAC, Ogg, MP3 (ID3v2 or APE), M4A, WAV, AIFF, Monkey's Audio, WavPack and Matroska, or Opus's `R128_*_GAIN` |
+| Navidrome / Subsonic | The song's `replayGain`, an OpenSubsonic addition |
+| Jellyfin | The song's `NormalizationGain`: its ReplayGain tag, or what the server measured |
+| Local music on Android, WebDAV, Plex | Not read yet |
 
-Because the plumbing is source-agnostic, **enabling tag/metadata reading in any
-one source is all that's needed** for normalization to take effect there - no
-change to the settings, the engine, or the gain math. Until then the toggle is
-present and safe, and simply has nothing to act on (every track normalizes to
-full volume).
+`R128` gains are measured from a reference 5 dB lower than ReplayGain's, so
+they are brought to the same one. A number no real song has (a gain past 60 dB,
+a peak on a 0 to 32768 scale) is a broken tag and counts as none: played by it,
+the song would be next to silent. The reading is in
+`native/linthra_core/src/replay_gain.rs` and `native/linthra_core/src/tags/`.
 
-Formats are not restricted by Linthra: any container/codec `just_audio` can play
-is eligible; what matters is whether ReplayGain metadata is available for the
-track.
+The gain is stored with the song in the catalog and in the saved queue. A
+library from before it was stored gets it the next time it is read: the next
+scan reads every local file once more, and the next sync asks the server for
+every song.
 
 ## Local vs. remote playback
 

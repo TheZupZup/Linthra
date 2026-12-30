@@ -7,6 +7,7 @@
 
 use flutter_rust_bridge::frb;
 
+use crate::api::playback_policy::ReplayGainValues;
 use crate::playback_session::{self as session, Track};
 use crate::subsonic::json;
 
@@ -26,6 +27,7 @@ pub struct SessionTrackData {
     pub cue_end_us: Option<i64>,
     /// The cover reference as written, for Dart to parse as a `Uri`.
     pub artwork: Option<Vec<u16>>,
+    pub gain: ReplayGainValues,
 }
 
 /// Who owns a provider's songs in a record.
@@ -75,6 +77,7 @@ fn track(t: &Track) -> SessionTrackData {
         cue_start_us: t.cue_start_us,
         cue_end_us: t.cue_end_us,
         artwork: utf16_opt(&t.artwork),
+        gain: t.gain.into(),
     }
 }
 

@@ -79,9 +79,19 @@ fn staged(setup: &Json) -> Connection {
     conn
 }
 
+/// Written out again rather than taken from the code: this order and these
+/// types are what users' files hold.
+const ADDED_SINCE_DRIFT: [(&str, &str); 5] = [
+    ("disc_number", "INTEGER"),
+    ("track_gain_db", "REAL"),
+    ("track_peak", "REAL"),
+    ("album_gain_db", "REAL"),
+    ("album_peak", "REAL"),
+];
+
 /// What drift's dump of a case becomes with the columns added since its last
 /// schema: the table as SQLite rewrites it for the same `ADD COLUMN`, every
-/// row with the new column empty, and this version.
+/// row with the new columns empty, and this version.
 fn with_columns_since_drift(drift: &Json) -> Json {
     let Json::Object(entries) = drift else {
         panic!("dump is an object")
@@ -89,9 +99,13 @@ fn with_columns_since_drift(drift: &Json) -> Json {
     let rewrite = |sql: &str| -> String {
         let scratch = Connection::open_in_memory().unwrap();
         scratch.execute_batch(sql).unwrap();
-        scratch
-            .execute_batch("ALTER TABLE \"tracks\" ADD COLUMN \"disc_number\" INTEGER NULL;")
-            .unwrap();
+        for (name, kind) in ADDED_SINCE_DRIFT {
+            scratch
+                .execute_batch(&format!(
+                    "ALTER TABLE \"tracks\" ADD COLUMN \"{name}\" {kind} NULL;"
+                ))
+                .unwrap();
+        }
         scratch
             .query_row(
                 "SELECT sql FROM sqlite_master WHERE name = 'tracks'",
@@ -128,10 +142,9 @@ fn with_columns_since_drift(drift: &Json) -> Json {
                                 panic!("row")
                             };
                             let mut cells = cells.clone();
-                            cells.push(Json::Array(vec![
-                                Json::String("disc_number".into()),
-                                Json::Null,
-                            ]));
+                            cells.extend(ADDED_SINCE_DRIFT.map(|(name, _)| {
+                                Json::Array(vec![Json::String(name.into()), Json::Null])
+                            }));
                             Json::Array(cells)
                         })
                         .collect(),

@@ -8,13 +8,14 @@
 
 mod read;
 
+use crate::replay_gain::Gain;
 use rusqlite::types::Value;
 use rusqlite::{params_from_iter, Connection, OptionalExtension};
 
 pub use read::Row;
 
 /// The `PRAGMA user_version` this schema is. drift's `schemaVersion`.
-pub const SCHEMA_VERSION: i64 = 8;
+pub const SCHEMA_VERSION: i64 = 9;
 
 /// Keeps each `DELETE ... WHERE uri IN (...)` well under SQLite's
 /// bound-parameter limit.
@@ -38,7 +39,7 @@ const INDEX_NAME: &str = "tracks_source_id";
 const CREATE_INDEX: &str = "CREATE INDEX tracks_source_id ON tracks (source_id)";
 
 /// The columns every insert writes, in drift's order.
-const COLUMNS: [&str; 19] = [
+const COLUMNS: [&str; 23] = [
     "id",
     "source_id",
     "title",
@@ -58,6 +59,19 @@ const COLUMNS: [&str; 19] = [
     "file_modified_at_ms",
     "server_added_at",
     "disc_number",
+    "track_gain_db",
+    "track_peak",
+    "album_gain_db",
+    "album_peak",
+];
+
+/// The columns added since drift's last schema (version 7), in order.
+const ADDED: [(&str, &str); 5] = [
+    ("disc_number", "INTEGER"),
+    ("track_gain_db", "REAL"),
+    ("track_peak", "REAL"),
+    ("album_gain_db", "REAL"),
+    ("album_peak", "REAL"),
 ];
 
 /// One track to store, as the repository hands it over.
@@ -84,15 +98,19 @@ pub struct NewRow {
     pub server_added_at_ms: Option<i64>,
     /// The 1-based disc of a multi-disc release; none when unknown.
     pub disc_number: Option<i64>,
+    pub gain: Gain,
 }
 
 impl NewRow {
-    fn values(&self, source_id: &str) -> [Value; 19] {
+    fn values(&self, source_id: &str) -> [Value; 23] {
         fn text(v: &Option<String>) -> Value {
             v.clone().map_or(Value::Null, Value::Text)
         }
         fn int(v: Option<i64>) -> Value {
             v.map_or(Value::Null, Value::Integer)
+        }
+        fn real(v: Option<f64>) -> Value {
+            v.map_or(Value::Null, Value::Real)
         }
         [
             Value::Text(self.id.clone()),
@@ -114,6 +132,10 @@ impl NewRow {
             int(self.file_modified_at_ms),
             int(self.server_added_at_ms.map(|ms| ms / 1000)),
             int(self.disc_number),
+            real(self.gain.track_gain_db),
+            real(self.gain.track_peak),
+            real(self.gain.album_gain_db),
+            real(self.gain.album_peak),
         ]
     }
 }
@@ -169,7 +191,7 @@ impl Catalog {
         // file can claim a version without the shape (the version was
         // written by a release that never added it), and every insert
         // names the column.
-        if from == SCHEMA_VERSION && self.has_column("disc_number")? {
+        if from == SCHEMA_VERSION && self.has_all_added()? {
             return Ok(());
         }
         let tx = self.conn.unchecked_transaction()?;
@@ -227,11 +249,22 @@ impl Catalog {
         Ok(())
     }
 
-    /// The columns added since drift's last schema (version 7). Existing
-    /// rows read them as none: a disc until its source is read again, which
-    /// an Android folder's documents are on every scan.
+    /// Adds the columns drift's last schema lacks. Existing rows read them as
+    /// none until their source is read again.
     fn add_since_drift(&self) -> Result<()> {
-        self.add_column("disc_number", "INTEGER")
+        for (name, kind) in ADDED {
+            self.add_column(name, kind)?;
+        }
+        Ok(())
+    }
+
+    fn has_all_added(&self) -> Result<bool> {
+        for (name, _) in ADDED {
+            if !self.has_column(name)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// Whether the file already has a table, index or other schema entry

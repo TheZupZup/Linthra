@@ -7,7 +7,7 @@
 
 /// Raised when a sync stores something about a song that it didn't before:
 /// the next sync then reads everything again, changed or not.
-const READS: u32 = 1;
+const READS: u32 = 2;
 
 /// How long a whole reading is relied on. A server can change what a song
 /// shows without saying so (a cover, say).
@@ -189,7 +189,7 @@ mod tests {
 
     #[test]
     fn a_change_in_what_is_stored_reads_everything_again() {
-        let text = record().write().replacen("sync 1", "sync 0", 1);
+        let text = record().write().replacen("sync 2", "sync 1", 1);
         let read = Record::read(&text);
         assert_eq!((read.account.as_str(), read.pending), ("ada", true));
         assert_eq!((read.whole, read.part), (None, None));

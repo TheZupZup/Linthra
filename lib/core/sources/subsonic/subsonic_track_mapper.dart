@@ -47,6 +47,7 @@ abstract final class SubsonicTrackMapper {
       trackNumber: song.track,
       serverAddedAt: song.dateCreated,
       artworkUri: _artworkReference(song.coverArt),
+      replayGain: song.replayGain,
     );
   }
 

@@ -11,6 +11,7 @@
 use super::json::{self, Value};
 use crate::dart_num;
 use crate::dart_str;
+use crate::replay_gain::Gain;
 
 /// The envelope's verdict.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +108,7 @@ pub struct Song {
     /// `created` as the server wrote it; Dart reads the date.
     pub created: Option<String>,
     pub cover_art: Option<String>,
+    pub gain: Gain,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -351,6 +353,7 @@ fn song(v: &Value) -> Option<Song> {
         duration_seconds: v.get("duration").and_then(loose_int),
         created: string(v.get("created")),
         cover_art: string(v.get("coverArt")),
+        gain: v.get("replayGain").map(Gain::from_json).unwrap_or_default(),
     })
 }
 
@@ -444,6 +447,33 @@ mod tests {
         ] {
             assert_eq!(read(unsure), None, "{unsure}");
         }
+    }
+
+    #[test]
+    fn a_song_comes_with_its_replay_gain() {
+        let gain = |json: &str| {
+            let song = format!(r#"{{"id":"1","title":"A","replayGain":{json}}}"#);
+            song_gain(&song)
+        };
+        fn song_gain(json: &str) -> Gain {
+            song(&json::parse(json).unwrap()).unwrap().gain
+        }
+        let whole =
+            r#"{"trackGain":-12,"trackPeak":0.5,"albumGain":-3.25,"albumPeak":1.1,"baseGain":2}"#;
+        assert_eq!(
+            gain(whole),
+            Gain {
+                track_gain_db: Some(-12.0),
+                track_peak: Some(0.5),
+                album_gain_db: Some(-3.25),
+                album_peak: Some(1.1),
+            }
+        );
+        // Navidrome sends an empty one for a song without tags.
+        for none in ["{}", "null", "7", r#"{"trackGain":"-12","trackPeak":0}"#] {
+            assert_eq!(gain(none), Gain::default(), "{none}");
+        }
+        assert_eq!(song_gain(r#"{"id":"1","title":"A"}"#), Gain::default());
     }
 
     #[test]

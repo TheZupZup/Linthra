@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../core/models/local_file_stamp.dart';
+import '../../core/models/replay_gain.dart';
 import '../../core/models/track.dart';
 import '../../core/native/api/catalog.dart';
 
@@ -35,6 +36,7 @@ Track trackFromRow(CatalogRow row) {
     duration: Duration(milliseconds: row.durationMs),
     trackNumber: row.trackNumber,
     discNumber: row.discNumber,
+    replayGain: ReplayGain.fromNative(row.gain),
     cueStart:
         row.cueStartMs == null ? null : Duration(milliseconds: row.cueStartMs!),
     cueEnd: row.cueEndMs == null ? null : Duration(milliseconds: row.cueEndMs!),
@@ -86,6 +88,7 @@ CatalogNewRow trackToRow(Track track, {LocalFileStamp? stamp}) {
     durationMs: track.duration.inMilliseconds,
     trackNumber: track.trackNumber,
     discNumber: track.discNumber,
+    gain: track.replayGain.toNative(),
     cueStartMs: track.cueStart?.inMilliseconds,
     cueEndMs: track.cueEnd?.inMilliseconds,
     cueSheetSizeBytes: track.cueSheetSizeBytes,

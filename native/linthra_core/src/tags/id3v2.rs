@@ -7,8 +7,11 @@
 //! isn't sync-safe (as iTunes writes them) is read as a plain number.
 //! Compressed and encrypted frames are skipped, never guessed at.
 
+use std::collections::HashMap;
+
 use super::picture::Picture;
-use super::{latin1, u32_be, utf8_or_latin1};
+use super::{dart, latin1, u32_be, utf8_or_latin1};
+use crate::replay_gain::Gain;
 
 /// What a tag says, each text field as the values its frame holds (v2.4
 /// separates several with NUL).
@@ -21,6 +24,9 @@ pub struct Id3v2 {
     pub track: Option<Vec<String>>,
     pub disc: Option<Vec<String>>,
     pub length_ms: Option<Vec<String>>,
+    /// The loudness tags among the user-defined ones (TXXX), by upper-case
+    /// name.
+    loudness: HashMap<String, String>,
     pub pictures: Vec<Picture>,
     pub pictures_length: u64,
 }
@@ -152,6 +158,26 @@ impl Id3v2 {
             .and_then(|value| super::disc_number(value))
     }
 
+    pub fn gain(&self) -> Gain {
+        Gain::from_tags(|name| self.loudness.get(name).map(String::as_str))
+    }
+
+    /// Keeps a user-defined text frame that says how loud the song is: its
+    /// name, then its value.
+    fn take_user_text(&mut self, payload: &[u8]) {
+        let Some((&encoding, rest)) = payload.split_first() else {
+            return;
+        };
+        let mut values = text_values(encoding, rest).into_iter();
+        let (Some(name), Some(value)) = (values.next(), values.next()) else {
+            return;
+        };
+        let name = dart::to_upper_case(&name);
+        if name.starts_with("REPLAYGAIN_") {
+            self.loudness.entry(name).or_insert(value);
+        }
+    }
+
     /// Keeps a frame Linthra uses. The first of each kind wins: a tag holds
     /// one of each, and a second is a tagger's leftover.
     fn take(&mut self, major: u8, id: &[u8], payload: &[u8], with_cover: bool) {
@@ -163,6 +189,7 @@ impl Id3v2 {
             b"TRCK" | b"TRK" => &mut self.track,
             b"TPOS" | b"TPA" => &mut self.disc,
             b"TLEN" | b"TLE" => &mut self.length_ms,
+            b"TXXX" | b"TXX" => return self.take_user_text(payload),
             b"APIC" | b"PIC" => {
                 self.pictures_length += payload.len() as u64;
                 if with_cover {

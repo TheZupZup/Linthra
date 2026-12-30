@@ -23137,6 +23137,8 @@ impl SseDecode for crate::api::catalog::CatalogNewRow {
         let mut var_fileModifiedAtMs = <Option<i64>>::sse_decode(deserializer);
         let mut var_serverAddedAtMs = <Option<i64>>::sse_decode(deserializer);
         let mut var_discNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_gain =
+            <crate::api::playback_policy::ReplayGainValues>::sse_decode(deserializer);
         return crate::api::catalog::CatalogNewRow {
             id: var_id,
             title: var_title,
@@ -23156,6 +23158,7 @@ impl SseDecode for crate::api::catalog::CatalogNewRow {
             file_modified_at_ms: var_fileModifiedAtMs,
             server_added_at_ms: var_serverAddedAtMs,
             disc_number: var_discNumber,
+            gain: var_gain,
         };
     }
 }
@@ -23181,6 +23184,8 @@ impl SseDecode for crate::api::catalog::CatalogRow {
         let mut var_fileModifiedAtMs = <Option<i64>>::sse_decode(deserializer);
         let mut var_serverAddedAtMs = <Option<i64>>::sse_decode(deserializer);
         let mut var_discNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_gain =
+            <crate::api::playback_policy::ReplayGainValues>::sse_decode(deserializer);
         return crate::api::catalog::CatalogRow {
             id: var_id,
             title: var_title,
@@ -23200,6 +23205,7 @@ impl SseDecode for crate::api::catalog::CatalogRow {
             file_modified_at_ms: var_fileModifiedAtMs,
             server_added_at_ms: var_serverAddedAtMs,
             disc_number: var_discNumber,
+            gain: var_gain,
         };
     }
 }
@@ -23947,6 +23953,7 @@ impl SseDecode for crate::api::jellyfin::JellyfinItem {
         let mut var_childCount = <Option<i64>>::sse_decode(deserializer);
         let mut var_hasPrimaryImage = <bool>::sse_decode(deserializer);
         let mut var_primaryImageTag = <Option<String>>::sse_decode(deserializer);
+        let mut var_normalizationGain = <Option<f64>>::sse_decode(deserializer);
         return crate::api::jellyfin::JellyfinItem {
             id: var_id,
             name: var_name,
@@ -23961,6 +23968,7 @@ impl SseDecode for crate::api::jellyfin::JellyfinItem {
             child_count: var_childCount,
             has_primary_image: var_hasPrimaryImage,
             primary_image_tag: var_primaryImageTag,
+            normalization_gain: var_normalizationGain,
         };
     }
 }
@@ -28271,6 +28279,8 @@ impl SseDecode for crate::api::session::SessionTrackData {
         let mut var_cueStartUs = <Option<i64>>::sse_decode(deserializer);
         let mut var_cueEndUs = <Option<i64>>::sse_decode(deserializer);
         let mut var_artwork = <Option<Vec<u16>>>::sse_decode(deserializer);
+        let mut var_gain =
+            <crate::api::playback_policy::ReplayGainValues>::sse_decode(deserializer);
         return crate::api::session::SessionTrackData {
             id: var_id,
             title: var_title,
@@ -28284,6 +28294,7 @@ impl SseDecode for crate::api::session::SessionTrackData {
             cue_start_us: var_cueStartUs,
             cue_end_us: var_cueEndUs,
             artwork: var_artwork,
+            gain: var_gain,
         };
     }
 }
@@ -28937,6 +28948,8 @@ impl SseDecode for crate::api::subsonic::SubsonicSong {
         let mut var_durationSeconds = <Option<i64>>::sse_decode(deserializer);
         let mut var_created = <Option<String>>::sse_decode(deserializer);
         let mut var_coverArt = <Option<String>>::sse_decode(deserializer);
+        let mut var_gain =
+            <crate::api::playback_policy::ReplayGainValues>::sse_decode(deserializer);
         return crate::api::subsonic::SubsonicSong {
             id: var_id,
             title: var_title,
@@ -28947,6 +28960,7 @@ impl SseDecode for crate::api::subsonic::SubsonicSong {
             duration_seconds: var_durationSeconds,
             created: var_created,
             cover_art: var_coverArt,
+            gain: var_gain,
         };
     }
 }
@@ -31990,6 +32004,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::catalog::CatalogNewRow {
             self.file_modified_at_ms.into_into_dart().into_dart(),
             self.server_added_at_ms.into_into_dart().into_dart(),
             self.disc_number.into_into_dart().into_dart(),
+            self.gain.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -32027,6 +32042,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::catalog::CatalogRow {
             self.file_modified_at_ms.into_into_dart().into_dart(),
             self.server_added_at_ms.into_into_dart().into_dart(),
             self.disc_number.into_into_dart().into_dart(),
+            self.gain.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -33070,6 +33086,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::jellyfin::JellyfinItem {
             self.child_count.into_into_dart().into_dart(),
             self.has_primary_image.into_into_dart().into_dart(),
             self.primary_image_tag.into_into_dart().into_dart(),
+            self.normalization_gain.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -36230,6 +36247,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::session::SessionTrackData {
             self.cue_start_us.into_into_dart().into_dart(),
             self.cue_end_us.into_into_dart().into_dart(),
             self.artwork.into_into_dart().into_dart(),
+            self.gain.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -37147,6 +37165,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::subsonic::SubsonicSong {
             self.duration_seconds.into_into_dart().into_dart(),
             self.created.into_into_dart().into_dart(),
             self.cover_art.into_into_dart().into_dart(),
+            self.gain.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -38840,6 +38859,7 @@ impl SseEncode for crate::api::catalog::CatalogNewRow {
         <Option<i64>>::sse_encode(self.file_modified_at_ms, serializer);
         <Option<i64>>::sse_encode(self.server_added_at_ms, serializer);
         <Option<i64>>::sse_encode(self.disc_number, serializer);
+        <crate::api::playback_policy::ReplayGainValues>::sse_encode(self.gain, serializer);
     }
 }
 
@@ -38864,6 +38884,7 @@ impl SseEncode for crate::api::catalog::CatalogRow {
         <Option<i64>>::sse_encode(self.file_modified_at_ms, serializer);
         <Option<i64>>::sse_encode(self.server_added_at_ms, serializer);
         <Option<i64>>::sse_encode(self.disc_number, serializer);
+        <crate::api::playback_policy::ReplayGainValues>::sse_encode(self.gain, serializer);
     }
 }
 
@@ -39467,6 +39488,7 @@ impl SseEncode for crate::api::jellyfin::JellyfinItem {
         <Option<i64>>::sse_encode(self.child_count, serializer);
         <bool>::sse_encode(self.has_primary_image, serializer);
         <Option<String>>::sse_encode(self.primary_image_tag, serializer);
+        <Option<f64>>::sse_encode(self.normalization_gain, serializer);
     }
 }
 
@@ -42875,6 +42897,7 @@ impl SseEncode for crate::api::session::SessionTrackData {
         <Option<i64>>::sse_encode(self.cue_start_us, serializer);
         <Option<i64>>::sse_encode(self.cue_end_us, serializer);
         <Option<Vec<u16>>>::sse_encode(self.artwork, serializer);
+        <crate::api::playback_policy::ReplayGainValues>::sse_encode(self.gain, serializer);
     }
 }
 
@@ -43373,6 +43396,7 @@ impl SseEncode for crate::api::subsonic::SubsonicSong {
         <Option<i64>>::sse_encode(self.duration_seconds, serializer);
         <Option<String>>::sse_encode(self.created, serializer);
         <Option<String>>::sse_encode(self.cover_art, serializer);
+        <crate::api::playback_policy::ReplayGainValues>::sse_encode(self.gain, serializer);
     }
 }
 

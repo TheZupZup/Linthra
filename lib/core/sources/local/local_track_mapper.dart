@@ -1,3 +1,4 @@
+import '../../models/replay_gain.dart';
 import '../../models/track.dart';
 import '../../native/native_local_track.dart';
 import 'cue_sheet.dart';
@@ -106,5 +107,6 @@ abstract final class LocalTrackMapper {
         discNumber: metadata?.discNumber,
         duration: Duration(microseconds: native.durationUs),
         artworkUri: metadata?.artworkUri,
+        replayGain: metadata?.replayGain ?? ReplayGain.none,
       );
 }

@@ -151,6 +151,9 @@ class JellyfinItem {
   final bool hasPrimaryImage;
   final String? primaryImageTag;
 
+  /// In dB.
+  final double? normalizationGain;
+
   const JellyfinItem({
     required this.id,
     required this.name,
@@ -165,6 +168,7 @@ class JellyfinItem {
     this.childCount,
     required this.hasPrimaryImage,
     this.primaryImageTag,
+    this.normalizationGain,
   });
 
   @override
@@ -181,7 +185,8 @@ class JellyfinItem {
       dateCreated.hashCode ^
       childCount.hashCode ^
       hasPrimaryImage.hashCode ^
-      primaryImageTag.hashCode;
+      primaryImageTag.hashCode ^
+      normalizationGain.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -200,7 +205,8 @@ class JellyfinItem {
           dateCreated == other.dateCreated &&
           childCount == other.childCount &&
           hasPrimaryImage == other.hasPrimaryImage &&
-          primaryImageTag == other.primaryImageTag;
+          primaryImageTag == other.primaryImageTag &&
+          normalizationGain == other.normalizationGain;
 }
 
 /// What a listing asks for next (see `jellyfin::listing::Step`).

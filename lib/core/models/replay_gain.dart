@@ -31,6 +31,21 @@ class ReplayGain {
   /// provide any. [linearVolume] returns `1.0` (no change) for this.
   static const ReplayGain none = ReplayGain();
 
+  /// The numbers as the Rust core hands them over.
+  factory ReplayGain.fromNative(ReplayGainValues values) => ReplayGain(
+        trackGainDb: values.trackGainDb,
+        trackPeak: values.trackPeak,
+        albumGainDb: values.albumGainDb,
+        albumPeak: values.albumPeak,
+      );
+
+  ReplayGainValues toNative() => ReplayGainValues(
+        trackGainDb: trackGainDb,
+        trackPeak: trackPeak,
+        albumGainDb: albumGainDb,
+        albumPeak: albumPeak,
+      );
+
   /// Per-track gain in dB, or null when the source didn't provide it.
   final double? trackGainDb;
 
@@ -67,12 +82,7 @@ class ReplayGain {
     // The rules above are written in the Rust core
     // (native/linthra_core/src/replay_gain.rs).
     return replayGainVolume(
-      gain: ReplayGainValues(
-        trackGainDb: trackGainDb,
-        trackPeak: trackPeak,
-        albumGainDb: albumGainDb,
-        albumPeak: albumPeak,
-      ),
+      gain: toNative(),
       albumMode: mode == ReplayGainMode.album,
       maxVolume: maxVolume,
     );

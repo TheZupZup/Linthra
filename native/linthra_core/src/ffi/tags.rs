@@ -167,6 +167,28 @@ pub unsafe extern "C" fn linthra_tags_disc_number(result: *const TagsResult) -> 
     })
 }
 
+/// One of the song's ReplayGain numbers (0 the track's gain in dB, 1 its peak,
+/// 2 the album's gain, 3 its peak), or NaN when there is none.
+///
+/// # Safety
+///
+/// As for [linthra_tags_status].
+#[no_mangle]
+pub unsafe extern "C" fn linthra_tags_gain(result: *const TagsResult, field: u8) -> f64 {
+    crate::ffi::guard(f64::NAN, || {
+        result
+            .as_ref()
+            .and_then(|r| match field {
+                0 => r.tags.gain.track_gain_db,
+                1 => r.tags.gain.track_peak,
+                2 => r.tags.gain.album_gain_db,
+                3 => r.tags.gain.album_peak,
+                _ => None,
+            })
+            .unwrap_or(f64::NAN)
+    })
+}
+
 /// The length in microseconds, or 0 when unknown (a real one is positive).
 ///
 /// # Safety
@@ -252,6 +274,7 @@ mod tests {
             assert_eq!(linthra_tags_track_number(result), 3);
             assert_eq!(linthra_tags_disc_number(result), 0);
             assert_eq!(linthra_tags_duration_micros(result), 3_000_000);
+            assert!((0..=4).all(|field| linthra_tags_gain(result, field).is_nan()));
             let mut len = 0usize;
             let cover = linthra_tags_cover(result, &mut len);
             assert_eq!(std::slice::from_raw_parts(cover, len), [1, 2, 3, 4, 5]);
@@ -286,6 +309,7 @@ mod tests {
             assert_eq!(len, 0);
             assert!(linthra_tags_cover(ptr::null(), ptr::null_mut()).is_null());
             assert_eq!(linthra_tags_disc_number(ptr::null()), 0);
+            assert!(linthra_tags_gain(ptr::null(), 0).is_nan());
             linthra_tags_free(ptr::null_mut());
         }
     }
