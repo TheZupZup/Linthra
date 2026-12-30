@@ -1,12 +1,17 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:linthra/core/models/playback_source.dart';
 import 'package:linthra/core/models/track.dart';
+import 'package:linthra/core/platform/host_platform.dart';
 import 'package:linthra/core/services/just_audio_playback_controller.dart';
 import 'package:linthra/core/services/playable_uri_resolver.dart';
+import 'package:linthra/core/services/routing_playable_uri_resolver.dart';
 import 'package:linthra/core/services/stream_quality_service.dart';
+import 'package:linthra/data/repositories/host_platform_provider.dart';
+import 'package:linthra/features/player/player_providers.dart';
 
 import '../../support/fake_audio_player.dart';
 
@@ -14,13 +19,18 @@ class _Player extends FakeAudioPlayer {
   final StreamController<PlaybackEvent> events =
       StreamController<PlaybackEvent>.broadcast(sync: true);
 
+  final StreamController<Duration?> durations =
+      StreamController<Duration?>.broadcast(sync: true);
+
   /// The next open, held until the test lets it finish.
   Completer<void>? opening;
 
   @override
   Stream<PlaybackEvent> get playbackEventStream => events.stream;
   @override
-  Duration get position => const Duration(seconds: 3);
+  Stream<Duration?> get durationStream => durations.stream;
+  @override
+  Duration position = const Duration(seconds: 3);
   @override
   bool get playing => true;
 
@@ -59,6 +69,39 @@ class _Resolver implements PlayableUriResolver {
 }
 
 void main() {
+  test('in the app, a song that is all there gets the next one ready',
+      () async {
+    const Duration length = Duration(minutes: 3);
+    final _Player player = _Player();
+    final List<Uri> opened = <Uri>[];
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        hostPlatformProvider.overrideWithValue(HostPlatform.linux),
+        linuxAudioPlayerProvider.overrideWithValue(player),
+        playableUriResolverProvider.overrideWithValue(_Resolver()),
+        remoteSourceRouterProvider.overrideWithValue(
+          RoutingPlayableUriResolver(<PlayableUriResolver>[_Resolver()]),
+        ),
+        openAheadProvider.overrideWithValue((Uri uri) async => opened.add(uri)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(remotePrebufferServiceProvider);
+    await container.read(playbackControllerProvider).playTracks(const <Track>[
+      Track(id: '7', title: 'a', uri: 'subsonic:7'),
+      Track(id: '8', title: 'b', uri: 'subsonic:8'),
+    ]);
+    player.durations.add(length);
+    player.position = length - const Duration(seconds: 5);
+    player.events.add(PlaybackEvent(
+      processingState: ProcessingState.ready,
+      bufferedPosition: length,
+    ));
+    await pumpEventQueue();
+    expect(opened, <Uri>[Uri.parse('https://server.example/8')]);
+  });
+
   test('what the player buffers is reported under the stream it plays',
       () async {
     final _Player player = _Player();

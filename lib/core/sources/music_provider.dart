@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'audio_cd/audio_cd_track_mapper.dart';
 import 'jellyfin/jellyfin_track_mapper.dart';
 import 'plex/plex_track_mapper.dart';
 import 'subsonic/subsonic_track_mapper.dart';
@@ -336,6 +337,33 @@ abstract final class MusicProviders {
     ),
   );
 
+  /// A track of an audio CD in the drive. It plays and is queued like any song,
+  /// and nothing else: the disc is no part of the library, and gone once it is
+  /// ejected.
+  static const MusicProvider audioCd = MusicProvider(
+    sourceId: 'audiocd',
+    displayName: 'Audio CD',
+    serverUrlLabel: null,
+    capabilities: MusicProviderCapabilities(
+      canStream: true,
+      canCache: false,
+      canFavoriteTracks: false,
+      canReadFavoriteState: false,
+      canSyncFavorites: false,
+      canLyrics: false,
+      canCast: false,
+      canRemoveFromLibrary: false,
+      canRemoveOfflineCopy: false,
+      canDeleteLocalFile: false,
+      canDeleteRemoteItem: false,
+      canListPlaylists: false,
+      canCreatePlaylist: false,
+      canEditPlaylist: false,
+      canDeletePlaylist: false,
+      canSyncPlaylists: false,
+    ),
+  );
+
   /// The provider that owns [trackUri], by its `scheme:` prefix. Anything not a
   /// known remote scheme is an on-device ([local]) track.
   static MusicProvider forTrackUri(String trackUri) {
@@ -343,6 +371,7 @@ abstract final class MusicProviders {
     if (trackUri.startsWith(SubsonicTrackMapper.uriScheme)) return subsonic;
     if (trackUri.startsWith(PlexTrackMapper.uriScheme)) return plex;
     if (trackUri.startsWith(WebDavTrackMapper.uriScheme)) return webdav;
+    if (AudioCdTrackMapper.isOnDisc(trackUri)) return audioCd;
     return local;
   }
 

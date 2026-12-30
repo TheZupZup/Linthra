@@ -24,7 +24,8 @@ use super::ahead::Ahead;
 use super::client::{Client, NoFile, Problem};
 use super::path::DavPath;
 use crate::local_server::{
-    is_document, lock, read_request, refuse, token, LocalServer, Open, PLAYER_CONNECTIONS,
+    has_gone, is_document, lock, part_of, past_the_end, read_request, refuse, token, LocalServer,
+    Open, PLAYER_CONNECTIONS,
 };
 use crate::media::mime;
 
@@ -269,33 +270,6 @@ impl Serving {
     }
 }
 
-fn past_the_end(mut to: &TcpStream, size: Option<u64>) -> io::Result<()> {
-    let size = size.map_or("*".to_owned(), |size| size.to_string());
-    write!(
-        to,
-        "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{size}\r\n\
-         Content-Length: 0\r\nConnection: close\r\n\r\n"
-    )
-}
-
-/// Where the part that `range` asks for of `size` bytes starts and ends, all
-/// of it for None. None when there is nothing there.
-fn part_of(range: Option<&str>, size: u64) -> Option<(u64, u64)> {
-    let whole = (0, size);
-    let Some((from, to)) = range.and_then(|range| range.strip_prefix("bytes=")?.split_once('-'))
-    else {
-        return Some(whole);
-    };
-    let to = to.parse::<u64>().ok();
-    let (from, end) = match from.parse::<u64>() {
-        // One that ends before it starts asks for nothing in particular.
-        Ok(from) if to.is_some_and(|to| to < from) => whole,
-        Ok(from) => (from, to.map_or(size, |to| size.min(to.saturating_add(1)))),
-        Err(_) => (size - to.unwrap_or(0).min(size), size),
-    };
-    (from < end).then_some((from, end))
-}
-
 /// The part of `song` that `range` asks for, all of it for None.
 fn flow_for(song: &Song, client: &Arc<Client>, range: Option<&str>) -> Result<Flow, NoFile> {
     let (from, to) = match range.and_then(|range| range.strip_prefix("bytes=")?.split_once('-')) {
@@ -361,18 +335,6 @@ fn pass_on(
         }
         to.write_all(&buffer[..read])?;
     }
-}
-
-/// Whether the player hung up. It sends nothing after its request, so there
-/// is nothing to read until then.
-fn has_gone(to: &TcpStream) -> bool {
-    let _ = to.set_nonblocking(true);
-    let gone = match to.peek(&mut [0]) {
-        Ok(read) => read == 0,
-        Err(error) => error.kind() != io::ErrorKind::WouldBlock,
-    };
-    let _ = to.set_nonblocking(false);
-    gone
 }
 
 /// A song on the server.

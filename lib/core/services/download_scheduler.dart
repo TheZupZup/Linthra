@@ -156,7 +156,10 @@ class DownloadScheduler {
   /// only one that lives on this device is known not to.
   static bool _streams(PlaybackState state) => switch (state.source) {
         PlaybackSource.streamingDirect => true,
-        PlaybackSource.localFile || PlaybackSource.offlineCache => false,
+        PlaybackSource.localFile ||
+        PlaybackSource.offlineCache ||
+        PlaybackSource.audioCd =>
+          false,
         null => state.currentTrack != null,
       };
 

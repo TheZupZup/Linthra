@@ -116,6 +116,7 @@ Before the first phase moves:
 - WebDAV covers and lyrics (`src/webdav/cover.rs`, `covers.rs`, `lyrics.rs`): which image or song holds a song's cover, the address on this device it is loaded from, a few at a time and each once, and the `.lrc` or `.txt` next to a song. Dart parses the lyrics, as it does those of local music.
 - WebDAV playlist files (`src/webdav/playlist.rs`): which songs of the library an `.m3u` or `.m3u8` lists, whatever machine its paths are from.
 - WebDAV playback (`src/webdav/stream.rs`): the player gets an address on this device, and the core fetches the song with the password, resumes a transfer that broke, and seeks on servers without ranges. Downloads come the same way, from a listener of their own. `src/webdav/ahead.rs` keeps the songs that play, and decides on a connection slower than the file when going on is worth it. `src/local_server.rs` is the listener it shares with the Chromecast relay.
+- Audio CD reading and playback (`src/optical/`): the drive's table of contents, in place of the C++ the Linux runner had, and its tracks as a WAV the player gets from an address on this device. Linux only.
 
 ## What is still Dart, and why
 

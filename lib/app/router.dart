@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/appearance/appearance_settings_screen.dart';
+import '../features/audio_cd/audio_cd_screen.dart';
 import '../features/audiobooks/audiobooks_screen.dart';
 import '../features/downloads/downloads_screen.dart';
 import '../features/favorites/favorites_screen.dart';
@@ -99,6 +100,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'artist/:id',
                     builder: (context, state) => ArtistDetailScreen(
                       artistId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'disc/:drive',
+                    builder: (context, state) => AudioCdScreen(
+                      driveId: state.pathParameters['drive']!,
                     ),
                   ),
                 ],

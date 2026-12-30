@@ -11,6 +11,7 @@ import '../../core/models/playback_source.dart';
 import '../../core/models/playback_state.dart';
 import '../../core/models/track.dart';
 import '../../core/services/playback_source_label.dart';
+import '../../core/sources/audio_cd/audio_cd_track_mapper.dart';
 import '../../data/repositories/favorites_repository_provider.dart';
 import '../../data/repositories/host_platform_provider.dart';
 import '../../l10n/l10n_context.dart';
@@ -510,12 +511,15 @@ class _FavoriteButton extends ConsumerWidget {
     // `subsonic:101` each reflect their own heart.
     final bool isFavorite = ref.watch(isFavoriteProvider(track.uri));
     return IconButton(
-      onPressed: () => saveOrReport(
-        ScaffoldMessenger.maybeOf(context),
-        () => ref
-            .read(favoritesRepositoryProvider)
-            .setFavorite(track, !isFavorite),
-      ),
+      // A CD's songs go with the disc, so there is nothing to keep of them.
+      onPressed: AudioCdTrackMapper.isOnDisc(track.uri)
+          ? null
+          : () => saveOrReport(
+                ScaffoldMessenger.maybeOf(context),
+                () => ref
+                    .read(favoritesRepositoryProvider)
+                    .setFavorite(track, !isFavorite),
+              ),
       icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
       iconSize: 22,
       // The same accent the now-playing screen's heart uses, so a liked track

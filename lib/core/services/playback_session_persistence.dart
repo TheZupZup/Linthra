@@ -361,6 +361,9 @@ class PlaybackSessionPersistence {
   bool _isTrackRestorable(Track track, Map<String, String>? owners) {
     if (!isLogicalTrackUri(track.uri)) return false;
     final MusicProvider provider = MusicProviders.forTrackUri(track.uri);
+    // Loading it would spin the drive up at launch, for a disc that may be
+    // another one by now.
+    if (identical(provider, MusicProviders.audioCd)) return false;
     if (identical(provider, MusicProviders.local)) {
       return _localFileExists(CueTrackUri.audioPath(track.uri));
     }

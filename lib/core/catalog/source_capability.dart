@@ -198,6 +198,7 @@ class PlaybackSourceCapability {
   static SourceDelivery _deliveryForResolved(PlaybackSource source) {
     switch (source) {
       case PlaybackSource.localFile:
+      case PlaybackSource.audioCd:
         return SourceDelivery.localFile;
       case PlaybackSource.offlineCache:
         return SourceDelivery.cache;

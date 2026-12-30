@@ -323,6 +323,20 @@ void main() {
     expect(second.opened, isEmpty);
   });
 
+  test('two songs from a CD never fade, one from elsewhere does', () async {
+    final List<Track> disc = <Track>[
+      for (final int number in <int>[1, 7])
+        _song('$number', album: 'CD', number: number)
+            .copyWith(uri: 'cdda:disc/$number'),
+    ];
+    await fadeOut(disc);
+    expect(controller.state.currentTrack?.id, '1');
+    expect(second.opened, isEmpty);
+
+    await fadeOut(<Track>[disc.first, _song('b')]);
+    expect(controller.state.currentTrack?.id, 'b');
+  });
+
   test('a seek into the last seconds plays them', () async {
     await controller.playTracks(two);
     await pumpEventQueue();
