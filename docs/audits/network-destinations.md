@@ -18,8 +18,7 @@ and `./scripts/verify_android.sh` runs it locally with the other guardrails.
 
 This is one part of [#504](https://github.com/TheZupZup/Linthra/issues/504).
 The [tracker dependency audit](tracker-dependencies.md) covers the
-dependency graph; this covers Linthra's own code. The overall status, including
-what is not automated yet, is in [PRIVACY_AUDIT.md](../../PRIVACY_AUDIT.md).
+dependency graph; this covers Linthra's own code. The overall status is in [PRIVACY_AUDIT.md](../../PRIVACY_AUDIT.md).
 
 ## What it shows today
 
@@ -193,16 +192,16 @@ are written down in source. Specifically, it:
 - **doesn't read pub packages that aren't vendored.** A dependency that
   contacts a fixed host of its own is not in this repository's source. The
   [tracker dependency audit](tracker-dependencies.md) covers known
-  tracking SDKs by name. Scanning the compiled app for host strings is a
-  separate, later part of #504.
+  tracking SDKs by name. The
+  [APK privacy report](apk-privacy-report.md) lists what the compiled app has.
 - **doesn't know what code does.** A path scope stops a reviewed host from
   quietly spreading to new files, but inside a reviewed file it can't tell a
   comment from a request. A new network call in a file that already mentions
   the host passes this check. The
   [PR security guard](pr-security-guard.md) separately flags new
   network-capable code for review.
-- **doesn't observe traffic.** What the app actually does on the network is the
-  runtime part of #504, which is not automated yet.
+- **doesn't observe traffic.** What the running Linux app contacts is
+  watched by the [network smoke test](network-smoke.md).
 
 ## Reviewing a failure
 
@@ -260,8 +259,7 @@ ruff check scripts tool tools && ruff format --check scripts tool tools
 ## Machine-readable output
 
 `--json` prints the same report with fixed key order, including the files each
-entry was found in. It's meant for the release privacy report that comes later
-in #504:
+entry was found in:
 
 ```bash
 python3 scripts/check_network_destinations.py --json

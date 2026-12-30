@@ -45,6 +45,7 @@ build/
 # checks in test/tooling/ are a crate of their own.
 native/linthra_core/target/
 test/tooling/target/
+tools/apk_privacy/target/
 
 # IDE
 .idea/

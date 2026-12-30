@@ -1,0 +1,16 @@
+[package]
+name = "apk_privacy"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Reports what a built Linthra APK can access, and compares its manifest with the reviewed baseline"
+publish = false
+
+# Not part of the app: nothing here is linked into a build. See README.md.
+[dependencies]
+flate2 = "1"
+roxmltree = "0.20"
+serde_json = "1"
+sha2 = "0.10"
+
+[workspace]
