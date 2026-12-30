@@ -1,0 +1,51 @@
+# What the Android Automotive build's manifest lets the app do, once the
+# plugins' own manifests are merged in: android/manifest-baseline.txt, for the
+# car. A line that is new or gone fails the check in android-automotive.yml.
+
+# Permissions. docs/distribution/f-droid/readiness.md says what each is for.
+# The DYNAMIC_RECEIVER one is AndroidX's: it keeps other apps away from
+# receivers the app registers while it runs.
+permission io.github.thezupzup.linthra.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protectionLevel=signature
+uses-permission android.permission.ACCESS_LOCAL_NETWORK
+uses-permission android.permission.ACCESS_NETWORK_STATE
+uses-permission android.permission.FOREGROUND_SERVICE
+uses-permission android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+uses-permission android.permission.INTERNET
+uses-permission android.permission.WAKE_LOCK
+uses-permission io.github.thezupzup.linthra.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+
+# Backup is off, and networkSecurityConfig is what lets http:// servers at
+# home work. Nothing may turn debugging on.
+application allowBackup=false
+application debuggable=(not set)
+application networkSecurityConfig=@resource
+application requestLegacyExternalStorage=(not set)
+application usesCleartextTraffic=(not set)
+
+# Settings and sign-in, which the car opens. There is no launcher entry.
+activity io.github.thezupzup.linthra.AutomotiveActivity exported=true
+activity io.github.thezupzup.linthra.AutomotiveActivity filter action=android.intent.action.APPLICATION_PREFERENCES category=android.intent.category.DEFAULT
+
+# The car's media app connects to the player, and the steering wheel sends it
+# its buttons.
+receiver com.ryanheise.audioservice.MediaButtonReceiver exported=true
+receiver com.ryanheise.audioservice.MediaButtonReceiver filter action=android.intent.action.MEDIA_BUTTON
+service com.ryanheise.audioservice.AudioService exported=true foregroundServiceType=mediaPlayback
+service com.ryanheise.audioservice.AudioService filter action=android.media.browse.MediaBrowserService
+
+# AndroidX. ProfileInstallReceiver only answers to the system (DUMP).
+provider androidx.startup.InitializationProvider exported=false authorities=io.github.thezupzup.linthra.androidx-startup
+receiver androidx.profileinstaller.ProfileInstallReceiver exported=true permission=android.permission.DUMP
+receiver androidx.profileinstaller.ProfileInstallReceiver filter action=androidx.profileinstaller.action.BENCHMARK_OPERATION
+receiver androidx.profileinstaller.ProfileInstallReceiver filter action=androidx.profileinstaller.action.INSTALL_PROFILE
+receiver androidx.profileinstaller.ProfileInstallReceiver filter action=androidx.profileinstaller.action.SAVE_PROFILE
+receiver androidx.profileinstaller.ProfileInstallReceiver filter action=androidx.profileinstaller.action.SKIP_FILE
+
+# Covers for the car's player, one at a time.
+provider io.github.thezupzup.linthra.MediaArtworkFileProvider exported=false authorities=io.github.thezupzup.linthra.mediaartwork grantUriPermissions=true
+
+# Apps Linthra may look up: the ones that open a link, pick a file or handle
+# selected text.
+queries intent action=android.intent.action.GET_CONTENT data=mimeType:*/*
+queries intent action=android.intent.action.PROCESS_TEXT data=mimeType:text/plain
+queries intent action=android.intent.action.VIEW data=scheme:https

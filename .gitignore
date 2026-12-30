@@ -46,6 +46,7 @@ build/
 native/linthra_core/target/
 test/tooling/target/
 tools/apk_privacy/target/
+tools/car_smoke/target/
 
 # IDE
 .idea/

@@ -4,6 +4,7 @@
 //! throwaway folders; none of them touches the network or changes a file here.
 
 mod android_17_target;
+mod android_automotive;
 mod android_media_store_contract;
 mod android_music_permission_manifest;
 mod android_toolchain_update_guardrails;
