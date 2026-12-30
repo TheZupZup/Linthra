@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
+import '../../models/replay_gain.dart';
 import 'cue_sheet.dart';
 import 'folder_scan_exception.dart';
 import 'local_audio_metadata.dart';
@@ -136,9 +138,9 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
 
   /// Builds the [LocalAudioMetadata] for one document [entry] from the optional
   /// tag fields the native walk attached (`title`, `artist`, `albumArtist`,
-  /// `album`, `albumId`, `track`, `disc`, `durationMs`, `artworkUri`), or null
-  /// when none are present - an older native build, or a file the platform could
-  /// not read tags from.
+  /// `album`, `albumId`, `track`, `disc`, `durationMs`, `artworkUri`,
+  /// `gain`), or null when none are present - an older native build, or a file
+  /// the platform could not read tags from.
   ///
   /// Pure and tolerant so it is unit-testable and never throws on a malformed or
   /// partial reply: a non-string text field, a `track` like `"3/12"`, a `disc`
@@ -156,6 +158,7 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
     final int? discNumber = _discNumber(entry['disc']);
     final Duration? duration = _durationMs(entry['durationMs']);
     final Uri? artworkUri = _artworkUri(entry['artworkUri']);
+    final ReplayGain replayGain = _replayGain(entry['gain']);
     if (title == null &&
         artist == null &&
         albumArtist == null &&
@@ -164,7 +167,8 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
         trackNumber == null &&
         discNumber == null &&
         duration == null &&
-        artworkUri == null) {
+        artworkUri == null &&
+        replayGain == ReplayGain.none) {
       return null;
     }
     return LocalAudioMetadata(
@@ -177,6 +181,7 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
       discNumber: discNumber,
       duration: duration,
       artworkUri: artworkUri,
+      replayGain: replayGain,
     );
   }
 
@@ -245,6 +250,19 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
     }
     if (ms == null || ms <= 0) return null;
     return Duration(milliseconds: ms);
+  }
+
+  /// The four numbers `NativeTags.readGain` reports, NaN for each the file
+  /// doesn't say.
+  static ReplayGain _replayGain(Object? value) {
+    if (value is! Float64List || value.length != 4) return ReplayGain.none;
+    double? number(int index) => value[index].isNaN ? null : value[index];
+    return ReplayGain(
+      trackGainDb: number(0),
+      trackPeak: number(1),
+      albumGainDb: number(2),
+      albumPeak: number(3),
+    );
   }
 
   /// The native-reported cover-art location parsed to a [Uri], or null when
