@@ -1791,6 +1791,9 @@ abstract class LinthraBridgeApiImplPlatform
   PdMoment dco_decode_pd_moment(dynamic raw);
 
   @protected
+  PdOffer dco_decode_pd_offer(dynamic raw);
+
+  @protected
   PdOffers dco_decode_pd_offers(dynamic raw);
 
   @protected
@@ -4008,6 +4011,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   PdMoment sse_decode_pd_moment(SseDeserializer deserializer);
+
+  @protected
+  PdOffer sse_decode_pd_offer(SseDeserializer deserializer);
 
   @protected
   PdOffers sse_decode_pd_offers(SseDeserializer deserializer);
@@ -6352,6 +6358,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_pd_moment(PdMoment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pd_offer(PdOffer self, SseSerializer serializer);
 
   @protected
   void sse_encode_pd_offers(PdOffers self, SseSerializer serializer);

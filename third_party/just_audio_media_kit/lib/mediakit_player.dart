@@ -49,6 +49,9 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   /// in `open`.
   bool _formatErrorDuringOpen = false;
 
+  /// The entry the playlist listener last saw playing.
+  Media? _lastMedia;
+
   /// The index that's currently playing
   int _currentIndex = 0;
 
@@ -163,6 +166,8 @@ class MediaKitPlayer extends AudioPlayerPlatform {
       }),
       _player.stream.error.listen((error) {
         _failPendingLoad(error);
+        // `Failed to open <uri>.` follows, and says which entry it is about.
+        if (error.startsWith("Cannot open file '")) return;
         final errorUri = RegExp(r'Failed to open (.*)\.').firstMatch(error)?[1];
         if (errorUri == null || errorUri == _currentMedia?.uri) {
           _processingState = ProcessingStateMessage.idle;
@@ -173,11 +178,16 @@ class MediaKitPlayer extends AudioPlayerPlatform {
         _logger.severe('ERROR OCCURRED: $error');
       }),
       _player.stream.playlist.listen((playlist) {
+        final media = _currentMedia;
+        final sameMedia = media != null && identical(media, _lastMedia);
+        _lastMedia = media;
         if (_currentIndex != playlist.index) {
-          _bufferedPosition = _position = Duration.zero;
+          if (!sameMedia) _bufferedPosition = _position = Duration.zero;
           _currentIndex = playlist.index;
         }
-        _duration = _currentMedia?.extras?['overrideDuration'];
+        // An entry added or removed around it changes nothing for it, and
+        // libmpv doesn't say its duration again.
+        if (!sameMedia) _duration = media?.extras?['overrideDuration'];
         _updatePlaybackEvent();
       }),
       _player.stream.playlistMode.listen((playlistMode) {

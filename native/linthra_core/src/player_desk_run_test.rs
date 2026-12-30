@@ -267,6 +267,9 @@ struct World {
     faults: bool,
     /// Songs fade into each other, on an engine each.
     fades: bool,
+    /// The next song is on its way to the engine, and the engine has it.
+    offer: Option<u32>,
+    next: bool,
     desk: Desk,
     engine: Engine,
     tracks: Vec<TrackId>,
@@ -341,6 +344,8 @@ impl World {
             rng: Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1),
             faults,
             fades: false,
+            offer: None,
+            next: false,
             desk,
             engine: Engine {
                 linux,
@@ -514,6 +519,10 @@ impl World {
                 Step::SourceLost => self.engine_error(),
                 Step::FailStart => self.start_failed = true,
                 Step::ReadError => self.stream_error(),
+                Step::TakeNextBack => {
+                    assert!(self.next, "nothing to take back");
+                    self.next = false;
+                }
             }
         }
         load
@@ -976,6 +985,7 @@ impl World {
     fn check(&self) {
         assert_eq!(self.desk.waiting(), self.wait_timer, "the wait's timer");
         assert!(self.finished <= self.engine.ends, "finished twice");
+        assert!(!self.next || self.desk.next_is_out(), "left in the engine");
         let now = self.desk.view();
         assert_eq!(
             (now.status, now.position_us, now.duration_us),
@@ -1012,6 +1022,7 @@ impl World {
                     [RepeatMode::Off, RepeatMode::All, RepeatMode::One][self.rng.below(3)];
                 self.desk.set_repeat(self.repeat);
                 self.edited();
+                self.other_next();
             }
             70..=73 => {
                 let track = (1 + self.rng.below(8)) as i32 * 10;
@@ -1019,12 +1030,14 @@ impl World {
                     self.tracks.push(track);
                     self.tell_queue();
                     self.edited();
+                    self.other_next();
                 }
             }
             74..=76 => {
                 self.tracks.truncate(self.at + 1);
                 self.tell_queue();
                 self.edited();
+                self.other_next();
             }
             77..=79 => self.removes_current(),
             80..=83 => {
@@ -1226,6 +1239,43 @@ impl World {
         }
     }
 
+    /// Another song plays next than what the engine was given, or none does.
+    fn other_next(&mut self) {
+        if self.desk.next_is_out() {
+            let steps = self.desk.next_changed();
+            self.act(steps);
+        }
+    }
+
+    /// The next song is given to the engine, a step at a time, and the engine
+    /// goes on to it.
+    fn follows(&mut self) {
+        if let Some(offer) = self.offer.take() {
+            let took = self.rng.below(4) > 0;
+            match self.desk.next_offered(offer, took) {
+                Offer::Stands => {
+                    assert!(!self.next, "it had one");
+                    self.next = true;
+                }
+                Offer::TakeBack => assert!(took && !self.next),
+                Offer::Over => {}
+            }
+        } else if self.next {
+            if self.engine.audible() && self.engine.said.is_empty() {
+                let steps = self.desk.engine_reports(Processing::Buffering, true);
+                self.act(steps);
+                if self.next {
+                    self.next = false;
+                    let steps = self.desk.goes_on();
+                    assert!(!steps.is_empty(), "it was still wanted");
+                    self.leaves(steps);
+                }
+            }
+        } else {
+            self.offer = self.desk.next_wanted(LENGTH - 5 * S);
+        }
+    }
+
     /// The song plays into its last seconds, and the next one starts on the
     /// other engine meanwhile. This one is heard no more.
     fn fades_out(&mut self) {
@@ -1234,7 +1284,13 @@ impl World {
         if steps.is_empty() {
             return;
         }
-        self.trace(|| "fades out".into());
+        self.leaves(steps);
+    }
+
+    /// The song playing is heard no more, and another engine is given the one
+    /// that comes next.
+    fn leaves(&mut self, steps: Vec<Step>) {
+        self.trace(|| "goes on".into());
         let opening = self.waits.iter().any(|w| matches!(w, Wait::Open(..)));
         assert!(!opening && self.starting.is_none(), "a load is out");
         self.engine = Engine {
@@ -1269,7 +1325,8 @@ impl World {
                 self.engine.runs(us);
             }
             41..=43 if self.faults => self.engine_acts_up(),
-            44..=52 if self.fades => self.fades_out(),
+            44..=47 if self.fades => self.fades_out(),
+            48..=56 if self.fades => self.follows(),
             _ => {
                 self.settle_one();
             }

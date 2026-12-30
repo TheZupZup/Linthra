@@ -405,11 +405,13 @@ final openAheadProvider = Provider<Future<void> Function(Uri uri)?>(
 /// What the engine says about what it holds goes to the quality picks, and
 /// they say when the next song can be got ready.
 void _onStreamReport(Ref ref, StreamEngineReport report) {
-  if (ref.read(streamQualityServiceProvider).onEngine(report) &&
-      // One that fades in opens in another player, which would fetch it twice.
-      !ref.read(localPlaybackControllerProvider).fadesIntoNext) {
-    ref.read(remotePrebufferServiceProvider).openNext();
-  }
+  if (!ref.read(streamQualityServiceProvider).onEngine(report)) return;
+  final LocalPlaybackController player =
+      ref.read(localPlaybackControllerProvider);
+  // One that fades in opens in another player, which would fetch it twice, and
+  // one the player has already is not to be given to it again.
+  if (player.fadesIntoNext || player.opensNextItself) return;
+  ref.read(remotePrebufferServiceProvider).openNext();
 }
 
 final localPlaybackControllerProvider =

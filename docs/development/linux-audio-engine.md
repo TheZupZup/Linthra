@@ -9,7 +9,7 @@ On Linux, `JustAudioPlaybackController` drives just_audio, whose Linux
 implementation is our fork of `just_audio_media_kit` (`third_party/`), which
 drives libmpv through media_kit. Linthra configures it in
 `linux_playback_controller.dart` (`resolveLinuxMpvProperties`, cache off,
-ytdl off, gapless through `prefetch-playlist`), picks the output device in
+ytdl off, gapless through `linux_next_song.dart`), picks the output device in
 `linux_audio_output_device_service.dart`, and reads mpv's version and
 properties for diagnostics (`linux_mpv_probe.dart`,
 `linux_playback_diagnostics_collector.dart`).
@@ -20,8 +20,8 @@ That stack works, but it means:
   Flatpak that has to ship it;
 - three layers (just_audio, the media_kit fork, mpv) between the queue rules,
   which are already in Rust, and the samples;
-- gapless that depends on mpv prefetching the next playlist entry, which our
-  queue doesn't always present the way mpv expects;
+- gapless only between songs of the same rate and channels, and not for CUE
+  tracks: mpv restarts the output for the others;
 - no way to say for sure what reached the device (resampled or not, ReplayGain
   applied or not), which matters for the people asking for bit-exact output.
 

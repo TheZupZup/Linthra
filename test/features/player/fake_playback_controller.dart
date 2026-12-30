@@ -315,6 +315,9 @@ class FakePlaybackController implements LocalPlaybackController {
   bool get fadesIntoNext => false;
 
   @override
+  bool get opensNextItself => false;
+
+  @override
   Stream<int?> get audioSessionIds => const Stream<int?>.empty();
 
   /// How many times the foreground audio-focus safety restore was invoked, so

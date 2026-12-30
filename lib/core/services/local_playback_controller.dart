@@ -60,6 +60,10 @@ abstract interface class LocalPlaybackController implements PlaybackController {
   /// then opens on its own rather than after it.
   bool get fadesIntoNext;
 
+  /// Whether the engine is being given the next song already, to go on to by
+  /// itself. Nothing else is to open it ahead then.
+  bool get opensNextItself;
+
   /// Android's id of the audio session the engine plays in, null while it has
   /// none. An audio effect attaches to it.
   Stream<int?> get audioSessionIds;

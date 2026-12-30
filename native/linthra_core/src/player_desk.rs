@@ -242,6 +242,8 @@ pub enum Step {
     FailStart,
     /// Work out what the error means and come back with it.
     ReadError,
+    /// Take back the song the engine was given to go on to.
+    TakeNextBack,
 }
 
 /// What a load was asked to do.
@@ -288,6 +290,31 @@ struct StreamRecovery {
     generation: u32,
     track: TrackId,
     waiting: bool,
+}
+
+/// How long before the end of a song the engine is given the next one, and
+/// the least it needs to open that in time.
+const FOLLOW_AHEAD_US: i64 = 10_000_000;
+const FOLLOW_AT_LEAST_US: i64 = 1_000_000;
+
+/// The next song, for the engine to go on to by itself, so that no silence
+/// comes between the two.
+#[derive(Clone, Copy, Debug)]
+struct Follower {
+    attempt: u32,
+    /// The song it follows.
+    source: u32,
+    generation: u32,
+    /// The engine has it.
+    given: bool,
+}
+
+/// What becomes of a song the engine was offered to go on to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Offer {
+    Stands,
+    TakeBack,
+    Over,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -460,6 +487,11 @@ pub struct Desk {
     /// The generation a system wake found playing, while its reload waits.
     sleep_recovery: Option<(u32, TrackId)>,
 
+    followers: u32,
+    follower: Option<Follower>,
+    /// The source nothing can follow without a gap.
+    unfollowed: Option<u32>,
+
     out: Vec<Step>,
 }
 
@@ -530,6 +562,9 @@ impl Desk {
             skip_allowed: None,
             held_choice: None,
             sleep_recovery: None,
+            followers: 0,
+            follower: None,
+            unfollowed: None,
             out: Vec::new(),
         }
     }
@@ -554,6 +589,10 @@ impl Desk {
         fresh.attempt = self.attempt;
         fresh.engine_source = self.engine_source;
         fresh.abandoned = Some(self.engine_source);
+        fresh.followers = self.followers;
+        if self.follower.is_some_and(|f| f.given) {
+            fresh.out.push(Step::TakeNextBack);
+        }
         *self = fresh;
         self.out.extend([
             Step::ForgetTick,
@@ -568,6 +607,7 @@ impl Desk {
     }
 
     pub fn take(&mut self) -> Vec<Step> {
+        self.mind_follower();
         std::mem::take(&mut self.out)
     }
 
@@ -1694,9 +1734,31 @@ impl Desk {
     /// this one to play the song's last seconds. Nothing it reports from here
     /// on comes to the desk.
     pub fn fades_out(&mut self) -> Vec<Step> {
+        if self.status != Status::Playing || !self.plays_plainly() || !self.moves_on() {
+            return Vec::new();
+        }
+        self.ends_early();
+        self.take()
+    }
+
+    fn ends_early(&mut self) {
+        self.completed = Some(self.engine_source);
+        self.last_report = None;
+        self.finish(false);
+    }
+
+    /// Whether the end of this song leads to another load.
+    fn moves_on(&self) -> bool {
+        matches!(
+            track_end_action(self.repeat, self.queue.has_next),
+            TrackEndAction::Next | TrackEndAction::Restart
+        )
+    }
+
+    /// Whether nothing but the song itself is going on.
+    fn plays_plainly(&self) -> bool {
         let source = self.engine_source;
-        let plain = self.status == Status::Playing
-            && self.play_when_loaded
+        self.play_when_loaded
             && !self.suspended
             && !self.disposed
             && !self.focus.held_for_transient_focus()
@@ -1709,17 +1771,99 @@ impl Desk {
             && self.replaying != Some(source)
             && !self
                 .seek
-                .is_some_and(|s| s.source == source && self.owns(s.generation));
-        let moves_on = matches!(
-            track_end_action(self.repeat, self.queue.has_next),
-            TrackEndAction::Next | TrackEndAction::Restart
-        );
-        if plain && moves_on {
-            self.completed = Some(source);
-            self.last_report = None;
-            self.finish(false);
+                .is_some_and(|s| s.source == source && self.owns(s.generation))
+    }
+
+    // Going on to the next song without a gap.
+
+    /// The number to offer the engine the next song under, when it is time.
+    /// Dart resolves that song, gives it to the engine and says how it went
+    /// with [`Desk::next_offered`].
+    pub fn next_wanted(&mut self, position_us: i64) -> Option<u32> {
+        let left = self.duration_us.saturating_sub(position_us);
+        if self.follower.is_some()
+            || self.unfollowed == Some(self.engine_source)
+            || !(FOLLOW_AT_LEAST_US..=FOLLOW_AHEAD_US).contains(&left)
+            || self.status != Status::Playing
+            || !self.plays_plainly()
+            || !self.moves_on()
+        {
+            return None;
+        }
+        self.followers += 1;
+        self.follower = Some(Follower {
+            attempt: self.followers,
+            source: self.engine_source,
+            generation: self.generation,
+            given: false,
+        });
+        Some(self.followers)
+    }
+
+    /// Whether the engine `took` the song offered as `attempt`. One that
+    /// didn't is not asked again for this song. Offers are answered in turn,
+    /// each before the engine is given the next.
+    pub fn next_offered(&mut self, attempt: u32, took: bool) -> Offer {
+        match self.follower.as_mut().filter(|f| f.attempt == attempt) {
+            Some(follower) if took => {
+                follower.given = true;
+                Offer::Stands
+            }
+            Some(follower) => {
+                self.unfollowed = Some(follower.source);
+                self.follower = None;
+                Offer::Over
+            }
+            None if took => Offer::TakeBack,
+            None => Offer::Over,
+        }
+    }
+
+    /// Whether the engine has the next song, or is about to.
+    pub fn next_is_out(&self) -> bool {
+        self.follower.is_some()
+    }
+
+    /// Another song plays next now.
+    pub fn next_changed(&mut self) -> Vec<Step> {
+        self.drop_follower();
+        self.take()
+    }
+
+    /// The engine went on to the next song, and what this one's end leads to
+    /// happens now. Nothing when that is not what the listener wants by now:
+    /// the engine is to let go of it, and this song has ended.
+    pub fn goes_on(&mut self) -> Vec<Step> {
+        let given = self
+            .follower
+            .take()
+            .is_some_and(|f| f.given && f.source == self.engine_source && self.owns(f.generation));
+        // Between the two songs the engine says it is out of audio.
+        let sounds = matches!(self.status, Status::Playing | Status::Buffering);
+        if given && sounds && self.plays_plainly() && self.moves_on() {
+            self.ends_early();
         }
         self.take()
+    }
+
+    /// Any move of the listener's, a seek or a pause included, takes the next
+    /// song back: its address may be too old by the time this one ends.
+    fn mind_follower(&mut self) {
+        let Some(follower) = self.follower else {
+            return;
+        };
+        if follower.source != self.engine_source
+            || !self.owns(follower.generation)
+            || !self.plays_plainly()
+        {
+            self.drop_follower();
+        }
+    }
+
+    fn drop_follower(&mut self) {
+        if self.follower.take().is_some_and(|f| f.given) {
+            self.out.push(Step::TakeNextBack);
+        }
     }
 
     /// The rewind landed. Until then what the engine reported was still the
