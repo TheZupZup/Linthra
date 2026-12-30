@@ -44,8 +44,9 @@ Automotive OS track in Play Console.
 - Its version code is the phone's plus 1,000,000,000. Google Play keeps one list
   of codes per app and refuses one it has seen.
 - The listing needs screenshots from a car: at least two portrait (800 x 1280)
-  and two landscape (1024 x 768). The CI job below keeps the ones it takes, but
-  only in the emulator's own size.
+  and two landscape (1024 x 768). The CI job below
+  keeps landscape ones. The portrait ones have to come from an emulator with a
+  tall screen.
 - Reviewers need a server to sign in to, as for the phone
   ([review notes](../distribution/google-play/review-notes.md)).
 

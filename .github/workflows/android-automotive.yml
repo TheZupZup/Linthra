@@ -146,6 +146,9 @@ jobs:
           system-image-api-level: 34-ext9
           target: android-automotive
           arch: x86_64
+          # Without a car's screen the emulator gets a phone's, too narrow for
+          # the car's media app to write the names of its rows.
+          profile: automotive_1024p_landscape
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: tools/car_smoke/target/debug/car_smoke build/app/outputs/flutter-apk/app-automotive-release.apk car-screenshots

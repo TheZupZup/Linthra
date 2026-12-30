@@ -147,8 +147,8 @@ impl Car {
         let png = Command::new("adb")
             .args(["exec-out", "screencap", "-p"])
             .output();
-        if let Ok(png) = png {
-            let _ = fs::write(self.shots.join(format!("{name}.png")), png.stdout);
+        if let Some(png) = png.ok().and_then(|output| picture(output.stdout)) {
+            let _ = fs::write(self.shots.join(format!("{name}.png")), png);
         }
     }
 
@@ -177,10 +177,21 @@ impl Car {
     }
 }
 
+/// The picture `screencap` wrote. A car has several displays, and it warns about
+/// that in front of the picture.
+fn picture(said: Vec<u8>) -> Option<Vec<u8>> {
+    let start = said.windows(8).position(|at| at == b"\x89PNG\r\n\x1a\n")?;
+    Some(said[start..].to_vec())
+}
+
 /// Whether a line of the system log is about Linthra, Flutter or the car's own
 /// media app, so the job's log shows it without opening the whole one.
 fn concerns_the_app(line: &str) -> bool {
     let line = line.to_lowercase();
+    // What the car's knob and uiautomator say about every element they see.
+    if line.contains("accessibilitynodeinfo") || line.contains("rotarycontroller") {
+        return false;
+    }
     [
         "linthra",
         "flutter",
@@ -280,6 +291,17 @@ mod tests {
             "I ActivityManager: Killing io.github.thezupzup.linthra"
         ));
         assert!(!concerns_the_app("I wifi_hal: scan done"));
+        assert!(!concerns_the_app(
+            "V RotaryController: event source: io.github.thezupzup.linthra"
+        ));
+    }
+
+    #[test]
+    fn a_warning_in_front_of_a_picture_is_dropped() {
+        let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+        let said = [b"[Warning] Multiple displays\n".to_vec(), png.clone()].concat();
+        assert_eq!(picture(said), Some(png));
+        assert_eq!(picture(b"no display".to_vec()), None);
     }
 
     #[test]
