@@ -17,6 +17,7 @@ import '../data/repositories/download_repository_provider.dart';
 import '../data/repositories/favorites_repository_provider.dart';
 import '../data/repositories/jellyfin_auto_sync_store_provider.dart';
 import '../data/repositories/jellyfin_session_store_provider.dart';
+import '../data/repositories/kept_playlists_store_provider.dart';
 import '../data/repositories/launcher_icon_service_provider.dart';
 import '../data/repositories/library_added_store_provider.dart';
 import '../data/repositories/library_album_sort_store_provider.dart';
@@ -67,6 +68,7 @@ List<Override> productionApplicationOverrides({
   return <Override>[
     recordingCatalogMusicLibraryRepositoryOverride,
     sharedPreferencesLibraryAddedStoreOverride,
+    sharedPreferencesKeptPlaylistsStoreOverride,
     sharedPreferencesPendingTrackMoveStoreOverride,
     sharedPreferencesLocalTagRevisionStoreOverride,
     sharedPreferencesLibraryTabStoreOverride,

@@ -388,7 +388,7 @@
   "settingsCacheClear": "Clear cache",
   "settingsCacheClearHint": "Free cached tracks and downloads, except songs set to \"Keep offline\".",
   "settingsCacheClearAll": "Clear offline downloads",
-  "settingsCacheClearAllHint": "Remove every downloaded and cached track.",
+  "settingsCacheClearAllHint": "Remove every downloaded and cached track. Playlists are no longer kept offline.",
   "settingsDesktopWindow": "Desktop window",
   "settingsDesktopWindowIntro": "Choose what closing the window does. Keeping playback running hides the window and leaves your desktop media controls working, but only while something is playing: with nothing to play, closing the window still quits.",
   "settingsDesktopWindowBlocked": "Your desktop isn't letting Linthra run with its window closed, so closing the window quits instead. Allow Linthra to run in the background in your system settings, then check again.",
@@ -1456,6 +1456,50 @@
   "playlistActions": "Playlist actions",
   "playlistRename": "Rename",
   "playlistDownloadAll": "Download all",
+  "playlistKeepOffline": "Always keep offline",
+  "playlistKeepOfflineConfirm": "{count, plural, =1{The song in \"{name}\" will be downloaded} other{The {count} songs in \"{name}\" will be downloaded}}, then new songs added to it, whenever Linthra is open. Your Wi-Fi setting and cache limit still apply.",
+  "@playlistKeepOfflineConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistKeepOfflineAction": "Keep offline",
+  "playlistKeepOfflineStopped": "New songs in {name} won't be downloaded any more. The ones already offline stay.",
+  "@playlistKeepOfflineStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistKept": "Kept offline",
+  "playlistKeptProgress": "Kept offline: {offline} of {total} songs",
+  "@playlistKeptProgress": {
+    "placeholders": {
+      "offline": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistKeptFull": "The cache is full: {offline} of {total} songs are offline. Raise the limit in Settings to fit the rest.",
+  "@playlistKeptFull": {
+    "placeholders": {
+      "offline": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "playlistDelete": "Delete playlist",
   "playlistLoading": "Loading playlist",
   "playlistLoadFailed": "Couldn't load this playlist",

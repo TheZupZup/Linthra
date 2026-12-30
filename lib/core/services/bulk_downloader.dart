@@ -17,7 +17,8 @@ import '../repositories/download_store.dart';
 /// not:
 ///
 ///  - **Never a surprise download.** Nothing here starts on its own; a batch
-///    runs only when a caller hands it an explicit list of tracks.
+///    runs only when a caller hands it an explicit list of tracks: a "Download
+///    all", or the songs of the playlists the user keeps offline.
 ///  - **Existing offline copies are left alone.** Tracks that are already
 ///    downloaded are filtered out before any request, so re-running "Download
 ///    all" on a mostly-downloaded album costs nothing and cannot disturb what is
@@ -79,12 +80,16 @@ class BulkDownloader {
   ///
   /// [isCanceled] is polled before each track is requested, so a user who stops
   /// the batch stops it: the remaining tracks are never asked for.
+  ///
+  /// [protectKeys] are more cache keys the batch must not evict to make room,
+  /// on top of its own.
   Future<BulkDownloadSummary> run({
     required DownloadRepository repository,
     required String label,
     required List<Track> tracks,
     bool Function()? isCanceled,
     void Function(BulkDownloadSummary progress)? onProgress,
+    Set<String> protectKeys = const <String>{},
   }) async {
     // Collapse duplicates (the same song twice in a playlist) to one request
     // each, provider-aware so a Plex and a Subsonic copy of one id both get one.
@@ -98,7 +103,7 @@ class BulkDownloader {
     // ran out of space. Protected, a full cache refuses the next song, and
     // the refusal streak below ends the batch. Downloads from outside the
     // batch can still make room, as before.
-    final Set<String> batchKeys = uniqueKeys.toSet();
+    final Set<String> batchKeys = <String>{...uniqueKeys, ...protectKeys};
 
     // What is already offline is never requested again, so an existing download
     // is left exactly as it is.

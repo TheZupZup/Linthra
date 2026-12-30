@@ -48,6 +48,9 @@ pub mod hash;
 mod hash_cases_test;
 pub mod http;
 pub mod jellyfin;
+pub mod kept_playlists;
+#[cfg(test)]
+mod kept_playlists_test;
 pub mod library_grouping;
 #[cfg(test)]
 mod library_grouping_test;

@@ -85,6 +85,7 @@ class _ParkedBatch extends BulkDownloader {
     required List<Track> tracks,
     bool Function()? isCanceled,
     void Function(BulkDownloadSummary progress)? onProgress,
+    Set<String> protectKeys = const <String>{},
   }) {
     this.isCanceled = isCanceled;
     onProgress?.call(

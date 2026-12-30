@@ -69,8 +69,9 @@ class CacheStorageException implements Exception {
 
 /// Tracks which library items are available offline.
 ///
-/// Downloads in Linthra are always *explicit and user-initiated* - never
-/// automatic. Implementations must also honor the user's mobile-data preference
+/// Downloads in Linthra only ever come from the user: a song or a collection
+/// they download, or a playlist they chose to keep offline, whose new songs
+/// follow on their own. Implementations must also honor the user's mobile-data preference
 /// (queueing rather than downloading over mobile data unless the user allowed
 /// it), so that promise is enforced in one place rather than scattered through
 /// the UI.

@@ -35,6 +35,9 @@ What you can do:
 - **Play** the playlist, or **Shuffle** it, from the detail screen. Tapping any
   track plays from there and queues the rest of the playlist behind it.
 
+A playlist with songs from a server can be kept offline, its new songs
+included: see [Keeping a playlist offline](offline-cache.md#keeping-a-playlist-offline).
+
 ### Reordering a playlist
 
 Drag a track by the handle on its row to move it. On desktop the handle behaves

@@ -21,6 +21,7 @@ import 'api/downloads.dart';
 import 'api/favorites.dart';
 import 'api/http.dart';
 import 'api/jellyfin.dart';
+import 'api/kept_playlists.dart';
 import 'api/library.dart';
 import 'api/library_sync.dart';
 import 'api/local_network.dart';
@@ -79,6 +80,10 @@ abstract class LinthraBridgeApiImplPlatform
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_JellyfinListingPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListingPtr;
+
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_KeptPlaylistsBookPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBookPtr;
 
   CrossPlatformFinalizerArg
       get rust_arc_decrement_strong_count_MediaBrowserIndexPtr => wire
@@ -180,6 +185,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   JellyfinListing
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListing(
+          dynamic raw);
+
+  @protected
+  KeptPlaylistsBook
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
           dynamic raw);
 
   @protected
@@ -288,6 +298,11 @@ abstract class LinthraBridgeApiImplPlatform
           dynamic raw);
 
   @protected
+  KeptPlaylistsBook
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          dynamic raw);
+
+  @protected
   MprisPlayer
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMprisPlayer(
           dynamic raw);
@@ -360,6 +375,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   HttpPace
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+          dynamic raw);
+
+  @protected
+  KeptPlaylistsBook
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
           dynamic raw);
 
   @protected
@@ -445,6 +465,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   JellyfinListing
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListing(
+          dynamic raw);
+
+  @protected
+  KeptPlaylistsBook
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
           dynamic raw);
 
   @protected
@@ -707,6 +732,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   JellyfinVersion dco_decode_box_autoadd_jellyfin_version(dynamic raw);
+
+  @protected
+  KeptShown dco_decode_box_autoadd_kept_shown(dynamic raw);
 
   @protected
   LocalRootAvailabilityKind dco_decode_box_autoadd_local_root_availability_kind(
@@ -1075,6 +1103,21 @@ abstract class LinthraBridgeApiImplPlatform
   JellyfinVersion dco_decode_jellyfin_version(dynamic raw);
 
   @protected
+  KeptCopy dco_decode_kept_copy(dynamic raw);
+
+  @protected
+  KeptMark dco_decode_kept_mark(dynamic raw);
+
+  @protected
+  KeptShown dco_decode_kept_shown(dynamic raw);
+
+  @protected
+  KeptSong dco_decode_kept_song(dynamic raw);
+
+  @protected
+  KeptSteps dco_decode_kept_steps(dynamic raw);
+
+  @protected
   LedgerChanges dco_decode_ledger_changes(dynamic raw);
 
   @protected
@@ -1152,6 +1195,15 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   List<JellyfinPlaylistEntryRead> dco_decode_list_jellyfin_playlist_entry_read(
       dynamic raw);
+
+  @protected
+  List<KeptMark> dco_decode_list_kept_mark(dynamic raw);
+
+  @protected
+  List<KeptShown> dco_decode_list_kept_shown(dynamic raw);
+
+  @protected
+  List<KeptSong> dco_decode_list_kept_song(dynamic raw);
 
   @protected
   List<Uint16List> dco_decode_list_list_prim_u_16_strict(dynamic raw);
@@ -2181,6 +2233,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  KeptPlaylistsBook
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          SseDeserializer deserializer);
+
+  @protected
   MediaBrowserIndex
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMediaBrowserIndex(
           SseDeserializer deserializer);
@@ -2286,6 +2343,11 @@ abstract class LinthraBridgeApiImplPlatform
           SseDeserializer deserializer);
 
   @protected
+  KeptPlaylistsBook
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          SseDeserializer deserializer);
+
+  @protected
   MprisPlayer
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMprisPlayer(
           SseDeserializer deserializer);
@@ -2358,6 +2420,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   HttpPace
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
+          SseDeserializer deserializer);
+
+  @protected
+  KeptPlaylistsBook
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
           SseDeserializer deserializer);
 
   @protected
@@ -2443,6 +2510,11 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   JellyfinListing
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListing(
+          SseDeserializer deserializer);
+
+  @protected
+  KeptPlaylistsBook
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
           SseDeserializer deserializer);
 
   @protected
@@ -2718,6 +2790,9 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   JellyfinVersion sse_decode_box_autoadd_jellyfin_version(
       SseDeserializer deserializer);
+
+  @protected
+  KeptShown sse_decode_box_autoadd_kept_shown(SseDeserializer deserializer);
 
   @protected
   LocalRootAvailabilityKind sse_decode_box_autoadd_local_root_availability_kind(
@@ -3112,6 +3187,21 @@ abstract class LinthraBridgeApiImplPlatform
   JellyfinVersion sse_decode_jellyfin_version(SseDeserializer deserializer);
 
   @protected
+  KeptCopy sse_decode_kept_copy(SseDeserializer deserializer);
+
+  @protected
+  KeptMark sse_decode_kept_mark(SseDeserializer deserializer);
+
+  @protected
+  KeptShown sse_decode_kept_shown(SseDeserializer deserializer);
+
+  @protected
+  KeptSong sse_decode_kept_song(SseDeserializer deserializer);
+
+  @protected
+  KeptSteps sse_decode_kept_steps(SseDeserializer deserializer);
+
+  @protected
   LedgerChanges sse_decode_ledger_changes(SseDeserializer deserializer);
 
   @protected
@@ -3199,6 +3289,15 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   List<JellyfinPlaylistEntryRead> sse_decode_list_jellyfin_playlist_entry_read(
       SseDeserializer deserializer);
+
+  @protected
+  List<KeptMark> sse_decode_list_kept_mark(SseDeserializer deserializer);
+
+  @protected
+  List<KeptShown> sse_decode_list_kept_shown(SseDeserializer deserializer);
+
+  @protected
+  List<KeptSong> sse_decode_list_kept_song(SseDeserializer deserializer);
 
   @protected
   List<Uint16List> sse_decode_list_list_prim_u_16_strict(
@@ -4336,6 +4435,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          KeptPlaylistsBook self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMediaBrowserIndex(
           MediaBrowserIndex self, SseSerializer serializer);
 
@@ -4441,6 +4545,11 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          KeptPlaylistsBook self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMprisPlayer(
           MprisPlayer self, SseSerializer serializer);
 
@@ -4513,6 +4622,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHttpPace(
           HttpPace self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          KeptPlaylistsBook self, SseSerializer serializer);
 
   @protected
   void
@@ -4598,6 +4712,11 @@ abstract class LinthraBridgeApiImplPlatform
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListing(
           JellyfinListing self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+          KeptPlaylistsBook self, SseSerializer serializer);
 
   @protected
   void
@@ -4889,6 +5008,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_box_autoadd_jellyfin_version(
       JellyfinVersion self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_kept_shown(
+      KeptShown self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_local_root_availability_kind(
@@ -5316,6 +5439,21 @@ abstract class LinthraBridgeApiImplPlatform
       JellyfinVersion self, SseSerializer serializer);
 
   @protected
+  void sse_encode_kept_copy(KeptCopy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_kept_mark(KeptMark self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_kept_shown(KeptShown self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_kept_song(KeptSong self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_kept_steps(KeptSteps self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ledger_changes(LedgerChanges self, SseSerializer serializer);
 
   @protected
@@ -5413,6 +5551,16 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_jellyfin_playlist_entry_read(
       List<JellyfinPlaylistEntryRead> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_kept_mark(List<KeptMark> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_kept_shown(
+      List<KeptShown> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_kept_song(List<KeptSong> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_list_prim_u_16_strict(
@@ -6790,6 +6938,38 @@ class LinthraBridgeWire implements BaseWire {
           'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListing');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListing =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerJellyfinListingPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBookPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBookPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBookPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_linthra_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBook =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKeptPlaylistsBookPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

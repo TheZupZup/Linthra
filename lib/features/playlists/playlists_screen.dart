@@ -18,6 +18,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
 import '../../shared/widgets/unsaved_change_notice.dart';
 import '../library/remote_library_refresher.dart';
+import 'kept_playlists.dart';
 import 'playlist_add.dart';
 import 'playlist_drag.dart';
 import 'playlist_providers.dart';
@@ -178,7 +179,14 @@ class _PlaylistTile extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(_subtitle(context.l10n)),
+        subtitle: Text(
+          _subtitle(
+            context.l10n,
+            kept: ref.watch(
+              keptPlaylistsProvider.select((k) => k.ids.contains(playlist.id)),
+            ),
+          ),
+        ),
         trailing: PopupMenuButton<_PlaylistMenuAction>(
           icon: const Icon(Icons.more_vert),
           tooltip: context.l10n.playlistActions,
@@ -253,17 +261,16 @@ class _PlaylistTile extends ConsumerWidget {
   /// "{n} songs", with a subtle source/status suffix: "· Sync failed" when a
   /// sync didn't land, otherwise the server label ("· Jellyfin", "· Navidrome")
   /// for a synced playlist so its origin is clear without cluttering the row.
-  /// Local playlists show no suffix.
-  String _subtitle(AppLocalizations l10n) {
-    final String count = l10n.playlistSongCount(playlist.length);
-    if (playlist.syncState == PlaylistSyncState.syncFailed) {
-      return '$count · ${l10n.playlistSyncFailed}';
-    }
-    final String? label = playlist.source.serverLabel;
-    if (label != null) {
-      return '$count · $label';
-    }
-    return count;
+  /// Local playlists show none. Then whether it is kept offline.
+  String _subtitle(AppLocalizations l10n, {required bool kept}) {
+    final String? label = playlist.syncState == PlaylistSyncState.syncFailed
+        ? l10n.playlistSyncFailed
+        : playlist.source.serverLabel;
+    return <String>[
+      l10n.playlistSongCount(playlist.length),
+      if (label != null) label,
+      if (kept) l10n.playlistKept,
+    ].join(' · ');
   }
 
   Future<void> _run(
