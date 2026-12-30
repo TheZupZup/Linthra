@@ -149,6 +149,12 @@ enum PlaybackFailureReason {
   /// An on-device document could not be read and nothing says why.
   documentUnreadable,
 
+  /// The song's CD isn't in any drive.
+  discMissing,
+
+  /// The drive couldn't read the CD the song is on.
+  discUnreadable,
+
   /// This host has no audio backend.
   platformUnsupported,
 
