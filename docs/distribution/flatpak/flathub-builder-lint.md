@@ -118,38 +118,24 @@ appeared, which is the one thing the staleness rule exists to prevent.
 | --- | --- | --- |
 | `manifest` | yes, before the build | clean |
 | `appstream` | yes, after the build | clean |
-| `repo` | not yet, see below | two screenshot findings |
+| `repo` | yes, after the build | clean |
 
 `manifest` runs before the build, so a manifest finding fails in about a second
-rather than after ninety minutes. `appstream` needs the build, and runs *after*
+rather than after ninety minutes. The other two need the build, and run *after*
 the launch smoke: a failed step ends the job, so a lint ahead of the smoke would
 stop the package being installed and launched at all, which trades real
 coverage for a red badge.
 
-`repo` is the one that waits. It reports `metainfo-missing-screenshots` and
-`appstream-screenshots-not-mirrored-in-ostree`, both real submission blockers
-whose fix is to take screenshots
-([#437](https://github.com/TheZupZup/Linthra/issues/437),
-[flathub-screenshots.md](flathub-screenshots.md)) rather than to change
-anything here. Wiring it in before then would mean one of two things, and both
-are worse than waiting:
-
-- a permanently red job, which trains everyone to ignore it and buries any
-  *new* finding under the one everybody already knows about;
-- an exception, which the rules above forbid for a finding that is simply not
-  fixed yet.
-
-It is turned on in
-[#628](https://github.com/TheZupZup/Linthra/issues/628), together with the
-screenshots that let it pass. A guardrail in
-`test/tooling/guardrails/flathub_metadata_guardrails.rs` fails if it is wired in
-without that, so switching it on is a decision someone makes rather than
-something that drifts in.
+`repo` is skipped on a release build. Flathub copies the screenshots to
+`dl.flathub.org` and rewrites the catalogue to point there, and this mode
+refuses a repository where that hasn't been done. CI does the same with
+`--mirror-screenshots-url` and a `screenshots/<arch>` commit, but the bundle on
+a GitHub Release must not name images that Flathub doesn't host yet. The commit
+a release is tagged from already went through the lint on `main`.
 
 Note that `appstream` and `repo` are different checks despite both mentioning
 screenshots: `appstream` reads the catalogue `appstreamcli compose` generated,
-and `repo` reads the exported OSTree that Flathub would publish. Only the second
-currently reports anything, which is why only the second waits.
+and `repo` reads the exported OSTree that Flathub would publish, images included.
 
 ## Exceptions
 
@@ -164,7 +150,8 @@ simply *not fixed yet* belongs in its issue, not here.
 
 ## Where it stands
 
-First real run, against `flatpak-builder-lint 3.0.0.post798.dev0+5181352`:
+First real run, before there were screenshots, against
+`flatpak-builder-lint 3.0.0.post798.dev0+5181352`:
 
 | Mode | Result |
 | --- | --- |
@@ -188,17 +175,9 @@ elsewhere, not something this linter flags, so the submission manifest
 ([#451](https://github.com/TheZupZup/Linthra/issues/451)) is still needed and
 this check will not tell you so.
 
-### Why the screenshots are not excepted
-
-Flathub requires at least one screenshot, and it is right to. Inventing them
-from the Android set would misrepresent the desktop window, so the fix is real
-Linux captures ([#437](https://github.com/TheZupZup/Linthra/issues/437)) landed
-through the metadata pass
-([#450](https://github.com/TheZupZup/Linthra/issues/450)).
-
-Until then the `repo` mode is red, and that is the honest state: the linter has
-found something real that Linthra has not fixed yet. An entry in the exceptions
-file would only record that we would rather not see it.
+The two `repo` findings were fixed with real captures
+([#437](https://github.com/TheZupZup/Linthra/issues/437)) rather than an
+exception. See [flathub-screenshots.md](flathub-screenshots.md).
 
 ## Cheap checks that do not need a build
 
@@ -216,11 +195,8 @@ summary was 36.
 ## Where this runs
 
 The `Build and launch Flatpak` job in `.github/workflows/flatpak-build.yml`
-lints the manifest before the build and the AppStream catalogue after the
-export. It does **not** currently lint the exported repository: that mode is
-deferred, per the table above, so CI passing is not evidence that the
-publishable OSTree was checked. Run it locally, or wait for
-[#628](https://github.com/TheZupZup/Linthra/issues/628).
+lints the manifest before the build, and the AppStream catalogue and the
+exported repository after it.
 
 `.github/workflows/ci.yml` runs the runner's own unit tests on every PR,
 because the linter needs a Flatpak and a long build but the judgement around it

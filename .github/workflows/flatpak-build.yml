@@ -351,17 +351,29 @@ jobs:
       # same clean runner, so it changes nothing about that contract.
       # --disable-rofiles-fuse avoids depending on FUSE support in the hosted
       # runner while preserving flatpak-builder's normal sandbox/build model.
+      #
+      # Flathub copies the listing's screenshots to its own server and points the
+      # catalogue there, so a check does the same and the repo lint below reads
+      # what Flathub would publish. A release build does not: its bundle is not
+      # on Flathub, and the images would not exist at those addresses.
       - name: Build Flatpak
         working-directory: flatpak
+        env:
+          MIRROR_SCREENSHOTS: ${{ steps.resolve.outputs.is_release_build != 'true' }}
         run: |
           set -euo pipefail
           rm -rf -- flatpak-builder-ci flatpak-builder-prefetch repo-ci
+          mirror=()
+          if [ "$MIRROR_SCREENSHOTS" = true ]; then
+            mirror=(--mirror-screenshots-url=https://dl.flathub.org/media)
+          fi
           flatpak-builder \
             --user \
             --force-clean \
             --disable-cache \
             --disable-rofiles-fuse \
             --repo=repo-ci \
+            "${mirror[@]}" \
             flatpak-builder-ci \
             io.github.thezupzup.linthra.yml
 
@@ -371,6 +383,12 @@ jobs:
           set -euo pipefail
           test -d repo-ci/objects
           test -f repo-ci/config
+          # flatpak-builder does this itself from 1.4.5; the runner has 1.4.2.
+          media=flatpak-builder-ci/files/share/app-info/media
+          if [ -d "$media" ]; then
+            ostree commit --repo=repo-ci --canonical-permissions \
+              --branch="screenshots/$(flatpak --default-arch)" "$media"
+          fi
           flatpak build-update-repo repo-ci
           echo 'Flatpak build and repository export completed successfully.'
 
@@ -418,21 +436,14 @@ jobs:
           python3 scripts/flathub_builder_lint.py \
             --builddir flatpak/flatpak-builder-ci
 
-      # The third mode, `repo` (the exported OSTree, what Flathub would
-      # actually publish), is deliberately NOT wired up yet. It reports
-      # metainfo-missing-screenshots and
-      # appstream-screenshots-not-mirrored-in-ostree, which are real submission
-      # blockers fixed by taking screenshots (#437), not by anything in the
-      # tooling.
-      #
-      # Turning it on now would mean either a permanently red job or an
-      # exception recording "not done yet", and the exceptions file exists for
-      # findings a human judged wrong or unavoidable, not for unfinished work.
-      # It arrives with the screenshots that let it pass (#628).
-      #
-      # `scripts/flathub_builder_lint.py --repo ...` runs today and is
-      # documented in docs/distribution/flatpak/flathub-builder-lint.md; it is the CI wiring that
-      # waits, not the capability.
+      # The exported OSTree, which is what Flathub would publish (#628). Not on a
+      # release build, which does not mirror the screenshots (see the build step);
+      # the commit it is tagged from went through this already.
+      - name: Lint the exported repository
+        if: ${{ steps.resolve.outputs.is_release_build != 'true' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/flathub_builder_lint.py --repo flatpak/repo-ci
 
       # Everything below here only happens for a validated release build.
       #
