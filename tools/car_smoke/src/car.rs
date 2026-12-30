@@ -108,6 +108,15 @@ impl Car {
         })
         .ok_or("no form to fill in")?;
         self.tap_node(&first)?;
+        // What is typed before the keyboard is up gets lost.
+        poll(Duration::from_secs(30), || {
+            shell("dumpsys input_method")
+                .ok()?
+                .contains("mInputShown=true")
+                .then_some(())
+        })
+        .ok_or("the keyboard never opened")?;
+        thread::sleep(Duration::from_secs(3));
         for value in values {
             shell(&format!("input text '{value}'"))?;
             thread::sleep(Duration::from_secs(1));
