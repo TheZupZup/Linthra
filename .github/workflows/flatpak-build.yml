@@ -203,7 +203,7 @@ jobs:
       # happens to suggest. The cost is that every tool has to be named here,
       # including ones a dependency would otherwise have pulled in.
       #
-      # Two of these are here because of that, and both failed the same way:
+      # Three of these are here because of that, and all failed the same way:
       # silently absent, then a build error nowhere near the real cause.
       #
       # elfutils: flatpak-builder only *recommends* it, so the runner had no
@@ -213,6 +213,9 @@ jobs:
       # long before the Linthra module was reached. Installing the package is
       # the fix rather than passing --disable-debuginfo, which would silently
       # change what the exported repository contains.
+      #
+      # libarchive-tools: also only recommended, for `bsdunzip`, which
+      # flatpak-builder unpacks zip sources with since 24.04's version.
       #
       # librsvg2-common: nothing in `appstream`/`appstream-compose` depends on
       # or recommends it, and it is what gives gdk-pixbuf its SVG loader.
@@ -237,6 +240,7 @@ jobs:
             elfutils \
             flatpak \
             flatpak-builder \
+            libarchive-tools \
             librsvg2-common \
             ostree \
             x11-utils \
