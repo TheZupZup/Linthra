@@ -6,9 +6,8 @@ and once they are referenced it also checks
 `appstream-screenshots-not-mirrored-in-ostree`, meaning every URL has to be
 reachable at build time so Flathub can mirror it into the OSTree.
 
-Both findings are open against Linthra today, deliberately. This page is what
-is needed to close them (issues
-[#437](https://github.com/TheZupZup/Linthra/issues/437) and
+Neither can be excepted. This page is how the set in the listing was made, and
+how to replace it ([#437](https://github.com/TheZupZup/Linthra/issues/437),
 [#450](https://github.com/TheZupZup/Linthra/issues/450)).
 
 ## How the current set was taken
@@ -111,7 +110,7 @@ that is the half that fails a submission, so also run the real linter, which is
 the authority here:
 
 ```sh
-python3 scripts/flathub_builder_lint.py appstream <built-repo>
+python3 scripts/flathub_builder_lint.py --repo flatpak/repo-ci
 ```
 
 CI runs it on every Flatpak build; see

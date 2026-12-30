@@ -6,7 +6,7 @@
 //! quality guidelines that are stable, textual and cheap, so a regression is
 //! caught on the PR that causes it rather than in a submission review.
 
-use linthra_guardrails::{file, regex, Text};
+use linthra_guardrails::{file, regex, root, Text};
 
 /// Without its comments: the header explains the rules below and names the very
 /// tags it explains, so a search for `<summary>` would start inside the prose.
@@ -169,6 +169,24 @@ fn no_android_only_feature_is_advertised() {
         .lacks_all(&["chromecast", "android auto", "share sheet"]);
 }
 
+/// A branch in the address would let a later commit change the pictures of a
+/// listing that is already published.
+#[test]
+fn every_screenshot_is_a_committed_file_at_a_fixed_commit() {
+    let metainfo = metainfo();
+    let images = metainfo.values(&regex(r"<image[^>]*>([^<]*)</image>"));
+    assert!(!images.is_empty(), "Flathub refuses a listing without any");
+    let pinned = regex(
+        r"^https://raw\.githubusercontent\.com/TheZupZup/Linthra/[0-9a-f]{40}/(docs/screenshots/[a-z-]+\.png)$",
+    );
+    for image in &images {
+        let path = pinned.captures(image).unwrap_or_else(|| panic!("{image}"));
+        assert!(root().join(&path[1]).is_file(), "{image}");
+    }
+    assert_eq!(metainfo.values(&regex("(<caption>)")).len(), images.len());
+    metainfo.has("<screenshot type=\"default\">");
+}
+
 /// Keywords are what a software centre searches.
 #[test]
 fn the_listing_is_searchable() {
@@ -178,32 +196,23 @@ fn the_listing_is_searchable() {
 // The lint runner.
 
 #[test]
-fn ci_installs_the_linter_and_gates_the_manifest_and_the_catalogue_on_it() {
+fn ci_installs_the_linter_and_gates_on_all_three_modes() {
     workflow().has_all(&[
         "flatpak install --user -y flathub org.flatpak.Builder",
         "--manifest flatpak/io.github.thezupzup.linthra.yml",
         "--builddir flatpak/flatpak-builder-ci",
+        "--repo flatpak/repo-ci",
     ]);
-}
-
-/// The repo mode reports real submission blockers, fixed by taking screenshots
-/// (#437, #628) rather than by anything in the tooling. Wiring it in now would
-/// mean a permanently red job. Turning it on has to delete this test.
-#[test]
-fn the_repo_mode_waits_for_the_screenshots_that_let_it_pass() {
-    workflow()
-        .lacks("--repo flatpak/repo-ci")
-        .because("the workflow must say where the missing gate went")
-        .has("#628");
 }
 
 /// A failed step ends the job, so a lint ahead of the launch smoke would stop
 /// the package being installed and launched at all.
 #[test]
-fn the_launch_smoke_runs_before_the_catalogue_lint() {
+fn the_launch_smoke_runs_before_the_lints_that_need_a_build() {
     workflow().has_in_order(&[
         "- name: Install and launch packaged Flatpak",
         "- name: Lint the AppStream catalogue",
+        "- name: Lint the exported repository",
     ]);
 }
 
