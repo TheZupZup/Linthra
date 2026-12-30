@@ -23,7 +23,7 @@ The job starts from a clean Ubuntu runner and:
 8. installs Linthra from that local repository;
 9. launches the packaged app inside an Xvfb + D-Bus session and waits for a real
    `Linthra` desktop window before terminating and cleaning up the test install;
-10. runs Flathub's linter on the catalogue and the exported repository
+10. runs Flathub's linter on the packaged metainfo and the exported repository
     ([flathub-builder-lint.md](flathub-builder-lint.md)).
 
 For a **release build** (a `workflow_dispatch` with `release_tag` set, which is

@@ -29,11 +29,9 @@ flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
 flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
   repo flatpak/repo-ci
 
-# The AppStream catalogue appstreamcli compose produced during the build. This
-# is what a software centre actually reads, and is not the file
-# `appstreamcli validate` checked.
+# The metainfo as the build packaged it.
 flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
-  appstream flatpak/flatpak-builder-ci/files/share/app-info/xmls/io.github.thezupzup.linthra.xml.gz
+  appstream flatpak/flatpak-builder-ci/files/share/metainfo/io.github.thezupzup.linthra.metainfo.xml
 ```
 
 Two of the three need a completed build, so the practical way to run all of
@@ -67,7 +65,7 @@ report, and it cannot be confused with a missing tool because the linter's
 presence is established before any mode runs. Silence with a **non-zero** exit
 explains nothing and is still refused.
 
-Nor does every mode speak JSON: `appstream` hands the catalogue to
+Nor does every mode speak JSON: `appstream` hands the metainfo to
 appstreamcli and prints its verdict as text. There the exit code is the
 verdict, and the text is printed either way.
 
@@ -83,7 +81,7 @@ for things that were fixed years ago.
 **Exception keys carry their mode**, as `manifest/`, `repo/` or `appstream/`,
 for example `repo/appstream-screenshots-not-mirrored-in-ostree`. CI does not
 run every mode in one invocation: the manifest is linted before the build and
-the repo and catalogue after it. Without the mode, the staleness check above
+the repo and metainfo after it. Without the mode, the staleness check above
 could not tell an exception whose problem was fixed from one whose mode simply
 did not run in that invocation, and would fail the build on a live exception.
 Qualifying the key also stops a reason written for one mode accepting a
@@ -134,8 +132,11 @@ a GitHub Release must not name images that Flathub doesn't host yet. The commit
 a release is tagged from already went through the lint on `main`.
 
 Note that `appstream` and `repo` are different checks despite both mentioning
-screenshots: `appstream` reads the catalogue `appstreamcli compose` generated,
-and `repo` reads the exported OSTree that Flathub would publish, images included.
+screenshots: `appstream` reads the metainfo and fetches the images it links to,
+and `repo` reads the exported OSTree that Flathub would publish: the catalogue
+`appstreamcli compose` generated, and the copied images. Don't pass that
+catalogue to `appstream`. Its images are on `dl.flathub.org` only once the app
+is published, so every one of them is reported as missing.
 
 ## Exceptions
 
@@ -195,7 +196,7 @@ summary was 36.
 ## Where this runs
 
 The `Build and launch Flatpak` job in `.github/workflows/flatpak-build.yml`
-lints the manifest before the build, and the AppStream catalogue and the
+lints the manifest before the build, and the packaged metainfo and the
 exported repository after it.
 
 `.github/workflows/ci.yml` runs the runner's own unit tests on every PR,

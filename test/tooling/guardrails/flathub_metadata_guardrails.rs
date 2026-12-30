@@ -211,7 +211,7 @@ fn ci_installs_the_linter_and_gates_on_all_three_modes() {
 fn the_launch_smoke_runs_before_the_lints_that_need_a_build() {
     workflow().has_in_order(&[
         "- name: Install and launch packaged Flatpak",
-        "- name: Lint the AppStream catalogue",
+        "- name: Lint the packaged metainfo",
         "- name: Lint the exported repository",
     ]);
 }

@@ -360,8 +360,8 @@ jobs:
       #
       # Flathub copies the listing's screenshots to its own server and points the
       # catalogue there, so a check does the same and the repo lint below reads
-      # what Flathub would publish. `full` writes whole addresses, which the
-      # catalogue lint asks for. A release build does not: its bundle is not
+      # what Flathub would publish. `full` writes whole addresses, as
+      # Flathub's builds do. A release build does not: its bundle is not
       # on Flathub, and the images would not exist at those addresses.
       - name: Build Flatpak
         working-directory: flatpak
@@ -431,10 +431,9 @@ jobs:
         working-directory: flatpak
         run: bash ../scripts/flatpak_launch_smoke.sh repo-ci
 
-      # The AppStream catalogue appstreamcli compose produced from the metainfo
-      # during the build. This is what a software centre actually reads, and it
-      # is not the file the pre-build validation step checked.
-      - name: Lint the AppStream catalogue
+      # Flathub's own rules, on the metainfo as it was packaged. The catalogue
+      # composed from it is read by the repository lint below.
+      - name: Lint the packaged metainfo
         run: |
           set -euo pipefail
           python3 scripts/flathub_builder_lint.py \

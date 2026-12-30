@@ -11,7 +11,7 @@
     "Keys are qualified by the linter mode they belong to, one of",
     "\"manifest/\", \"repo/\" or \"appstream/\", for example",
     "\"repo/appstream-screenshots-not-mirrored-in-ostree\". CI lints the",
-    "manifest before the build and the repo and catalogue after it, in separate",
+    "manifest before the build and the repo and metainfo after it, in separate",
     "runs, so an unqualified reason could not be told from one whose mode simply",
     "did not run that time.",
     "",
