@@ -129,7 +129,7 @@ coverage for a red badge.
 `repo` is skipped on a release build. Flathub copies the screenshots to
 `dl.flathub.org` and rewrites the catalogue to point there, and this mode
 refuses a repository where that hasn't been done. CI does the same with
-`--mirror-screenshots-url` and a `screenshots/<arch>` commit, but the bundle on
+`--mirror-screenshots-url` and `--compose-url-policy=full`, but the bundle on
 a GitHub Release must not name images that Flathub doesn't host yet. The commit
 a release is tagged from already went through the lint on `main`.
 

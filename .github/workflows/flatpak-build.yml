@@ -139,7 +139,9 @@ concurrency:
 jobs:
   build-flatpak:
     name: Build and launch Flatpak
-    runs-on: ubuntu-24.04
+    # 24.04's flatpak-builder is too old to write the catalogue the way Flathub
+    # does (`--compose-url-policy`).
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     outputs:
       is_release_build: ${{ steps.resolve.outputs.is_release_build }}
@@ -354,7 +356,8 @@ jobs:
       #
       # Flathub copies the listing's screenshots to its own server and points the
       # catalogue there, so a check does the same and the repo lint below reads
-      # what Flathub would publish. A release build does not: its bundle is not
+      # what Flathub would publish. `full` writes whole addresses, which the
+      # catalogue lint asks for. A release build does not: its bundle is not
       # on Flathub, and the images would not exist at those addresses.
       - name: Build Flatpak
         working-directory: flatpak
@@ -365,7 +368,10 @@ jobs:
           rm -rf -- flatpak-builder-ci flatpak-builder-prefetch repo-ci
           mirror=()
           if [ "$MIRROR_SCREENSHOTS" = true ]; then
-            mirror=(--mirror-screenshots-url=https://dl.flathub.org/media)
+            mirror=(
+              --mirror-screenshots-url=https://dl.flathub.org/media
+              --compose-url-policy=full
+            )
           fi
           flatpak-builder \
             --user \
@@ -383,12 +389,6 @@ jobs:
           set -euo pipefail
           test -d repo-ci/objects
           test -f repo-ci/config
-          # flatpak-builder does this itself from 1.4.5; the runner has 1.4.2.
-          media=flatpak-builder-ci/files/share/app-info/media
-          if [ -d "$media" ]; then
-            ostree commit --repo=repo-ci --canonical-permissions \
-              --branch="screenshots/$(flatpak --default-arch)" "$media"
-          fi
           flatpak build-update-repo repo-ci
           echo 'Flatpak build and repository export completed successfully.'
 

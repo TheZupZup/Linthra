@@ -93,19 +93,19 @@ flatpak-builder \
   --disable-rofiles-fuse \
   --repo=repo-ci \
   --mirror-screenshots-url=https://dl.flathub.org/media \
+  --compose-url-policy=full \
   flatpak-builder-ci \
   io.github.thezupzup.linthra.yml
 
-# Only for the Flathub lint; flatpak-builder 1.4.5 and later does it itself.
-ostree commit --repo=repo-ci --canonical-permissions \
-  --branch="screenshots/$(flatpak --default-arch)" \
-  flatpak-builder-ci/files/share/app-info/media
 flatpak build-update-repo repo-ci
 bash ../scripts/flatpak_launch_smoke.sh repo-ci
 ```
 
-To reproduce the release bundle from an export built without
-`--mirror-screenshots-url` (nothing here uploads anything):
+`--mirror-screenshots-url` and `--compose-url-policy` are for the Flathub lint and
+need flatpak-builder 1.4.5 or later, which is why this job runs on Ubuntu 26.04.
+
+To reproduce the release bundle from an export built without them (nothing here
+uploads anything):
 
 ```bash
 cd flatpak
