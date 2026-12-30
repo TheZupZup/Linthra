@@ -2499,6 +2499,19 @@
   },
   "mediaShuffleAction": "Shuffle",
   "mediaFavoriteAction": "Favorite",
+  "carSignIn": "Sign in to your music server to listen in the car",
+  "carNothingFound": "Nothing in your library matches “{query}”",
+  "@carNothingFound": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "carOfflineTitle": "Offline music",
+  "carOfflineSubtitle": "Playlists that play without a connection",
+  "carOfflineHint": "The songs of the playlists turned on here are downloaded, and so are the ones added later.",
+  "carOfflineEmpty": "No playlists yet. Make one on your server and it shows up here.",
   "mediaPlaybackChannel": "Linthra playback",
   "queueRecentlyPlayed": "Recently played",
   "playlistSavedSongs": "{count, plural, =1{Saved 1 song to “{playlist}”.} other{Saved {count} songs to “{playlist}”.}}",

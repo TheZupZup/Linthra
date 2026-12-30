@@ -30,6 +30,8 @@ import '../data/repositories/playback_session_store_provider.dart';
 import '../data/repositories/playlist_repository_provider.dart';
 import '../data/repositories/remote_cache_index_provider.dart';
 import '../data/repositories/song_origins_provider.dart';
+import '../features/automotive/app_car_session.dart';
+import '../features/automotive/automotive.dart';
 import '../features/language/app_language_controller.dart';
 import '../features/library/local_library_watch_service.dart';
 import '../features/library/local_root_availability_controller.dart';
@@ -301,9 +303,18 @@ Future<ApplicationHandle> bootstrapApplication(
     //
     // The default is built here, not in the signature, so Android Auto and the
     // notification are labelled in the session language.
+    AppCarSession? car;
+    if (container.read(runsInCarProvider)) {
+      car = AppCarSession(
+        container,
+        labels: carLabelsFor(container.read(appStringsProvider)),
+      );
+      handle.own(car.dispose);
+    }
     final MediaSessionBinding binding = mediaSessionBinding ??
         PlatformMediaSessionBinding(
           labels: mediaLabelsFor(container.read(appStringsProvider)),
+          car: car,
         );
     LinthraAudioHandler.waitForStartupRestore(mediaStartup.future);
 

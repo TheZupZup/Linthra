@@ -57,6 +57,9 @@ dependencies:
   # forwards session commands to PlaybackController and mirrors its state out.
   # The UI never depends on audio_service directly.
   audio_service: ^0.18.15
+  # Already in the graph through audio_service, whose handler hands its lists
+  # out as rxdart streams. LinthraAudioHandler overrides one of those.
+  rxdart: ^0.28.0
   # Audio-focus / interruption handling for the on-device engine. just_audio's
   # built-in handler auto-resumes playback on focus regain (the screen-wake /
   # app-switch "music starts by itself" bug), so JustAudioPlaybackController

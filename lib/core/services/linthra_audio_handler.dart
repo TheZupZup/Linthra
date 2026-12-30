@@ -3,7 +3,9 @@ import 'dart:developer' as developer;
 
 import 'package:audio_service/audio_service.dart' as audio;
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:rxdart/rxdart.dart' show BehaviorSubject, ValueStream;
 
+import '../models/playback_failure.dart';
 import '../models/playback_state.dart';
 import '../models/repeat_mode.dart';
 import '../models/track.dart';
@@ -11,6 +13,7 @@ import '../repositories/download_repository.dart';
 import '../repositories/favorites_repository.dart';
 import '../repositories/music_library_repository.dart';
 import '../repositories/playlist_repository.dart';
+import 'car_session.dart';
 import 'media_artwork_source.dart';
 import 'media_browser_tree.dart';
 import 'media_labels.dart';
@@ -35,6 +38,7 @@ String _categoryOf(String id) {
   if (MediaId.isBrowsePage(id)) return 'browse-page';
   if (id == MediaId.root) return 'root';
   if (id == MediaId.library) return 'library';
+  if (id == MediaId.carLibrary) return 'car-library';
   if (id == MediaId.albums) return 'albums';
   if (id == MediaId.artists) return 'artists';
   if (id == MediaId.queue) return 'queue';
@@ -76,9 +80,13 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     FavoritesRepository? favorites,
     MediaArtworkSource? artwork,
     MediaLabels labels = MediaLabels.english,
+    CarSession? car,
+    Duration noticeFor = const Duration(seconds: 6),
   })  : _favorites = favorites,
         _artwork = artwork,
-        _labels = labels {
+        _labels = labels,
+        _car = car,
+        _noticeFor = noticeFor {
     _subscription = _controller.stateStream.listen(_broadcast);
     // Refresh the now-playing item the instant the current track's cover finishes
     // warming, so a card published without art picks it up at once instead of
@@ -88,12 +96,22 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     // Seed the session from the latest known state so a freshly attached
     // notification/Android Auto isn't blank before the first stream event.
     _broadcast(_controller.state);
+    if (car != null) {
+      _carChanges = car.changes.listen((_) => _onCarChanges(car));
+      unawaited(_checkSignIn(car));
+    }
   }
 
   final PlaybackController _controller;
   final MediaBrowserTree _tree;
   final FavoritesRepository? _favorites;
   final MediaLabels _labels;
+
+  /// Set when Linthra runs in the car itself, null on a phone. Everything the
+  /// car needs on top of Android Auto hangs on it.
+  final CarSession? _car;
+  StreamSubscription<void>? _carChanges;
+
   late final StreamSubscription<PlaybackState> _subscription;
   StreamSubscription<Uri>? _coverReadySub;
 
@@ -458,6 +476,7 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
           '${waited ? ' after restore' : ''}');
       return nodes.map(_mediaItemForNode).toList();
     }
+    if (parentMediaId == MediaId.root) _car?.onOpened();
     final nodes = await _tree.childrenOf(parentMediaId, _controller.state);
     final page = MediaBrowseOptions.applyPage(nodes, options);
     // Secret-free browse trace: confirms Android Auto bound and is requesting
@@ -501,6 +520,9 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     String query, [
     Map<String, dynamic>? extras,
   ]) async {
+    if (_car case final CarSession car) {
+      return _playSpoken(car, SpokenRequest.from(query, extras));
+    }
     _trace('play from search: ${_queryKind(query)}, not handled');
     await super.playFromSearch(query, extras);
   }
@@ -620,6 +642,148 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     _traceOutcome('pick');
   }
 
+  // --- Android Automotive ---------------------------------------------------
+
+  /// Whether the car is told to sign in instead of being shown a library.
+  bool _signInNeeded = false;
+
+  /// Something said over the playback state for a moment: a spoken request
+  /// nothing matched.
+  String? _notice;
+  Timer? _noticeTimer;
+
+  /// How long [_notice] stays up.
+  final Duration _noticeFor;
+
+  /// The lists the car has open, each told when to ask again.
+  final Map<String, BehaviorSubject<Map<String, dynamic>>> _openLists =
+      <String, BehaviorSubject<Map<String, dynamic>>>{};
+
+  @override
+  ValueStream<Map<String, dynamic>> subscribeToChildren(String parentMediaId) {
+    if (_car == null) return super.subscribeToChildren(parentMediaId);
+    return _openLists.putIfAbsent(
+      parentMediaId,
+      () => BehaviorSubject<Map<String, dynamic>>.seeded(<String, dynamic>{}),
+    );
+  }
+
+  Future<void> _onCarChanges(CarSession car) async {
+    await _checkSignIn(car);
+    if (_detached) return;
+    _tree.catalogChanged();
+    for (final BehaviorSubject<Map<String, dynamic>> list
+        in _openLists.values) {
+      list.add(<String, dynamic>{});
+    }
+  }
+
+  Future<void> _checkSignIn(CarSession car) async {
+    final bool needed;
+    try {
+      needed = await car.needsSignIn();
+    } catch (_) {
+      // Unknown is not "signed out": show the library, however empty.
+      return;
+    }
+    if (_detached || needed == _signInNeeded) return;
+    _signInNeeded = needed;
+    _trace('car: ${needed ? 'sign-in needed' : 'ready'}');
+    _pushPlaybackState(_controller.state, start: _lastQueueStart);
+  }
+
+  @override
+  Future<List<audio.MediaItem>> search(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    if (_car == null) return super.search(query, extras);
+    final List<MediaNode> found = await _tree.search(query);
+    _trace('search: ${found.length} result(s)');
+    return found.map(_mediaItemForNode).toList();
+  }
+
+  /// Plays what was asked out loud, or says that nothing matched.
+  ///
+  /// The newest request wins, like a pick ([playFromMediaId]): one still being
+  /// looked up must not start over what was asked for after it.
+  Future<void> _playSpoken(CarSession car, SpokenRequest request) async {
+    if (_detached) return;
+    final int selection = ++_selections;
+    final int generation = ++_transportGeneration;
+    await _startupRestoreSettled();
+    if (_detached || generation != _transportGeneration) return;
+    if (request.isAnything && _controller.state.currentTrack != null) {
+      _trace('spoken: resume');
+      _playedSelection = selection;
+      await _controller.play();
+      _traceOutcome('spoken');
+      return;
+    }
+    MediaPlaybackRequest? found;
+    try {
+      found = request.isAnything
+          ? await _tree.anything()
+          : await _tree.resolveSpoken(request);
+    } catch (_) {
+      found = null;
+    }
+    if (_detached || generation != _transportGeneration) return;
+    if (selection < _playedSelection) return;
+    _trace('spoken: ${found == null ? 'nothing found' : 'found'}');
+    if (found == null) {
+      // With no library at all, the sign-in message already says why.
+      if (!_signInNeeded) {
+        _showNotice(request.isAnything
+            ? _labels.syncFirst
+            : car.labels.nothingFound(request.query));
+      }
+      return;
+    }
+    _playedSelection = selection;
+    await _controller.playTracks(found.tracks, startIndex: found.startIndex);
+    _traceOutcome('spoken');
+  }
+
+  void _showNotice(String message) {
+    _notice = message;
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(_noticeFor, () {
+      _notice = null;
+      if (_detached) return;
+      _pushPlaybackState(_controller.state, start: _lastQueueStart);
+    });
+    _pushPlaybackState(_controller.state, start: _lastQueueStart);
+  }
+
+  /// Android's `PlaybackStateCompat` error codes.
+  static const int _errorApp = 1;
+  static const int _errorSignIn = 3;
+
+  /// The message the car shows over [state], with its code: null on a phone,
+  /// whose own screens say these things, and null when all is well.
+  ({int code, String message})? _carMessage(PlaybackState state) {
+    final CarSession? car = _car;
+    if (car == null) return null;
+    if (_asksToSignIn(state)) {
+      return (code: _errorSignIn, message: car.labels.signIn);
+    }
+    final PlaybackFailure? failure = state.failure;
+    if (state.status == PlaybackStatus.error && failure != null) {
+      return (
+        code: failure.kind == PlaybackFailureKind.sourceSignInRequired
+            ? _errorSignIn
+            : _errorApp,
+        message: car.labels.playbackFailure(failure),
+      );
+    }
+    final String? notice = _notice;
+    return notice == null ? null : (code: _errorApp, message: notice);
+  }
+
+  bool _asksToSignIn(PlaybackState state) =>
+      _signInNeeded && state.currentTrack == null;
+
   // ------------------------------------------------------------------------
 
   /// Mirrors [state] onto the platform session.
@@ -728,6 +892,8 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
   Uri? _sessionArtUri(Uri? artworkUri) {
     if (artworkUri == null) return null;
     if (isPlatformLoadableArtwork(artworkUri)) return artworkUri;
+    // The icons of the car's tabs, which are in the app itself.
+    if (artworkUri.isScheme('android.resource')) return artworkUri;
     return _artwork?.cached(artworkUri);
   }
 
@@ -800,6 +966,8 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
         // The highlighted row moves as playback advances, even when nothing
         // else about the state does.
         next.queueIndex != last.queueIndex ||
+        next.errorCode != last.errorCode ||
+        next.errorMessage != last.errorMessage ||
         !_sameControls(next.controls, last.controls)) {
       return true;
     }
@@ -932,7 +1100,10 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     PlaybackState state, {
     int? queueIndex,
   }) {
+    final ({int code, String message})? message = _carMessage(state);
     return audio.PlaybackState(
+      errorCode: message?.code,
+      errorMessage: message?.message,
       queueIndex: queueIndex,
       controls: _controlsFor(state),
       // The transport capabilities the platform (notification, lock screen,
@@ -951,7 +1122,9 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
         audio.MediaAction.setShuffleMode,
         audio.MediaAction.setRepeatMode,
       },
-      processingState: _processingStateFor(state),
+      processingState: _asksToSignIn(state)
+          ? audio.AudioProcessingState.error
+          : _processingStateFor(state),
       playing: _isSessionPlaying(state),
       updatePosition: state.position,
       speed: _sessionSpeed(state),
@@ -1176,6 +1349,9 @@ class LinthraAudioHandler extends audio.BaseAudioHandler {
     _detached = true;
     _outcomeCheck?.cancel();
     _outcomeCheck = null;
+    _noticeTimer?.cancel();
+    _noticeTimer = null;
+    await _carChanges?.cancel();
     await _coverReadySub?.cancel();
     _coverReadySub = null;
     await _subscription.cancel();
@@ -1224,6 +1400,7 @@ Future<LinthraAudioHandler?> connectMediaSession(
   DownloadRepository? downloads,
   MediaArtworkSource? artwork,
   MediaLabels labels = MediaLabels.english,
+  CarSession? car,
 }) {
   final LinthraAudioHandler? attached = _attachedHandler;
   if (attached != null && !attached.isDetached) {
@@ -1249,6 +1426,7 @@ Future<LinthraAudioHandler?> connectMediaSession(
     downloads: downloads,
     artwork: artwork,
     labels: labels,
+    car: car,
   );
   _attaching = attaching;
   // Release the slot once this attach settles, so a failed one can be retried.
@@ -1268,6 +1446,7 @@ Future<LinthraAudioHandler?> _attachMediaSession(
   DownloadRepository? downloads,
   MediaArtworkSource? artwork,
   required MediaLabels labels,
+  CarSession? car,
 }) async {
   // The generation this attach belongs to. A reset moves it on, so an attach
   // that was already in flight can tell it has been superseded and publish
@@ -1287,10 +1466,12 @@ Future<LinthraAudioHandler?> _attachMediaSession(
           favorites: favorites,
           downloads: downloads,
           labels: labels,
+          car: car,
         ),
         favorites: favorites,
         artwork: artwork,
         labels: labels,
+        car: car,
       ),
       config: audio.AudioServiceConfig(
         androidNotificationChannelId: 'com.linthra.audio',
@@ -1337,6 +1518,12 @@ Future<LinthraAudioHandler?> _attachMediaSession(
         // appear on the car; it does not touch audio playback.
         artDownscaleWidth: 256,
         artDownscaleHeight: 256,
+        // Has the car offer its search box, which [search] answers.
+        androidBrowsableRootExtras: car == null
+            ? null
+            : const <String, dynamic>{
+                'android.media.browse.SEARCH_SUPPORTED': true,
+              },
       ),
     );
     if (generation != _attachGeneration) {

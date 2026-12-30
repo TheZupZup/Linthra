@@ -43,6 +43,7 @@ import '../data/repositories/theme_mode_store_provider.dart';
 import '../data/repositories/webdav_scan_records.dart';
 import '../data/repositories/webdav_session_store_provider.dart';
 import '../features/appearance/theme_mode_controller.dart';
+import '../features/automotive/automotive.dart';
 import '../features/downloads/download_providers.dart';
 import '../features/language/app_language_controller.dart';
 import '../features/library/local_root_availability_controller.dart';
@@ -55,6 +56,7 @@ import '../features/player/online_lyrics_providers.dart';
 import '../features/player/player_providers.dart';
 import '../features/player/song_origins_binding.dart';
 import '../features/settings/jellyfin/jellyfin_availability_controller.dart';
+import 'car_application.dart';
 
 /// Production [ProviderContainer] overrides - the same list `main()` applies
 /// before bootstrap. Tests build their own override list and may include these
@@ -64,6 +66,7 @@ List<Override> productionApplicationOverrides({
   required ThemeModePreference storedThemeMode,
   AppLanguage storedAppLanguage = AppLanguage.fallback,
   HostPlatform? host,
+  bool automotive = isAutomotiveBuild,
 }) {
   final HostPlatform resolvedHost = host ?? HostPlatform.current;
   return <Override>[
@@ -148,8 +151,10 @@ List<Override> productionApplicationOverrides({
     platformShareServiceOverride,
     platformAudioOutputDeviceServiceOverride,
     lyricsServiceOverride,
-    productionCastServiceOverride,
+    // The car plays through its own speakers.
+    if (!automotive) productionCastServiceOverride,
     // Which receiver each cast device is, remembered across restarts.
     sharedPreferencesCastReceiverPinStoreOverride,
+    if (automotive) ...carApplicationOverrides,
   ];
 }
