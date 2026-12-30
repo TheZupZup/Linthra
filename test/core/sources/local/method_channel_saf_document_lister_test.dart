@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linthra/core/models/replay_gain.dart';
 import 'package:linthra/core/sources/local/folder_scan_exception.dart';
 import 'package:linthra/core/sources/local/local_library_scanner.dart';
 import 'package:linthra/core/sources/local/local_root_fault.dart';
@@ -314,6 +315,33 @@ void main() {
         MethodChannelSafDocumentLister.parseMetadata(
           <Object?, Object?>{'uri': 'content://doc/1', 'name': 'One.mp3'},
         ),
+        isNull,
+      );
+    });
+
+    test('takes the gain, NaN standing for a number the file lacks', () {
+      ReplayGain? gain(Object? value) =>
+          MethodChannelSafDocumentLister.parseMetadata(
+            <Object?, Object?>{'title': 'One', 'gain': value},
+          )!
+              .replayGain;
+
+      expect(
+        gain(
+          Float64List.fromList(<double>[-7.03, 0.98, double.nan, double.nan]),
+        ),
+        const ReplayGain(trackGainDb: -7.03, trackPeak: 0.98),
+      );
+      expect(gain(null), ReplayGain.none);
+      expect(gain(Float64List(3)), ReplayGain.none);
+      expect(gain('-7.03'), ReplayGain.none);
+    });
+
+    test('an all-NaN gain is no metadata', () {
+      expect(
+        MethodChannelSafDocumentLister.parseMetadata(<Object?, Object?>{
+          'gain': Float64List.fromList(List<double>.filled(4, double.nan)),
+        }),
         isNull,
       );
     });

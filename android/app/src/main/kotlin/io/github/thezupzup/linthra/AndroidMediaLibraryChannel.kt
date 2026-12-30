@@ -268,13 +268,22 @@ class AndroidMediaLibraryChannel(private val activity: Activity) {
                 rows.add(DeviceAudioRow(uri, sizeBytes, modifiedMs, fields))
             }
         }
-        // Covers are read after the cursor is closed rather than holding it
-        // open across a retriever per file.
+        // Covers and gains are read after the cursor is closed rather than
+        // holding it open across every file.
         val artwork = SafArtworkCache(File(context.cacheDir, SafArtworkCache.DIR_NAME))
-        return rows.map { row ->
+        val gains = GainCache(File(context.cacheDir, GainCache.FILE_NAME))
+        val documents = rows.map { row ->
             if (cancelled.get()) throw ScanSuperseded()
-            row.fields + ("artworkUri" to embeddedArtwork(row, artwork))
+            val gain = gains.resolve(row.uri.toString(), row.sizeBytes, row.modifiedMs) {
+                NativeTags.readGain(context, row.uri)
+            }
+            row.fields + mapOf(
+                "artworkUri" to embeddedArtwork(row, artwork),
+                "gain" to gain,
+            )
         }
+        gains.save()
+        return documents
     }
 
     /**
