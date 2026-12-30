@@ -32,3 +32,4 @@ codebase tour.
 | [Dependency updates](dependency-updates.md) | The scheduled update pull requests and how to review them |
 | [Flutter CI fixer](flutter-ci-fixer.md) | The guarded workflow that repairs failed Flutter checks |
 | [Android 17](android-17.md) | What targeting API 37 changed |
+| [Android Automotive OS](android-automotive.md) | The build for cars that run apps themselves: building, testing, limits |
