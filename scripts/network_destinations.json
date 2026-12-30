@@ -237,6 +237,15 @@
       "rationale": "Upstream just_audio doc comment linking the audio_session package."
     },
     {
+      "host": "raw.githubusercontent.com",
+      "kind": "reference",
+      "builds": "all",
+      "paths": [
+        "linux/packaging/io.github.thezupzup.linthra.metainfo.xml"
+      ],
+      "rationale": "Screenshot addresses in the AppStream metadata. Software centres, or Flathub when it copies them, load the images for the store page; Linthra never does."
+    },
+    {
       "host": "reddit.com",
       "kind": "browser-link",
       "builds": "all",
