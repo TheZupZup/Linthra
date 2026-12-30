@@ -161,6 +161,10 @@ impl Car {
         ] {
             let _ = fs::write(self.shots.join(file), shell(command).unwrap_or_default());
         }
+        let log = shell("logcat -d").unwrap_or_default();
+        for line in log.lines().filter(|line| concerns_the_app(line)) {
+            eprintln!("{line}");
+        }
     }
 
     /// Empty while the screen keeps moving: uiautomator waits for it to rest.
@@ -171,6 +175,21 @@ impl Car {
         .map(|dump| nodes(&dump))
         .unwrap_or_default()
     }
+}
+
+/// Whether a line of the system log is about Linthra, Flutter or the car's own
+/// media app, so the job's log shows it without opening the whole one.
+fn concerns_the_app(line: &str) -> bool {
+    let line = line.to_lowercase();
+    [
+        "linthra",
+        "flutter",
+        "mediabrowser",
+        "car.media",
+        "carmedia",
+    ]
+    .iter()
+    .any(|name| line.contains(name))
 }
 
 /// What the system knows of Linthra's media session.
@@ -252,6 +271,15 @@ mod tests {
         assert!(!own.contains("Radio"));
         assert!(!is_playing(&own));
         assert_eq!(own_session("nothing"), None);
+    }
+
+    #[test]
+    fn the_job_log_keeps_the_lines_that_matter() {
+        assert!(concerns_the_app("E MediaBrowserServiceCompat: no list"));
+        assert!(concerns_the_app(
+            "I ActivityManager: Killing io.github.thezupzup.linthra"
+        ));
+        assert!(!concerns_the_app("I wifi_hal: scan done"));
     }
 
     #[test]

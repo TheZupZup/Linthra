@@ -150,6 +150,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: tools/car_smoke/target/debug/car_smoke build/app/outputs/flutter-apk/app-automotive-release.apk car-screenshots
 
+      - name: TEMPORARY screenshots in the log
+        if: ${{ always() }}
+        run: |
+          for f in car-screenshots/*.png; do echo "IMG-BEGIN $f"; base64 -w 4000 "$f"; echo "IMG-END"; done
+
       - name: Upload the screenshots
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
