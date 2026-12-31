@@ -50,6 +50,7 @@ import 'api/store_documents.dart';
 import 'api/stream_quality.dart';
 import 'api/subsonic.dart';
 import 'api/transfer_slots.dart';
+import 'api/voice_search.dart';
 import 'api/webdav.dart';
 import 'frb_generated.dart';
 
@@ -916,6 +917,12 @@ abstract class LinthraBridgeApiImplPlatform
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
+  VoiceSearchPick dco_decode_box_autoadd_voice_search_pick(dynamic raw);
+
+  @protected
+  VoiceSearchRequest dco_decode_box_autoadd_voice_search_request(dynamic raw);
+
+  @protected
   WalkFault dco_decode_box_autoadd_walk_fault(dynamic raw);
 
   @protected
@@ -1480,6 +1487,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<TrackGroupIds> dco_decode_list_track_group_ids(dynamic raw);
 
   @protected
+  List<VoiceSearchItem> dco_decode_list_voice_search_item(dynamic raw);
+
+  @protected
   List<WebdavFolder> dco_decode_list_webdav_folder(dynamic raw);
 
   @protected
@@ -1763,6 +1773,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  VoiceSearchPick? dco_decode_opt_box_autoadd_voice_search_pick(dynamic raw);
 
   @protected
   WalkFault? dco_decode_opt_box_autoadd_walk_fault(dynamic raw);
@@ -2249,6 +2262,18 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  VoiceSearchItem dco_decode_voice_search_item(dynamic raw);
+
+  @protected
+  VoiceSearchKind dco_decode_voice_search_kind(dynamic raw);
+
+  @protected
+  VoiceSearchPick dco_decode_voice_search_pick(dynamic raw);
+
+  @protected
+  VoiceSearchRequest dco_decode_voice_search_request(dynamic raw);
 
   @protected
   WalkFault dco_decode_walk_fault(dynamic raw);
@@ -3076,6 +3101,14 @@ abstract class LinthraBridgeApiImplPlatform
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  VoiceSearchPick sse_decode_box_autoadd_voice_search_pick(
+      SseDeserializer deserializer);
+
+  @protected
+  VoiceSearchRequest sse_decode_box_autoadd_voice_search_request(
+      SseDeserializer deserializer);
+
+  @protected
   WalkFault sse_decode_box_autoadd_walk_fault(SseDeserializer deserializer);
 
   @protected
@@ -3694,6 +3727,10 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<VoiceSearchItem> sse_decode_list_voice_search_item(
+      SseDeserializer deserializer);
+
+  @protected
   List<WebdavFolder> sse_decode_list_webdav_folder(
       SseDeserializer deserializer);
 
@@ -4018,6 +4055,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  VoiceSearchPick? sse_decode_opt_box_autoadd_voice_search_pick(
+      SseDeserializer deserializer);
 
   @protected
   WalkFault? sse_decode_opt_box_autoadd_walk_fault(
@@ -4535,6 +4576,19 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  VoiceSearchItem sse_decode_voice_search_item(SseDeserializer deserializer);
+
+  @protected
+  VoiceSearchKind sse_decode_voice_search_kind(SseDeserializer deserializer);
+
+  @protected
+  VoiceSearchPick sse_decode_voice_search_pick(SseDeserializer deserializer);
+
+  @protected
+  VoiceSearchRequest sse_decode_voice_search_request(
+      SseDeserializer deserializer);
 
   @protected
   WalkFault sse_decode_walk_fault(SseDeserializer deserializer);
@@ -5400,6 +5454,14 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_voice_search_pick(
+      VoiceSearchPick self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_voice_search_request(
+      VoiceSearchRequest self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_walk_fault(
       WalkFault self, SseSerializer serializer);
 
@@ -6069,6 +6131,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<TrackGroupIds> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_voice_search_item(
+      List<VoiceSearchItem> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_webdav_folder(
       List<WebdavFolder> self, SseSerializer serializer);
 
@@ -6410,6 +6476,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_voice_search_pick(
+      VoiceSearchPick? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_walk_fault(
@@ -6962,6 +7032,22 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_search_item(
+      VoiceSearchItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_search_kind(
+      VoiceSearchKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_search_pick(
+      VoiceSearchPick self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_search_request(
+      VoiceSearchRequest self, SseSerializer serializer);
 
   @protected
   void sse_encode_walk_fault(WalkFault self, SseSerializer serializer);

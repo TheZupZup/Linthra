@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bars of docs/assets/linthra-icon.svg alone, in one colour: the car
+     tints it and shows it next to what is playing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="467">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71.2,213.20000000000002a29.3,29.3 0,0 1,58.6,0v148.7a29.3,29.3 0,0 1,-58.6,0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M174.8,105.1a29.3,29.3 0,0 1,58.6,0v256.8a29.3,29.3 0,0 1,-58.6,0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M278.5,168.20000000000002a29.3,29.3 0,0 1,58.6,0v193.7a29.3,29.3 0,0 1,-58.6,0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M382.1,267.3a29.3,29.3 0,0 1,58.6,0v94.6a29.3,29.3 0,0 1,-58.6,0z" />
+</vector>

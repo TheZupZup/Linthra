@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
 import '../../core/native/api/media_browser.dart' as rust;
+import '../../core/native/api/voice_search.dart' as voice;
 import '../../core/native/native_hash.dart';
 import '../catalog/library_grouping.dart';
 import '../models/album.dart';
@@ -16,6 +18,7 @@ import '../repositories/download_store.dart';
 import '../repositories/favorites_repository.dart';
 import '../repositories/music_library_repository.dart';
 import '../repositories/playlist_repository.dart';
+import 'car_session.dart';
 import 'media_labels.dart';
 
 /// Stable media IDs for the browsable tree exposed to Android Auto and other
@@ -66,6 +69,10 @@ abstract final class MediaId {
   /// The flat "Songs" list (every catalog track). Kept as `library` for id
   /// stability; its displayed title is "Songs".
   static const String library = 'library';
+
+  /// The car's "Library" tab, holding Songs, Albums and Artists. Only listed
+  /// on Android Automotive, whose player shows four tabs at most.
+  static const String carLibrary = 'browse';
   static const String albums = 'albums';
   static const String artists = 'artists';
   static const String queue = 'queue';
@@ -429,11 +436,20 @@ class MediaBrowserTree {
     DownloadRepository? downloads,
     Duration catalogSnapshotTtl = _defaultCatalogSnapshotTtl,
     MediaLabels labels = MediaLabels.english,
+    CarSession? car,
+    Random? random,
   })  : _playlists = playlists,
         _favorites = favorites,
         _downloads = downloads,
         _catalogSnapshotTtl = catalogSnapshotTtl,
-        _labels = labels;
+        _labels = labels,
+        _car = car,
+        _random = random ?? Random();
+
+  /// Set on Android Automotive only, where the root is tabs.
+  final CarSession? _car;
+
+  final Random _random;
 
   /// The words shown for categories, placeholders and counts.
   final MediaLabels _labels;
@@ -479,6 +495,14 @@ class MediaBrowserTree {
   List<Track>? _catalogSnapshot;
   DateTime? _catalogSnapshotAt;
   Future<List<Track>>? _catalogInFlight;
+  int _catalogVersion = 0;
+
+  /// The library changed: the next browse reads it again instead of waiting
+  /// for the snapshot to age.
+  void catalogChanged() {
+    _catalogVersion++;
+    _catalogSnapshotAt = null;
+  }
 
   _NativeIndex<rust.MediaBrowserIndex>? _catalogIndex;
   _NativeIndex<rust.MediaBrowserMembership>? _membershipIndex;
@@ -635,7 +659,10 @@ class MediaBrowserTree {
   Future<_Section> _sectionOf(String sectionId, PlaybackState playback) async {
     switch (sectionId) {
       case MediaId.root:
-        return _Section.of(await _rootNodes());
+        return _Section.of(
+            _car == null ? await _rootNodes() : await _carRootNodes(_car));
+      case MediaId.carLibrary:
+        return _Section.of(_libraryNodes());
       case MediaId.library:
         return _songSection();
       case MediaId.albums:
@@ -863,15 +890,134 @@ class MediaBrowserTree {
     );
   }
 
+  /// What a spoken request plays, or null when nothing in the library matches.
+  ///
+  /// Matching is the Rust core's (`voice_search`). A song starts its artist's
+  /// other songs behind it, so the music goes on once it is over.
+  Future<MediaPlaybackRequest?> resolveSpoken(SpokenRequest request) async {
+    final List<Track> tracks = await _allTracks();
+    final List<Playlist> playlists = await _allPlaylists();
+    final List<Artist> artists = groupArtists(tracks);
+    final List<Album> albums = groupAlbums(tracks);
+    final voice.VoiceSearchPick? pick = await voice.voiceSearchPick(
+      request: voice.VoiceSearchRequest(
+        query: request.query,
+        title: request.title,
+        artist: request.artist,
+        album: request.album,
+        playlist: request.playlist,
+      ),
+      playlists: <String>[for (final Playlist p in playlists) p.name],
+      artists: <String>[for (final Artist a in artists) a.name],
+      albums: <voice.VoiceSearchItem>[
+        for (final Album album in albums)
+          voice.VoiceSearchItem(
+              name: album.title, by: _names(album.artistName)),
+      ],
+      songs: <voice.VoiceSearchItem>[
+        for (final Track track in tracks)
+          voice.VoiceSearchItem(
+            name: track.title,
+            by: _names(track.artistName, track.albumArtistName),
+          ),
+      ],
+    );
+    if (pick == null) return null;
+    final List<Track> found = switch (pick.kind) {
+      voice.VoiceSearchKind.playlist =>
+        await _playlistTracks(playlists[pick.index].id),
+      voice.VoiceSearchKind.artist =>
+        tracksForArtist(tracks, artists[pick.index].id),
+      voice.VoiceSearchKind.album =>
+        tracksForAlbum(tracks, albums[pick.index].id),
+      voice.VoiceSearchKind.song => _withTheRestOfItsArtist(
+          tracks[pick.index],
+          tracks,
+        ),
+    };
+    return _requestAt(found, 0);
+  }
+
+  static List<String> _names(String? first, [String? second]) => <String>[
+        if (first != null && first.isNotEmpty) first,
+        if (second != null && second.isNotEmpty && second != first) second,
+      ];
+
+  static List<Track> _withTheRestOfItsArtist(Track song, List<Track> tracks) {
+    final String? artist = song.artistName;
+    return <Track>[
+      song,
+      if (artist != null && artist.isNotEmpty)
+        for (final Track track in tracks)
+          if (track.artistName == artist && track.uri != song.uri) track,
+    ];
+  }
+
+  /// "Play some music" with nothing queued: the favorites, or the whole
+  /// library without any, from a song picked at random.
+  Future<MediaPlaybackRequest?> anything() async {
+    final List<Track> favorites = await _favoriteTracks();
+    final List<Track> tracks =
+        favorites.isNotEmpty ? favorites : await _allTracks();
+    if (tracks.isEmpty) return null;
+    return _requestAt(tracks, _random.nextInt(tracks.length));
+  }
+
+  /// The most rows of each kind a search lists.
+  static const int _searchContainers = 10;
+  static const int _searchSongs = 100;
+
+  /// The rows the car's search box lists for [query].
+  Future<List<MediaNode>> search(String query) async {
+    final CarSession? car = _car;
+    if (car == null || query.trim().isEmpty) return const <MediaNode>[];
+    final CarSearchResults found = car.search(await _allTracks(), query);
+    return <MediaNode>[
+      for (final Artist artist in found.artists.take(_searchContainers))
+        _artistNode(artist),
+      for (final Album album in found.albums.take(_searchContainers))
+        _albumNode(album),
+      for (final Track track in found.songs.take(_searchSongs))
+        _trackNode(MediaId.libraryTrack(track.uri), track),
+    ];
+  }
+
+  /// The car's tabs. It shows four at most and only browsable ones, so songs,
+  /// albums and artists share one, and the queue is left to its own button on
+  /// the player. All four are always there: tabs that come and go would move
+  /// under the driver's finger. None are listed until there is a library to
+  /// show, when the car says to sign in instead.
+  Future<List<MediaNode>> _carRootNodes(CarSession car) async {
+    if (await car.needsSignIn()) return const <MediaNode>[];
+    return <MediaNode>[
+      _tab(MediaId.favorites, _labels.favorites, 'ic_favorite'),
+      _tab(MediaId.playlists, _labels.playlists, 'ic_car_playlists'),
+      _tab(MediaId.carLibrary, car.labels.library, 'ic_car_library'),
+      _tab(MediaId.offline, _labels.offline, 'ic_car_offline'),
+    ];
+  }
+
+  /// The icons are in android/app/src/automotive/res/drawable.
+  static MediaNode _tab(String id, String title, String icon) => MediaNode(
+        id: id,
+        title: title,
+        artworkUri: Uri.parse(
+            'android.resource://io.github.thezupzup.linthra/drawable/$icon'),
+      );
+
+  List<MediaNode> _libraryNodes() => <MediaNode>[
+        MediaNode(id: MediaId.library, title: _labels.songs),
+        MediaNode(id: MediaId.albums, title: _labels.albums),
+        MediaNode(id: MediaId.artists, title: _labels.artists),
+      ];
+
   /// The top-level categories. Songs / Albums / Artists (the library) and Queue
   /// are always present; Playlists, Favorites, and Offline appear only when the
   /// user actually has some, so the car never shows an empty user-data category.
   /// Always non-empty.
   Future<List<MediaNode>> _rootNodes() async {
     return <MediaNode>[
-      MediaNode(id: MediaId.library, title: _labels.songs),
-      MediaNode(id: MediaId.albums, title: _labels.albums),
-      MediaNode(id: MediaId.artists, title: _labels.artists),
+      ..._libraryNodes(),
       if (await _hasPlaylists())
         MediaNode(id: MediaId.playlists, title: _labels.playlists),
       if (await _hasFavorites())
@@ -910,15 +1056,16 @@ class MediaBrowserTree {
     final List<Album> albums = groupAlbums(await _allTracks());
     if (albums.isEmpty) return _placeholder(_labels.noAlbums);
     return <MediaNode>[
-      for (final Album album in albums)
-        MediaNode(
-          id: MediaId.album(album.id),
-          title: album.title,
-          subtitle: album.artistName,
-          artworkUri: album.artworkUri,
-        ),
+      for (final Album album in albums) _albumNode(album),
     ];
   }
+
+  static MediaNode _albumNode(Album album) => MediaNode(
+        id: MediaId.album(album.id),
+        title: album.title,
+        subtitle: album.artistName,
+        artworkUri: album.artworkUri,
+      );
 
   Future<List<MediaNode>> _albumTrackNodes(String albumId) async {
     final List<Track> tracks = tracksForAlbum(await _allTracks(), albumId);
@@ -932,15 +1079,16 @@ class MediaBrowserTree {
     final List<Artist> artists = groupArtists(await _allTracks());
     if (artists.isEmpty) return _placeholder(_labels.noArtists);
     return <MediaNode>[
-      for (final Artist artist in artists)
-        MediaNode(
-          id: MediaId.artist(artist.id),
-          title: artist.name,
-          subtitle: _artistSubtitle(artist),
-          artworkUri: artist.artworkUri,
-        ),
+      for (final Artist artist in artists) _artistNode(artist),
     ];
   }
+
+  MediaNode _artistNode(Artist artist) => MediaNode(
+        id: MediaId.artist(artist.id),
+        title: artist.name,
+        subtitle: _artistSubtitle(artist),
+        artworkUri: artist.artworkUri,
+      );
 
   Future<List<MediaNode>> _artistTrackNodes(String artistId) async {
     final List<Track> tracks = tracksForArtist(await _allTracks(), artistId);
@@ -1168,6 +1316,7 @@ class MediaBrowserTree {
   }
 
   Future<List<Track>> _readCatalog() async {
+    final int version = _catalogVersion;
     try {
       final List<Track> tracks =
           List<Track>.unmodifiable(await _library.getAllTracks());
@@ -1176,7 +1325,7 @@ class MediaBrowserTree {
       _catalogIndex = null;
       _membershipIndex = null;
       _catalogSnapshot = tracks;
-      _catalogSnapshotAt = DateTime.now();
+      _catalogSnapshotAt = version == _catalogVersion ? DateTime.now() : null;
       return tracks;
     } catch (_) {
       return const <Track>[];

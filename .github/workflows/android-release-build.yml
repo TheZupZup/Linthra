@@ -639,6 +639,42 @@ jobs:
             dist/*-x86_64*.apk
           if-no-files-found: error
 
+      # The build for cars, for the Android Automotive OS track in Play Console.
+      # It comes last and stays out of dist/: nothing above, the APKs F-Droid
+      # compares with its own included, can depend on it. It isn't attached to
+      # the GitHub Release or sent to Google Play, see
+      # docs/development/android-automotive.md.
+      - name: Build the Android Automotive AAB
+        id: automotive
+        env:
+          LINTHRA_GITHUB_OAUTH_CLIENT_ID: ${{ vars.LINTHRA_GITHUB_OAUTH_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          if [ ! -d android/app/src/automotive ]; then
+            echo "::warning::This tag is from before the car build, so there is none to make."
+            exit 0
+          fi
+          flutter build appbundle --release --flavor automotive \
+            --dart-define=LINTHRA_GITHUB_OAUTH_CLIENT_ID="$LINTHRA_GITHUB_OAUTH_CLIENT_ID"
+          mkdir -p dist-automotive
+          aab="dist-automotive/${{ steps.mode.outputs.asset_base }}-automotive.aab"
+          cp build/app/outputs/bundle/automotiveRelease/app-automotive-release.aab "$aab"
+          target="$(sed -n 's/^[[:space:]]*targetSdk = \([0-9][0-9]*\)$/\1/p' android/app/build.gradle | head -n1)"
+          python3 .release-tooling/scripts/check_android_target_sdk.py --target "$target" --min 28 "$aab"
+          for keep in main/res/raw/keep.xml automotive/res/raw/keep_automotive.xml; do
+            python3 .release-tooling/scripts/check_android_kept_resources.py \
+              --keep "android/app/src/$keep" "$aab"
+          done
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the Android Automotive AAB
+        if: ${{ steps.automotive.outputs.built == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: linthra-${{ steps.mode.outputs.signing }}-automotive-aab
+          path: dist-automotive/*.aab
+          if-no-files-found: error
+
       - name: Build summary
         run: |
           {
@@ -716,7 +752,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          mapfile -t assets < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' -o -name '*-privacy-report.txt' \) | sort)
+          mapfile -t assets < <(find artifacts -type f ! -name '*-automotive.aab' \( -name '*.apk' -o -name '*.aab' -o -name '*-privacy-report.txt' \) | sort)
           if [ "${#assets[@]}" -eq 0 ]; then
             echo "::error::Could not locate any APK/AAB among downloaded artifacts."
             exit 1
