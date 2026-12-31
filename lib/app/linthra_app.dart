@@ -18,6 +18,7 @@ import '../features/appearance/custom_brand_palette.dart';
 import '../features/appearance/custom_theme_controller.dart';
 import '../features/appearance/selected_logo_mark.dart';
 import '../features/appearance/theme_mode_controller.dart';
+import '../features/automotive/automotive.dart';
 import '../features/language/app_language_controller.dart';
 import '../features/library/remote_library_refresher.dart';
 import '../features/onboarding/onboarding_controller.dart';
@@ -262,10 +263,15 @@ class _LinthraAppState extends ConsumerState<LinthraApp>
       // binding under the shell would be invisible to routes pushed over it -
       // Now Playing above all, which is where opening a song from quick search
       // lands you. Here every route is a descendant.
-      builder: (BuildContext context, Widget? child) => LinthraShortcuts(
-        navigatorKey: ref.watch(rootNavigatorKeyProvider),
-        child: child ?? const SizedBox.shrink(),
-      ),
+      //
+      // Not in a car: they open the phone's screens, which aren't there.
+      builder: (BuildContext context, Widget? child) =>
+          ref.watch(runsInCarProvider)
+              ? child ?? const SizedBox.shrink()
+              : LinthraShortcuts(
+                  navigatorKey: ref.watch(rootNavigatorKeyProvider),
+                  child: child ?? const SizedBox.shrink(),
+                ),
     );
   }
 }

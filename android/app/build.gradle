@@ -44,6 +44,16 @@ if (hasReleaseSigning) {
     logger.lifecycle("Linthra: no release signing config found; release build will be UNSIGNED (e.g. for F-Droid, which signs it itself).")
 }
 
+// The Android Automotive OS build: `flutter build appbundle --flavor automotive`.
+//
+// The flavor is only declared when it is the one being built, which Flutter
+// says through its dart-defines. Declared always, it would make every other
+// build name a flavor and move its outputs, F-Droid's recipe included.
+// See docs/development/android-automotive.md.
+def isAutomotive = (project.findProperty("dart-defines") ?: "").toString()
+    .tokenize(",")
+    .any { new String(it.decodeBase64(), "UTF-8") == "FLUTTER_APP_FLAVOR=automotive" }
+
 android {
     namespace = "io.github.thezupzup.linthra"
     // Android 17 (API 37), set here rather than inherited: the pinned Flutter
@@ -88,6 +98,21 @@ android {
         // no build-time override. See docs/distribution/release-process.md §1.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    if (isAutomotive) {
+        flavorDimensions = ["device"]
+        productFlavors {
+            automotive {
+                dimension = "device"
+                // The first Android version Google supports Automotive OS on.
+                minSdk = 28
+                // Google Play keeps one list of version codes for the phone and
+                // the car, and refuses a code it has already seen.
+                versionCode = 1_000_000_000 + flutter.versionCode
+                proguardFile "proguard-rules-automotive.pro"
+            }
+        }
     }
 
     signingConfigs {
@@ -190,6 +215,12 @@ dependencies {
     // this line is what packages its classes and libflacJNI.so. Built from
     // vendored source; see third_party/media3_decoder_flac/PATCHES.md.
     implementation project(":media3_decoder_flac")
+
+    if (isAutomotive) {
+        // The media session types of audio_service, which src/automotive adds
+        // the sign-in button to. The version audio_service itself uses.
+        automotiveImplementation "androidx.media:media:1.7.0"
+    }
 
     // JVM unit tests for the app's plain-Kotlin parts (android/app/src/test),
     // such as the SAF cover cache (#742). Test-only: never in an APK.

@@ -31,6 +31,8 @@ Plex server. No ads, no tracking, no account.
 - Chromecast, without giving it your server or your login: the music goes
   through your phone. No Google Play Services needed. See [Cast](docs/features/cast.md).
 - Android Auto.
+- Android Automotive OS, in cars that run apps themselves (a
+  [build of its own](docs/development/android-automotive.md)).
 - Queue, playlists and favorites. Playlists and hearts sync both ways with
   Jellyfin and Navidrome, and also work without a server.
 - Smart mixes (recently played, most played, never played). Built from

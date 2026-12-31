@@ -1,0 +1,13 @@
+[package]
+name = "car_smoke"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Uses Linthra on an Android Automotive OS emulator, against a small music server of its own"
+publish = false
+
+# Not part of the app: nothing here is linked into a build.
+# docs/development/android-automotive.md says how to run it.
+[dependencies]
+
+[workspace]
