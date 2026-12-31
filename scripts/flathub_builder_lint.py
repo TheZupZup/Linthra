@@ -55,10 +55,12 @@ MODES = ("manifest", "repo", "appstream")
 LINTER_APP = "org.flatpak.Builder"
 LINTER_COMMAND = "flatpak-builder-lint"
 
-#: Where the exported AppStream catalogue lands inside a flatpak-builder build
-#: directory. Linting the source metainfo is not the same check: this is the
-#: file a software centre actually reads, after appstreamcli compose has run.
-APPSTREAM_IN_BUILDDIR = "files/share/app-info/xmls/{app_id}.xml.gz"
+#: Where the metainfo lands inside a flatpak-builder build directory. The
+#: linter's `appstream` mode takes this file, not the catalogue composed from
+#: it: the catalogue names screenshots on dl.flathub.org, which are only there
+#: once Flathub publishes the app. `repo` mode is the one that reads the
+#: catalogue.
+METAINFO_IN_BUILDDIR = "files/share/metainfo/{app_id}.metainfo.xml"
 
 APP_ID = "io.github.thezupzup.linthra"
 
@@ -148,7 +150,7 @@ def run_linter(mode: str, target: Path) -> dict:
     try:
         report = json.loads(output)
     except json.JSONDecodeError:
-        # Not every mode speaks JSON. `appstream` hands the catalogue to
+        # Not every mode speaks JSON. `appstream` hands the metainfo to
         # appstreamcli and prints its human-readable verdict
         # ("Validation was successful."), which the first version of this
         # script refused as unreadable output and turned into a hard failure.
@@ -202,7 +204,7 @@ def load_exceptions(path: Path) -> dict[str, str]:
 
     Keys are qualified by the linter mode they belong to, because CI does not
     run every mode in one invocation: the manifest is linted before the build
-    and the repo and catalogue after it. An unqualified key could not be told
+    and the repo and metainfo after it. An unqualified key could not be told
     apart from one whose mode simply did not run this time, so the staleness
     check would have to either miss real stale entries or reject live ones.
     """
@@ -285,8 +287,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--builddir",
         type=Path,
-        help="flatpak-builder build directory, whose exported AppStream "
-        "catalogue is linted",
+        help="flatpak-builder build directory, whose packaged metainfo is linted",
     )
     parser.add_argument(
         "--exceptions",
@@ -307,7 +308,7 @@ def main(argv: list[str]) -> int:
         targets.append(
             (
                 "appstream",
-                args.builddir / APPSTREAM_IN_BUILDDIR.format(app_id=APP_ID),
+                args.builddir / METAINFO_IN_BUILDDIR.format(app_id=APP_ID),
             )
         )
     if not targets:
@@ -357,7 +358,7 @@ def main(argv: list[str]) -> int:
 
     print()
     # Only the modes this run actually linted. CI lints the manifest before the
-    # build and the repo and catalogue after it, in separate invocations, so
+    # build and the repo and metainfo after it, in separate invocations, so
     # comparing every exception against one run's findings would report the
     # other run's live exceptions as stale and fail the build.
     ran = {mode for mode, _ in targets}

@@ -139,7 +139,9 @@ concurrency:
 jobs:
   build-flatpak:
     name: Build and launch Flatpak
-    runs-on: ubuntu-24.04
+    # 24.04's flatpak-builder is too old to write the catalogue the way Flathub
+    # does (`--compose-url-policy`).
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     outputs:
       is_release_build: ${{ steps.resolve.outputs.is_release_build }}
@@ -201,7 +203,7 @@ jobs:
       # happens to suggest. The cost is that every tool has to be named here,
       # including ones a dependency would otherwise have pulled in.
       #
-      # Two of these are here because of that, and both failed the same way:
+      # Three of these are here because of that, and all failed the same way:
       # silently absent, then a build error nowhere near the real cause.
       #
       # elfutils: flatpak-builder only *recommends* it, so the runner had no
@@ -211,6 +213,9 @@ jobs:
       # long before the Linthra module was reached. Installing the package is
       # the fix rather than passing --disable-debuginfo, which would silently
       # change what the exported repository contains.
+      #
+      # libarchive-tools: also only recommended, for `bsdunzip`, which
+      # flatpak-builder unpacks zip sources with since 24.04's version.
       #
       # librsvg2-common: nothing in `appstream`/`appstream-compose` depends on
       # or recommends it, and it is what gives gdk-pixbuf its SVG loader.
@@ -235,6 +240,7 @@ jobs:
             elfutils \
             flatpak \
             flatpak-builder \
+            libarchive-tools \
             librsvg2-common \
             ostree \
             x11-utils \
@@ -354,7 +360,8 @@ jobs:
       #
       # Flathub copies the listing's screenshots to its own server and points the
       # catalogue there, so a check does the same and the repo lint below reads
-      # what Flathub would publish. A release build does not: its bundle is not
+      # what Flathub would publish. `full` writes whole addresses, as
+      # Flathub's builds do. A release build does not: its bundle is not
       # on Flathub, and the images would not exist at those addresses.
       - name: Build Flatpak
         working-directory: flatpak
@@ -365,7 +372,10 @@ jobs:
           rm -rf -- flatpak-builder-ci flatpak-builder-prefetch repo-ci
           mirror=()
           if [ "$MIRROR_SCREENSHOTS" = true ]; then
-            mirror=(--mirror-screenshots-url=https://dl.flathub.org/media)
+            mirror=(
+              --mirror-screenshots-url=https://dl.flathub.org/media
+              --compose-url-policy=full
+            )
           fi
           flatpak-builder \
             --user \
@@ -383,12 +393,6 @@ jobs:
           set -euo pipefail
           test -d repo-ci/objects
           test -f repo-ci/config
-          # flatpak-builder does this itself from 1.4.5; the runner has 1.4.2.
-          media=flatpak-builder-ci/files/share/app-info/media
-          if [ -d "$media" ]; then
-            ostree commit --repo=repo-ci --canonical-permissions \
-              --branch="screenshots/$(flatpak --default-arch)" "$media"
-          fi
           flatpak build-update-repo repo-ci
           echo 'Flatpak build and repository export completed successfully.'
 
@@ -427,10 +431,9 @@ jobs:
         working-directory: flatpak
         run: bash ../scripts/flatpak_launch_smoke.sh repo-ci
 
-      # The AppStream catalogue appstreamcli compose produced from the metainfo
-      # during the build. This is what a software centre actually reads, and it
-      # is not the file the pre-build validation step checked.
-      - name: Lint the AppStream catalogue
+      # Flathub's own rules, on the metainfo as it was packaged. The catalogue
+      # composed from it is read by the repository lint below.
+      - name: Lint the packaged metainfo
         run: |
           set -euo pipefail
           python3 scripts/flathub_builder_lint.py \

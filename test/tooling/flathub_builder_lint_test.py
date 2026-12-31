@@ -288,6 +288,16 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("does not exist", output)
 
+    # The composed catalogue names screenshots Flathub doesn't host yet, so
+    # linting it can't pass before the app is published.
+    def test_a_build_directory_is_linted_through_its_metainfo(self) -> None:
+        with tempfile.TemporaryDirectory() as builddir:
+            code, output = self._main(["--builddir", builddir])
+        self.assertEqual(code, 2)
+        self.assertIn(
+            "files/share/metainfo/io.github.thezupzup.linthra.metainfo.xml", output
+        )
+
     # The failure mode this script exists to prevent: a CI runner without the
     # linter reporting a clean run of nothing.
     def test_a_missing_linter_is_not_a_pass(self) -> None:
@@ -340,7 +350,7 @@ class MainTest(unittest.TestCase):
         self.assertIn("were not reported", output)
 
     # The failure Codex caught on #614. CI lints the manifest before the build
-    # and the repo and catalogue after it, in two invocations, each loading the
+    # and the repo and metainfo after it, in two invocations, each loading the
     # whole file. Comparing every exception against one run's findings reported
     # the other run's live exceptions as stale, which made the mechanism
     # unusable the moment anyone recorded a real one.

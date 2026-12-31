@@ -23,7 +23,7 @@ The job starts from a clean Ubuntu runner and:
 8. installs Linthra from that local repository;
 9. launches the packaged app inside an Xvfb + D-Bus session and waits for a real
    `Linthra` desktop window before terminating and cleaning up the test install;
-10. runs Flathub's linter on the catalogue and the exported repository
+10. runs Flathub's linter on the packaged metainfo and the exported repository
     ([flathub-builder-lint.md](flathub-builder-lint.md)).
 
 For a **release build** (a `workflow_dispatch` with `release_tag` set, which is
@@ -93,19 +93,19 @@ flatpak-builder \
   --disable-rofiles-fuse \
   --repo=repo-ci \
   --mirror-screenshots-url=https://dl.flathub.org/media \
+  --compose-url-policy=full \
   flatpak-builder-ci \
   io.github.thezupzup.linthra.yml
 
-# Only for the Flathub lint; flatpak-builder 1.4.5 and later does it itself.
-ostree commit --repo=repo-ci --canonical-permissions \
-  --branch="screenshots/$(flatpak --default-arch)" \
-  flatpak-builder-ci/files/share/app-info/media
 flatpak build-update-repo repo-ci
 bash ../scripts/flatpak_launch_smoke.sh repo-ci
 ```
 
-To reproduce the release bundle from an export built without
-`--mirror-screenshots-url` (nothing here uploads anything):
+`--mirror-screenshots-url` and `--compose-url-policy` are for the Flathub lint and
+need flatpak-builder 1.4.5 or later, which is why this job runs on Ubuntu 26.04.
+
+To reproduce the release bundle from an export built without them (nothing here
+uploads anything):
 
 ```bash
 cd flatpak
