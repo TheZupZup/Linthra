@@ -32,7 +32,7 @@ this package resolves deterministically.
 
 ## The patch
 
-Seven changes, in two files.
+Nine changes, in two files.
 
 **1. `mpvProperties` — extra libmpv options at player creation.**
 
@@ -97,6 +97,18 @@ Seven changes, in two files.
 - `lib/mediakit_player.dart` moves the `buffer` listener's ready check into
   `MediaKitPlayer.readyOnBuffer` and adds one condition to it: the player has
   not completed.
+
+**8. The song playing keeps its duration when the playlist changes around it.**
+
+- `lib/mediakit_player.dart` remembers the entry the `playlist` listener last
+  saw playing (`_lastMedia`), and the listener resets position, buffer and
+  duration only when another one plays.
+
+**9. A next file that can't be opened doesn't stop the song playing.**
+
+- The error listener in `lib/mediakit_player.dart` skips `Cannot open file
+  '<path>': …`. libmpv's `Failed to open <uri>.` always follows it, and
+  upstream already checks that one against the entry playing.
 
 Nothing else changes: no new dependency, no new I/O, no new process or library
 loading, and no call into libmpv that upstream does not already make. With the
@@ -163,6 +175,18 @@ can report its buffer once more after the clip's end (about 150 ms later with
 libmpv 0.37), which turned `completed` back into `ready`: the last CUE track
 stayed on "playing" at its end
 ([#1151](https://github.com/thezupzup/linthra/issues/1151)).
+
+**A playlist that changes around the song.** Linthra gives libmpv the next song
+behind the one playing, to go on to without a gap
+([#420](https://github.com/thezupzup/linthra/issues/420)), and removes it again
+when the queue changes. Upstream cleared the duration on every playlist event,
+and libmpv doesn't report again one it already gave, so the song playing lost
+its length.
+
+**A missing next file.** libmpv opens the next song while the current one still
+plays. For a local file it logs two errors, and upstream took the first one,
+which has no uri it recognizes, for a failure of the song playing and stopped
+it.
 
 **Redacted log lines.** Upstream prints every libmpv log line at the
 configured level (`error` by default) to stdout, and libmpv names the source in

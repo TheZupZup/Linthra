@@ -46,6 +46,9 @@ abstract class PlayerDesk implements RustOpaqueInterface {
 
   List<PdStep> foregrounded();
 
+  /// Empty when the engine is to let go of it instead.
+  List<PdStep> goesOn();
+
   PlatformInt64 handOver({required PlatformInt64 generation});
 
   PlatformInt64? handOverAgain(
@@ -81,6 +84,14 @@ abstract class PlayerDesk implements RustOpaqueInterface {
           policy: policy);
 
   PdAim? nextAim({required PlatformInt64 generation});
+
+  List<PdStep> nextChanged();
+
+  bool nextIsOut();
+
+  PdOffer nextOffered({required PlatformInt64 attempt, required bool took});
+
+  PlatformInt64? nextWanted({required PlatformInt64 positionUs});
 
   PdOffers offers(
       {required int track,
@@ -274,6 +285,14 @@ class PdMoment {
           runtimeType == other.runtimeType &&
           generation == other.generation &&
           holds == other.holds;
+}
+
+/// See `player_desk::Offer`.
+enum PdOffer {
+  stands,
+  takeBack,
+  over,
+  ;
 }
 
 /// See `player_desk::Offers`.
@@ -504,6 +523,7 @@ enum PdStepKind {
   sourceLost,
   failStart,
   readError,
+  takeNextBack,
   ;
 }
 

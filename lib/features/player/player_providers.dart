@@ -417,11 +417,11 @@ void _onStreamReport(
   LocalPlaybackController engine,
   StreamEngineReport report,
 ) {
-  if (ref.read(streamQualityServiceProvider).onEngine(report) &&
-      // One that fades in opens in another player, which would fetch it twice.
-      !engine.fadesIntoNext) {
-    ref.read(remotePrebufferServiceProvider).openNext();
-  }
+  if (!ref.read(streamQualityServiceProvider).onEngine(report)) return;
+  // One that fades in opens in another player, which would fetch it twice, and
+  // one the player has already is not to be given to it again.
+  if (engine.fadesIntoNext || engine.opensNextItself) return;
+  ref.read(remotePrebufferServiceProvider).openNext();
 }
 
 final localPlaybackControllerProvider =

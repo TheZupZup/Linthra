@@ -1643,3 +1643,88 @@ fn a_song_fades_only_while_it_plainly_plays() {
     assert!(!desk.fades_out().is_empty());
     assert_eq!(desk.fades_out(), [], "once");
 }
+
+#[test]
+fn the_engine_goes_on_to_the_song_it_was_given() {
+    let mut desk = playing(LINUX, &[1, 2], 170 * S);
+    assert_eq!(desk.next_wanted(169 * S), None, "too early");
+    let offer = desk.next_wanted(171 * S).unwrap();
+    assert!(desk.next_is_out());
+    assert_eq!(desk.next_wanted(172 * S), None, "one at a time");
+    assert_eq!(desk.next_offered(offer, true), Offer::Stands);
+
+    // Between the two songs the engine says it is out of audio.
+    desk.engine_reports(Processing::Buffering, true);
+    let steps = desk.goes_on();
+    assert!(has(&steps, Step::Finished) && has(&steps, Step::Next));
+    assert!(!has(&steps, Step::TakeNextBack));
+    queue(&mut desk, &[1, 2], 1);
+    let steps = desk.play_current();
+    land(&mut desk, opened(&steps).unwrap(), 2);
+    desk.engine_reports(Processing::Ready, true);
+    assert_eq!(desk.view().status, Status::Playing);
+    assert!(!desk.next_is_out());
+}
+
+#[test]
+fn the_next_song_is_only_offered_near_the_end_and_when_one_follows() {
+    let wanted = |tracks: &[TrackId], repeat, at| {
+        let mut desk = playing(LINUX, tracks, 170 * S);
+        desk.set_repeat(repeat);
+        desk.next_wanted(at).is_some()
+    };
+    assert!(wanted(&[1, 2], RepeatMode::Off, 175 * S));
+    assert!(!wanted(&[1, 2], RepeatMode::Off, 180 * S - 1));
+    assert!(!wanted(&[1], RepeatMode::Off, 175 * S));
+    assert!(!wanted(&[1, 2], RepeatMode::One, 175 * S));
+    assert!(wanted(&[1, 2], RepeatMode::All, 175 * S));
+}
+
+#[test]
+fn whatever_the_listener_does_takes_the_next_song_back() {
+    type Act = fn(&mut Desk) -> Vec<Step>;
+    let acts: [(&str, Act); 7] = [
+        ("pause", Desk::pause),
+        ("seek", |d| d.seek(10 * S)),
+        ("stop", Desk::stop),
+        ("play something", Desk::play_current),
+        ("cast", |d| d.suspend().unwrap()),
+        ("another next song", Desk::next_changed),
+        ("unplug the headphones", Desk::unplugged),
+    ];
+    for (what, act) in acts {
+        let mut desk = playing(LINUX, &[1, 2], 175 * S);
+        let offer = desk.next_wanted(175 * S).unwrap();
+        desk.next_offered(offer, true);
+        assert!(has(&act(&mut desk), Step::TakeNextBack), "{what}");
+        assert!(!desk.next_is_out(), "{what}");
+        assert_eq!(desk.goes_on(), [], "{what}");
+
+        // The same while the engine is still being given it.
+        let mut desk = playing(LINUX, &[1, 2], 175 * S);
+        let offer = desk.next_wanted(175 * S).unwrap();
+        assert!(!has(&act(&mut desk), Step::TakeNextBack), "{what}");
+        assert_eq!(desk.next_offered(offer, true), Offer::TakeBack, "{what}");
+    }
+}
+
+#[test]
+fn an_offer_the_engine_turns_down_is_not_made_again_for_that_song() {
+    let mut desk = playing(LINUX, &[1, 2], 175 * S);
+    let offer = desk.next_wanted(175 * S).unwrap();
+    assert_eq!(desk.next_offered(offer, false), Offer::Over);
+    assert_eq!(desk.next_wanted(176 * S), None);
+    // It ends as every song does.
+    let steps = desk.engine_reports(Processing::Completed, true);
+    assert!(has(&steps, Step::Next));
+}
+
+#[test]
+fn an_offer_is_taken_back_before_a_later_one_is_made_good() {
+    let mut desk = playing(LINUX, &[1, 2, 3], 175 * S);
+    let first = desk.next_wanted(175 * S).unwrap();
+    desk.next_changed();
+    let second = desk.next_wanted(175 * S).unwrap();
+    assert_eq!(desk.next_offered(first, true), Offer::TakeBack);
+    assert_eq!(desk.next_offered(second, true), Offer::Stands);
+}

@@ -53,7 +53,7 @@
  import 'package:just_audio_media_kit/just_audio_media_kit.dart';
  import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
  import 'package:logging/logging.dart';
-@@ -38,6 +39,16 @@
+@@ -38,6 +39,19 @@
    String? _errorMessage;
    Completer<Duration?>? _loadCompleter;
  
@@ -67,10 +67,13 @@
 +  /// in `open`.
 +  bool _formatErrorDuringOpen = false;
 +
++  /// The entry the playlist listener last saw playing.
++  Media? _lastMedia;
++
    /// The index that's currently playing
    int _currentIndex = 0;
  
-@@ -61,6 +72,13 @@
+@@ -61,6 +75,13 @@
        ready: () => _readyCompleter.complete(),
      ));
  
@@ -84,7 +87,7 @@
      if (JustAudioMediaKit.prefetchPlaylist) {
        setProperty(_player, 'prefetch-playlist', 'yes');
      }
-@@ -112,11 +130,13 @@
+@@ -112,11 +133,13 @@
        _player.stream.buffer.listen((buffer) {
          _bufferedPosition = buffer;
          // Detect ready for clipping audio source
@@ -103,15 +106,36 @@
            _processingState = ProcessingStateMessage.ready;
            if (_loadCompleter?.isCompleted != true) {
              _loadCompleter?.complete(_duration);
-@@ -142,6 +162,7 @@
+@@ -142,6 +165,9 @@
          _updatePlaybackEvent();
        }),
        _player.stream.error.listen((error) {
 +        _failPendingLoad(error);
++        // `Failed to open <uri>.` follows, and says which entry it is about.
++        if (error.startsWith("Cannot open file '")) return;
          final errorUri = RegExp(r'Failed to open (.*)\.').firstMatch(error)?[1];
          if (errorUri == null || errorUri == _currentMedia?.uri) {
            _processingState = ProcessingStateMessage.idle;
-@@ -171,7 +192,8 @@
+@@ -152,11 +178,16 @@
+         _logger.severe('ERROR OCCURRED: $error');
+       }),
+       _player.stream.playlist.listen((playlist) {
++        final media = _currentMedia;
++        final sameMedia = media != null && identical(media, _lastMedia);
++        _lastMedia = media;
+         if (_currentIndex != playlist.index) {
+-          _bufferedPosition = _position = Duration.zero;
++          if (!sameMedia) _bufferedPosition = _position = Duration.zero;
+           _currentIndex = playlist.index;
+         }
+-        _duration = _currentMedia?.extras?['overrideDuration'];
++        // An entry added or removed around it changes nothing for it, and
++        // libmpv doesn't say its duration again.
++        if (!sameMedia) _duration = media?.extras?['overrideDuration'];
+         _updatePlaybackEvent();
+       }),
+       _player.stream.playlistMode.listen((playlistMode) {
+@@ -171,7 +202,8 @@
        }),
        _player.stream.log.listen((event) {
          // ignore: avoid_print
@@ -121,7 +145,7 @@
        }),
      ];
    }
-@@ -224,11 +246,135 @@
+@@ -224,11 +256,135 @@
      ));
    }
  
@@ -257,7 +281,7 @@
      _currentIndex = request.initialIndex ?? 0;
      _bufferedPosition = Duration.zero;
      _position = Duration.zero;
-@@ -244,15 +390,18 @@
+@@ -244,15 +400,18 @@
        final playable = Playlist(
            audioSource.children.map(_convertAudioSourceIntoMediaKit).toList(),
            index: _currentIndex);
@@ -276,7 +300,7 @@
  
      if (request.initialPosition != null) {
        _setPosition = _position = request.initialPosition!;
-@@ -390,6 +539,8 @@
+@@ -390,6 +549,8 @@
    /// Release the resources used by this player.
    Future<void> release() async {
      _logger.info('releasing player resources');

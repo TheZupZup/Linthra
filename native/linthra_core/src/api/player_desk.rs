@@ -10,7 +10,9 @@ use flutter_rust_bridge::frb;
 
 use crate::ffi::fail_safe;
 use crate::playback_rules::{focus_action, FailureKind, RecoveryPolicy};
-use crate::player_desk::{Desk, Failure, Form, NoteKind, Processing, Setup, Stall, Step, View};
+use crate::player_desk::{
+    Desk, Failure, Form, NoteKind, Offer, Processing, Setup, Stall, Step, View,
+};
 use crate::stream_recovery::Status;
 use crate::track_end::RepeatMode;
 
@@ -106,6 +108,7 @@ pub enum PdStepKind {
     SourceLost,
     FailStart,
     ReadError,
+    TakeNextBack,
 }
 
 /// See `player_desk::View`.
@@ -333,6 +336,7 @@ fn step(step: Step) -> PdStep {
         Step::SourceLost => plain(K::SourceLost),
         Step::FailStart => plain(K::FailStart),
         Step::ReadError => plain(K::ReadError),
+        Step::TakeNextBack => plain(K::TakeNextBack),
     }
 }
 
@@ -350,6 +354,13 @@ pub enum PdStall {
     Over,
     Wait,
     Dead,
+}
+
+/// See `player_desk::Offer`.
+pub enum PdOffer {
+    Stands,
+    TakeBack,
+    Over,
 }
 
 /// See `player_desk::Desk`, whose methods these are.
@@ -647,6 +658,37 @@ impl PlayerDesk {
     #[frb(sync)]
     pub fn fades_out(&mut self) -> Vec<PdStep> {
         self.ask(Desk::fades_out)
+    }
+
+    #[frb(sync)]
+    pub fn next_wanted(&mut self, position_us: i64) -> Option<i64> {
+        self.tell(|d| d.next_wanted(position_us), None)
+            .map(i64::from)
+    }
+
+    #[frb(sync)]
+    pub fn next_offered(&mut self, attempt: i64, took: bool) -> PdOffer {
+        match self.tell(|d| d.next_offered(known(attempt), took), Offer::Over) {
+            Offer::Stands => PdOffer::Stands,
+            Offer::TakeBack => PdOffer::TakeBack,
+            Offer::Over => PdOffer::Over,
+        }
+    }
+
+    #[frb(sync)]
+    pub fn next_is_out(&mut self) -> bool {
+        self.tell(|d| d.next_is_out(), false)
+    }
+
+    #[frb(sync)]
+    pub fn next_changed(&mut self) -> Vec<PdStep> {
+        self.ask(Desk::next_changed)
+    }
+
+    /// Empty when the engine is to let go of it instead.
+    #[frb(sync)]
+    pub fn goes_on(&mut self) -> Vec<PdStep> {
+        self.ask(Desk::goes_on)
     }
 
     #[frb(sync)]

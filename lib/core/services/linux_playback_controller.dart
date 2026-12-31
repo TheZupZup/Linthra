@@ -11,6 +11,7 @@ import '../models/playback_source.dart';
 import 'just_audio_playback_controller.dart';
 import 'linux_audio_output_name.dart';
 import 'linux_ffmpeg_log.dart';
+import 'linux_next_song.dart';
 import 'linux_playback_runtime.dart';
 import 'local_playable_uri_resolver.dart';
 import 'playable_uri_resolver.dart';
@@ -62,7 +63,8 @@ typedef LinuxPlaybackBackendRegistration = void Function();
 /// `gapless-audio=no`: otherwise libmpv says a song is over once the last of it
 /// is handed to the sound server, a third of a second before it has been heard,
 /// and opening the next song throws that away. It costs no gap: opening a song
-/// restarts the output either way.
+/// restarts the output either way. Both this and `keep-open` change while
+/// libmpv has the next song to go on to by itself, see [LibmpvFollower].
 const Map<String, String> linuxMpvProperties = <String, String>{
   'cache-on-disk': 'no',
   'ytdl': 'no',
@@ -347,6 +349,21 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
     // Plays nothing, for the smoke tests.
     'null',
   };
+
+  final LibmpvFollower _next = LibmpvFollower();
+
+  @override
+  @protected
+  bool get engineGoesOn => true;
+
+  @override
+  @protected
+  Future<bool> engineTakesNext(Uri current, Uri next) =>
+      _next.give(current, next);
+
+  @override
+  @protected
+  Future<bool> engineLetsGoOfNext() => _next.letGo();
 
   @override
   @protected

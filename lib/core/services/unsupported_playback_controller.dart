@@ -273,6 +273,9 @@ class UnsupportedPlaybackController implements LocalPlaybackController {
   bool get fadesIntoNext => false;
 
   @override
+  bool get opensNextItself => false;
+
+  @override
   Stream<int?> get audioSessionIds => const Stream<int?>.empty();
 
   @override

@@ -48,6 +48,14 @@ enum _LocalReadFailure {
   unknown,
 }
 
+/// The song given to the engine to go on to by itself.
+class _Follower {
+  const _Follower(this.copy, this.resolved);
+
+  final Track copy;
+  final ResolvedPlayable resolved;
+}
+
 /// The engine stopped a source on its own, reported by an engine that says so
 /// only with an idle state (see
 /// [JustAudioPlaybackController.engineReportsFailureAsIdle]).
@@ -213,6 +221,12 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// The load that is opening is the one the song fades into.
   bool _fadingOut = false;
 
+  /// The song the engine has open behind this one, once it does.
+  _Follower? _follower;
+
+  /// The one the engine has just gone on to, until its load takes it.
+  _Follower? _arrived;
+
   final PlayableUriResolver _resolver;
 
   /// Supplies the ordered source candidates for the track being played, so a
@@ -315,6 +329,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       current: current == null ? null : _numberOf(current),
       hasNext: queue.hasNext,
     );
+    _checkFollower();
   }
 
   /// Tells the core every track in the queue, which it needs only once a track
@@ -498,7 +513,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
 
   void _listenToEngine() {
     _engineSubscriptions.add(_player.playerStateStream.listen(
-      handleEngineState,
+      (PlayerState state) {
+        // What it says of the next song waits until that one is current.
+        if (!_wentOn()) handleEngineState(state);
+      },
       onError: (Object _, StackTrace __) {
         // Engine errors are recovered via [playbackEventStream] below; swallow
         // any duplicate that the player-state stream may forward so it never
@@ -506,12 +524,14 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       },
     ));
     _engineSubscriptions.add(_player.positionStream.listen((position) {
+      if (_wentOn()) return;
       final bool ours = _desk.positionTicks(
         positionUs: position.inMicroseconds,
         refillAfterUs: healthyPlaybackBeforeRetryRefill.inMicroseconds,
       );
       if (!ours) return;
       if (_watchForFade(position)) return;
+      _offerNext(position);
       // Coalesce raw position ticks onto a steady ~4 Hz flush so a high (or
       // bursty) engine tick rate can never flood the state stream with rebuilds.
       _pendingPosition = position;
@@ -519,7 +539,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
           Timer.periodic(_positionFlushInterval, (_) => _flushPosition());
     }));
     _engineSubscriptions.add(_player.durationStream.listen((duration) {
-      if (duration == null) return;
+      if (duration == null || _wentOn()) return;
       _run(_desk.durationKnown(durationUs: duration.inMicroseconds));
     }));
     // A mid-stream failure (network drop, expired token, server gone) surfaces
@@ -527,6 +547,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     _engineSubscriptions.add(
       _player.playbackEventStream.listen(
         (PlaybackEvent event) {
+          if (_wentOn()) {
+            _goOn();
+            return;
+          }
           _noteBuffered(event.bufferedPosition);
           _reportStream(event);
         },
@@ -710,6 +734,9 @@ class JustAudioPlaybackController implements LocalPlaybackController {
           }
         case rust.PdStepKind.readError:
           _onStreamError(error!);
+        case rust.PdStepKind.takeNextBack:
+          _follower = null;
+          unawaited(_takeBackNext());
       }
     }
     return started;
@@ -1430,6 +1457,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   void _takeRepeatMode(RepeatMode mode) {
     _repeatMode = mode;
     _desk.setRepeat(repeat: rust.PdRepeat.values[mode.index]);
+    _checkFollower();
   }
 
   @override
@@ -1611,8 +1639,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   // --- Crossfade ------------------------------------------------------------
 
   @override
-  void setCrossfade(int seconds) =>
-      _crossfadeSeconds = crossfadeSeconds(wanted: seconds);
+  void setCrossfade(int seconds) {
+    _crossfadeSeconds = crossfadeSeconds(wanted: seconds);
+    _checkFollower();
+  }
 
   @override
   bool get fadesIntoNext => _outputMixes != false && _fadeLength() != null;
@@ -1761,6 +1791,157 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     }
   }
 
+  // --- Going on without a gap -----------------------------------------------
+
+  @override
+  bool get opensNextItself => _desk.nextIsOut();
+
+  /// Gives the engine, which plays [current], the song at [next] to go on to
+  /// by itself, so no silence comes between them. False when it can't.
+  ///
+  /// It goes on in the same output, and says so with a
+  /// [AudioPlayer.currentIndex] above zero.
+  @protected
+  Future<bool> engineTakesNext(Uri current, Uri next) async => false;
+
+  /// Takes back what [engineTakesNext] gave it, except the song it plays.
+  /// True when that is already the next one.
+  @protected
+  Future<bool> engineLetsGoOfNext() async => false;
+
+  /// Whether the engine can be given a song to go on to at all.
+  @protected
+  bool get engineGoesOn => false;
+
+  /// Whether the engine plays the next song while this one is still current.
+  bool _wentOn() => _follower != null && (_player.currentIndex ?? 0) > 0;
+
+  /// Offers the engine the next song when the core says it is time.
+  void _offerNext(Duration position) {
+    if (!engineGoesOn || fadesIntoNext) return;
+    final int? offer = _desk.nextWanted(positionUs: position.inMicroseconds);
+    if (offer == null) return;
+    // One after the other, so the engine never holds two.
+    _giving = _giving.then((_) => _giveNext(offer));
+  }
+
+  Future<void> _giving = Future<void>.value();
+
+  Future<void> _giveNext(int offer) async {
+    final Track? next = _trackAfterThis();
+    _Follower? follower;
+    try {
+      if (next != null) follower = await _giveEngine(next);
+    } catch (_) {
+      // It is opened as usual once it is its turn.
+    }
+    switch (_desk.nextOffered(attempt: offer, took: follower != null)) {
+      case rust.PdOffer.stands:
+        _follower = follower;
+        if (_wentOn()) _goOn();
+      case rust.PdOffer.takeBack:
+        await _takeBackNext();
+      case rust.PdOffer.over:
+        break;
+    }
+  }
+
+  Future<_Follower?> _giveEngine(Track next) async {
+    final Track? current = _queue.current;
+    final Uri? playing = _engineUri;
+    if (current == null || playing == null) return null;
+    final Track copy = _candidates.candidatesFor(next).first;
+    // A part of a file has its own start and end, which the engine only takes
+    // when it opens it.
+    if (_isPart(current) || _isPart(copy)) return null;
+    final ResolvedPlayable resolved = await _resolver.resolve(copy);
+    // What came of the offer meanwhile is up to the core, but the engine may
+    // hold another song by now.
+    if (_engineUri != playing) return null;
+    return await engineTakesNext(playing, resolved.uri)
+        ? _Follower(copy, resolved)
+        : null;
+  }
+
+  static bool _isPart(Track track) =>
+      track.cueStart != null || track.cueEnd != null;
+
+  /// Tells the core when something else plays next than what the engine was
+  /// offered.
+  void _checkFollower() {
+    if (_arrived != null || !_desk.nextIsOut()) return;
+    final Track? next = _trackAfterThis();
+    final _Follower? follower = _follower;
+    if (follower != null &&
+        next != null &&
+        !fadesIntoNext &&
+        _candidates.candidatesFor(next).first.uri == follower.copy.uri) {
+      return;
+    }
+    _run(_desk.nextChanged());
+  }
+
+  Future<void> _takeBackNext() async {
+    final int source = _sourceNow;
+    try {
+      if (!await engineLetsGoOfNext()) return;
+    } catch (_) {
+      return;
+    }
+    // Too late: this song is over, and what plays is not what comes next.
+    if (source == _sourceNow) _endOfSong();
+  }
+
+  /// The engine has gone on to the next song. What this one's end leads to
+  /// happens now, and finds that song open already.
+  void _goOn() {
+    final _Follower follower = _follower!;
+    _follower = null;
+    // One it couldn't open is opened the usual way, which says why.
+    final bool opens = _player.processingState != ProcessingState.idle;
+    final List<rust.PdStep> steps =
+        opens ? _desk.goesOn() : _desk.nextChanged();
+    if (!opens || steps.isEmpty) {
+      _run(steps);
+      if (opens) {
+        unawaited(_takeBackNext());
+      } else {
+        _endOfSong();
+      }
+      return;
+    }
+    _arrived = follower;
+    try {
+      unawaited(_run(steps));
+    } finally {
+      _arrived = null;
+    }
+  }
+
+  /// Waits for the song the engine has gone on to to have opened.
+  Future<void> _untilItPlays() async {
+    await for (final PlaybackEvent event in _player.playbackEventStream) {
+      if (event.processingState == ProcessingState.ready) return;
+      if (event.processingState == ProcessingState.idle) break;
+    }
+    throw const _EngineLostSource();
+  }
+
+  /// The engine only reports changes, and going on was none for it.
+  void _tellWhatPlays() {
+    final Duration? duration = _player.duration;
+    if (duration != null) {
+      _run(_desk.durationKnown(durationUs: duration.inMicroseconds));
+    }
+    handleEngineState(_player.playerState);
+  }
+
+  void _endOfSong() => handleEngineState(
+      PlayerState(_player.playing, ProcessingState.completed));
+
+  /// Counts what the engine was given.
+  int _sourceNow = 0;
+
   // --- Loading --------------------------------------------------------------
 
   /// Resolves, opens and starts [track] as the load [generation], trying its
@@ -1772,10 +1953,12 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// secret-free message; a load failure after a successful resolve falls back
   /// to a generic one.
   Future<void> _load(int generation, Track track, List<Track>? copies) async {
+    final _Follower? arrived = _arrived;
     final List<Track> candidates = copies ?? _candidates.candidatesFor(track);
     final bool started;
     try {
-      started = await _startFirstWorking(track, candidates, generation);
+      started =
+          await _startFirstWorking(track, candidates, generation, arrived);
     } on PlaybackResolutionException catch (error) {
       _tellWholeQueue();
       final PlaybackFailure failure = _failureFrom(track, error);
@@ -1803,6 +1986,9 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// worded exactly as before; only a genuine multi-source all-fail collapses to
   /// the generic "any available source" message.
   ///
+  /// A copy the engine has [arrived] at by itself is not resolved or opened
+  /// again.
+  ///
   /// Returns false instead - without loading anything - when something newer
   /// overtakes [generation] before a resolved candidate reaches the engine, so
   /// a stale rapid-skip can't hand the engine a track the user has already
@@ -1811,6 +1997,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     Track track,
     List<Track> candidates,
     int generation,
+    _Follower? arrived,
   ) async {
     // One audio engine serves every candidate, so an engine that cannot take a
     // source at all is settled here, before anything is resolved: no network
@@ -1824,8 +2011,10 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         <PlaybackResolutionException>[];
     for (final Track candidate in candidates) {
       final ResolvedPlayable resolved;
+      final bool playing = candidate.uri == arrived?.copy.uri;
       try {
-        resolved = await _resolver.resolve(candidate);
+        resolved =
+            playing ? arrived!.resolved : await _resolver.resolve(candidate);
       } on PlaybackResolutionException catch (error) {
         // A resolver failure carries its own friendly, secret-free message.
         StabilityDiagnostics.playbackError('resolution');
@@ -1844,8 +2033,9 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       // Checked after the resolve await (which is where the time goes) and
       // before touching the shared engine.
       if (!_desk.owns(generation: generation)) return false;
-      final PlaybackResolutionException? failure =
-          await _openAndStart(track, candidate, resolved, generation);
+      final PlaybackResolutionException? failure = await _openAndStart(
+          track, candidate, resolved, generation,
+          arrived: playing);
       if (failure == null) return true;
       // A cached file that won't open or start (reclaimed after the existence
       // check, corrupt, or an unreadable codec) must not strand a
@@ -1925,8 +2115,9 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     Track track,
     Track candidate,
     ResolvedPlayable resolved,
-    int generation,
-  ) async {
+    int generation, {
+    bool arrived = false,
+  }) async {
     final int attempt;
     try {
       // setUrl handles file://, content:// (Android), and https:// URIs alike,
@@ -1935,7 +2126,8 @@ class JustAudioPlaybackController implements LocalPlaybackController {
       // - that is turned into an authenticated stream URL before it gets here.
       _engineUri = resolved.uri;
       _engineStream = null;
-      attempt = await _handOver(resolved.uri, generation, candidate);
+      attempt = await _handOver(resolved.uri, generation, candidate,
+          arrived: arrived);
       if (_desk.owns(generation: generation)) _engineStream = resolved.stream;
     } catch (error) {
       unawaited(_run(_desk.openFailed(generation: generation)));
@@ -1959,6 +2151,7 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         generation,
         attempt,
       );
+      if (arrived && _desk.owns(generation: generation)) _tellWhatPlays();
       return null;
     } on PlaybackResolutionException catch (failure) {
       if (failure.kind ==
@@ -1984,10 +2177,22 @@ class JustAudioPlaybackController implements LocalPlaybackController {
   /// source, a stop, a cast taking over) is left to that.
   ///
   /// Returns the attempt that opened.
-  Future<int> _handOver(Uri uri, int generation, Track track) async {
+  Future<int> _handOver(
+    Uri uri,
+    int generation,
+    Track track, {
+    bool arrived = false,
+  }) async {
+    _sourceNow++;
     _timeAsleepAtHandOver = _sleepWatcher?.timeAsleep();
     _buffered = null;
     int attempt = _desk.handOver(generation: generation);
+    if (arrived) {
+      await _answered(_untilItPlays(), attempt);
+      _desk.opened(attempt: attempt);
+      unawaited(engineLetsGoOfNext().catchError((Object _) => false));
+      return attempt;
+    }
     try {
       await _openInEngine(uri, attempt, track);
     } catch (error) {
