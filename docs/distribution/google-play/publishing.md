@@ -153,6 +153,13 @@ testers receive the new Play Store build
 There is no second Flutter build and no separate version source. The AAB sent to
 Google Play is the same release artifact produced by the tagged GitHub build.
 
+## The car build
+
+`Android Release Build` also signs a bundle for Android Automotive OS, as the
+`linthra-release-signed-automotive-aab` artifact. This workflow never uploads
+it. Take it to the Automotive OS track by hand, see
+[Android Automotive OS](../../development/android-automotive.md).
+
 ## Failure and skip behavior
 
 The publisher is intentionally conservative:

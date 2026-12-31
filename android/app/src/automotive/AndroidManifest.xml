@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the Android Automotive OS build changes in src/main's manifest.
+     docs/development/android-automotive.md explains it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Only cars can install this build. -->
+    <uses-feature
+        android:name="android.hardware.type.automotive"
+        android:required="true" />
+    <!-- Cars without these can still install it. -->
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.screen.landscape"
+        android:required="false" />
+
+    <!-- Nothing here reads the device's own music, casts to another speaker or
+         shows a notification: the car draws the player. -->
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_AUDIO"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.POST_NOTIFICATIONS"
+        tools:node="remove" />
+
+    <application
+        android:name=".AutomotiveApplication"
+        tools:replace="android:name">
+
+        <!-- The car opens Linthra through its media service, never through an
+             activity of its own, so there is nothing to launch. -->
+        <activity android:name=".MainActivity" tools:node="remove" />
+        <activity-alias android:name=".IconClassic" tools:node="remove" />
+        <activity-alias android:name=".IconNeon" tools:node="remove" />
+        <activity-alias android:name=".IconGold" tools:node="remove" />
+        <activity-alias android:name=".IconBlackWhite" tools:node="remove" />
+        <activity
+            android:name="io.flutter.plugins.urllauncher.WebViewActivity"
+            tools:node="remove" />
+
+        <!-- Settings and sign-in, opened from the settings button of the car's
+             media app or from its sign-in button. It is not marked as safe
+             while driving, so the car only shows it when parked. -->
+        <activity
+            android:name=".AutomotiveActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Declares a media app to the car itself instead of to Android Auto
+             on a phone. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            tools:node="remove" />
+        <meta-data
+            android:name="com.android.automotive"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.TintableAttributionIcon"
+            android:resource="@drawable/ic_car_attribution" />
+    </application>
+</manifest>

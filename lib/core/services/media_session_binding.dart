@@ -3,6 +3,7 @@ import '../repositories/download_repository.dart';
 import '../repositories/favorites_repository.dart';
 import '../repositories/music_library_repository.dart';
 import '../repositories/playlist_repository.dart';
+import 'car_session.dart';
 import 'desktop_application_actions.dart';
 import 'linthra_audio_handler.dart';
 import 'media_artwork_source.dart';
@@ -80,10 +81,15 @@ class InertMediaSession implements MediaSession {
 class AudioServiceMediaSessionBinding implements MediaSessionBinding {
   const AudioServiceMediaSessionBinding({
     MediaLabels labels = MediaLabels.english,
-  }) : _labels = labels;
+    CarSession? car,
+  })  : _labels = labels,
+        _car = car;
 
   /// The words Android Auto and the notification show.
   final MediaLabels _labels;
+
+  /// Set on Android Automotive only.
+  final CarSession? _car;
 
   @override
   bool get isSupported => true;
@@ -106,6 +112,7 @@ class AudioServiceMediaSessionBinding implements MediaSessionBinding {
       downloads: downloads,
       artwork: artwork,
       labels: _labels,
+      car: _car,
     );
     // Inert on purpose: the Android session outlives this app object - it
     // belongs to `audio_service`'s foreground service and the platform, and the
@@ -152,12 +159,14 @@ class PlatformMediaSessionBinding implements MediaSessionBinding {
   const PlatformMediaSessionBinding({
     HostPlatform? host,
     MediaLabels labels = MediaLabels.english,
+    CarSession? car,
     MediaSessionBinding? androidBinding,
     MediaSessionBinding linuxBinding = const MprisMediaSessionBinding(),
     MediaSessionBinding fallbackBinding =
         const UnsupportedMediaSessionBinding(),
   })  : _host = host,
         _labels = labels,
+        _car = car,
         _androidBinding = androidBinding,
         _linuxBinding = linuxBinding,
         _fallbackBinding = fallbackBinding;
@@ -166,6 +175,7 @@ class PlatformMediaSessionBinding implements MediaSessionBinding {
   // initialiser list so the class stays const-constructible.
   final HostPlatform? _host;
   final MediaLabels _labels;
+  final CarSession? _car;
   final MediaSessionBinding? _androidBinding;
   final MediaSessionBinding _linuxBinding;
   final MediaSessionBinding _fallbackBinding;
@@ -174,7 +184,7 @@ class PlatformMediaSessionBinding implements MediaSessionBinding {
     switch (_host ?? HostPlatform.current) {
       case HostPlatform.android:
         return _androidBinding ??
-            AudioServiceMediaSessionBinding(labels: _labels);
+            AudioServiceMediaSessionBinding(labels: _labels, car: _car);
       case HostPlatform.linux:
         return _linuxBinding;
       case HostPlatform.ios:
