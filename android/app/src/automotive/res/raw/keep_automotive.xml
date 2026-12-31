@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icons of the car's tabs, which Dart names in a string
+     (MediaBrowserTree, lib/core/services/media_browser_tree.dart), so the release resource
+     shrinker cannot see they are used. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_car_library,@drawable/ic_car_playlists,@drawable/ic_car_offline,@drawable/ic_favorite" />

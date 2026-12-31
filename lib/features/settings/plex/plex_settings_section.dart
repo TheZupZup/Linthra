@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/neutral_button_style.dart';
 import '../../../shared/widgets/settings_card_title.dart';
+import '../../automotive/automotive.dart';
 import '../source/disconnect_button.dart';
 import '../source/server_check.dart';
 import 'plex_settings_controller.dart';
@@ -418,11 +419,11 @@ class _PlexSettingsSectionState extends ConsumerState<PlexSettingsSection> {
 /// Capability-based action chips: one per ability the Plex provider actually
 /// supports, so unimplemented actions (offline, favorites, lyrics, cast)
 /// simply don't appear rather than being offered and failing.
-class _CapabilityChips extends StatelessWidget {
+class _CapabilityChips extends ConsumerWidget {
   const _CapabilityChips();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final MusicProviderCapabilities caps = MusicProviders.plex.capabilities;
     final List<({IconData icon, String label})> supported = [
       if (caps.canStream)
@@ -435,7 +436,9 @@ class _CapabilityChips extends StatelessWidget {
           icon: Icons.download_for_offline_outlined,
           label: context.l10n.providerCapOffline
         ),
-      if (caps.canCast) (icon: Icons.cast, label: context.l10n.providerCapCast),
+      // A car plays through its own speakers.
+      if (caps.canCast && !ref.watch(runsInCarProvider))
+        (icon: Icons.cast, label: context.l10n.providerCapCast),
       if (caps.canFavoriteTracks)
         (icon: Icons.favorite_border, label: context.l10n.providerCapFavorites),
       if (caps.canLyrics)
