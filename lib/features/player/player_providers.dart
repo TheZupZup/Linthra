@@ -12,6 +12,7 @@ import '../../core/models/track.dart';
 import '../../core/platform/host_platform.dart';
 import '../../core/repositories/download_store.dart';
 import '../../core/services/active_playback_controller.dart';
+import '../../core/services/android_playback_controller.dart';
 import '../../core/services/cover_traffic.dart';
 import '../../core/services/just_audio_playback_controller.dart';
 import '../../core/services/linux_next_song.dart';
@@ -461,7 +462,7 @@ final localPlaybackControllerProvider =
           onStreamReport: (StreamEngineReport report) =>
               _onStreamReport(ref, controller, report),
         )
-      : JustAudioPlaybackController(
+      : AndroidPlaybackController(
           resolver: ref.read(playableUriResolverProvider),
           // Read once at construction; the candidate source itself reads the live
           // library lazily at play time, so the session-pinned engine still sees a

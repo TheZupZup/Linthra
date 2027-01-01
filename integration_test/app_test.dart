@@ -57,6 +57,7 @@ import 'package:linthra/features/player/player_providers.dart';
 import 'package:linthra/features/settings/source/local_music_controller.dart';
 
 import 'support/fixture_library.dart';
+import 'support/gapless.dart';
 import 'support/test_storage.dart';
 
 /// A folder whose files the Rust tag reader "can't answer for", standing in
@@ -86,6 +87,8 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   // A tap that lands on something else is a failure, not a warning.
   WidgetController.hitTestWarningShouldBeFatal = true;
+
+  gaplessTests();
 
   // The gain comes from the Rust core over JNI, which only a device can run.
   testWidgets(

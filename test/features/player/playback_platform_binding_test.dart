@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/platform/host_platform.dart';
-import 'package:linthra/core/services/just_audio_playback_controller.dart';
+import 'package:linthra/core/services/android_playback_controller.dart';
 import 'package:linthra/core/services/linux_playback_controller.dart';
 import 'package:linthra/core/services/local_playback_controller.dart';
 import 'package:linthra/core/services/platform_playback_support.dart';
@@ -50,7 +50,7 @@ void main() {
       final LocalPlaybackController controller =
           container.read(localPlaybackControllerProvider);
 
-      expect(controller, isA<JustAudioPlaybackController>());
+      expect(controller, isA<AndroidPlaybackController>());
       expect(controller, isNot(isA<LinuxPlaybackController>()));
     });
 
