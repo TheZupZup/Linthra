@@ -177,7 +177,7 @@ fn shared_storage_tree(uri: &str) -> Option<String> {
 /// Dart's `Uri.decodeComponent`, None where it throws: a character outside
 /// ASCII, a `%` not followed by two hex digits, bytes that aren't UTF-8. A
 /// `+` stays a `+`.
-fn decode_component(text: &str) -> Option<String> {
+pub(super) fn decode_component(text: &str) -> Option<String> {
     if !text.contains('%') && text.is_ascii() {
         return Some(text.to_owned());
     }

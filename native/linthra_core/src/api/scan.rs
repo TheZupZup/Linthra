@@ -10,7 +10,7 @@ use std::time::Duration;
 use crate::scan::files::{self, Files, SystemFiles};
 use crate::scan::listing;
 use crate::scan::walk::{walk, Fault, Lister, SystemLister, Walk, WalkFailure};
-use crate::scan::{availability, merge, roots};
+use crate::scan::{availability, folders, merge, roots};
 use flutter_rust_bridge::frb;
 
 /// What walking a folder found, or why it couldn't.
@@ -482,6 +482,42 @@ pub fn local_scan_moved_away(
         },
         Vec::new,
     )
+}
+
+/// A folder of the local library. The id is only for [open_local_folder].
+pub struct LocalFolder {
+    pub id: String,
+    pub name: String,
+}
+
+/// The folders right under one, and the positions of its songs in the `uris`
+/// that were asked about.
+pub struct LocalFolderLevel {
+    pub folders: Vec<LocalFolder>,
+    pub songs: Vec<u32>,
+}
+
+/// Opens a selected music folder, or one found under it. A panic finds
+/// nothing in it.
+pub fn open_local_folder(folder: String, uris: Vec<String>) -> LocalFolderLevel {
+    let level = crate::ffi::fail_safe(|| folders::open(&folder, &uris), folders::Level::default);
+    LocalFolderLevel {
+        folders: level
+            .folders
+            .into_iter()
+            .map(|folder| LocalFolder {
+                id: folder.id,
+                name: folder.name,
+            })
+            .collect(),
+        songs: level.songs,
+    }
+}
+
+/// What a selected music folder is called.
+#[frb(sync)]
+pub fn local_folder_name(root: String) -> String {
+    crate::ffi::fail_safe(|| folders::name(&root), || root.clone())
 }
 
 #[cfg(test)]

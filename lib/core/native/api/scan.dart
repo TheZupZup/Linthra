@@ -122,6 +122,17 @@ Uint32List localScanMovedAway(
     LinthraBridge.instance.api
         .crateApiScanLocalScanMovedAway(unseen: unseen, appeared: appeared);
 
+/// Opens a selected music folder, or one found under it. A panic finds
+/// nothing in it.
+Future<LocalFolderLevel> openLocalFolder(
+        {required String folder, required List<String> uris}) =>
+    LinthraBridge.instance.api
+        .crateApiScanOpenLocalFolder(folder: folder, uris: uris);
+
+/// What a selected music folder is called.
+String localFolderName({required String root}) =>
+    LinthraBridge.instance.api.crateApiScanLocalFolderName(root: root);
+
 /// `classifyErrno`. A panic can't name the failure: unknown.
 LocalRootFaultKind localRootClassifyErrno({PlatformInt64? code}) =>
     LinthraBridge.instance.api.crateApiScanLocalRootClassifyErrno(code: code);
@@ -237,6 +248,51 @@ class FolderWalk {
           unreadable == other.unreadable &&
           unopenable == other.unopenable &&
           failure == other.failure;
+}
+
+/// A folder of the local library. The id is only for [open_local_folder].
+class LocalFolder {
+  final String id;
+  final String name;
+
+  const LocalFolder({
+    required this.id,
+    required this.name,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LocalFolder &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name;
+}
+
+/// The folders right under one, and the positions of its songs in the `uris`
+/// that were asked about.
+class LocalFolderLevel {
+  final List<LocalFolder> folders;
+  final Uint32List songs;
+
+  const LocalFolderLevel({
+    required this.folders,
+    required this.songs,
+  });
+
+  @override
+  int get hashCode => folders.hashCode ^ songs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LocalFolderLevel &&
+          runtimeType == other.runtimeType &&
+          folders == other.folders &&
+          songs == other.songs;
 }
 
 /// `LocalRootAvailability`, in the Dart enum's order.
