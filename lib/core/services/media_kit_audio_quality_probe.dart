@@ -6,13 +6,17 @@ import 'package:media_kit/media_kit.dart';
 import '../models/audio_stream_quality.dart';
 import 'audio_quality_probe.dart';
 
+/// What libmpv hands to the sound system, as it writes it.
+typedef MpvOutputFormat = ({String rate, String format});
+
 /// The Linux [AudioQualityProbe]: reads what libmpv reports about the stream
 /// it is decoding.
 ///
 /// It only reads state media_kit already keeps. media_kit observes libmpv's
 /// `track-list` and `audio-params` for every player it creates and mirrors them
-/// into [Player.state], so reading a report is a field access in Dart: no
-/// libmpv call, no command, nothing on the playback path. The live player is
+/// into [Player.state], so reading the stream's side is a field access in Dart.
+/// Only the output's side is asked of libmpv, every [pollInterval] while
+/// someone listens. Nothing of it is on the playback path. The live player is
 /// reached the same way the output device service reaches it, through the
 /// vendored plugin's `JustAudioMediaKit.livePlayers` registry.
 ///
@@ -26,9 +30,20 @@ import 'audio_quality_probe.dart';
 ///    packet-level `audio-bitrate` is left out: libmpv itself calls it a guess;
 ///  * bit depth: only from an uncompressed PCM codec id, which states it. The
 ///    decoder's sample format does not (FLAC above 16 bits decodes to `s32`
-///    whatever the file's depth), so a FLAC's depth stays unknown.
+///    whatever the file's depth), so a FLAC's depth stays unknown;
+///  * output rate and bit depth: `audio-out-params`, what libmpv hands to the
+///    sound system. PipeWire, PulseAudio or ALSA's own plugins may convert it
+///    once more on the way to the card, which libmpv can't see.
 class MediaKitAudioQualityProbe implements AudioQualityProbe {
-  const MediaKitAudioQualityProbe();
+  MediaKitAudioQualityProbe({
+    Future<MpvOutputFormat?> Function() readOutput = _askLibmpv,
+    this.pollInterval = const Duration(seconds: 2),
+  }) : _readOutput = readOutput;
+
+  final Future<MpvOutputFormat?> Function() _readOutput;
+  final Duration pollInterval;
+
+  MpvOutputFormat? _output;
 
   @override
   bool get isAvailable => true;
@@ -40,7 +55,7 @@ class MediaKitAudioQualityProbe implements AudioQualityProbe {
       // Linthra plays through one player. Two means the engine is between
       // players, and there is no telling which one is the song.
       if (live.length != 1) return null;
-      return fromPlayerState(live.single.state);
+      return fromPlayerState(live.single.state, output: _output);
     } catch (_) {
       return null;
     }
@@ -51,7 +66,22 @@ class MediaKitAudioQualityProbe implements AudioQualityProbe {
     final Map<String, List<StreamSubscription<Object?>>> attached =
         <String, List<StreamSubscription<Object?>>>{};
     StreamSubscription<void>? registry;
+    Timer? polls;
+    // An answer that comes once this listener is gone is about the song before.
+    bool over = false;
     late StreamController<void> controller;
+
+    Future<void> askOutput() async {
+      MpvOutputFormat? output;
+      try {
+        output = await _readOutput();
+      } catch (_) {
+        // Nothing to say about the output.
+      }
+      if (over || output == _output) return;
+      _output = output;
+      controller.add(null);
+    }
 
     void notify(Object? _) {
       if (!controller.isClosed) controller.add(null);
@@ -84,8 +114,13 @@ class MediaKitAudioQualityProbe implements AudioQualityProbe {
         registry = JustAudioMediaKit.livePlayersChanged.stream
             .listen((void _) => sync());
         sync();
+        unawaited(askOutput());
+        polls = Timer.periodic(pollInterval, (_) => unawaited(askOutput()));
       },
       onCancel: () async {
+        over = true;
+        polls?.cancel();
+        _output = null;
         await registry?.cancel();
         registry = null;
         for (final List<StreamSubscription<Object?>> subscriptions
@@ -100,9 +135,27 @@ class MediaKitAudioQualityProbe implements AudioQualityProbe {
     return controller.stream;
   }
 
+  static Future<MpvOutputFormat?> _askLibmpv() async {
+    final Iterable<Player> live = JustAudioMediaKit.livePlayers.values;
+    final PlatformPlayer? platform =
+        live.length == 1 ? live.single.platform : null;
+    if (platform is! NativePlayer) return null;
+    // media_kit lets go of a player under this lock.
+    return NativePlayer.lock.synchronized(() async {
+      if (platform.disposed) return null;
+      return (
+        rate: await platform.getProperty('audio-out-params/samplerate'),
+        format: await platform.getProperty('audio-out-params/format'),
+      );
+    });
+  }
+
   /// The report for one media_kit player [state], or `null` when it does not
   /// name exactly one audio track to describe.
-  static AudioStreamQuality? fromPlayerState(PlayerState state) {
+  static AudioStreamQuality? fromPlayerState(
+    PlayerState state, {
+    MpvOutputFormat? output,
+  }) {
     final AudioTrack? track = _playingTrack(state);
     if (track == null) return null;
     final String? codec = _codecId(track.codec);
@@ -112,6 +165,9 @@ class MediaKitAudioQualityProbe implements AudioQualityProbe {
           _positive(track.samplerate),
       bitDepth: _pcmBitDepth(codec),
       bitrateKbps: _kbps(track.bitrate),
+      outputSampleRateHz: _positive(int.tryParse(output?.rate ?? '')),
+      outputBitDepth: _sampleBits(output?.format),
+      outputIsFloat: _isFloat(output?.format),
     );
     return quality.isEmpty ? null : quality;
   }
@@ -154,6 +210,20 @@ class MediaKitAudioQualityProbe implements AudioQualityProbe {
     final RegExpMatch? match = _pcmWidth.firstMatch(codec);
     return match == null ? null : int.parse(match.group(1)!);
   }
+
+  /// libmpv's sample formats, `p` at the end for one plane per channel.
+  static int? _sampleBits(String? format) =>
+      switch (format?.replaceFirst(RegExp(r'p$'), '')) {
+        'u8' => 8,
+        's16' => 16,
+        's32' || 'float' => 32,
+        's64' || 'double' => 64,
+        _ => null,
+      };
+
+  static bool _isFloat(String? format) =>
+      format != null &&
+      (format.startsWith('float') || format.startsWith('double'));
 
   static int? _positive(int? value) =>
       (value != null && value > 0) ? value : null;
