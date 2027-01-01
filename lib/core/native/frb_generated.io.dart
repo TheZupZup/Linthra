@@ -1291,6 +1291,9 @@ abstract class LinthraBridgeApiImplPlatform
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<LocalFolder> dco_decode_list_local_folder(dynamic raw);
+
+  @protected
   List<LocalRootMerge> dco_decode_list_local_root_merge(dynamic raw);
 
   @protected
@@ -1497,6 +1500,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<WebdavSong> dco_decode_list_webdav_song(dynamic raw);
+
+  @protected
+  LocalFolder dco_decode_local_folder(dynamic raw);
+
+  @protected
+  LocalFolderLevel dco_decode_local_folder_level(dynamic raw);
 
   @protected
   LocalRootAvailabilityKind dco_decode_local_root_availability_kind(
@@ -3498,6 +3507,9 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<LocalFolder> sse_decode_list_local_folder(SseDeserializer deserializer);
+
+  @protected
   List<LocalRootMerge> sse_decode_list_local_root_merge(
       SseDeserializer deserializer);
 
@@ -3740,6 +3752,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<WebdavSong> sse_decode_list_webdav_song(SseDeserializer deserializer);
+
+  @protected
+  LocalFolder sse_decode_local_folder(SseDeserializer deserializer);
+
+  @protected
+  LocalFolderLevel sse_decode_local_folder_level(SseDeserializer deserializer);
 
   @protected
   LocalRootAvailabilityKind sse_decode_local_root_availability_kind(
@@ -5883,6 +5901,10 @@ abstract class LinthraBridgeApiImplPlatform
       List<Uint8List> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_local_folder(
+      List<LocalFolder> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_local_root_merge(
       List<LocalRootMerge> self, SseSerializer serializer);
 
@@ -6145,6 +6167,13 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_webdav_song(
       List<WebdavSong> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_local_folder(LocalFolder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_local_folder_level(
+      LocalFolderLevel self, SseSerializer serializer);
 
   @protected
   void sse_encode_local_root_availability_kind(

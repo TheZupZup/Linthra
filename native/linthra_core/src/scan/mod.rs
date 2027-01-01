@@ -4,6 +4,7 @@
 pub mod availability;
 pub mod documents;
 pub mod files;
+pub mod folders;
 pub mod incremental;
 pub mod listing;
 pub mod mapper;

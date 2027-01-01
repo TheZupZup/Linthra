@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/music_folder.dart';
 import '../../core/services/folder_browsable_music_source.dart';
 import '../../core/sources/jellyfin/jellyfin_folder_browser_source.dart';
+import '../../core/sources/local/local_folder_browser_source.dart';
 import '../../core/sources/subsonic/subsonic_folder_browser_source.dart';
 import '../../core/sources/webdav/webdav_folder_browser_source.dart';
 import '../../core/sources/webdav/webdav_music_source.dart';
@@ -13,6 +14,7 @@ import '../settings/jellyfin/jellyfin_settings_controller.dart';
 import '../settings/local_network/local_network_providers.dart';
 import '../settings/subsonic/subsonic_settings_controller.dart';
 import '../settings/webdav/webdav_settings_controller.dart';
+import 'library_controller.dart';
 
 /// Live Jellyfin folder browser, present only while a session is connected.
 final jellyfinFolderBrowserSourceProvider =
@@ -60,7 +62,18 @@ final webDavFolderBrowserSourceProvider =
   );
 });
 
+/// The folders on this device. A scan that changes the library gives a new one,
+/// which reads the open folders again.
+final localFolderBrowserSourceProvider =
+    Provider<LocalFolderBrowserSource>((ref) {
+  ref.watch(libraryControllerProvider.select((state) => state.tracks));
+  return LocalFolderBrowserSource(
+    library: ref.watch(musicLibraryRepositoryProvider),
+  );
+});
+
 /// Every currently connected source that can expose a directory hierarchy.
+/// Not [localFolderBrowserSourceProvider]: that is there without a connection.
 final folderBrowsableSourcesProvider =
     Provider<List<FolderBrowsableMusicSource>>((ref) {
   final JellyfinFolderBrowserSource? jellyfin =
@@ -158,6 +171,9 @@ final folderListingProvider = FutureProvider.autoDispose
 });
 
 FolderBrowsableMusicSource _source(Ref ref, String sourceId) {
+  if (sourceId == LocalFolderBrowserSource.sourceId) {
+    return ref.watch(localFolderBrowserSourceProvider);
+  }
   final List<FolderBrowsableMusicSource> sources =
       ref.watch(folderBrowsableSourcesProvider);
   for (final FolderBrowsableMusicSource source in sources) {

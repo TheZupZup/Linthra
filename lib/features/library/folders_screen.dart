@@ -5,6 +5,7 @@ import '../../app/dimens.dart';
 import '../../core/models/music_folder.dart';
 import '../../core/services/folder_browsable_music_source.dart';
 import '../../core/sources/local/folder_location.dart';
+import '../../core/sources/local/local_folder_browser_source.dart';
 import '../../l10n/l10n_context.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/loading_indicator.dart';
@@ -14,15 +15,15 @@ import 'selected_folder_controller.dart';
 import 'widgets/playlist_file_tile.dart';
 import 'widgets/track_tile.dart';
 
-/// Browses the real directory hierarchy exposed by Jellyfin,
-/// Navidrome/Subsonic and WebDAV, one level at a time.
+/// Browses the music folders on this device and the directory hierarchy of
+/// Jellyfin, Navidrome/Subsonic and WebDAV, one level at a time.
 ///
 /// A top-level destination beside Library, Playlists, Downloads and Settings,
 /// with its own navigation branch - so a folder you were three levels deep in
 /// is still open when you come back to it from another tab.
 ///
-/// The hierarchy is fetched on demand, so this does not require the directory
-/// tree to be persisted or recursively synced first. With no folder-capable
+/// A server's hierarchy is fetched on demand, so this does not require the
+/// directory tree to be persisted or recursively synced first. With no folder-capable
 /// server connected it shows an empty state pointing at Connections rather
 /// than disappearing, so the feature is discoverable before it is usable.
 ///
@@ -120,8 +121,9 @@ class _FoldersScreenState extends ConsumerState<FoldersScreen> {
     required VoidCallback? onAddFolder,
   }) {
     if (_trail.isNotEmpty &&
-        !sources.any((source) => source.id == _trail.last.sourceId)) {
-      // A sign-out can happen while this screen is open. Return to roots on the
+        !_stillThere(_trail.first, sources, localFolders)) {
+      // A sign-out, or a music folder being removed, can happen while this
+      // screen is open. Return to roots on the
       // next frame instead of trying to fetch with a session that no longer
       // exists (and never mutate state during build).
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -137,6 +139,7 @@ class _FoldersScreenState extends ConsumerState<FoldersScreen> {
         sources: sources,
         localFolders: localFolders,
         onOpen: _openRoot,
+        onOpenLocal: _openLocal,
         // The same callback the header carries, null and all: one command, so
         // the two ways in are tappable together or not at all. A second tap
         // during the first pick would otherwise open a second folder dialog,
@@ -196,6 +199,29 @@ class _FoldersScreenState extends ConsumerState<FoldersScreen> {
     });
   }
 
+  void _openLocal(String folder) {
+    setState(() {
+      _trail.add(
+        _FolderLocation(
+          sourceId: LocalFolderBrowserSource.sourceId,
+          sourceName: context.l10n.foldersOnThisDevice,
+          folder: LocalFolderBrowserSource.root(folder),
+        ),
+      );
+    });
+  }
+
+  /// Whether the folder the trail starts at can still be browsed. True while
+  /// the selected folders are being read again.
+  static bool _stillThere(
+    _FolderLocation start,
+    List<FolderBrowsableMusicSource> sources,
+    List<String>? localFolders,
+  ) =>
+      start.sourceId == LocalFolderBrowserSource.sourceId
+          ? localFolders == null || localFolders.contains(start.folder.id)
+          : sources.any((source) => source.id == start.sourceId);
+
   void _openChild(MusicFolder folder) {
     final _FolderLocation current = _trail.last;
     setState(() {
@@ -220,6 +246,7 @@ class _FolderRoots extends ConsumerWidget {
     required this.sources,
     required this.localFolders,
     required this.onOpen,
+    required this.onOpenLocal,
     required this.onAddFolder,
   });
 
@@ -232,6 +259,8 @@ class _FolderRoots extends ConsumerWidget {
 
   final void Function(FolderBrowsableMusicSource source, MusicFolder folder)
       onOpen;
+
+  final ValueChanged<String> onOpenLocal;
 
   /// Null while the local-music command is running, or while the stored
   /// selection has yet to resolve, which disables the empty state's button the
@@ -277,7 +306,7 @@ class _FolderRoots extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: <Widget>[
           if (localFolders != null && localFolders.isNotEmpty)
-            _LocalFoldersSection(folders: localFolders),
+            _LocalFoldersSection(folders: localFolders, onOpen: onOpenLocal),
           for (final FolderBrowsableMusicSource source in sources)
             _SourceRootsSection(
               key: ValueKey<String>('folder_source_${source.id}'),
@@ -292,15 +321,13 @@ class _FolderRoots extends ConsumerWidget {
 
 /// The music folders configured on this device, listed above the servers.
 ///
-/// Read-only on purpose: it says what the local library is made of and where a
-/// folder just added landed, while removing one, rescanning and forgetting the
-/// source stay in Settings ▸ Local music rather than being reimplemented here.
-/// Server folders open into a hierarchy; a local root does not, because nothing
-/// on this screen fetches local directory levels.
+/// Removing one, rescanning and forgetting the source stay in Settings ▸ Local
+/// music rather than being reimplemented here.
 class _LocalFoldersSection extends StatelessWidget {
-  const _LocalFoldersSection({required this.folders});
+  const _LocalFoldersSection({required this.folders, required this.onOpen});
 
   final List<String> folders;
+  final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -328,6 +355,7 @@ class _LocalFoldersSection extends StatelessWidget {
             _LocalFolderTile(
               key: ValueKey<String>('local_folder_$folder'),
               location: FolderLocation.parse(folder),
+              onOpen: () => onOpen(folder),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -350,9 +378,14 @@ class _LocalFoldersSection extends StatelessWidget {
 }
 
 class _LocalFolderTile extends StatelessWidget {
-  const _LocalFolderTile({required this.location, super.key});
+  const _LocalFolderTile({
+    required this.location,
+    required this.onOpen,
+    super.key,
+  });
 
   final FolderLocation location;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -369,6 +402,11 @@ class _LocalFolderTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
+      // Android's library says what the songs are, not which folder they're
+      // in, so there is nothing to walk down.
+      trailing:
+          location.isAndroidMediaStore ? null : const Icon(Icons.chevron_right),
+      onTap: location.isAndroidMediaStore ? null : onOpen,
     );
   }
 }
@@ -536,6 +574,9 @@ class _FolderContents extends ConsumerWidget {
         ),
         Expanded(
           child: listing.when(
+            // The library changing under an open folder keeps it on screen, and
+            // where it was scrolled to, until it was read again.
+            skipLoadingOnReload: true,
             loading: () => LoadingIndicator(label: context.l10n.foldersLoading),
             error: (_, __) => _FolderError(
               message: context.l10n.foldersOpenFailed,

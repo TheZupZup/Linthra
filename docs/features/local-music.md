@@ -21,6 +21,18 @@ There are three equivalent entry points; they all end up at the same place:
 Library itself has no folder action: it is for browsing and searching your
 music, and adding a music folder lives with the folders on Folders.
 
+## Browsing by folder
+
+Tap a music folder on **Folders** to walk down it as it is on the disk. Songs
+come in the order of their files, so an untagged album still plays in order, and
+tapping one queues the rest of its folder. Albums and artists in Library are made
+from the tags as before.
+
+What you see is what the last scan found. Nothing is read from the disk, so a
+folder on a drive that is asleep opens too, and one without any music isn't
+shown. "All music on this device" has no folders: Android's library doesn't say
+which one a song is in.
+
 When you pick a folder, the system's own folder chooser opens - Android's on a
 phone, the desktop's on Linux. Linthra keeps **only** the access you grant for
 that one folder; it never asks for a broad "all files" or media permission, and
