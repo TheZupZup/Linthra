@@ -594,7 +594,7 @@ not the catalog entry, so a Subsonic transcode reads as the transcode and a
 fallback to another provider reads as that provider's copy.
 
 It reads `track-list` and `audio-params`, which media_kit already mirrors into
-its player state, so it adds no libmpv call and nothing to playback startup
+its player state, and adds nothing to playback startup
 (`lib/core/services/media_kit_audio_quality_probe.dart`). Anything libmpv does
 not state is left out rather than guessed:
 
@@ -606,8 +606,11 @@ not state is left out rather than guessed:
 * the bit depth only appears for uncompressed PCM. FLAC above 16 bits decodes
   to `s32` whatever the file's depth, so a FLAC's depth stays unknown.
 
-The setting is not offered on Android yet: just_audio does not pass ExoPlayer's
-track format up to Dart.
+What follows "out" is the other end: the rate and sample size libmpv hands to
+the sound system (`audio-out-params`), the rate only where it differs from the
+song's. PipeWire, PulseAudio and ALSA's `default` device may convert it once
+more on the way to the card, which libmpv can't see. So a matching rate here
+doesn't prove the DAC gets the file's own samples.
 
 | Check | Expected |
 | --- | --- |

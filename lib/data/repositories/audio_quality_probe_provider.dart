@@ -17,7 +17,7 @@ final audioQualityProbeProvider = Provider<AudioQualityProbe>(
 /// Production binding for Linux, applied by `productionApplicationOverrides`.
 final mediaKitAudioQualityProbeOverride =
     audioQualityProbeProvider.overrideWithValue(
-  const MediaKitAudioQualityProbe(),
+  MediaKitAudioQualityProbe(),
 );
 
 /// Production binding for Android: the format ExoPlayer announced, read

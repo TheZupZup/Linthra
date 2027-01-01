@@ -208,15 +208,80 @@ void main() {
     });
   });
 
+  group('the output', () {
+    AudioStreamQuality? report(String rate, String format) =>
+        MediaKitAudioQualityProbe.fromPlayerState(
+          _state(
+            audio: const <AudioTrack>[
+              AudioTrack('1', null, null, codec: 'flac', samplerate: 96000),
+            ],
+          ),
+          output: (rate: rate, format: format),
+        );
+
+    test('is told apart from the file', () {
+      final AudioStreamQuality? quality = report('48000', 's16');
+      expect(quality?.sampleRateHz, 96000);
+      expect(quality?.bitDepth, isNull);
+      expect(quality?.outputSampleRateHz, 48000);
+      expect(quality?.outputBitDepth, 16);
+      expect(quality?.outputIsFloat, isFalse);
+    });
+
+    test('knows planar and floating-point samples', () {
+      expect(report('96000', 's32p')?.outputBitDepth, 32);
+      expect(report('96000', 'floatp')?.outputBitDepth, 32);
+      expect(report('96000', 'floatp')?.outputIsFloat, isTrue);
+    });
+
+    test('is left out when libmpv says nothing it knows', () {
+      final AudioStreamQuality? quality = report('', 'spdif-ac3');
+      expect(quality?.outputSampleRateHz, isNull);
+      expect(quality?.outputBitDepth, isNull);
+    });
+  });
+
+  test('a changed output is told, and nothing once nobody listens', () async {
+    int asked = 0;
+    Completer<MpvOutputFormat?> answer = Completer<MpvOutputFormat?>();
+    final MediaKitAudioQualityProbe probe = MediaKitAudioQualityProbe(
+      readOutput: () {
+        asked++;
+        return answer.future;
+      },
+      pollInterval: const Duration(milliseconds: 10),
+    );
+    int told = 0;
+    StreamSubscription<void> listening =
+        probe.changes().listen((void _) => told++);
+    await pumpEventQueue();
+    told = 0;
+    answer.complete((rate: '48000', format: 's16'));
+    await pumpEventQueue();
+    expect(told, 1);
+
+    await listening.cancel();
+    answer = Completer<MpvOutputFormat?>();
+    listening = probe.changes().listen((void _) => told++);
+    await pumpEventQueue();
+    await listening.cancel();
+    told = 0;
+    final int before = asked;
+    answer.complete((rate: '96000', format: 's32'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(told, 0);
+    expect(asked, before);
+  });
+
   group('MediaKitAudioQualityProbe without a live player', () {
     test('reports nothing and creates no player', () {
-      expect(const MediaKitAudioQualityProbe().current(), isNull);
+      expect(MediaKitAudioQualityProbe().current(), isNull);
     });
 
     test('a change watch can be opened and closed', () async {
       final List<void> events = <void>[];
       final StreamSubscription<void> subscription =
-          const MediaKitAudioQualityProbe().changes().listen(events.add);
+          MediaKitAudioQualityProbe().changes().listen(events.add);
       await Future<void>.delayed(Duration.zero);
       await subscription.cancel();
       // One "look again" on attach, nothing else with no player around.
