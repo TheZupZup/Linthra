@@ -5,6 +5,7 @@ import 'package:media_kit/media_kit.dart';
 
 import '../models/audio_output_device.dart';
 import 'audio_output_device_service.dart';
+import 'linux_output_route.dart';
 
 /// Reads the backend's raw output list as `(id, description)` records.
 typedef LinuxAudioDeviceProbe = Future<List<({String id, String description})>>
@@ -71,7 +72,7 @@ class LinuxAudioOutputDeviceService implements AudioOutputDeviceService {
     LinuxAudioDeviceApply? apply,
     LinuxAudioDeviceWatch? watch,
   })  : _probe = probe ?? _probeThroughMediaKit,
-        _apply = apply ?? _applyThroughMediaKit,
+        _apply = apply ?? LinuxOutputRoute.toDevice,
         _watch = watch ?? _watchThroughMediaKit;
 
   final LinuxAudioDeviceProbe _probe;
@@ -229,20 +230,4 @@ class LinuxAudioOutputDeviceService implements AudioOutputDeviceService {
       devices.isEmpty ||
       (devices.length == 1 &&
           devices.single.name == AudioOutputDevice.systemDefaultId);
-
-  static Future<void> _applyThroughMediaKit(String deviceId) async {
-    // Live players first, the property last, and the order is the point: a
-    // player that refuses the device throws out of here before the property is
-    // written, so the *next* player the engine builds does not inherit an id
-    // the backend has just rejected and start up unable to open audio.
-    for (final Player player in JustAudioMediaKit.livePlayers.values.toList()) {
-      await player.setAudioDevice(AudioDevice(deviceId, ''));
-    }
-    // Merged, not assigned: `cache-on-disk=no` (and the smoke's `ao`) live
-    // in the same map and must survive an output change.
-    JustAudioMediaKit.mpvProperties = <String, String>{
-      ...JustAudioMediaKit.mpvProperties,
-      'audio-device': deviceId,
-    };
-  }
 }

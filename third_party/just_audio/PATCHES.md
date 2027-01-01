@@ -6,7 +6,7 @@ actually decode, and both of those caused #674: on an Android 7 device with no
 FLAC decoder, a FLAC track "played" in complete silence, with the session
 reporting PLAYING, the position advancing and no error anywhere. Everything
 here is upstream source except the hunks in [`upstream.patch`](upstream.patch):
-six changes in `android/.../AudioPlayer.java` and `JustAudioPlugin.java`, plus a tooling-only exclusion
+seven changes in `android/.../AudioPlayer.java` and `JustAudioPlugin.java`, plus a tooling-only exclusion
 in `analysis_options.yaml`.
 
 ## Provenance
@@ -119,7 +119,17 @@ nothing plays; and it reads band levels as a tenth of what they are
 on. It sits in the plugin because the app's own channels are set up by the
 activity, and Android Auto can start playback without one.
 
-**6. `analysis_options.yaml` excludes `build/**` and `android/**`.** This is
+**6. The output device and the decoders the listener chose.**
+`JustAudioPlugin.LinthraAudioOutput` is Linthra's own. Over the method channel
+`com.ryanheise.just_audio.linthra_output` it lists Android's outputs, says when
+they change, and hands a chosen one to ExoPlayer's `setPreferredAudioDevice`,
+which Android drops by itself when the device goes away. It is also the
+`MediaCodecSelector` of the renderers factory: with a choice made, the
+platform's hardware or software decoders are tried first and the others after
+them. With nothing chosen, both are exactly the defaults. It sits in the plugin
+for the reason the equalizer does: Android Auto plays without the activity.
+
+**7. `analysis_options.yaml` excludes `build/**` and `android/**`.** This is
 exactly the rewrite Flutter 3.47's `flutter pub get` applies to a plugin package
 on its own. It is recorded here so the provenance check stays stable when the
 analysis step has run `pub get` in this directory. It changes what the analyzer

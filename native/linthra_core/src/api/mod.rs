@@ -2,6 +2,8 @@
 //! bindings live in lib/core/native/; regenerate them with
 //! `flutter_rust_bridge_codegen generate` after changing anything here.
 
+pub mod android_outputs;
+pub mod audio_backend;
 pub mod audio_cd;
 pub mod audiobookshelf;
 pub mod caches;

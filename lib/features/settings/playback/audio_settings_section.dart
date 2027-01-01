@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/dimens.dart';
 import '../../../core/models/audio_output_device.dart';
+import '../../../core/native/api/audio_backend.dart';
 import '../../../core/native/api/crossfade.dart';
 import '../../../core/platform/host_platform.dart';
 import '../../../data/repositories/audio_output_device_service_provider.dart';
 import '../../../data/repositories/host_platform_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
+import 'audio_backend_controller.dart';
 import 'audio_output_controller.dart';
 import 'crossfade_controller.dart';
 import 'normalize_volume_controller.dart';
@@ -16,11 +19,8 @@ import 'normalize_volume_controller.dart';
 /// The "Audio" card on the Music & playback settings page.
 ///
 /// "Normalize volume" is offered everywhere. The output device picker below it
-/// only shows where Linthra can actually route audio itself: Linux, through
-/// libmpv. On Android the system owns output routing (the output picker,
-/// Bluetooth, Android Auto), so the seam reports itself unsupported and the
-/// picker is left out rather than offering a control that would fight the
-/// platform.
+/// only shows where Linthra can route audio itself: Linux, through libmpv, and
+/// Android, as the output the player prefers. A car decides for itself.
 ///
 /// The card never touches the audio engine directly: the output choice goes
 /// through [AudioOutputController], which applies it to the backend and decides
@@ -38,7 +38,7 @@ class _AudioSettingsSectionState extends ConsumerState<AudioSettingsSection> {
   @override
   void initState() {
     super.initState();
-    // Enumerating means asking libmpv, so it happens when the page is opened
+    // Enumerating means asking the platform, so it happens when the page is opened
     // rather than at launch. Deferred past the first frame so building this
     // widget never drives a provider mid-build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -130,7 +130,9 @@ class _OutputSettings extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          context.l10n.settingsAudioIntro,
+          ref.watch(hostPlatformProvider) == HostPlatform.android
+              ? context.l10n.settingsAudioIntroAndroid
+              : context.l10n.settingsAudioIntro,
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -165,7 +167,9 @@ class _OutputSettings extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           _Note(
             icon: Icons.error_outline,
-            text: context.l10n.settingsAudioFailed(state.selected.label),
+            text: context.l10n.settingsAudioFailed(
+              audioOutputLabel(context.l10n, state.selected),
+            ),
             color: theme.colorScheme.error,
           ),
         ],
@@ -173,7 +177,9 @@ class _OutputSettings extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           _Note(
             icon: Icons.history_toggle_off,
-            text: context.l10n.settingsAudioHandle,
+            text: state.selected.isPhoneSpeaker
+                ? context.l10n.settingsAudioSpeakerKept
+                : context.l10n.settingsAudioHandle,
             color: muted,
           ),
         ],
@@ -269,7 +275,16 @@ class _OutputPicker extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final Color muted = theme.colorScheme.onSurfaceVariant;
 
-    if (state.devices.isEmpty) {
+    // Only what the chosen sound system can play to.
+    final AudioBackend backend =
+        ref.watch(audioBackendControllerProvider).valueOrNull ??
+            AudioBackend.auto;
+    final List<AudioOutputDevice> devices = <AudioOutputDevice>[
+      for (final AudioOutputDevice device in state.devices)
+        if (audioBackendReaches(backend: backend, device: device.id)) device,
+    ];
+
+    if (devices.isEmpty) {
       return Text(
         state.hasEnumerated
             ? context.l10n.settingsAudioNone
@@ -280,7 +295,7 @@ class _OutputPicker extends ConsumerWidget {
 
     // Guard the dropdown's contract: its value has to be one of its items, and
     // a device can disappear between a refresh and this rebuild.
-    final bool selectedIsListed = state.devices.any(
+    final bool selectedIsListed = devices.any(
       (AudioOutputDevice device) => device.id == state.selected.id,
     );
     final String value = selectedIsListed
@@ -301,7 +316,7 @@ class _OutputPicker extends ConsumerWidget {
               ? null
               : (String? id) {
                   if (id == null) return;
-                  final AudioOutputDevice device = state.devices.firstWhere(
+                  final AudioOutputDevice device = devices.firstWhere(
                     (AudioOutputDevice candidate) => candidate.id == id,
                     orElse: () => AudioOutputDevice.systemDefault,
                   );
@@ -310,16 +325,39 @@ class _OutputPicker extends ConsumerWidget {
                       .select(device);
                 },
           items: <DropdownMenuItem<String>>[
-            for (final AudioOutputDevice device in state.devices)
+            for (final AudioOutputDevice device in devices)
               DropdownMenuItem<String>(
                 value: device.id,
-                child: Text(device.label, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  audioOutputLabel(context.l10n, device),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
         ),
       ),
     );
   }
+}
+
+/// What the listener reads for [device]. Android names the outputs of the
+/// phone itself after the phone, so those are named here by what they are.
+String audioOutputLabel(AppLocalizations l10n, AudioOutputDevice device) {
+  if (!device.id.startsWith('android/')) return device.label;
+  final List<String> id = device.id.split('/');
+  final String? name = id.length > 2 ? device.label : null;
+  final String kind = switch (id[1]) {
+    'speaker' => l10n.settingsAudioOutputSpeaker,
+    'wired' => l10n.settingsAudioOutputWired,
+    'line' => l10n.settingsAudioOutputLine,
+    'usb' => 'USB',
+    'bluetooth' => 'Bluetooth',
+    'hdmi' => 'HDMI',
+    'dock' => l10n.settingsAudioOutputDock,
+    'hearing-aid' => l10n.settingsAudioOutputHearingAid,
+    _ => device.label,
+  };
+  return name == null ? kind : '$name ($kind)';
 }
 
 class _Note extends StatelessWidget {

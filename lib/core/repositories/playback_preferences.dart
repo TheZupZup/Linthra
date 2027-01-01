@@ -12,6 +12,8 @@ import '../models/streaming_quality.dart';
 ///    and reopened comes back at the level it was left at.
 ///  - "Audio output": which output device desktop playback is routed to. Unset
 ///    by default, which means the system default.
+///  - "Sound system": which one desktop playback goes through on Linux. Unset
+///    by default, which leaves it to libmpv.
 ///  - "Automatically skip tracks that can't play": whether, once its recovery
 ///    for a track is spent, playback moves on to the next playable track after
 ///    a visible countdown instead of stopping. Unset until the listener
@@ -53,6 +55,18 @@ abstract interface class PlaybackPreferences {
 
   /// Stores [id], or clears the preference when it is `null`.
   Future<void> setAudioOutputDeviceId(String? id);
+
+  /// The sound system chosen on Linux, as `audioBackendName` wrote it, or null
+  /// when nothing is stored.
+  Future<String?> audioBackend();
+
+  Future<void> setAudioBackend(String name);
+
+  /// Which decoders are tried first on Android, as the name of an
+  /// `AudioDecoderOrder`, or null while none was chosen.
+  Future<String?> audioDecoders();
+
+  Future<void> setAudioDecoders(String name);
 
   /// The equalizer as `EqualizerSettings.toStored` wrote it, or null when
   /// nothing is stored.

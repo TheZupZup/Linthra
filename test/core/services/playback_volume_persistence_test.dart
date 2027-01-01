@@ -38,6 +38,18 @@ class _RawPreferences implements PlaybackPreferences {
   Future<String?> audioOutputDeviceId() async => null;
 
   @override
+  Future<String?> audioBackend() async => null;
+
+  @override
+  Future<void> setAudioBackend(String name) async {}
+
+  @override
+  Future<String?> audioDecoders() async => null;
+
+  @override
+  Future<void> setAudioDecoders(String name) async {}
+
+  @override
   Future<void> setAudioOutputDeviceId(String? id) async {}
 
   @override

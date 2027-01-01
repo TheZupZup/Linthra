@@ -32,6 +32,14 @@ class AudioOutputDevice {
 
   bool get isSystemDefault => id == systemDefaultId;
 
+  /// A phone's own speaker, as Android's outputs name it. It is always there,
+  /// so nothing would ever end a choice of it: the headphones put in next week
+  /// would stay silent while the music plays out loud. The choice lasts until
+  /// another output is plugged in, and is never kept across restarts.
+  bool get isPhoneSpeaker => id == phoneSpeakerId;
+
+  static const String phoneSpeakerId = 'android/speaker';
+
   /// Whether [id] is stable enough to remember across restarts.
   ///
   /// PipeWire and PulseAudio node names are derived from the hardware
@@ -51,7 +59,9 @@ class AudioOutputDevice {
   /// number exists while meaning something else entirely. No real sink is named
   /// by a bare integer, so nothing stable is lost by this.
   static bool isPersistableId(String id) {
-    if (id.isEmpty || id == systemDefaultId) return false;
+    if (id.isEmpty || id == systemDefaultId || id == phoneSpeakerId) {
+      return false;
+    }
     final int separator = id.indexOf('/');
     final String device = separator < 0 ? id : id.substring(separator + 1);
     if (device.isEmpty) return false;

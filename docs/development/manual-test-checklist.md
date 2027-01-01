@@ -120,6 +120,14 @@ N/A.
 - ☐ **Classic Bluetooth headphones** (A2DP/AVRCP): connect, play; the headset's
   play/pause/next/previous work; track metadata (title/artist/album) shows on a
   headset/watch display that renders it.
+- ☐ **Output device** (Settings, Music & playback, Audio): with headphones
+  connected, the speaker can be chosen and back, mid-song. Unplug the chosen
+  one: the music pauses or goes on elsewhere, never both outputs at once. Plug
+  it back in: it is used again. A call and a notification go where they did.
+- ☐ **USB DAC**: it is listed by its name, plays, and survives unplugging
+  mid-song. Note what rate its display shows, if it has one.
+- ☐ **Decoders** (Advanced audio): MP3, AAC, FLAC and Opus play with each choice.
+- ☐ **Android Auto** with "System default": the music plays in the car.
 - ☐ **Bluetooth speaker**: audio routes to the speaker; transport buttons (if the
   speaker has them) work.
 - ☐ **Bluetooth car audio** *(if available)*: audio routes to the car; the head

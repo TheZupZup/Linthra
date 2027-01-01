@@ -442,9 +442,8 @@ Settings → Music & playback → Audio → **Audio output** lists the outputs t
 (speakers, headset, HDMI, a USB DAC) and moves playback onto the one the
 listener picks ([issue #402](https://github.com/TheZupZup/Linthra/issues/402)).
 Nothing goes around the backend: the list *is* libmpv's `audio-device-list`, and
-the choice *is* its `audio-device`. Android is untouched — output routing there
-belongs to the system, so the seam reports itself unsupported and the card is
-not rendered at all.
+the choice *is* its `audio-device`. Android has its own service behind the same card
+(see [Audio output on Android](../features/audio-output-android.md)).
 
 | Piece | File |
 | --- | --- |
@@ -515,6 +514,26 @@ desktop:
 | Plug in a headset, then press Refresh | The new device appears in the list. |
 | Pick a USB output, quit, unplug it, relaunch | Playback uses the system default and the card says the saved output is unavailable. |
 | Pick a USB output, quit, plug it back in, relaunch | Playback goes back to that output on its own. |
+
+### Sound system
+
+Settings → Music & playback → **Advanced audio** → Sound system sets which of
+PipeWire, PulseAudio and ALSA libmpv tries first (its `ao`). Automatic, the
+default, leaves the order to libmpv. The rules are in
+`native/linthra_core/src/audio_backend.rs`.
+
+* **A choice is only tried first.** The other two follow, each once, so one that
+  stops working ends in sound through another one and not in silence. The card
+  says which one really plays.
+* **A chosen output device gets the same list.** With `audio-device` alone,
+  libmpv tries that device's sound system and no other.
+* **The output list only shows what the chosen system can play to**, and a
+  device of another one goes back to the system default.
+* **The Flatpak doesn't offer PipeWire.** Its libmpv is built without it and
+  reaches PipeWire through the PulseAudio socket.
+
+Reset audio settings, on the same card, puts normalizing, crossfade, the
+equalizer, the sound system and the output device back to their defaults.
 
 ### Device hotplug
 

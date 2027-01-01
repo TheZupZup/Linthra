@@ -8,6 +8,8 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
     bool normalizeVolume = false,
     double volume = 1.0,
     String? audioOutputDeviceId,
+    String? audioBackend,
+    String? audioDecoders,
     String? equalizer,
     int crossfadeSeconds = 0,
     bool showAudioQuality = false,
@@ -15,6 +17,8 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
   })  : _normalizeVolume = normalizeVolume,
         _volume = PlaybackState.sanitizeVolume(volume),
         _audioOutputDeviceId = audioOutputDeviceId,
+        _audioBackend = audioBackend,
+        _audioDecoders = audioDecoders,
         _equalizer = equalizer,
         _crossfadeSeconds = crossfadeSeconds,
         _showAudioQuality = showAudioQuality,
@@ -23,6 +27,8 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
   bool _normalizeVolume;
   double _volume;
   String? _audioOutputDeviceId;
+  String? _audioBackend;
+  String? _audioDecoders;
   String? _equalizer;
   int _crossfadeSeconds;
   bool _showAudioQuality;
@@ -51,6 +57,18 @@ class InMemoryPlaybackPreferences implements PlaybackPreferences {
   Future<void> setAudioOutputDeviceId(String? id) async {
     _audioOutputDeviceId = (id == null || id.isEmpty) ? null : id;
   }
+
+  @override
+  Future<String?> audioBackend() async => _audioBackend;
+
+  @override
+  Future<void> setAudioBackend(String name) async => _audioBackend = name;
+
+  @override
+  Future<String?> audioDecoders() async => _audioDecoders;
+
+  @override
+  Future<void> setAudioDecoders(String name) async => _audioDecoders = name;
 
   /// What [setEqualizer] last stored, for tests.
   String? get storedEqualizer => _equalizer;

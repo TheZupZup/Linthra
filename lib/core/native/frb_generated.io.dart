@@ -9,6 +9,8 @@ import 'dart:ffi' as ffi;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+import 'api/android_outputs.dart';
+import 'api/audio_backend.dart';
 import 'api/audio_cd.dart';
 import 'api/audiobookshelf.dart';
 import 'api/caches.dart';
@@ -663,6 +665,12 @@ abstract class LinthraBridgeApiImplPlatform
   AlbumSortKey dco_decode_album_sort_key(dynamic raw);
 
   @protected
+  AndroidListedOutput dco_decode_android_listed_output(dynamic raw);
+
+  @protected
+  AndroidOutput dco_decode_android_output(dynamic raw);
+
+  @protected
   ArtworkCover dco_decode_artwork_cover(dynamic raw);
 
   @protected
@@ -673,6 +681,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   AttemptVerdict dco_decode_attempt_verdict(dynamic raw);
+
+  @protected
+  AudioBackend dco_decode_audio_backend(dynamic raw);
 
   @protected
   AudioCdContents dco_decode_audio_cd_contents(dynamic raw);
@@ -1209,7 +1220,16 @@ abstract class LinthraBridgeApiImplPlatform
   List<AlbumSortInput> dco_decode_list_album_sort_input(dynamic raw);
 
   @protected
+  List<AndroidListedOutput> dco_decode_list_android_listed_output(dynamic raw);
+
+  @protected
+  List<AndroidOutput> dco_decode_list_android_output(dynamic raw);
+
+  @protected
   List<ArtworkCover> dco_decode_list_artwork_cover(dynamic raw);
+
+  @protected
+  List<AudioBackend> dco_decode_list_audio_backend(dynamic raw);
 
   @protected
   List<AudioCdEntry> dco_decode_list_audio_cd_entry(dynamic raw);
@@ -2815,6 +2835,13 @@ abstract class LinthraBridgeApiImplPlatform
   AlbumSortKey sse_decode_album_sort_key(SseDeserializer deserializer);
 
   @protected
+  AndroidListedOutput sse_decode_android_listed_output(
+      SseDeserializer deserializer);
+
+  @protected
+  AndroidOutput sse_decode_android_output(SseDeserializer deserializer);
+
+  @protected
   ArtworkCover sse_decode_artwork_cover(SseDeserializer deserializer);
 
   @protected
@@ -2825,6 +2852,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   AttemptVerdict sse_decode_attempt_verdict(SseDeserializer deserializer);
+
+  @protected
+  AudioBackend sse_decode_audio_backend(SseDeserializer deserializer);
 
   @protected
   AudioCdContents sse_decode_audio_cd_contents(SseDeserializer deserializer);
@@ -3404,7 +3434,19 @@ abstract class LinthraBridgeApiImplPlatform
       SseDeserializer deserializer);
 
   @protected
+  List<AndroidListedOutput> sse_decode_list_android_listed_output(
+      SseDeserializer deserializer);
+
+  @protected
+  List<AndroidOutput> sse_decode_list_android_output(
+      SseDeserializer deserializer);
+
+  @protected
   List<ArtworkCover> sse_decode_list_artwork_cover(
+      SseDeserializer deserializer);
+
+  @protected
+  List<AudioBackend> sse_decode_list_audio_backend(
       SseDeserializer deserializer);
 
   @protected
@@ -5133,6 +5175,13 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_album_sort_key(AlbumSortKey self, SseSerializer serializer);
 
   @protected
+  void sse_encode_android_listed_output(
+      AndroidListedOutput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_android_output(AndroidOutput self, SseSerializer serializer);
+
+  @protected
   void sse_encode_artwork_cover(ArtworkCover self, SseSerializer serializer);
 
   @protected
@@ -5145,6 +5194,9 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_attempt_verdict(
       AttemptVerdict self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_backend(AudioBackend self, SseSerializer serializer);
 
   @protected
   void sse_encode_audio_cd_contents(
@@ -5779,8 +5831,20 @@ abstract class LinthraBridgeApiImplPlatform
       List<AlbumSortInput> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_android_listed_output(
+      List<AndroidListedOutput> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_android_output(
+      List<AndroidOutput> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_artwork_cover(
       List<ArtworkCover> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_audio_backend(
+      List<AudioBackend> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_audio_cd_entry(

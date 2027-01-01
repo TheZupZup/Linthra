@@ -350,6 +350,44 @@
   "settingsAudioNone": "No outputs were reported by the audio backend. Playback uses the system default.",
   "settingsAudioLooking": "Looking for audio outputs…",
   "settingsAudioDevice": "Output device",
+  "settingsAudioAdvanced": "Advanced audio",
+  "settingsAudioBackend": "Sound system",
+  "settingsAudioBackendAuto": "Automatic",
+  "settingsAudioBackendHint": "Automatic works on almost every computer. If songs play without any sound, try another one.",
+  "settingsAudioBackendInUse": "Playing through {name}.",
+  "@settingsAudioBackendInUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAudioBackendFellBack": "{chosen} isn't working right now, so songs play through {used}.",
+  "@settingsAudioBackendFellBack": {
+    "placeholders": {
+      "chosen": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAudioIntroAndroid": "Choose where Linthra plays: this device's speaker, headphones, Bluetooth or a USB DAC. \"System default\" leaves it to Android. Other apps aren't affected.",
+  "settingsAudioSpeakerKept": "Used until another output is plugged in or Linthra closes, so your headphones aren't left silent later.",
+  "settingsAudioOutputSpeaker": "This device's speaker",
+  "settingsAudioOutputWired": "Wired headphones",
+  "settingsAudioOutputLine": "Line out",
+  "settingsAudioOutputDock": "Dock",
+  "settingsAudioOutputHearingAid": "hearing aid",
+  "settingsAudioDecoders": "Decoders",
+  "settingsAudioDecodersHardware": "Hardware first",
+  "settingsAudioDecodersSoftware": "Software first",
+  "settingsAudioDecodersHint": "Try another one if songs of some format crackle or stay silent. It counts from the next song you start, and the others are still used when the first kind can't play it.",
+  "settingsAudioReset": "Reset audio settings",
+  "settingsAudioResetTitle": "Reset audio settings?",
+  "settingsAudioResetBody": "The Audio, Equalizer and Advanced audio settings go back to how they came, your own equalizer curve included. Your volume and streaming quality stay as they are.",
+  "settingsAudioResetConfirm": "Reset",
   "streamingQualityTitle": "Streaming quality",
   "streamingQualityIntro": "For songs streamed from a server, from the next song on. Downloads always keep the original. A server that can't convert a song plays the original.",
   "streamingQualityAutomatic": "Automatic",
