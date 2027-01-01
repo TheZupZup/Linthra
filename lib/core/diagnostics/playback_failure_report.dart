@@ -55,6 +55,9 @@ class PlaybackFailureDetails {
         : 'your $name server';
   }
 
+  bool get _noOutput =>
+      failure.cause == PlaybackFailureCause.audioOutputUnavailable;
+
   /// A short name for the problem.
   String get title => switch (failure.kind) {
         PlaybackFailureKind.temporarySource => switch (failure.cause) {
@@ -74,7 +77,7 @@ class PlaybackFailureDetails {
               ? "Audio couldn't be decoded"
               : "This track can't be played",
         PlaybackFailureKind.playbackEngineUnavailable =>
-          'Audio engine unavailable',
+          _noOutput ? 'No audio output' : 'Audio engine unavailable',
       };
 
   /// What Linthra knows about what happened, beyond the panel's own message.
@@ -111,6 +114,9 @@ class PlaybackFailureDetails {
           "The audio engine couldn't play this track's audio. That can be a "
               "format this device can't decode or a damaged file, and Linthra "
               "can't tell which.",
+        PlaybackFailureKind.playbackEngineUnavailable when _noOutput =>
+          'The audio engine works, but no sound output on this machine would '
+              'take the song.',
         PlaybackFailureKind.playbackEngineUnavailable =>
           "The audio engine on this machine isn't working, so no track can "
               'play until it is.',
@@ -171,6 +177,9 @@ class PlaybackFailureDetails {
           },
         PlaybackFailureKind.unplayableMedia =>
           'Play another copy of the song if one is offered, or skip it.',
+        PlaybackFailureKind.playbackEngineUnavailable when _noOutput =>
+          'Check that your sound server is running and your device is '
+              'connected, then try again. You can pick another output in Settings.',
         PlaybackFailureKind.playbackEngineUnavailable => switch (
               runtimeProblem) {
             LinuxPlaybackRuntimeProblem.libraryMissing =>

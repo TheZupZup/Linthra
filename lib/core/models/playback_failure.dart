@@ -80,6 +80,9 @@ enum PlaybackFailureCause {
 
   /// Playback stopped with an engine error Linthra couldn't place.
   unrecognized,
+
+  /// The audio engine works, but found no output to play through.
+  audioOutputUnavailable,
 }
 
 /// Which fixed sentence a failure carries, so the UI can say it in the app's
@@ -154,6 +157,9 @@ enum PlaybackFailureReason {
 
   /// The drive couldn't read the CD the song is on.
   discUnreadable,
+
+  /// The audio engine found no output to play through.
+  noAudioOutput,
 
   /// This host has no audio backend.
   platformUnsupported,

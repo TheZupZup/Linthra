@@ -35,6 +35,10 @@ const MAX_RECONNECTS: u32 = 1;
 /// quieter, never silent.
 const DUCKED: f64 = 0.3;
 
+/// How long a song waits for a lost audio output before each try to go on. A
+/// sound server that restarts is back within the first two.
+const OUTPUT_RETRY_DELAYS_MS: [u64; 3] = [500, 2_000, 5_000];
+
 /// What the engine says it is doing (`ProcessingState`), in Dart's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Processing {
@@ -352,6 +356,9 @@ struct Streak {
     failed: HashSet<TrackId>,
     failures: u32,
     retry_spent: bool,
+    /// The tries spent on a lost audio output, and where it was lost last.
+    output_retries: usize,
+    output_lost_us: i64,
 }
 
 /// The queue as the desk needs it.
@@ -1940,6 +1947,62 @@ impl Desk {
         self.take()
     }
 
+    /// The engine found no audio output to play through, and let go of its
+    /// source. Nothing is wrong with the song, and the next one would fare no
+    /// better, so this one waits where it is for the output to come back, a
+    /// few times at most. With [`Failure::Given`] as what to show meanwhile.
+    pub fn output_lost(&mut self) -> Vec<Step> {
+        let waits = matches!(
+            self.status,
+            Status::Playing
+                | Status::Paused
+                | Status::Loading
+                | Status::Buffering
+                | Status::Reconnecting
+        );
+        // A load that hasn't given the engine its source yet finds out itself.
+        let stale = self.load_in_flight() && self.engine_source != self.generation;
+        let Some(track) = self.queue.current else {
+            return self.take();
+        };
+        if self.suspended || self.disposed || !waits || stale || self.pending.is_some() {
+            return self.take();
+        }
+        let position = match self.loading.filter(|l| l.generation == self.generation) {
+            // Not moved to its start yet, so what was shown is where it was
+            // going.
+            Some(load) => load.seek.map_or(self.position_us, |(at, _)| at),
+            None => self.ticked_us.unwrap_or(self.position_us),
+        };
+        self.generation += 1;
+        self.abandoned = Some(self.engine_source);
+        self.running = None;
+        self.stream_recovery = None;
+        self.forget_tick();
+        self.out.extend([Step::CancelWatchdog, Step::EnginePause]);
+        if position != self.position_us {
+            self.show_position(position);
+        }
+        let kind = FailureKind::PlaybackEngineUnavailable;
+        if !self.play_when_loaded {
+            // Play opens it afresh.
+            self.show_status(Status::Paused);
+            return self.take();
+        }
+        let delay = self
+            .policy
+            .and_then(|_| OUTPUT_RETRY_DELAYS_MS.get(self.streak.output_retries));
+        if let Some(&delay_ms) = delay {
+            self.streak.output_retries += 1;
+            self.streak.output_lost_us = position;
+            self.note(Note::Retry);
+            self.wait_on(track, kind, delay_ms, Failure::Given, false);
+        } else {
+            self.show_error(track, kind, Failure::Given);
+        }
+        self.take()
+    }
+
     /// The engine's position. True when it is the current track's, to be
     /// shown. It also earns back a spent reconnect.
     pub fn position_ticks(&mut self, position_us: i64, refill_after_us: i64) -> bool {
@@ -1949,6 +2012,9 @@ impl Desk {
         let counting = self.stream_recovery.is_none() && self.status == Status::Playing;
         self.reconnect
             .note_progress(position_us, counting, refill_after_us);
+        if counting && position_us - self.streak.output_lost_us >= refill_after_us {
+            self.streak.output_retries = 0;
+        }
         self.ticked_us = Some(position_us);
         true
     }

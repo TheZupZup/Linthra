@@ -845,6 +845,147 @@ fn an_unusable_engine_stops_at_once() {
     }
 }
 
+// An audio output that goes away.
+
+/// Lets the wait for the output run out. Returns the load it leads to.
+fn output_wait_over(desk: &mut Desk, token: &mut u32) -> u32 {
+    let (step, steps) = desk.recovery_due().expect("it was waiting");
+    *token = step;
+    opened(&steps).expect("it opens the song again")
+}
+
+#[test]
+fn a_lost_output_keeps_the_song_where_it_was() {
+    let mut desk = playing(LINUX, &[1, 2], 60 * S);
+    desk.allow_skip(true);
+    desk.position_ticks(60 * S + 200_000, 30 * S);
+    let steps = desk.output_lost();
+    assert!(has(&steps, Step::EnginePause));
+    assert!(steps.iter().any(|s| matches!(
+        s,
+        Step::StartWait {
+            failure: Failure::Given,
+            delay_ms: 500,
+            countdown: false,
+        }
+    )));
+    assert_eq!(desk.view().status, Status::Reconnecting);
+    // What libmpv still says is about a source it has let go of.
+    for processing in [
+        Processing::Idle,
+        Processing::Buffering,
+        Processing::Ready,
+        Processing::Completed,
+    ] {
+        desk.engine_reports(processing, true);
+    }
+    assert!(!desk.position_ticks(0, 30 * S));
+    assert!(desk.waiting());
+    let mut token = 0;
+    let load = output_wait_over(&mut desk, &mut token);
+    land(&mut desk, load, 1);
+    desk.recovery_ends(token);
+    desk.engine_reports(Processing::Ready, true);
+    assert_eq!(desk.view().status, Status::Playing);
+    assert_eq!(desk.view().position_us, 60 * S + 200_000);
+}
+
+#[test]
+fn an_output_that_stays_away_is_an_error_after_three_tries() {
+    let mut desk = playing(LINUX, &[1, 2], 60 * S);
+    desk.allow_skip(true);
+    let mut delays = Vec::new();
+    for _ in 0..3 {
+        let steps = desk.output_lost();
+        assert_eq!(failed(&steps), None);
+        delays.extend(steps.iter().find_map(|s| match s {
+            Step::StartWait { delay_ms, .. } => Some(*delay_ms),
+            _ => None,
+        }));
+        // Said twice, it counts once.
+        desk.output_lost();
+        let mut token = 0;
+        let load = output_wait_over(&mut desk, &mut token);
+        land(&mut desk, load, 1);
+        desk.recovery_ends(token);
+    }
+    assert_eq!(delays, [500, 2_000, 5_000]);
+    assert_eq!(failed(&desk.output_lost()), Some(Failure::Given));
+    assert!(!desk.waiting());
+    assert_eq!(desk.view().position_us, 60 * S);
+    // Retry is a new start.
+    let load = opened(&desk.retry()).unwrap();
+    land(&mut desk, load, 1);
+    desk.engine_reports(Processing::Ready, true);
+    assert_eq!(failed(&desk.output_lost()), None);
+}
+
+#[test]
+fn an_output_that_held_for_a_while_gets_its_tries_back() {
+    let mut desk = playing(LINUX, &[1], 10 * S);
+    for at in [10, 50, 90, 130, 170] {
+        desk.position_ticks(at * S, 30 * S);
+        assert_eq!(failed(&desk.output_lost()), None, "at {at}");
+        let mut token = 0;
+        let load = output_wait_over(&mut desk, &mut token);
+        land(&mut desk, load, 1);
+        desk.recovery_ends(token);
+        desk.engine_reports(Processing::Ready, true);
+    }
+}
+
+#[test]
+fn an_output_lost_while_paused_waits_for_play() {
+    let mut desk = playing(LINUX, &[1], 60 * S);
+    desk.pause();
+    desk.engine_reports(Processing::Ready, false);
+    desk.output_lost();
+    assert!(!desk.waiting());
+    desk.engine_reports(Processing::Idle, false);
+    assert_eq!(desk.view().status, Status::Paused);
+    assert!(opened(&desk.play()).is_some());
+    assert_eq!(desk.view().position_us, 60 * S);
+}
+
+#[test]
+fn an_output_lost_while_a_song_opens_goes_back_to_that_song() {
+    let mut desk = playing(LINUX, &[1, 2], 60 * S);
+    queue(&mut desk, &[1, 2], 1);
+    let load = opened(&desk.play_current()).unwrap();
+    // The song before lost it. The new one hasn't reached the engine.
+    assert_eq!(desk.output_lost(), []);
+    desk.hand_over(load);
+    desk.output_lost();
+    assert!(!desk.owns(load));
+    let mut token = 0;
+    let load = output_wait_over(&mut desk, &mut token);
+    land(&mut desk, load, 2);
+    assert_eq!(desk.view().position_us, 0);
+}
+
+#[test]
+fn newer_wishes_win_over_a_lost_output() {
+    let lost = || {
+        let mut desk = playing(LINUX, &[1, 2], 60 * S);
+        desk.output_lost();
+        desk
+    };
+    let mut desk = lost();
+    desk.pause();
+    assert!(desk.recovery_due().is_none());
+    let mut desk = lost();
+    desk.stop();
+    assert!(desk.recovery_due().is_none());
+    let mut desk = lost();
+    assert!(opened(&desk.seek(90 * S)).is_some());
+    assert!(desk.recovery_due().is_none());
+    assert_eq!(desk.view().position_us, 90 * S);
+    // A receiver has the sound.
+    let mut desk = playing(LINUX, &[1], 60 * S);
+    desk.suspend();
+    assert_eq!(desk.output_lost(), []);
+}
+
 // What a failure leads to.
 
 #[test]
