@@ -536,6 +536,27 @@ default, leaves the order to libmpv. The rules are in
 Reset audio settings, on the same card, puts normalizing, crossfade, the
 equalizer, the sound system and the output device back to their defaults.
 
+#### USB DACs, exclusive mode and bit-perfect
+
+Linthra doesn't claim bit-perfect playback on Linux. No DAC has been measured.
+
+* libmpv decodes to the song's own rate and sample size, and the sound server
+  may convert that to what the card runs at. PipeWire only follows the song's
+  rate when `default.clock.allowed-rates` lists it.
+* libmpv's `audio-exclusive` only reaches its PipeWire output. With ALSA, a
+  device whose name starts with `hw:` is exclusive by itself: no mixing and no
+  conversion by ALSA, and no other app gets the card meanwhile.
+* So the closest path today is ALSA with the DAC's `hw:` device, where the list
+  shows one, full volume, and normalizing, crossfade and the equalizer off. It
+  fails where a sound server already holds the card or the DAC doesn't take the
+  song's format, and then the next sound system in the list plays.
+* There is no exclusive switch: it would silence every other app for a result
+  nobody has checked.
+
+Checking it takes a DAC that shows its rate, or a loopback recording compared
+with the file. `/proc/asound/card*/stream0` and `pcm*p/sub0/hw_params` show what
+the card was really opened with.
+
 ### Device hotplug
 
 Devices come and go while music is playing: headphones are unplugged, a
