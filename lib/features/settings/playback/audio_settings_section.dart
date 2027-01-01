@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/dimens.dart';
 import '../../../core/models/audio_output_device.dart';
+import '../../../core/native/api/audio_backend.dart';
 import '../../../core/native/api/crossfade.dart';
 import '../../../core/platform/host_platform.dart';
 import '../../../data/repositories/audio_output_device_service_provider.dart';
 import '../../../data/repositories/host_platform_provider.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
+import 'audio_backend_controller.dart';
 import 'audio_output_controller.dart';
 import 'crossfade_controller.dart';
 import 'normalize_volume_controller.dart';
@@ -269,7 +271,16 @@ class _OutputPicker extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final Color muted = theme.colorScheme.onSurfaceVariant;
 
-    if (state.devices.isEmpty) {
+    // Only what the chosen sound system can play to.
+    final AudioBackend backend =
+        ref.watch(audioBackendControllerProvider).valueOrNull ??
+            AudioBackend.auto;
+    final List<AudioOutputDevice> devices = <AudioOutputDevice>[
+      for (final AudioOutputDevice device in state.devices)
+        if (audioBackendReaches(backend: backend, device: device.id)) device,
+    ];
+
+    if (devices.isEmpty) {
       return Text(
         state.hasEnumerated
             ? context.l10n.settingsAudioNone
@@ -280,7 +291,7 @@ class _OutputPicker extends ConsumerWidget {
 
     // Guard the dropdown's contract: its value has to be one of its items, and
     // a device can disappear between a refresh and this rebuild.
-    final bool selectedIsListed = state.devices.any(
+    final bool selectedIsListed = devices.any(
       (AudioOutputDevice device) => device.id == state.selected.id,
     );
     final String value = selectedIsListed
@@ -301,7 +312,7 @@ class _OutputPicker extends ConsumerWidget {
               ? null
               : (String? id) {
                   if (id == null) return;
-                  final AudioOutputDevice device = state.devices.firstWhere(
+                  final AudioOutputDevice device = devices.firstWhere(
                     (AudioOutputDevice candidate) => candidate.id == id,
                     orElse: () => AudioOutputDevice.systemDefault,
                   );
@@ -310,7 +321,7 @@ class _OutputPicker extends ConsumerWidget {
                       .select(device);
                 },
           items: <DropdownMenuItem<String>>[
-            for (final AudioOutputDevice device in state.devices)
+            for (final AudioOutputDevice device in devices)
               DropdownMenuItem<String>(
                 value: device.id,
                 child: Text(device.label, overflow: TextOverflow.ellipsis),

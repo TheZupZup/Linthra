@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, HashSet};
 pub mod album_merge;
 pub mod api;
 pub mod artwork_cache;
+pub mod audio_backend;
 pub mod audio_focus;
 pub mod audiobookshelf;
 pub mod cache_eviction;

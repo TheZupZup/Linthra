@@ -45,6 +45,7 @@ import '../features/settings/desktop/close_behavior_controller.dart';
 import '../features/settings/desktop/desktop_window_providers.dart';
 import '../features/settings/jellyfin/jellyfin_settings_controller.dart';
 import '../features/settings/local_network/local_network_providers.dart';
+import '../features/settings/playback/audio_backend_controller.dart';
 import '../features/settings/playback/audio_output_controller.dart';
 import '../features/settings/playback/crossfade_controller.dart';
 import '../features/settings/playback/equalizer_controller.dart';
@@ -626,13 +627,15 @@ const Duration _audioOutputRestoreDeadline = Duration(milliseconds: 1500);
 /// shorter than the request timeout a silent one runs into.
 const Duration _sessionRestoreDeadline = Duration(milliseconds: 1500);
 
-/// Builds the audio-output controller, which re-applies a saved output device.
+/// Builds the controllers that re-apply a saved sound system and output device,
+/// in that order: which devices can be played to depends on the first.
 ///
 /// Failure is swallowed on purpose: an audio backend that will not answer must
 /// never break launch, and the fallback - the system default - is exactly what
 /// the app does without this.
 Future<void> _restoreAudioOutput(ProviderContainer container) async {
   try {
+    await container.read(audioBackendControllerProvider.future);
     await container.read(audioOutputControllerProvider.future);
   } catch (_) {
     // Ignore: playback stays on the system default.

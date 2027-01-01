@@ -516,6 +516,47 @@ desktop:
 | Pick a USB output, quit, unplug it, relaunch | Playback uses the system default and the card says the saved output is unavailable. |
 | Pick a USB output, quit, plug it back in, relaunch | Playback goes back to that output on its own. |
 
+### Sound system
+
+Settings → Music & playback → **Advanced audio** → Sound system sets which of
+PipeWire, PulseAudio and ALSA libmpv tries first (its `ao`). Automatic, the
+default, leaves the order to libmpv. The rules are in
+`native/linthra_core/src/audio_backend.rs`.
+
+* **A choice is only tried first.** The other two follow, each once, so one that
+  stops working ends in sound through another one and not in silence. The card
+  says which one really plays.
+* **A chosen output device gets the same list.** With `audio-device` alone,
+  libmpv tries that device's sound system and no other.
+* **The output list only shows what the chosen system can play to**, and a
+  device of another one goes back to the system default.
+* **The Flatpak doesn't offer PipeWire.** Its libmpv is built without it and
+  reaches PipeWire through the PulseAudio socket.
+
+Reset audio settings, on the same card, puts normalizing, crossfade, the
+equalizer, the sound system and the output device back to their defaults.
+
+#### USB DACs, exclusive mode and bit-perfect
+
+Linthra doesn't claim bit-perfect playback on Linux. No DAC has been measured.
+
+* libmpv decodes to the song's own rate and sample size, and the sound server
+  may convert that to what the card runs at. PipeWire only follows the song's
+  rate when `default.clock.allowed-rates` lists it.
+* libmpv's `audio-exclusive` only reaches its PipeWire output. With ALSA, a
+  device whose name starts with `hw:` is exclusive by itself: no mixing and no
+  conversion by ALSA, and no other app gets the card meanwhile.
+* So the closest path today is ALSA with the DAC's `hw:` device, where the list
+  shows one, full volume, and normalizing, crossfade and the equalizer off. It
+  fails where a sound server already holds the card or the DAC doesn't take the
+  song's format, and then the next sound system in the list plays.
+* There is no exclusive switch: it would silence every other app for a result
+  nobody has checked.
+
+Checking it takes a DAC that shows its rate, or a loopback recording compared
+with the file. `/proc/asound/card*/stream0` and `pcm*p/sub0/hw_params` show what
+the card was really opened with.
+
 ### Device hotplug
 
 Devices come and go while music is playing: headphones are unplugged, a

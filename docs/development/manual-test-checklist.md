@@ -104,6 +104,12 @@ Legend: ☑ = verified on a real device for the current alpha · ☐ = re-verify
   without fades.
 - ☐ Linux, installed and as Flatpak: presets, dragging and fast on/off while a
   song plays, on PipeWire. Never any noise.
+- ☐ Linux, installed and as Flatpak: each choice under **Advanced audio** →
+  Sound system while a song plays. It plays on from where it was, and the card
+  names the sound system in use. The Flatpak doesn't list PipeWire.
+- ☐ Linux with a USB DAC: pick it, play a 44.1 and a 96 kHz song, then unplug
+  and replug it mid-song. Never the next songs racing by, and the position is
+  kept.
 
 ## 3a. Bluetooth, wired & LE audio
 
