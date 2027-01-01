@@ -6,16 +6,16 @@ import '../models/audio_output_device.dart';
 /// re-loads a track. On Linux the implementation drives libmpv's `audio-device`
 /// through media_kit, so switching moves the audio that is already playing.
 ///
-/// Android is deliberately not implemented here. Output routing there belongs to
-/// the platform (the system output picker, Bluetooth, Android Auto), and the app
-/// must not fight it - so Android gets [NoopAudioOutputDeviceService] and the
-/// Settings card is simply not shown, exactly like "Share Linthra" off Android.
+/// On Android routing belongs to the platform (the system output picker,
+/// Bluetooth, Android Auto). A choice made here is only what the player
+/// prefers, and the system default leaves it all to Android. Android Automotive
+/// has no choice: [NoopAudioOutputDeviceService].
 ///
 /// Implementations must never throw into the UI. A backend that is not ready,
 /// a device that disappeared mid-switch, or a host with no enumeration at all
 /// all end as "no devices" / "nothing happened", never as an error dialog.
 abstract interface class AudioOutputDeviceService {
-  /// Whether this build can enumerate and choose an output. `false` off Linux
+  /// Whether this build can enumerate and choose an output. `false` in a car
   /// (and in tests), so the UI can hide the card rather than offer a control
   /// that does nothing.
   bool get isSupported;
@@ -52,8 +52,7 @@ abstract interface class AudioOutputDeviceService {
   /// is chosen and whether it is remembered.
   ///
   /// A broadcast stream: several listeners are fine and none of them changes
-  /// what the others see. Implementations that cannot observe (every platform
-  /// but Linux) return an empty stream rather than throwing, so a caller never
+  /// what the others see. Implementations that cannot observe return an empty stream rather than throwing, so a caller never
   /// has to ask whether watching is supported before listening.
   Stream<List<AudioOutputDevice>> get deviceChanges;
 }

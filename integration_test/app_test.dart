@@ -56,6 +56,7 @@ import 'package:linthra/features/onboarding/onboarding_screen.dart';
 import 'package:linthra/features/player/player_providers.dart';
 import 'package:linthra/features/settings/source/local_music_controller.dart';
 
+import 'support/android_output.dart';
 import 'support/fixture_library.dart';
 import 'support/test_storage.dart';
 
@@ -86,6 +87,8 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   // A tap that lands on something else is a failure, not a warning.
   WidgetController.hitTestWarningShouldBeFatal = true;
+
+  androidOutputTests();
 
   // The gain comes from the Rust core over JNI, which only a device can run.
   testWidgets(

@@ -62,6 +62,12 @@ abstract interface class PlaybackPreferences {
 
   Future<void> setAudioBackend(String name);
 
+  /// Which decoders are tried first on Android, as the name of an
+  /// `AudioDecoderOrder`, or null while none was chosen.
+  Future<String?> audioDecoders();
+
+  Future<void> setAudioDecoders(String name);
+
   /// The equalizer as `EqualizerSettings.toStored` wrote it, or null when
   /// nothing is stored.
   Future<String?> equalizer();

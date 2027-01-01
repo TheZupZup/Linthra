@@ -379,4 +379,32 @@ void main() {
       expect(await preferences.audioOutputDeviceId(), _bluetooth.id);
     });
   });
+
+  test("a phone's speaker is let go of when something is plugged in", () async {
+    const AudioOutputDevice speaker = AudioOutputDevice(
+      id: AudioOutputDevice.phoneSpeakerId,
+      label: 'speaker',
+    );
+    const AudioOutputDevice buds =
+        AudioOutputDevice(id: 'android/bluetooth/Buds', label: 'Buds');
+    const AudioOutputDevice dac =
+        AudioOutputDevice(id: 'android/usb/DAC', label: 'DAC');
+    setUpWith(devices: _hostWith(<AudioOutputDevice>[speaker, buds]));
+    await container.read(audioOutputControllerProvider.future);
+    await container.read(audioOutputControllerProvider.notifier).refresh();
+    await chooseOutput(speaker);
+    expect(await preferences.audioOutputDeviceId(), isNull);
+
+    await hotplug(_hostWith(<AudioOutputDevice>[speaker]));
+    expect(currentState().selected, speaker,
+        reason: 'one that left changes nothing');
+
+    await hotplug(_hostWith(<AudioOutputDevice>[speaker, dac]));
+    expect(currentState().selected, AudioOutputDevice.systemDefault);
+    expect(service.routed.last, AudioOutputDevice.systemDefault);
+    expect(currentState().savedDeviceUnavailable, isFalse);
+
+    await hotplug(_hostWith(<AudioOutputDevice>[speaker]));
+    expect(currentState().selected, AudioOutputDevice.systemDefault);
+  });
 }

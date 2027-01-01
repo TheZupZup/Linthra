@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 pub mod album_merge;
+pub mod android_outputs;
 pub mod api;
 pub mod artwork_cache;
 pub mod audio_backend;

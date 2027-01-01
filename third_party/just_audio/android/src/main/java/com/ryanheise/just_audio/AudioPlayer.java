@@ -815,6 +815,7 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
             setAudioSessionId(player.getAudioSessionId());
             player.addListener(this);
             player.addAnalyticsListener(decoderLogger);
+            JustAudioPlugin.LinthraAudioOutput.attach(player);
         }
     }
 
@@ -827,6 +828,7 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
     // extension bundled this is identical to the default factory.
     private DefaultRenderersFactory buildRenderersFactory() {
         return new DefaultRenderersFactory(context)
+                .setMediaCodecSelector(JustAudioPlugin.LinthraAudioOutput.DECODERS)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
     }
 
@@ -1153,6 +1155,7 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
         mediaSource = null;
         clearAudioEffects();
         if (player != null) {
+            JustAudioPlugin.LinthraAudioOutput.detach(player);
             player.release();
             player = null;
             processingState = ProcessingState.none;

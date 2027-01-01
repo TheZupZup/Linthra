@@ -14,6 +14,7 @@ class SharedPreferencesPlaybackPreferences implements PlaybackPreferences {
   static const String _volumeKey = 'playback_volume';
   static const String _audioOutputDeviceKey = 'playback_audio_output_device';
   static const String _audioBackendKey = 'playback_audio_backend';
+  static const String _audioDecodersKey = 'playback_audio_decoders';
   static const String _equalizerKey = 'playback_equalizer';
   static const String _crossfadeKey = 'playback_crossfade_seconds';
   static const String _showAudioQualityKey = 'playback_show_audio_quality';
@@ -80,6 +81,20 @@ class SharedPreferencesPlaybackPreferences implements PlaybackPreferences {
   Future<void> setAudioBackend(String name) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_audioBackendKey, name);
+  }
+
+  @override
+  Future<String?> audioDecoders() async {
+    final prefs = await SharedPreferences.getInstance();
+    // A value of the wrong type reads as nothing stored instead of throwing.
+    final Object? stored = prefs.get(_audioDecodersKey);
+    return stored is String ? stored : null;
+  }
+
+  @override
+  Future<void> setAudioDecoders(String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_audioDecodersKey, name);
   }
 
   @override

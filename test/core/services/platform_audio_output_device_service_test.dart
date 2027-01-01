@@ -62,19 +62,19 @@ void main() {
       expect(fallback.changes.hasListener, isFalse);
     });
 
-    test('on Android, output routing stays with the system', () async {
+    test('on Android, routes through the ExoPlayer-backed service', () async {
       final _RecordingService linux = _RecordingService(isSupported: true);
+      final _RecordingService android = _RecordingService(isSupported: true);
       final PlatformAudioOutputDeviceService service =
           PlatformAudioOutputDeviceService(
         host: HostPlatform.android,
         linuxService: linux,
+        androidService: android,
       );
 
-      expect(service.isSupported, isFalse);
-      expect(await service.devices(), isEmpty);
-      expect(await service.deviceChanges.toList(), isEmpty,
-          reason: 'Android has nothing to watch: the system owns routing');
+      expect(service.isSupported, isTrue);
       await service.select(headset);
+      expect(android.selected, headset);
       expect(linux.selected, isNull);
     });
 

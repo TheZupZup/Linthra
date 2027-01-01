@@ -1,25 +1,28 @@
 import '../models/audio_output_device.dart';
 import '../platform/host_platform.dart';
+import 'android_audio_output_device_service.dart';
 import 'audio_output_device_service.dart';
 import 'linux_audio_output_device_service.dart';
 import 'noop_audio_output_device_service.dart';
 
-/// The default [AudioOutputDeviceService]: real routing on Linux, a safe no-op
-/// everywhere else.
+/// The default [AudioOutputDeviceService]: real routing on Linux and Android,
+/// a safe no-op everywhere else.
 ///
 /// This is the one place that knows about the platform split, mirroring
 /// [PlatformShareService]. Linux gets [LinuxAudioOutputDeviceService], which
-/// drives libmpv's `audio-device`; every other platform - Android included -
-/// gets [NoopAudioOutputDeviceService], so the system keeps owning output
-/// routing there and the Settings card is simply not shown.
+/// drives libmpv's `audio-device`, Android [AndroidAudioOutputDeviceService],
+/// which tells ExoPlayer which output to prefer. Any other platform gets
+/// [NoopAudioOutputDeviceService] and doesn't show the picker.
 class PlatformAudioOutputDeviceService implements AudioOutputDeviceService {
   PlatformAudioOutputDeviceService({
     HostPlatform? host,
     AudioOutputDeviceService? linuxService,
+    AudioOutputDeviceService? androidService,
     AudioOutputDeviceService fallbackService =
         const NoopAudioOutputDeviceService(),
   })  : _host = host,
         _linuxService = linuxService,
+        _androidService = androidService,
         _fallbackService = fallbackService;
 
   /// The platform to route for; null reads the real host. Injectable so the
@@ -29,13 +32,16 @@ class PlatformAudioOutputDeviceService implements AudioOutputDeviceService {
   /// Built lazily: constructing it is cheap, but it is the only object in this
   /// graph that imports media_kit, so a non-Linux host never touches it.
   AudioOutputDeviceService? _linuxService;
+  AudioOutputDeviceService? _androidService;
   final AudioOutputDeviceService _fallbackService;
 
   AudioOutputDeviceService get _delegate {
-    if ((_host ?? HostPlatform.current) != HostPlatform.linux) {
-      return _fallbackService;
-    }
-    return _linuxService ??= LinuxAudioOutputDeviceService();
+    return switch (_host ?? HostPlatform.current) {
+      HostPlatform.linux => _linuxService ??= LinuxAudioOutputDeviceService(),
+      HostPlatform.android => _androidService ??=
+          AndroidAudioOutputDeviceService(),
+      _ => _fallbackService,
+    };
   }
 
   @override

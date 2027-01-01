@@ -6,13 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:linthra/core/models/audio_output_device.dart';
 import 'package:linthra/core/native/api/audio_backend.dart';
 import 'package:linthra/core/services/audio_backend_service.dart';
+import 'package:linthra/core/services/audio_decoder_service.dart';
 import 'package:linthra/core/services/audio_output_device_service.dart';
 import 'package:linthra/data/repositories/audio_backend_service_provider.dart';
+import 'package:linthra/data/repositories/audio_decoder_service_provider.dart';
 import 'package:linthra/data/repositories/audio_output_device_service_provider.dart';
 import 'package:linthra/data/repositories/in_memory_playback_preferences.dart';
 import 'package:linthra/data/repositories/playback_preferences_provider.dart';
 import 'package:linthra/features/settings/playback/advanced_audio_section.dart';
 import 'package:linthra/features/settings/playback/audio_backend_controller.dart';
+import 'package:linthra/features/settings/playback/audio_decoder_controller.dart';
 import 'package:linthra/features/settings/playback/audio_output_controller.dart';
 import 'package:linthra/features/settings/playback/audio_settings_section.dart';
 import 'package:linthra/features/settings/playback/equalizer_controller.dart';
@@ -42,6 +45,17 @@ class _Backends implements AudioBackendService {
   Future<String?> inUse() async => playsThrough;
 }
 
+class _Decoders implements AudioDecoderService {
+  final List<AudioDecoderOrder> used = <AudioDecoderOrder>[];
+  bool accepts = true;
+
+  @override
+  Future<bool> use(AudioDecoderOrder order) async {
+    if (accepts) used.add(order);
+    return accepts;
+  }
+}
+
 class _Devices implements AudioOutputDeviceService {
   final List<String> routed = <String>[];
 
@@ -69,6 +83,7 @@ class _Devices implements AudioOutputDeviceService {
 void main() {
   late _Backends backends;
   late _Devices devices;
+  late _Decoders decoders;
   late ProviderContainer container;
 
   Future<void> pump(
@@ -80,6 +95,7 @@ void main() {
       overrides: <Override>[
         audioBackendServiceProvider.overrideWithValue(linux ? backends : null),
         audioOutputDeviceServiceProvider.overrideWithValue(devices),
+        audioDecoderServiceProvider.overrideWithValue(linux ? null : decoders),
         playbackPreferencesProvider.overrideWithValue(preferences),
       ],
     );
@@ -117,6 +133,67 @@ void main() {
   setUp(() {
     backends = _Backends();
     devices = _Devices();
+    decoders = _Decoders();
+  });
+
+  testWidgets('on Android the decoders are chosen, kept and reset',
+      (WidgetTester tester) async {
+    final InMemoryPlaybackPreferences preferences =
+        InMemoryPlaybackPreferences(audioDecoders: 'softwareFirst');
+    await pump(tester, preferences, linux: false);
+    await container.read(equalizerControllerProvider.future);
+    expect(decoders.used, <AudioDecoderOrder>[AudioDecoderOrder.softwareFirst]);
+
+    Future<void> pickDecoders(String label) async {
+      final Finder picker = find.byType(DropdownButton<AudioDecoderOrder>);
+      await tester.ensureVisible(picker);
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await pickDecoders('Hardware first');
+    expect(decoders.used.last, AudioDecoderOrder.hardwareFirst);
+    expect(await preferences.audioDecoders(), 'hardwareFirst');
+
+    decoders.accepts = false;
+    await pickDecoders('Software first');
+    expect(
+      container.read(audioDecoderControllerProvider).value,
+      AudioDecoderOrder.hardwareFirst,
+    );
+    expect(await preferences.audioDecoders(), 'hardwareFirst');
+
+    decoders.accepts = true;
+    await tester.ensureVisible(find.text('Reset audio settings'));
+    await tester.tap(find.text('Reset audio settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(decoders.used.last, AudioDecoderOrder.automatic);
+    expect(await preferences.audioDecoders(), 'automatic');
+  });
+
+  testWidgets('an unknown saved decoder choice is the automatic one',
+      (WidgetTester tester) async {
+    await pump(
+      tester,
+      InMemoryPlaybackPreferences(audioDecoders: 'quantum'),
+      linux: false,
+    );
+    expect(decoders.used, isEmpty);
+  });
+
+  test("Android's outputs are named by what they are", () {
+    final AppLocalizations l10n = lookupAppLocalizations(const Locale('en'));
+    String label(String id, [String name = '']) =>
+        audioOutputLabel(l10n, AudioOutputDevice(id: id, label: name));
+    expect(label('android/speaker', 'speaker'), "This device's speaker");
+    expect(label('android/usb/FiiO K3', 'FiiO K3'), 'FiiO K3 (USB)');
+    expect(label('android/usb', 'usb'), 'USB');
+    expect(label('android/bluetooth/A/B', 'A/B'), 'A/B (Bluetooth)');
+    expect(label('pulse/speakers', 'Speakers'), 'Speakers');
   });
 
   testWidgets('a picked sound system is used at once and saved',
@@ -223,10 +300,11 @@ void main() {
     );
   });
 
-  testWidgets('only the reset is there without a sound system to choose',
+  testWidgets('no sound system is offered without a sound system to choose',
       (WidgetTester tester) async {
     await pump(tester, InMemoryPlaybackPreferences(), linux: false);
     expect(find.byType(DropdownButton<AudioBackend>), findsNothing);
+    expect(find.byType(DropdownButton<AudioDecoderOrder>), findsOneWidget);
     expect(find.text('Reset audio settings'), findsOneWidget);
   });
 

@@ -226,6 +226,23 @@ class AudioOutputController extends AsyncNotifier<AudioOutputSettingsState> {
         return;
       }
 
+      if (present != null &&
+          present.isPhoneSpeaker &&
+          _hasNew(devices, current.devices)) {
+        // Something was plugged in since: that is the newer wish.
+        final bool released = await _apply(AudioOutputDevice.systemDefault);
+        if (released) _desiredId = null;
+        state = AsyncData<AudioOutputSettingsState>(
+          current.copyWith(
+            devices: devices,
+            hasEnumerated: true,
+            selected:
+                released ? AudioOutputDevice.systemDefault : current.selected,
+          ),
+        );
+        return;
+      }
+
       if (present != null) {
         _desiredSeen = true;
         if (_appliedId == present.id) {
@@ -273,6 +290,16 @@ class AudioOutputController extends AsyncNotifier<AudioOutputSettingsState> {
         ),
       );
     });
+  }
+
+  static bool _hasNew(
+    List<AudioOutputDevice> now,
+    List<AudioOutputDevice> before,
+  ) {
+    final Set<String> known = <String>{
+      for (final AudioOutputDevice device in before) device.id,
+    };
+    return now.any((AudioOutputDevice device) => !known.contains(device.id));
   }
 
   /// Re-reads the host's output list and re-applies the current choice.

@@ -46,6 +46,7 @@ import '../features/settings/desktop/desktop_window_providers.dart';
 import '../features/settings/jellyfin/jellyfin_settings_controller.dart';
 import '../features/settings/local_network/local_network_providers.dart';
 import '../features/settings/playback/audio_backend_controller.dart';
+import '../features/settings/playback/audio_decoder_controller.dart';
 import '../features/settings/playback/audio_output_controller.dart';
 import '../features/settings/playback/crossfade_controller.dart';
 import '../features/settings/playback/equalizer_controller.dart';
@@ -441,7 +442,7 @@ Future<ApplicationHandle> bootstrapApplication(
         .read(localPlaybackControllerProvider)
         .setAutomaticSkipEnabled(true);
 
-    // Re-apply a saved audio output (Linux) so a chosen headset, DAC or HDMI
+    // Re-apply a saved audio output so a chosen headset, DAC or HDMI
     // sink survives a restart without the listener re-picking it.
     //
     // Awaited, because the alternative leaks audio: the media_kit player is
@@ -457,9 +458,8 @@ Future<ApplicationHandle> bootstrapApplication(
     // shutdown still waits for it.
     //
     // Cheap by design when there is nothing to restore: the controller does not
-    // probe the backend just to confirm the system default, and off Linux the
-    // seam is a no-op that never loads libmpv at all - in both cases this
-    // returns without touching anything.
+    // probe the backend just to confirm the system default, and off Linux
+    // libmpv is never loaded at all.
     final Future<void> audioOutputRestored = _restoreAudioOutput(container);
     handle.ownPendingWork(audioOutputRestored);
     try {
@@ -627,14 +627,16 @@ const Duration _audioOutputRestoreDeadline = Duration(milliseconds: 1500);
 /// shorter than the request timeout a silent one runs into.
 const Duration _sessionRestoreDeadline = Duration(milliseconds: 1500);
 
-/// Builds the controllers that re-apply a saved sound system and output device,
-/// in that order: which devices can be played to depends on the first.
+/// Builds the controllers that re-apply the saved decoders, sound system and
+/// output device. The device comes after the sound system: which ones can be
+/// played to depends on it.
 ///
 /// Failure is swallowed on purpose: an audio backend that will not answer must
 /// never break launch, and the fallback - the system default - is exactly what
 /// the app does without this.
 Future<void> _restoreAudioOutput(ProviderContainer container) async {
   try {
+    await container.read(audioDecoderControllerProvider.future);
     await container.read(audioBackendControllerProvider.future);
     await container.read(audioOutputControllerProvider.future);
   } catch (_) {

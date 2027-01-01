@@ -8,11 +8,14 @@ import '../../../core/models/audio_output_device.dart';
 import '../../../core/models/equalizer_settings.dart';
 import '../../../core/native/api/audio_backend.dart';
 import '../../../core/services/audio_backend_service.dart';
+import '../../../core/services/audio_decoder_service.dart';
 import '../../../data/repositories/audio_backend_service_provider.dart';
+import '../../../data/repositories/audio_decoder_service_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/settings_card_title.dart';
 import 'audio_backend_controller.dart';
+import 'audio_decoder_controller.dart';
 import 'audio_output_controller.dart';
 import 'crossfade_controller.dart';
 import 'equalizer_controller.dart';
@@ -39,6 +42,10 @@ class AdvancedAudioSection extends ConsumerWidget {
                 case final AudioBackendService service) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
               _BackendPicker(offered: service.offered),
+            ],
+            if (ref.watch(audioDecoderServiceProvider) != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              const _DecoderPicker(),
             ],
             const SizedBox(height: AppSpacing.sm),
             Align(
@@ -86,6 +93,8 @@ Future<void> resetAudioSettings(WidgetRef ref) async {
       ref.read(audioOutputControllerProvider.notifier);
   final AudioBackendController backend =
       ref.read(audioBackendControllerProvider.notifier);
+  final AudioDecoderController decoders =
+      ref.read(audioDecoderControllerProvider.notifier);
   await ref.read(normalizeVolumeControllerProvider.notifier).setEnabled(false);
   await ref
       .read(equalizerControllerProvider.notifier)
@@ -94,6 +103,67 @@ Future<void> resetAudioSettings(WidgetRef ref) async {
   await crossfade.save();
   await output.select(AudioOutputDevice.systemDefault);
   await backend.choose(AudioBackend.auto);
+  await decoders.choose(AudioDecoderOrder.automatic);
+}
+
+class _DecoderPicker extends ConsumerWidget {
+  const _DecoderPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final AppLocalizations l10n = context.l10n;
+    final AsyncValue<AudioDecoderOrder> chosen =
+        ref.watch(audioDecoderControllerProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        InputDecorator(
+          decoration: InputDecoration(
+            labelText: l10n.settingsAudioDecoders,
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<AudioDecoderOrder>(
+              isExpanded: true,
+              value: chosen.valueOrNull ?? AudioDecoderOrder.automatic,
+              onChanged: chosen.isLoading
+                  ? null
+                  : (AudioDecoderOrder? picked) {
+                      if (picked == null) return;
+                      ref
+                          .read(audioDecoderControllerProvider.notifier)
+                          .choose(picked);
+                    },
+              items: <DropdownMenuItem<AudioDecoderOrder>>[
+                for (final AudioDecoderOrder order in AudioDecoderOrder.values)
+                  DropdownMenuItem<AudioDecoderOrder>(
+                    value: order,
+                    child: Text(
+                      switch (order) {
+                        AudioDecoderOrder.automatic =>
+                          l10n.settingsAudioBackendAuto,
+                        AudioDecoderOrder.hardwareFirst =>
+                          l10n.settingsAudioDecodersHardware,
+                        AudioDecoderOrder.softwareFirst =>
+                          l10n.settingsAudioDecodersSoftware,
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          l10n.settingsAudioDecodersHint,
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
 }
 
 class _BackendPicker extends ConsumerWidget {

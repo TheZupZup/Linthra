@@ -9,6 +9,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+import 'api/android_outputs.dart';
 import 'api/audio_backend.dart';
 import 'api/audio_cd.dart';
 import 'api/audiobookshelf.dart';
@@ -664,6 +665,12 @@ abstract class LinthraBridgeApiImplPlatform
   AlbumSortKey dco_decode_album_sort_key(dynamic raw);
 
   @protected
+  AndroidListedOutput dco_decode_android_listed_output(dynamic raw);
+
+  @protected
+  AndroidOutput dco_decode_android_output(dynamic raw);
+
+  @protected
   ArtworkCover dco_decode_artwork_cover(dynamic raw);
 
   @protected
@@ -1211,6 +1218,12 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<AlbumSortInput> dco_decode_list_album_sort_input(dynamic raw);
+
+  @protected
+  List<AndroidListedOutput> dco_decode_list_android_listed_output(dynamic raw);
+
+  @protected
+  List<AndroidOutput> dco_decode_list_android_output(dynamic raw);
 
   @protected
   List<ArtworkCover> dco_decode_list_artwork_cover(dynamic raw);
@@ -2822,6 +2835,13 @@ abstract class LinthraBridgeApiImplPlatform
   AlbumSortKey sse_decode_album_sort_key(SseDeserializer deserializer);
 
   @protected
+  AndroidListedOutput sse_decode_android_listed_output(
+      SseDeserializer deserializer);
+
+  @protected
+  AndroidOutput sse_decode_android_output(SseDeserializer deserializer);
+
+  @protected
   ArtworkCover sse_decode_artwork_cover(SseDeserializer deserializer);
 
   @protected
@@ -3411,6 +3431,14 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<AlbumSortInput> sse_decode_list_album_sort_input(
+      SseDeserializer deserializer);
+
+  @protected
+  List<AndroidListedOutput> sse_decode_list_android_listed_output(
+      SseDeserializer deserializer);
+
+  @protected
+  List<AndroidOutput> sse_decode_list_android_output(
       SseDeserializer deserializer);
 
   @protected
@@ -5147,6 +5175,13 @@ abstract class LinthraBridgeApiImplPlatform
   void sse_encode_album_sort_key(AlbumSortKey self, SseSerializer serializer);
 
   @protected
+  void sse_encode_android_listed_output(
+      AndroidListedOutput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_android_output(AndroidOutput self, SseSerializer serializer);
+
+  @protected
   void sse_encode_artwork_cover(ArtworkCover self, SseSerializer serializer);
 
   @protected
@@ -5794,6 +5829,14 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_album_sort_input(
       List<AlbumSortInput> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_android_listed_output(
+      List<AndroidListedOutput> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_android_output(
+      List<AndroidOutput> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_artwork_cover(

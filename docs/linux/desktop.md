@@ -442,9 +442,8 @@ Settings → Music & playback → Audio → **Audio output** lists the outputs t
 (speakers, headset, HDMI, a USB DAC) and moves playback onto the one the
 listener picks ([issue #402](https://github.com/TheZupZup/Linthra/issues/402)).
 Nothing goes around the backend: the list *is* libmpv's `audio-device-list`, and
-the choice *is* its `audio-device`. Android is untouched — output routing there
-belongs to the system, so the seam reports itself unsupported and the card is
-not rendered at all.
+the choice *is* its `audio-device`. Android has its own service behind the same card
+(see [Audio output on Android](../features/audio-output-android.md)).
 
 | Piece | File |
 | --- | --- |
