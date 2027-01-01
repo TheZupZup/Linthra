@@ -9,6 +9,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+import 'api/audio_backend.dart';
 import 'api/audio_cd.dart';
 import 'api/audiobookshelf.dart';
 import 'api/caches.dart';
@@ -675,6 +676,9 @@ abstract class LinthraBridgeApiImplPlatform
   AttemptVerdict dco_decode_attempt_verdict(dynamic raw);
 
   @protected
+  AudioBackend dco_decode_audio_backend(dynamic raw);
+
+  @protected
   AudioCdContents dco_decode_audio_cd_contents(dynamic raw);
 
   @protected
@@ -1210,6 +1214,9 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<ArtworkCover> dco_decode_list_artwork_cover(dynamic raw);
+
+  @protected
+  List<AudioBackend> dco_decode_list_audio_backend(dynamic raw);
 
   @protected
   List<AudioCdEntry> dco_decode_list_audio_cd_entry(dynamic raw);
@@ -2827,6 +2834,9 @@ abstract class LinthraBridgeApiImplPlatform
   AttemptVerdict sse_decode_attempt_verdict(SseDeserializer deserializer);
 
   @protected
+  AudioBackend sse_decode_audio_backend(SseDeserializer deserializer);
+
+  @protected
   AudioCdContents sse_decode_audio_cd_contents(SseDeserializer deserializer);
 
   @protected
@@ -3405,6 +3415,10 @@ abstract class LinthraBridgeApiImplPlatform
 
   @protected
   List<ArtworkCover> sse_decode_list_artwork_cover(
+      SseDeserializer deserializer);
+
+  @protected
+  List<AudioBackend> sse_decode_list_audio_backend(
       SseDeserializer deserializer);
 
   @protected
@@ -5147,6 +5161,9 @@ abstract class LinthraBridgeApiImplPlatform
       AttemptVerdict self, SseSerializer serializer);
 
   @protected
+  void sse_encode_audio_backend(AudioBackend self, SseSerializer serializer);
+
+  @protected
   void sse_encode_audio_cd_contents(
       AudioCdContents self, SseSerializer serializer);
 
@@ -5781,6 +5798,10 @@ abstract class LinthraBridgeApiImplPlatform
   @protected
   void sse_encode_list_artwork_cover(
       List<ArtworkCover> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_audio_backend(
+      List<AudioBackend> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_audio_cd_entry(

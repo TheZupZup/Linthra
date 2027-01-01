@@ -14,6 +14,9 @@ class EqualizerController extends AsyncNotifier<EqualizerSettings> {
   Future<void> setEnabled(bool enabled) =>
       _change((EqualizerSettings now) => now.copyWith(enabled: enabled));
 
+  Future<void> put(EqualizerSettings settings) =>
+      _change((EqualizerSettings _) => settings);
+
   Future<void> choose(EqualizerPreset preset) =>
       _change((EqualizerSettings now) => now.copyWith(preset: preset));
 
