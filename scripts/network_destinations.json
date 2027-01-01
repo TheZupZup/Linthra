@@ -144,7 +144,6 @@
         "android/app/src/main/kotlin/org/rustls/platformverifier/CertificateVerifier.kt",
         "linux/packaging/io.github.thezupzup.linthra.metainfo.xml",
         "native/linthra_core/src/lrclib.rs",
-        "third_party/just_audio/android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java",
         "third_party/just_audio/lib/just_audio.dart",
         "third_party/just_audio_media_kit/lib/just_audio_media_kit.dart",
         "third_party/just_audio_media_kit/lib/mediakit_player.dart"

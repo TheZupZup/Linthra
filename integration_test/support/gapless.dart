@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:linthra/core/models/playback_state.dart';
 import 'package:linthra/core/models/track.dart';
@@ -10,12 +9,10 @@ import 'package:linthra/core/services/android_playback_controller.dart';
 import 'package:linthra/core/services/just_audio_playback_controller.dart';
 import 'package:linthra/core/services/local_playable_uri_resolver.dart';
 
-import 'support/fixture_library.dart';
+import 'fixture_library.dart';
 
 /// Songs following each other in the real ExoPlayer.
-void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-
+void gaplessTests() {
   const int songs = 4;
   const Duration length = Duration(seconds: 4);
 
