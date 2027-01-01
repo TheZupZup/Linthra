@@ -21,19 +21,26 @@ void gaplessTests() {
     JustAudioPlaybackController controller,
     List<Track> tracks,
   ) async {
-    final Stopwatch clock = Stopwatch();
-    await controller.playTracks(tracks);
-    while (controller.state.position == Duration.zero) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    clock.start();
-    final Duration start = controller.state.position;
     final DateTime limit = DateTime.now().add(const Duration(minutes: 1));
-    while (controller.state.status != PlaybackStatus.completed) {
-      expect(controller.state.status, isNot(PlaybackStatus.error));
-      expect(DateTime.now().isBefore(limit), isTrue, reason: 'it hangs');
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+    Future<void> waitFor(bool Function(PlaybackState state) reached) async {
+      while (!reached(controller.state)) {
+        final PlaybackState now = controller.state;
+        final String where = '${controller.runtimeType}: ${now.status} at '
+            '${now.position} of song ${now.currentTrack?.id}, '
+            '${now.errorMessage}';
+        expect(now.status, isNot(PlaybackStatus.error), reason: where);
+        expect(DateTime.now().isBefore(limit), isTrue, reason: where);
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
     }
+
+    await controller.playTracks(tracks).timeout(const Duration(minutes: 1));
+    await waitFor((PlaybackState state) => state.position > Duration.zero);
+    final Stopwatch clock = Stopwatch()..start();
+    final Duration start = controller.state.position;
+    await waitFor(
+      (PlaybackState state) => state.status == PlaybackStatus.completed,
+    );
     expect(controller.state.currentTrack!.id, tracks.last.id);
     return clock.elapsed + start - length * songs;
   }
@@ -63,7 +70,7 @@ void gaplessTests() {
         final JustAudioPlaybackController oneByOne =
             JustAudioPlaybackController();
         final Duration before = await silence(oneByOne, tracks);
-        await oneByOne.dispose();
+        await oneByOne.dispose().timeout(const Duration(seconds: 30));
 
         final List<String> finished = <String>[];
         final AudioPlayer player = AudioPlayer(handleInterruptions: false);
@@ -77,7 +84,7 @@ void gaplessTests() {
           onTrackCompleted: (Track track) => finished.add(track.id),
         );
         final Duration after = await silence(gapless, tracks);
-        await gapless.dispose();
+        await gapless.dispose().timeout(const Duration(seconds: 30));
 
         // ignore: avoid_print
         print('gapless: $songs songs took ${before.inMilliseconds} ms longer '
