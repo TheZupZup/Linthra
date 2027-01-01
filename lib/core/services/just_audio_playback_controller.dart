@@ -2231,10 +2231,15 @@ class JustAudioPlaybackController implements LocalPlaybackController {
         ),
       );
     } else {
-      opening = _player.setUrl(uri.toString());
+      opening = openInPlayer(_player, uri);
     }
     return _answered(opening, attempt);
   }
+
+  /// Opens all of [uri] in [player].
+  @protected
+  Future<Duration?> openInPlayer(AudioPlayer player, Uri uri) =>
+      player.setUrl(uri.toString());
 
   /// [asked], what the engine was asked about source [attempt], or an
   /// [_EngineLostSource] once it has gone [_engineOpenTimeout] without an

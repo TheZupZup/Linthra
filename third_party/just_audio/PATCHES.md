@@ -6,7 +6,7 @@ actually decode, and both of those caused #674: on an Android 7 device with no
 FLAC decoder, a FLAC track "played" in complete silence, with the session
 reporting PLAYING, the position advancing and no error anywhere. Everything
 here is upstream source except the hunks in [`upstream.patch`](upstream.patch):
-six changes in `android/.../AudioPlayer.java` and `JustAudioPlugin.java`, plus a tooling-only exclusion
+seven changes in `android/.../AudioPlayer.java` and `JustAudioPlugin.java`, plus a tooling-only exclusion
 in `analysis_options.yaml`.
 
 ## Provenance
@@ -38,7 +38,7 @@ implementation are untouched. Linux keeps using `just_audio_media_kit`.
 
 ## The patch
 
-Four changes to `android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java`
+Five changes to `android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java`
 (the third also touches `JustAudioPlugin.java`), one to `JustAudioPlugin.java`
 alone, and the analyzer exclusion.
 
@@ -119,7 +119,13 @@ nothing plays; and it reads band levels as a tenth of what they are
 on. It sits in the plugin because the app's own channels are set up by the
 activity, and Android Auto can start playback without one.
 
-**6. `analysis_options.yaml` excludes `build/**` and `android/**`.** This is
+**6. A failure doesn't skip to the next item.** Upstream's `onPlayerError`
+moves on to the next item of the playlist by itself. Linthra gives ExoPlayer the
+song that comes next shortly before the end of the one playing, so that no gap
+comes between them (`AndroidPlaybackController`), and a stream that dropped in
+those seconds would have been skipped instead of recovered.
+
+**7. `analysis_options.yaml` excludes `build/**` and `android/**`.** This is
 exactly the rewrite Flutter 3.47's `flutter pub get` applies to a plugin package
 on its own. It is recorded here so the provenance check stays stable when the
 analysis step has run `pub get` in this directory. It changes what the analyzer

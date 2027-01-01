@@ -1521,3 +1521,8 @@ fn and_so_when_songs_fade_into_each_other() {
 fn and_so_when_a_song_that_fades_in_fails() {
     runs(true, true, true);
 }
+
+#[test]
+fn and_so_when_android_goes_on_by_itself_with_failures() {
+    runs(false, true, true);
+}

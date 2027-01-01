@@ -56,7 +56,27 @@
          switch (playbackState) {
          case Player.STATE_READY:
              if (player.getPlayWhenReady())
-@@ -738,6 +752,8 @@
+@@ -392,17 +406,8 @@
+             sendError(String.valueOf(error.errorCode), error.getMessage(), mapOf("index", currentIndex));
+         }
+         errorCount++;
+-        if (player.hasNextMediaItem() && currentIndex != null && errorCount <= 5) {
+-            int nextIndex = currentIndex + 1;
+-            Timeline timeline = player.getCurrentTimeline();
+-            // This condition is due to: https://github.com/ryanheise/just_audio/pull/310
+-            if (nextIndex < timeline.getWindowCount()) {
+-                // TODO: pass in initial position here.
+-                player.setMediaSource(mediaSource);
+-                player.prepare();
+-                player.seekTo(nextIndex, 0);
+-            }
+-        }
++        // Linthra patch: upstream skips to the next item here. What a failure
++        // leads to is the app's to decide, and it opens that itself.
+     }
+ 
+     private void completeSeek() {
+@@ -738,6 +743,8 @@
      }
  
      private void load(final MediaSource mediaSource, final long initialPosition, final Integer initialIndex, final Result result) {
@@ -65,7 +85,7 @@
          this.initialPos = initialPosition;
          this.initialIndex = initialIndex;
          currentIndex = initialIndex != null ? initialIndex : 0;
-@@ -765,7 +781,7 @@
+@@ -765,7 +772,7 @@
  
      private void ensurePlayerInitialized() {
          if (player == null) {
@@ -74,14 +94,14 @@
              if (loadControl != null) {
                  builder.setLoadControl(loadControl);
              }
-@@ -798,9 +814,88 @@
+@@ -798,9 +805,88 @@
              );
              setAudioSessionId(player.getAudioSessionId());
              player.addListener(this);
 +            player.addAnalyticsListener(decoderLogger);
-         }
-     }
- 
++        }
++    }
++
 +    // Linthra patch (#674): Media3's extension renderers are appended *after*
 +    // the platform MediaCodec renderers (EXTENSION_RENDERER_MODE_ON, not
 +    // PREFER), and the track selector only moves past a renderer that does not
@@ -115,7 +135,7 @@
 +                mimeType = group.getTrackFormat(0).sampleMimeType;
 +                break;
 +            }
-+        }
+         }
 +        unsupportedAudioReported = true;
 +        Log.w(TAG, "No audio renderer on this device can decode " + mimeType);
 +        sendError(
@@ -124,8 +144,8 @@
 +                mapOf("index", currentIndex, "mimeType", mimeType));
 +        player.stop();
 +        return true;
-+    }
-+
+     }
+ 
 +    // Linthra patch (#674): one logcat line per audio decoder initialisation,
 +    // naming the decoder (a platform codec such as "c2.android.flac.decoder",
 +    // or "libflac" for the bundled fallback), so a field report can show which
@@ -163,7 +183,7 @@
      private void setAudioAttributes(int contentType, int flags, int usage) {
          AudioAttributes.Builder builder = new AudioAttributes.Builder();
          builder.setContentType(contentType);
-@@ -950,6 +1045,13 @@
+@@ -950,6 +1036,13 @@
          }
  
          eventChannel.error(errorCode, errorMsg, details);
