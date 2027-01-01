@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 // Extends AudioServiceActivity (instead of the default FlutterActivity) so the
@@ -114,7 +115,7 @@ class MainActivity : AudioServiceActivity() {
                             result.error("bad_args", "treeUri is required", null)
                         } else {
                             safDocumentScanner
-                                .listAudioDocuments(treeUri, result)
+                                .listAudioDocuments(treeUri, knownDocuments(call), result)
                         }
                     }
                     // Stop the walk in flight without starting another: the
@@ -213,6 +214,16 @@ class MainActivity : AudioServiceActivity() {
             return
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    /** What the scan already knows, as MethodChannelSafDocumentLister sends it. */
+    private fun knownDocuments(call: MethodCall): SafKnownDocuments {
+        return SafKnownDocuments(
+            uris = call.argument<List<String>>("knownUris") ?: return SafKnownDocuments.NONE,
+            sizes = call.argument<LongArray>("knownSizes") ?: return SafKnownDocuments.NONE,
+            modified = call.argument<LongArray>("knownModified") ?: return SafKnownDocuments.NONE,
+            covers = call.argument<ByteArray>("knownCovers") ?: return SafKnownDocuments.NONE,
+        )
     }
 
     private fun startFolderPick(result: MethodChannel.Result) {
