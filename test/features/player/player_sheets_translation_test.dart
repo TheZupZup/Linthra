@@ -20,9 +20,20 @@ void main() {
       test('every kind has its own label in ${l10n.localeName}', () {
         final Set<String> labels = <String>{
           for (final PlaybackFailureKind kind in PlaybackFailureKind.values)
-            playbackFailureLabel(l10n, kind),
+            playbackFailureLabel(
+              l10n,
+              PlaybackFailure(kind: kind, message: ''),
+            ),
+          playbackFailureLabel(
+            l10n,
+            const PlaybackFailure(
+              kind: PlaybackFailureKind.playbackEngineUnavailable,
+              cause: PlaybackFailureCause.audioOutputUnavailable,
+              message: '',
+            ),
+          ),
         };
-        expect(labels, hasLength(PlaybackFailureKind.values.length));
+        expect(labels, hasLength(PlaybackFailureKind.values.length + 1));
       });
     }
   });

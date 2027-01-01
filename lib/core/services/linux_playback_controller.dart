@@ -12,6 +12,7 @@ import 'just_audio_playback_controller.dart';
 import 'linux_audio_output_name.dart';
 import 'linux_ffmpeg_log.dart';
 import 'linux_next_song.dart';
+import 'linux_output_loss.dart';
 import 'linux_playback_runtime.dart';
 import 'local_playable_uri_resolver.dart';
 import 'playable_uri_resolver.dart';
@@ -65,6 +66,10 @@ typedef LinuxPlaybackBackendRegistration = void Function();
 /// and opening the next song throws that away. It costs no gap: opening a song
 /// restarts the output either way. Both this and `keep-open` change while
 /// libmpv has the next song to go on to by itself, see [LibmpvFollower].
+///
+/// `stop-playback-on-init-failure=yes`: without it, libmpv takes a song that
+/// loses its audio output for one that played to its end, and the next one
+/// starts, which has no output either.
 const Map<String, String> linuxMpvProperties = <String, String>{
   'cache-on-disk': 'no',
   'ytdl': 'no',
@@ -73,6 +78,7 @@ const Map<String, String> linuxMpvProperties = <String, String>{
   'demuxer': 'lavf',
   'network-timeout': '10',
   'gapless-audio': 'no',
+  'stop-playback-on-init-failure': 'yes',
 };
 
 /// [linuxMpvProperties] with anything a caller already configured layered on
@@ -336,7 +342,18 @@ class LinuxPlaybackController extends JustAudioPlaybackController {
     super.fadePlayer,
     required Future<String?> Function() audioOutput,
   })  : _backend = backend,
-        _audioOutput = audioOutput;
+        _audioOutput = audioOutput {
+    // An injected engine is not libmpv.
+    if (backend != null) _outputLoss = LibmpvOutputLoss(engineLostOutput);
+  }
+
+  LibmpvOutputLoss? _outputLoss;
+
+  @override
+  Future<void> dispose() async {
+    await _outputLoss?.close();
+    await super.dispose();
+  }
 
   final Future<String?> Function() _audioOutput;
 

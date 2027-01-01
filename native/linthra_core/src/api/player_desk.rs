@@ -702,6 +702,11 @@ impl PlayerDesk {
     }
 
     #[frb(sync)]
+    pub fn output_lost(&mut self) -> Vec<PdStep> {
+        self.ask(Desk::output_lost)
+    }
+
+    #[frb(sync)]
     pub fn position_ticks(&mut self, position_us: i64, refill_after_us: i64) -> bool {
         self.tell(|d| d.position_ticks(position_us, refill_after_us), false)
     }

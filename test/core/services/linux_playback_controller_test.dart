@@ -152,6 +152,7 @@ void main() {
           'demuxer',
           'network-timeout',
           'gapless-audio',
+          'stop-playback-on-init-failure',
         ],
       );
     });
@@ -160,6 +161,13 @@ void main() {
       // In its gapless mode libmpv reports the end while the sound server still
       // holds a third of a second of the song, which the next open drops.
       expect(resolveLinuxMpvProperties(const {})['gapless-audio'], 'no');
+    });
+
+    test('stops at a lost audio output instead of calling the song over', () {
+      expect(
+        resolveLinuxMpvProperties(const {})['stop-playback-on-init-failure'],
+        'yes',
+      );
     });
 
     test('reads the next song ahead without ever moving to it alone', () {

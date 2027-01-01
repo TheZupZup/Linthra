@@ -104,6 +104,8 @@ abstract class PlayerDesk implements RustOpaqueInterface {
 
   void opened({required PlatformInt64 attempt});
 
+  List<PdStep> outputLost();
+
   bool owns({required PlatformInt64 generation});
 
   List<PdStep> pause();

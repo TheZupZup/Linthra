@@ -339,8 +339,8 @@ class _MiniFailureLine extends StatelessWidget {
           child: Text(
             skipping
                 ? context.l10n.playerFailureSkipping(
-                    playbackFailureLabel(context.l10n, failure.kind))
-                : playbackFailureLabel(context.l10n, failure.kind),
+                    playbackFailureLabel(context.l10n, failure))
+                : playbackFailureLabel(context.l10n, failure),
             style: theme.textTheme.bodySmall?.copyWith(color: color),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

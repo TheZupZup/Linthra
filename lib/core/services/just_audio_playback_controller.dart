@@ -1032,6 +1032,30 @@ class JustAudioPlaybackController implements LocalPlaybackController {
     unawaited(_recoverStream(_interruptionFor(error)));
   }
 
+  /// The engine has no audio output to play the song through. The core keeps
+  /// the song where it is and tries again shortly, a few times.
+  @protected
+  @visibleForTesting
+  void engineLostOutput() {
+    final Track? track = _queue.current;
+    if (track == null || _disposed) return;
+    _run(
+      _desk.outputLost(),
+      track: track,
+      failure: _failureFor(
+        track: track,
+        message: noOutputMessage,
+        reason: PlaybackFailureReason.noAudioOutput,
+        kind: PlaybackFailureKind.playbackEngineUnavailable,
+        cause: PlaybackFailureCause.audioOutputUnavailable,
+      ),
+    );
+  }
+
+  static const String noOutputMessage =
+      'Linthra found no audio output to play through. Check that your sound '
+      'server is running and your device is connected, then try again.';
+
   /// Whether [classified] is the engine failing to read its source (Android's
   /// "Source error" and the I/O failures the classifier files with it) rather
   /// than a decode, auth or unrecognised failure.

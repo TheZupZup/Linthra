@@ -42,6 +42,7 @@ String playbackFailureMessage(AppLocalizations l10n, PlaybackFailure failure) {
       l10n.playbackMsgDocumentUnreadable,
     PlaybackFailureReason.discMissing => l10n.playbackMsgDiscMissing,
     PlaybackFailureReason.discUnreadable => l10n.playbackMsgDiscUnreadable,
+    PlaybackFailureReason.noAudioOutput => l10n.playbackMsgNoAudioOutput,
     PlaybackFailureReason.platformUnsupported =>
       l10n.playbackMsgPlatformUnsupported,
     PlaybackFailureReason.subsonicSignIn => l10n.playbackMsgSubsonicSignIn,

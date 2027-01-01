@@ -72,6 +72,8 @@ enum Said {
     Position(i64),
     Duration,
     Error,
+    /// It found no audio output to play through.
+    NoOutput,
 }
 
 /// The source in the engine.
@@ -310,6 +312,9 @@ struct World {
     /// Loads since the listener did anything or anything played.
     automatic: u32,
     errors_heard: bool,
+    /// The player gave up the source in the engine for want of an output. It
+    /// may still hold it, if the loss was an older source's.
+    given_up: bool,
     traced: bool,
 }
 
@@ -386,6 +391,7 @@ impl World {
             finished: 0,
             automatic: 0,
             errors_heard: false,
+            given_up: false,
             traced: false,
         }
     }
@@ -671,6 +677,7 @@ impl World {
         // A newer source takes the engine from one still opening.
         let cut = self.waits.iter().position(|w| matches!(w, Wait::Open(..)));
         self.engine.opens();
+        self.given_up = false;
         self.void = self.seeks_out();
         self.waits.push(Wait::Open(load, attempt));
         if let Some(i) = cut {
@@ -857,6 +864,12 @@ impl World {
                 self.act(steps);
             }
             Said::Error => self.engine_error(),
+            Said::NoOutput => {
+                let track = self.current();
+                let steps = self.desk.output_lost();
+                self.given_up |= !steps.is_empty();
+                self.run(steps, track, &[]);
+            }
         }
     }
 
@@ -1233,6 +1246,9 @@ impl World {
             self.engine.runs_dry(server);
             return;
         }
+        if self.engine.linux && self.rng.one_in(3) {
+            self.engine.said.push_back(Said::NoOutput);
+        }
         self.engine.lets_go();
         if !self.engine.linux {
             self.engine.said.push_back(Said::Error);
@@ -1374,8 +1390,10 @@ impl World {
             assert_eq!(self.shown, self.current(), "the track shown");
         }
         if let (Status::Playing | Status::Paused, Some(source)) = (status, self.engine.source) {
-            assert_eq!(Some(source.track), self.current(), "the track loaded");
-            assert_eq!(self.view.position_us, source.at, "where it is");
+            if !self.given_up {
+                assert_eq!(Some(source.track), self.current(), "the track loaded");
+                assert_eq!(self.view.position_us, source.at, "where it is");
+            }
         }
     }
 
@@ -1422,6 +1440,12 @@ impl World {
                 self.seeks(70 * S);
                 self.settle();
                 assert_eq!(self.view.position_us, 70 * S, "Seek: {:?}", self.view);
+                if self.given_up {
+                    self.presses_play();
+                    self.settle();
+                    assert!(self.sounds(), "Play after the loss: {:?}", self.view);
+                    assert_eq!(self.view.position_us, 70 * S, "opened where it was");
+                }
             }
             4 => {
                 self.picks_a_queue();
