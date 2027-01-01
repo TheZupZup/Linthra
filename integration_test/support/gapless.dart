@@ -62,7 +62,7 @@ void gaplessTests() {
           tracks.add(Track(
             id: '$i',
             title: '$i',
-            uri: song.uri.toString(),
+            uri: song.path,
             duration: length,
           ));
         }
