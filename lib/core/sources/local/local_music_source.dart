@@ -18,6 +18,7 @@ import 'audio_file_types.dart';
 import 'cue_sheet.dart';
 import 'directory_readability.dart';
 import 'folder_location.dart';
+import 'local_audio_metadata.dart';
 import 'local_file_stat.dart';
 import 'local_metadata_reader.dart';
 import 'local_root_fault.dart';
@@ -44,8 +45,8 @@ class LocalScan {
 
   /// What each discovered file looked like on disk, keyed by [Track.uri].
   ///
-  /// Empty for the sources that have no such thing: Android SAF documents and
-  /// MediaStore rows, and any scan running without a [LocalFileStatReader].
+  /// Empty for the sources that have no such thing: MediaStore rows, and any
+  /// scan running without a [LocalFileStatReader].
   /// A track missing from here is stored with no stamp, and a track with no
   /// stamp is re-parsed on the next scan, which is what scanning did before
   /// incremental scans existed.
@@ -208,12 +209,25 @@ class LocalMusicSource implements MusicSource {
   Future<LocalScan> _scanSaf(String folder) async {
     try {
       final SafScanResult result =
-          await _safDocumentLister.listAudioDocuments(folder);
+          await _safDocumentLister.listAudioDocuments(folder, known: _known());
       return _scanDocuments(result, isContentUri: true);
     } on SafUnsupportedException {
       return _scanFiles(folder, isContentUri: true);
     }
   }
+
+  /// The songs whose tags the walk doesn't have to read again when their file
+  /// is the same.
+  Map<String, SafKnownDocument> _known() => <String, SafKnownDocument>{
+        if (!_readUnchanged)
+          for (final MapEntry<String, StampedTrack> row
+              in _alreadyIndexed.entries)
+            if (row.value.stamp case final LocalFileStamp stamp)
+              row.key: (
+                stamp: stamp,
+                hasCover: row.value.track.artworkUri?.scheme == 'file',
+              ),
+      };
 
   /// Turns content-resolver rows (SAF or MediaStore) into local tracks using the
   /// same mapper, so title/artist/album/duration/track-number behavior stays
@@ -245,16 +259,50 @@ class LocalMusicSource implements MusicSource {
       ],
       splitBySheets: isContentUri && !isDeviceLibrary,
     );
-    final List<Track> tracks = <Track>[
-      for (final NativeDocumentEntry entry in plan)
-        _documentTrack(entry, documents, sheets),
-    ];
+    final Map<String, LocalFileStamp> stamps = <String, LocalFileStamp>{};
+    int reused = 0;
+    final List<Track> tracks = <Track>[];
+    for (final NativeDocumentEntry entry in plan) {
+      final SafAudioDocument audio = documents[entry.document];
+      final StampedTrack? indexed = _alreadyIndexed[audio.uri];
+      if (entry.cue != null || isDeviceLibrary) {
+        tracks.add(_documentTrack(entry, documents, sheets, indexed));
+        continue;
+      }
+      if (audio.unchanged && indexed != null) {
+        tracks.add(indexed.track);
+        if (indexed.stamp case final LocalFileStamp stamp) {
+          stamps[audio.uri] = stamp;
+        }
+        reused++;
+        continue;
+      }
+      // The same rules as for a file on a path: a read that failed doesn't
+      // replace a row that was right, and is tried again by the next scan.
+      final NativeScanSettled settled = NativeScanPlan.settle(
+        stamp: audio.stamp,
+        indexed: indexed,
+        cue: const <NativeScanCueEntry>[],
+        readUnchanged: _readUnchanged,
+        hasTags: audio.metadata != null,
+        failed: audio.readFailed,
+      );
+      tracks.add(
+        settled.keep && indexed != null
+            ? indexed.track
+            : _documentTrack(entry, documents, sheets, indexed),
+      );
+      if (audio.stamp case final LocalFileStamp stamp when settled.stamp) {
+        stamps[audio.uri] = stamp;
+      }
+    }
     final int candidates = result.documents.length;
     final int imported = tracks.length;
     final int skipped =
         result.filesVisited > candidates ? result.filesVisited - candidates : 0;
     return LocalScan(
       tracks: tracks,
+      stamps: stamps,
       // The native walk sends back how many subfolders it skipped, not which,
       // so nothing it did not return may be called deleted. MediaStore always
       // reports none: it answers a query and walks no folders.
@@ -267,6 +315,7 @@ class LocalMusicSource implements MusicSource {
         foldersVisited: result.foldersVisited,
         audioCandidates: candidates,
         importedTracks: imported,
+        reusedTracks: reused,
         skippedUnsupported: skipped,
         readFailures: result.readFailures,
       ),
@@ -277,6 +326,7 @@ class LocalMusicSource implements MusicSource {
     NativeDocumentEntry entry,
     List<SafAudioDocument> documents,
     List<SafCueSheet> sheets,
+    StampedTrack? indexed,
   ) {
     final SafAudioDocument audio = documents[entry.document];
     final NativeDocumentCue? cue = entry.cue;
@@ -298,12 +348,26 @@ class LocalMusicSource implements MusicSource {
         albumPerformer: cue.albumPerformer,
       ),
       cuePath: sheet.uri,
-      metadata: audio.metadata,
+      // A sheet put next to a song that was there already: its tags weren't
+      // read this time, so they come from its row.
+      metadata: audio.metadata ?? _metadataOf(indexed?.track),
       scanRoot: '',
       cueSheetSizeBytes: sheet.sizeBytes,
       cueSheetModifiedAtMs: sheet.modifiedAtMs,
     );
   }
+
+  static LocalAudioMetadata? _metadataOf(Track? track) => track == null
+      ? null
+      : LocalAudioMetadata(
+          title: track.title,
+          artist: track.artistName,
+          albumArtist: track.albumArtistName,
+          album: track.albumName,
+          duration: track.duration > Duration.zero ? track.duration : null,
+          artworkUri: track.artworkUri,
+          replayGain: track.replayGain,
+        );
 
   /// Walks [folder] and turns every supported file into a track, **parsing
   /// only the ones that are not already indexed exactly as they are on disk**.

@@ -64,8 +64,8 @@ class LocalFileStamp {
 /// A [Track] together with the on-disk stamp it was parsed from, when there is
 /// one.
 ///
-/// [stamp] is null for everything that is not a plain local file: remote tracks,
-/// Android SAF documents and MediaStore rows, and rows written by a build that
+/// [stamp] is null for everything that is not a local file the scan reads
+/// itself: remote tracks and MediaStore rows, and rows written by a build that
 /// predates the stamp columns. A null stamp simply means "re-parse this", which
 /// is exactly the pre-incremental behaviour, so nothing has to be migrated or
 /// backfilled for the feature to be correct.

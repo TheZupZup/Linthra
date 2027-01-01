@@ -48,19 +48,26 @@ class SafDocumentScanner(
      * content-resolver queries plus a [MediaMetadataRetriever] open per file -
      * never blocks the UI (#346). This returns as soon as the work is queued.
      *
+     * The songs in [known] whose file hasn't changed are listed without being
+     * opened.
+     *
      * Starting a scan supersedes any earlier one: the older walk stops at its
      * next file instead of making this one wait out a scan the user already
      * moved on from. The flag that does it is process-scoped (see [currentScan])
      * because the worker thread it frees is, so this holds across a scanner
      * rebuilt with a recreated activity.
      */
-    fun listAudioDocuments(treeUri: String, result: MethodChannel.Result) {
+    fun listAudioDocuments(
+        treeUri: String,
+        known: SafKnownDocuments,
+        result: MethodChannel.Result,
+    ) {
         // Supersede whatever was queued or running before answering this one.
         val cancelled = AtomicBoolean(false)
         currentScan.getAndSet(cancelled)?.set(true)
 
         worker.submit(
-            work = { walk(Uri.parse(treeUri), cancelled) },
+            work = { walk(Uri.parse(treeUri), known, cancelled) },
             onSuccess = { documents -> result.success(documents) },
             onFailure = { error ->
                 // A revoked or never-granted tree is a clear "no access"; every
@@ -204,7 +211,11 @@ class SafDocumentScanner(
         } ?: throw IOException("Sidecar could not be opened")
     }
 
-    private fun walk(treeUri: Uri, cancelled: AtomicBoolean): Map<String, Any?> {
+    private fun walk(
+        treeUri: Uri,
+        known: SafKnownDocuments,
+        cancelled: AtomicBoolean,
+    ): Map<String, Any?> {
         // Persist the grant when possible so a folder picked once can still be
         // scanned after a restart; harmless (and ignored) when not persistable.
         try {
@@ -308,6 +319,27 @@ class SafDocumentScanner(
                                 } catch (e: IOException) {
                                     readFailures++
                                 }
+                            } else if (
+                                isAudio(mime, name) &&
+                                known.isUnchanged(docUri.toString(), sizeBytes, lastModifiedMs) {
+                                    artwork.cached(
+                                        docUri.toString(),
+                                        sizeBytes,
+                                        lastModifiedMs,
+                                    ) != null
+                                }
+                            ) {
+                                documents.add(
+                                    mapOf(
+                                        "uri" to docUri.toString(),
+                                        "name" to name,
+                                        "relativePath" to relativePath,
+                                        "mime" to mime,
+                                        "sizeBytes" to sizeBytes,
+                                        "modifiedAtMs" to lastModifiedMs,
+                                        "unchanged" to true,
+                                    ),
+                                )
                             } else if (isAudio(mime, name)) {
                                 // Read the file's audio tags (and cache its
                                 // embedded cover art) so a local track indexes
@@ -338,6 +370,9 @@ class SafDocumentScanner(
                                         "durationMs" to metadata["durationMs"],
                                         "artworkUri" to metadata["artworkUri"],
                                         "gain" to NativeTags.readGain(context, docUri),
+                                        "sizeBytes" to sizeBytes,
+                                        "modifiedAtMs" to lastModifiedMs,
+                                        "readFailed" to (metadata === UNREAD),
                                     ),
                                 )
                             }
@@ -393,7 +428,7 @@ class SafDocumentScanner(
      * parses the track ("3/12"), disc ("1/2") and duration values.
      *
      * Deliberately total: any failure (a malformed file, an unreadable entry, a
-     * codec the device can't open) returns an empty map so the walk keeps going
+     * codec the device can't open) returns [UNREAD] so the walk keeps going
      * and the track still indexes from its display name. The retriever is always
      * released, even on failure, so no native handle leaks across a large scan.
      */
@@ -445,7 +480,7 @@ class SafDocumentScanner(
                 ),
             )
         } catch (e: Exception) {
-            emptyMap()
+            UNREAD
         } finally {
             try {
                 retriever.release()
@@ -520,6 +555,9 @@ class SafDocumentScanner(
          * so two scans racing from different threads still hand off cleanly.
          */
         private val currentScan = AtomicReference<AtomicBoolean?>(null)
+
+        /** No tags because the file couldn't be read, not because it has none. */
+        private val UNREAD: Map<String, String?> = HashMap()
 
         private val AUDIO_EXTENSIONS =
             listOf(".mp3", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".wav")

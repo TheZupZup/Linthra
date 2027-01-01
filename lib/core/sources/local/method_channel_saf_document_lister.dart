@@ -3,10 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
+import '../../models/local_file_stamp.dart';
 import '../../models/replay_gain.dart';
 import 'cue_sheet.dart';
 import 'folder_scan_exception.dart';
 import 'local_audio_metadata.dart';
+import 'local_metadata_reader.dart';
 import 'local_root_fault.dart';
 import 'saf_document_lister.dart';
 
@@ -22,14 +24,23 @@ import 'saf_document_lister.dart';
 /// ([MissingPluginException]), it throws [SafUnsupportedException] so the
 /// caller falls back to filesystem path resolution. A real native failure
 /// becomes a [FolderScanException] with a friendly message - never a raw one.
-class MethodChannelSafDocumentLister implements SafDocumentLister {
+class MethodChannelSafDocumentLister
+    implements SafDocumentLister, LocalTagRevision {
   const MethodChannelSafDocumentLister();
+
+  /// Raise it when SafDocumentScanner.kt reads more or other tags, so that
+  /// files it read before are read once more.
+  @override
+  int get tagRevision => 1;
 
   static const String _channelName = 'io.github.thezupzup.linthra/saf';
   static const MethodChannel _channel = MethodChannel(_channelName);
 
   @override
-  Future<SafScanResult> listAudioDocuments(String treeUri) async {
+  Future<SafScanResult> listAudioDocuments(
+    String treeUri, {
+    Map<String, SafKnownDocument> known = const <String, SafKnownDocument>{},
+  }) async {
     if (!Platform.isAndroid) {
       throw const SafUnsupportedException();
     }
@@ -38,7 +49,7 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
     try {
       result = await _channel.invokeMapMethod<Object?, Object?>(
         'listAudioDocuments',
-        <String, Object?>{'treeUri': treeUri},
+        <String, Object?>{'treeUri': treeUri, ...knownArguments(known)},
       );
     } on MissingPluginException {
       throw const SafUnsupportedException();
@@ -61,6 +72,26 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
       // Nothing to cancel, or the native side refused. There is no result to
       // salvage here and no user-visible outcome, so this stays silent.
     }
+  }
+
+  /// [known] as SafKnownDocuments.kt takes it. Typed lists, which cross the
+  /// channel without boxing a number for each song.
+  static Map<String, Object?> knownArguments(
+    Map<String, SafKnownDocument> known,
+  ) {
+    final List<SafKnownDocument> songs = known.values.toList();
+    return <String, Object?>{
+      'knownUris': known.keys.toList(),
+      'knownSizes': Int64List.fromList(<int>[
+        for (final SafKnownDocument song in songs) song.stamp.sizeBytes,
+      ]),
+      'knownModified': Int64List.fromList(<int>[
+        for (final SafKnownDocument song in songs) song.stamp.modifiedAtMs,
+      ]),
+      'knownCovers': Uint8List.fromList(<int>[
+        for (final SafKnownDocument song in songs) song.hasCover ? 1 : 0,
+      ]),
+    };
   }
 
   /// Parses the native `listAudioDocuments` reply into a [SafScanResult].
@@ -89,6 +120,9 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
                 relativePath: _nonEmptyString(entry['relativePath']),
                 mimeType: mime is String ? mime : null,
                 metadata: parseMetadata(entry),
+                stamp: _stamp(entry),
+                unchanged: entry['unchanged'] == true,
+                readFailed: entry['readFailed'] == true,
               ),
             );
           }
@@ -195,6 +229,15 @@ class MethodChannelSafDocumentLister implements SafDocumentLister {
 
   static String? _nonEmptyString(Object? value) =>
       value is String && value.isNotEmpty ? value : null;
+
+  /// Null unless the provider said both: 0 is what some answer for not knowing.
+  static LocalFileStamp? _stamp(Map<Object?, Object?> entry) {
+    final int size = _integer(entry['sizeBytes']) ?? 0;
+    final int modified = _integer(entry['modifiedAtMs']) ?? 0;
+    return size > 0 && modified > 0
+        ? LocalFileStamp(sizeBytes: size, modifiedAtMs: modified)
+        : null;
+  }
 
   static int? _integer(Object? value) {
     if (value is int) return value;

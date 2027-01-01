@@ -32,6 +32,16 @@ mode reads the system's music library, so it asks for Android's **Music and
 audio** permission (on Android 12 and older, the storage permission, which
 covers more than audio) and only asks once you choose it.
 
+## Rescanning
+
+A rescan looks at every file's size and date, and only opens the ones that are
+new or changed, or whose cover was cleared from the cache. That holds for folders
+on Linux, a folder picked on Android and, for the loudness tags, Android's own
+library. An audio file that a CUE sheet splits is read each time on Android.
+
+The first rescan after the update that brought this to Android reads the folder
+once more, to note down the dates.
+
 ## Several folders (desktop)
 
 On Linux a library is often spread around - an internal music folder, an

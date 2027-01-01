@@ -1,3 +1,4 @@
+import '../../models/local_file_stamp.dart';
 import 'local_audio_metadata.dart';
 
 /// One audio document discovered by walking an Android SAF tree.
@@ -23,6 +24,9 @@ class SafAudioDocument {
     this.relativePath,
     this.mimeType,
     this.metadata,
+    this.stamp,
+    this.unchanged = false,
+    this.readFailed = false,
   });
 
   /// The `content://` document URI, openable by the platform and stable enough
@@ -45,7 +49,20 @@ class SafAudioDocument {
   /// The audio tags the native side read for this document, or null when none
   /// were available. See the class doc - purely a hint over the name fallback.
   final LocalAudioMetadata? metadata;
+
+  /// Its size and last-modified time, when the provider says both.
+  final LocalFileStamp? stamp;
+
+  /// It is the file an earlier scan read, so it wasn't opened and there is no
+  /// [metadata]: the library already has it.
+  final bool unchanged;
+
+  /// Its tags couldn't be read, which says nothing about whether it has any.
+  final bool readFailed;
 }
+
+/// What a scan already knows of a song: see [SafDocumentLister].
+typedef SafKnownDocument = ({LocalFileStamp stamp, bool hasCover});
 
 /// A decoded CUE document discovered in the selected SAF tree.
 class SafCueSheet {
@@ -112,7 +129,13 @@ class SafUnsupportedException implements Exception {
 ///    build (the caller then falls back to filesystem path resolution), or
 ///  - throws a `FolderScanException` when traversal is available but fails.
 abstract interface class SafDocumentLister {
-  Future<SafScanResult> listAudioDocuments(String treeUri);
+  ///
+  /// A document in [known] that still has the same stamp, and its cover in the
+  /// cache when it has one, comes back as [SafAudioDocument.unchanged].
+  Future<SafScanResult> listAudioDocuments(
+    String treeUri, {
+    Map<String, SafKnownDocument> known = const <String, SafKnownDocument>{},
+  });
 
   /// Stops the walk in flight, if any, without starting another.
   ///
@@ -136,7 +159,10 @@ class UnsupportedSafDocumentLister implements SafDocumentLister {
   const UnsupportedSafDocumentLister();
 
   @override
-  Future<SafScanResult> listAudioDocuments(String treeUri) async {
+  Future<SafScanResult> listAudioDocuments(
+    String treeUri, {
+    Map<String, SafKnownDocument> known = const <String, SafKnownDocument>{},
+  }) async {
     throw const SafUnsupportedException();
   }
 

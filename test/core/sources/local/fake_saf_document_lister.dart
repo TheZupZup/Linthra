@@ -31,11 +31,18 @@ class FakeSafDocumentLister implements SafDocumentLister {
   String? requestedTreeUri;
   int cancellations = 0;
 
+  /// What the last scan said it had already.
+  Map<String, SafKnownDocument> known = const <String, SafKnownDocument>{};
+
   int get filesVisited => _filesVisited ?? documents.length;
 
   @override
-  Future<SafScanResult> listAudioDocuments(String treeUri) async {
+  Future<SafScanResult> listAudioDocuments(
+    String treeUri, {
+    Map<String, SafKnownDocument> known = const <String, SafKnownDocument>{},
+  }) async {
     requestedTreeUri = treeUri;
+    this.known = known;
     if (unsupported) {
       throw const SafUnsupportedException();
     }
@@ -44,7 +51,20 @@ class FakeSafDocumentLister implements SafDocumentLister {
       throw thrown;
     }
     return SafScanResult(
-      documents: documents,
+      documents: <SafAudioDocument>[
+        for (final SafAudioDocument d in documents)
+          if (d.stamp != null && known[d.uri]?.stamp == d.stamp)
+            SafAudioDocument(
+              uri: d.uri,
+              name: d.name,
+              relativePath: d.relativePath,
+              mimeType: d.mimeType,
+              stamp: d.stamp,
+              unchanged: true,
+            )
+          else
+            d,
+      ],
       cueSheets: cueSheets,
       filesVisited: filesVisited,
       foldersVisited: foldersVisited,

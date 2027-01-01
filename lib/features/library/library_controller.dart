@@ -321,9 +321,11 @@ class LibraryController extends Notifier<LibraryState> {
       // never recorded, is read in full once more: unchanged files are never
       // opened again otherwise, so a change to how tags are read would only
       // ever reach new and edited ones.
-      final int? tagRevision = metadataReader is LocalTagRevision
-          ? (metadataReader as LocalTagRevision).tagRevision
-          : null;
+      // Android's tags come with the walk of the folder itself.
+      final int? tagRevision = <Object>[
+        metadataReader,
+        ref.read(safDocumentListerProvider),
+      ].whereType<LocalTagRevision>().firstOrNull?.tagRevision;
       final Map<String, int>? readWith =
           tagRevision == null ? null : await _tagRevisions();
       if (generation != _scanGeneration) return null;

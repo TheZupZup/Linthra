@@ -113,7 +113,7 @@ class UnsupportedLocalMetadataReader implements LocalMetadataReader {
 /// without this a change to how tags are read would only ever reach new and
 /// edited files. A folder last read in full by another [tagRevision] is read
 /// in full once more. Reached through an `is` check, like the other
-/// capabilities here: a reader without one (Android's, the test fakes) leaves
+/// capabilities here: a reader without one (the test fakes) leaves
 /// every scan incremental, as before.
 abstract interface class LocalTagRevision {
   /// Which revision of tag reading this reader is.
